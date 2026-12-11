@@ -7,8 +7,11 @@ class RichTextWidget(WysiwygWidget):
     advisories, fixed by 2.1.18 (stored scripts through an attachment's data-trix-attachment, GHSA-g9jg-w8vm-g96v;
     attributes of pasted HTML, GHSA-53g2-mvcc-q9x3; ...).
 
-    ``SuperAppModelAdmin`` gives it to every TextField; use it instead of WysiwygWidget wherever an admin or a form
-    sets the editor itself. ``extend = False`` keeps unfold's Trix off the page."""
+    A field gets it only when asked for: a SuperAppModelAdmin's or inline's TextField is unfold's plain textarea unless
+    the admin lists it in ``rich_text_fields`` (admin/rich_text.py) or sets this widget itself (``formfield_overrides``,
+    a form's ``Meta.widgets``). Use it instead of WysiwygWidget, which loads unfold's Trix. The field keeps the HTML
+    Trix writes, unchecked on the server: show it elsewhere escaped, or sanitized. ``extend = False`` keeps unfold's
+    Trix off the page."""
 
     class Media:
         extend = False

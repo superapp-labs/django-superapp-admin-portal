@@ -1,42 +1,96 @@
-"""A SuperAppModelAdmin's TextField edits in unfold's rich-text editor on the Trix this component vendors
-(widgets/rich_text.py), never on the Trix 2.1.1 unfold ships."""
+"""Rich text is opt-in per field (admin/rich_text.py): a TextField of a SuperAppModelAdmin or inline is unfold's plain
+textarea, and one the admin names in ``rich_text_fields`` (or gives RichTextWidget through ``formfield_overrides``)
+edits in unfold's rich-text editor on the Trix this component vendors (widgets/rich_text.py)."""
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
-from django.test import TestCase, override_settings
+from django.db import models
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from unfold.sites import UnfoldAdminSite
+from unfold.widgets import UnfoldAdminTextareaWidget
 
 from .. import settings as admin_portal_settings
+from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularInline
+from ..widgets import RichTextWidget
 
 URLS = "superapp.apps.admin_portal.tests.urls"
 OUR_TRIX = "admin_portal/vendor/trix/trix.umd.min.js"
 UNFOLDS_TRIX = ("unfold/forms/js/trix/trix.js", "unfold/forms/css/trix/trix.css")
+SITE = UnfoldAdminSite(name="rich_text_unit_test")
+
+
+class EveryTextFieldRichAdmin(SuperAppModelAdmin):
+    fields = ("change_message",)
+    formfield_overrides = {**SuperAppModelAdmin.formfield_overrides, models.TextField: {"widget": RichTextWidget}}
+
+
+class EntriesStackedInline(SuperAppStackedInline):
+    model = LogEntry
+    fields = ("change_message",)
+
+
+class EntriesTabularInline(SuperAppTabularInline):
+    model = LogEntry
+    fields = ("change_message",)
+
+
+def _superuser():
+    user_model = get_user_model()
+    name = "rich-text@example.com" if "email" in user_model.USERNAME_FIELD else "rich-text"
+    return user_model.objects.create(**{user_model.USERNAME_FIELD: name, "is_staff": True, "is_superuser": True})
 
 
 @override_settings(ROOT_URLCONF=URLS, SECURE_CSP=admin_portal_settings.strict_csp(), SECURE_CSP_REPORT_ONLY={})
 class RichTextEditorTests(TestCase):
     def setUp(self):
-        user_model = get_user_model()
-        name = "rich-text@example.com" if "email" in user_model.USERNAME_FIELD else "rich-text"
-        self.user = user_model.objects.create(**{user_model.USERNAME_FIELD: name})
-        self.user.is_staff = self.user.is_superuser = True
-        self.user.save()
+        self.user = _superuser()
         self.client.force_login(self.user)
+        self.entry = LogEntry.objects.create(user=self.user, action_flag=1, object_repr="x", change_message="<p>Hi</p>")
 
-    def test_the_change_form_loads_the_vendored_trix_and_not_unfolds(self):
-        entry = LogEntry.objects.create(user=self.user, action_flag=1, object_repr="x", change_message="<p>Hi</p>")
-        edit = reverse("rich_text_test:admin_logentry_change", args=[entry.pk]) + "?_edit=1"
-        body = self.client.get(edit).content.decode()
+    def edit_page(self, site):
+        return self.client.get(reverse(f"{site}:admin_logentry_change", args=[self.entry.pk]) + "?_edit=1")
 
-        self.assertIn("<trix-editor", body)
+    def test_a_text_field_is_a_plain_textarea_by_default(self):
+        body = self.edit_page("plain_text_test").content.decode()
+
+        self.assertRegex(body, r'<textarea name="change_message"[^>]*>\s*&lt;p&gt;Hi&lt;/p&gt;</textarea>')
+        self.assertNotIn("<trix-editor", body)
+        for path in (OUR_TRIX, *UNFOLDS_TRIX):
+            self.assertNotIn(path, body)
+
+    def test_an_opted_in_field_edits_in_the_vendored_trix(self):
+        body = self.edit_page("rich_text_test").content.decode()
+
+        self.assertIn('<trix-editor input="wysiwyg-change_message"', body)
         self.assertIn(f'src="/static/{OUR_TRIX}"', body)
         self.assertIn('href="/static/admin_portal/vendor/trix/trix.css"', body)
         self.assertLess(body.index(OUR_TRIX), body.index("unfold/forms/js/trix.config.js"))
         for path in UNFOLDS_TRIX:
             self.assertNotIn(path, body)
 
+    def test_formfield_overrides_with_the_widget_still_give_the_editor(self):
+        form = EveryTextFieldRichAdmin(LogEntry, SITE).get_form(self.request())
+
+        self.assertIsInstance(form.base_fields["change_message"].widget, RichTextWidget)
+        self.assertIn(OUR_TRIX, str(form().media))
+        self.assertIn("<trix-editor", str(form()["change_message"]))
+
+    def test_inlines_opt_in_the_same_way(self):
+        for inline in (EntriesStackedInline, EntriesTabularInline):
+            rich = type(f"Rich{inline.__name__}", (inline,), {"rich_text_fields": ("change_message",)})
+            for admin, widget in ((inline, UnfoldAdminTextareaWidget), (rich, RichTextWidget)):
+                with self.subTest(admin.__name__):
+                    formset = admin(get_user_model(), SITE).get_formset(self.request())
+                    self.assertIsInstance(formset.form.base_fields["change_message"].widget, widget)
+
     def test_the_vendored_file_is_trix_2_1_21(self):
         found = finders.find(OUR_TRIX)
         with open(found, encoding="utf-8") as script:
             self.assertIn("Trix 2.1.21", script.read(64))
+
+    def request(self):
+        request = RequestFactory().get("/")
+        request.user = self.user
+        return request

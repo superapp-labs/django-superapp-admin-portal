@@ -228,12 +228,20 @@ unfold_exchange_site = UnfoldAdminSite(name="unfold_exchange_test")
 unfold_exchange_site.register(Group, UnfoldListExchangeGroupAdmin)
 
 
-class RichTextLogEntryAdmin(SuperAppModelAdmin):
-    """A model with a TextField (change_message): the rich-text editor every SuperAppModelAdmin gives it."""
+class PlainTextLogEntryAdmin(SuperAppModelAdmin):
+    """A model with a TextField (change_message), edited in unfold's plain textarea like every TextField."""
 
     fields = ("change_message",)
 
 
+class RichTextLogEntryAdmin(PlainTextLogEntryAdmin):
+    """The same TextField, opted in to the rich-text editor."""
+
+    rich_text_fields = ("change_message",)
+
+
+plain_text_site = UnfoldAdminSite(name="plain_text_test")
+plain_text_site.register(LogEntry, PlainTextLogEntryAdmin)
 rich_text_site = UnfoldAdminSite(name="rich_text_test")
 rich_text_site.register(LogEntry, RichTextLogEntryAdmin)
 import_files_site = UnfoldAdminSite(name="import_files_test")
@@ -256,6 +264,7 @@ urlpatterns = [
     path("inline-copy-paste-test/", inline_site.urls),
     path("plain-inline-test/", plain_inline_site.urls),
     path("audit-test/", audit_site.urls),
+    path("plain-text-test/", plain_text_site.urls),
     path("rich-text-test/", rich_text_site.urls),
     path("import-files-test/", import_files_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),

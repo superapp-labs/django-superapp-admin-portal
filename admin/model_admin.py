@@ -19,10 +19,12 @@ from ..db_fields import ChainedForeignKey
 from ..ui.data_exchange import DataExchangeAdminMixin
 from ..ui.model_admin import ThemeAdminMixin
 from ..utils.post_actions import PostOnlyActionsMixin, runs_on_post
-from ..widgets import ChainedAdminSelect, RichTextWidget, SecretInput, SecretTextarea
+from ..widgets import ChainedAdminSelect, SecretInput, SecretTextarea
+from .rich_text import RichTextFieldsMixin
 
 
 class SuperAppModelAdmin(
+    RichTextFieldsMixin,
     PostOnlyActionsMixin,
     AuditAdminMixin,
     ThemeAdminMixin,
@@ -36,6 +38,8 @@ class SuperAppModelAdmin(
     # the admin needs Unfold's own page (ui/policy.py) or says so itself (ui_list, ui_detail, ui_add_dialog = False).
     # DataExchangeAdminMixin: django-import-export's import and export with bounded formats, the upload kept in the
     # database, plain Django permissions and the audit trail (ui/data_exchange.py).
+    # RichTextFieldsMixin: a TextField is unfold's plain textarea; rich_text_fields names those that edit in the
+    # rich-text editor (admin/rich_text.py).
     actions_hidden = ()
     # Field names whose values are credentials (API keys, tokens, service
     # account JSON). They render masked by default with reveal/copy buttons.
@@ -43,9 +47,6 @@ class SuperAppModelAdmin(
     # open the form. The record page shows "••••••••" (templatetags/ui.py).
     secret_fields = ()
     formfield_overrides = {
-        models.TextField: {
-            "widget": RichTextWidget,
-        },
         models.JSONField: {
             "widget": SvelteJSONEditorWidget,
         },
