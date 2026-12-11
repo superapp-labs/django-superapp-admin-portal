@@ -23,6 +23,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   (`gray-500`, `indigo-600`) in a template.
 - Tailwind classes or the theme's `el-*` classes only; no `style=""`, no per-page CSS file. A new reusable look is a
   component (a template + its CSS in `frontend/css/components/` + an entry in the gallery).
+- Icons: `{% icon "name" size=16 %}` with a name from `ui/icons.py` (Lucide's drawings), never a pasted SVG or
+  another set, and no `stroke=` (the weight follows the size). A missing one is added there from Lucide
+  (DESIGN_SYSTEM.md §4).
 - Type: one 28/36 bold title per page; 16/24 bold for module titles; 14/20 for everything else; 12/16 captions.
   Sentence case everywhere, no uppercase labels.
 - Colour means something: accent = the primary action, links, selection; green/red/amber/blue = status. Status

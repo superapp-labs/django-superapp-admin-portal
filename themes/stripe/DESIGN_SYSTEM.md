@@ -118,7 +118,15 @@ Sentence case everywhere, never all caps (column headers included). Letter-spaci
   margin 40 (`--page-px`; 16 on a phone).
 - **Radius**: badges 4 (`--r-badge`), controls and nav items 6 (`--r-control`), cards, popovers, search field 8
   (`--r-card`), dialogs 12, sheets 16, avatars and pills full.
-- **Icons**: 16 px in controls and tables, 20 in the top bar, 12 inline in badges; 1.5 px stroke, `currentColor`.
+- **Icons**: Lucide's outline drawings (`ui/icons.py`, from lucide-static 1.89.0, ISC: `ui/icons_LICENSE.txt`) on a
+  24 grid, round caps and joins, in `currentColor`, always through `{% icon "name" size=16 %}`. 16 px in controls,
+  menus and tables, 20 in the top bar, 12 in small buttons and badges. The stroke follows the size, so every icon has
+  Stripe's line weight: 1.25 px up to 16 px (`stroke-width` 2.5 at 12, 1.875 at 16), 1.5 px at 20 (1.8), 1.75 px at
+  24 (1.75); `icons.stroke_for` sets it, for Unfold's Material Symbols glyphs too, so templates never pass a stroke.
+  To add an icon, copy the shapes inside the Lucide SVG's `<svg>` element into `PATHS` under a short lowercase name,
+  with the Lucide name as a comment (a Material Symbols name Unfold writes maps to one of ours in `MATERIAL`); the
+  tests render it, and fail on any name a template or module uses that isn't there. The gallery's Icons section
+  shows the set.
 - **Hit areas**: at least 32 × 32 px on desktop, 44 × 44 on touch.
 
 ## 5. Elevation

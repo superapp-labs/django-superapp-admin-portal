@@ -29,6 +29,9 @@
   .el-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; }
   .el-icon-grid li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--text-2); }
   .el-icon-grid li:hover { background: var(--bg-sub); color: var(--text); }
+  .el-icon-sizes { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; color: var(--text); }
+  .el-icon-sizes li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .el-icon-sizes .el-mono { color: var(--text-3); font-size: 12px; line-height: 16px; }
 
   /* Foundations. */
   .el-gallery-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); gap: 8px 16px; }

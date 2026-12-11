@@ -1,7 +1,8 @@
 """The theme's small template tags (`{% load ui %}`, README.md "Components").
 
-- `{% icon "search" %}`: one of our icons, inline (size=16 stroke=1.8 class=""
-  label=""); Material Symbols names are mapped to ours (icons.MATERIAL).
+- `{% icon "search" %}`: one of our icons, inline (size=16 class="" label="");
+  the stroke follows the size (icons.stroke_for); Material Symbols names are
+  mapped to ours (icons.MATERIAL).
 - `{% pill "ok" text %}`: a status pill, word plus colour.
 - `{% when value %}`: a time as "6h ago" in the reader's language, the exact
   time on hover; ui.js keeps it current. `{{ value|ago }}` gives the text alone.
@@ -22,7 +23,7 @@ from django.utils.safestring import SafeString, mark_safe
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from superapp.apps.admin_portal.ui.icons import MATERIAL, PATHS
+from superapp.apps.admin_portal.ui.icons import MATERIAL, PATHS, stroke_for
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -57,7 +58,9 @@ def icon_name(name: str) -> str | None:
 
 
 @register.simple_tag
-def icon(name: str, size: int = 16, stroke: float = 1.8, css: str = "", label: str = "") -> SafeString:
+def icon(name: str, size: int = 16, stroke: object = None, css: str = "", label: str = "") -> SafeString:
+    """`stroke` is accepted for older templates and ignored: the weight follows `size` (icons.stroke_for)."""
+    del stroke
     found = icon_name(name)
     hidden = mark_safe(' aria-hidden="true"')
     a11y = format_html(' role="img" aria-label="{}"', label) if label else hidden
@@ -79,7 +82,7 @@ def icon(name: str, size: int = 16, stroke: float = 1.8, css: str = "", label: s
         f" {css}" if css else "",
         size,
         size,
-        stroke,
+        stroke_for(size),
         a11y,
         mark_safe(PATHS[found]),  # noqa: S308 - our own constant SVG paths
     )
