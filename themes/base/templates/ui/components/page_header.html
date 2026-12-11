@@ -1,6 +1,6 @@
 {% load ui ui_shell %}{% comment %}
 The top of every page (themes/dashboard/DESIGN_SYSTEM.md §7, §8): the breadcrumbs of its ancestors (never the page
-itself), the title (--title-* tokens: 28/36 bold in the dashboard theme) with a "Live" mark or status badges next to
+itself: ui/components/breadcrumbs.html), the title (--title-* tokens: 28/36 bold in the dashboard theme) with a "Live" mark or status badges next to
 it, the page's actions on the right (the primary one last), and one plain sentence under it.
 Arguments: title, summary, live (bool), live_mark (False: no "Live" mark), badges (captured HTML: a status badge),
 actions (captured HTML: buttons, the primary one last; give the page's create button data-hotkey="n" so "N" runs it, as the
@@ -10,14 +10,7 @@ HTML before the title, e.g. a progress ring), sub (captured HTML: one line right
 done"), tabs (captured HTML right under the title: a list's section, ui/list/section_tabs.html) and divider (True: a 1 px line under the header, as on an overview's "Today"). On a model admin's page,
 Unfold's tabs for it (UNFOLD["TABS"]) follow under the header (ui_unfold_tabs).
 {% endcomment %}<header class="el-page-header{% if divider %} el-ph-divided{% endif %}">
-    {% with ancestors=crumbs|ui_ancestors %}{% if ancestors %}
-        <nav class="el-crumbs" aria-label="{{ _('Breadcrumb') }}"><ol>
-            {% for crumb in ancestors %}<li>
-                {% if crumb.href %}<a href="{{ crumb.href }}">{% if forloop.last %}{% icon "chevleft" size=16 css="el-crumb-back" %}{% endif %}{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
-                {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
-            </li>{% endfor %}
-        </ol></nav>
-    {% endif %}{% endwith %}
+    {% ui_breadcrumbs crumbs %}
     <div class="el-ph">
         <div class="el-ph-title{% if lead %} gap-4{% endif %}">
             {% if lead or sub %}{{ lead }}<div><h1 class="el-title" data-guide="page-title">{{ title }}</h1>{{ sub }}</div>{% else %}<h1 class="el-title" data-guide="page-title">{{ title }}</h1>{% endif %}

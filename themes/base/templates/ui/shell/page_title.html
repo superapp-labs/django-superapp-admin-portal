@@ -4,14 +4,7 @@ like ui/components/page_header.html: the breadcrumbs of its ancestors (its app, 
 title, the number of results a search left (with "Show all"), and the page's actions on the right (Unfold's
 action_list).
 {% endcomment %}{% ui_heading as heading %}<header class="el-page-header el-legacy-ph">
-    {% if heading.crumbs %}
-        <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}"><ol>
-            {% for part in heading.crumbs %}<li>
-                {% if part.link %}<a href="{{ part.link }}">{% if forloop.last %}{% icon "chevleft" size=16 css="el-crumb-back" %}{% endif %}{% else %}<span>{% endif %}{% if part.as_entered %}{{ part.title }}{% else %}{{ part.title|capfirst }}{% endif %}{% if part.link %}</a>{% else %}</span>{% endif %}
-                {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
-            </li>{% endfor %}
-        </ol></nav>
-    {% endif %}
+    {% ui_breadcrumbs heading.crumbs %}
     <div class="el-ph">
         <div class="el-ph-title">
             <h1 class="el-title">{% if heading.as_entered %}{{ heading.title }}{% else %}{{ heading.title|capfirst }}{% endif %}</h1>

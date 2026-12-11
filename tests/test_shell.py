@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.template import Context, Template
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import reverse
+from django.urls import resolve, reverse
 
 from .. import search
 from ..templatetags import ui_shell
@@ -160,12 +160,20 @@ class ShellPageTests(TestCase):
         self.assertNotIn('id="ui-top"', body)
         self.assertNotIn("ui-skel-", body)
 
-    def test_unfolds_own_pages_get_crumbs_of_their_ancestors(self):
+    def test_unfolds_own_pages_get_the_admins_breadcrumbs(self):
         body = self._body("eval_test:auth_group_changelist")
         header = body.split('class="el-page-header el-legacy-ph"')[1].split("</header>")[0]
-        self.assertIn('<nav class="el-crumbs"', header)
-        self.assertIn(">Authentication and Authorization<", header)
+        self.assertNotIn("el-crumbs", header)  # a list is a top-level page: no breadcrumbs, never the app
         self.assertIn('<h1 class="el-title">Groups</h1>', header)
+        # Unfold's form: the list's crumb (not the app's), then the page's title.
+        request = RequestFactory().get(reverse("eval_test:auth_group_add"))
+        request.user = get_user_model().objects.get(username="shell-admin")
+        request.resolver_match = resolve(request.path)
+        heading = ui_shell.ui_heading(Context({"request": request, "add": True, "title": "Add group",
+                                               "opts": Group._meta}))  # fmt: skip
+        self.assertEqual([(part["title"], part["link"]) for part in heading["crumbs"]],
+                         [("Groups", reverse("eval_test:auth_group_changelist"))])  # fmt: skip
+        self.assertEqual(heading["title"], "Add group")
 
 
 class SignInPageTests(TestCase):

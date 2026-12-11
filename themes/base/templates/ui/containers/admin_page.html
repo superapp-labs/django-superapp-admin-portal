@@ -7,6 +7,7 @@ back to the record (or the list); a save goes to the record's page.
 {% endcomment %}
 {% comment %}admin:jsi18n before the form's media, as on Django's pages: the date and time shortcuts call its gettext.{% endcomment %}
 {% block extrahead %}{{ block.super }}<script src="{% url 'admin:jsi18n' %}"></script>{{ media }}{% endblock %}
+{% block page_title %}{% endblock %}
 {% block content %}
     <div class="el-page-body">
         {% component "ui/components/page_header.html" with title=ui_c.title summary=ui_c.summary crumbs=ui_c.crumbs %}{% endcomponent %}

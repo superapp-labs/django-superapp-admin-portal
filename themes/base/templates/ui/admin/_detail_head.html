@@ -1,6 +1,7 @@
 {% load i18n ui ui_shell %}{% comment %}
-A record page's header (detail_form.html; themes/dashboard/DESIGN_SYSTEM.md §8 Detail): the eyebrow (an icon and
-"PAYMENT", a link to the list; `ui_eyebrow`) in place of the list's breadcrumb (deeper ancestors stay), the record's
+A record page's header (detail_form.html; themes/dashboard/DESIGN_SYSTEM.md §8 Detail): the breadcrumbs (ui/crumbs.py:
+"Transactions", back to the list as the person left it; or the opt-in eyebrow, `ui_eyebrow`: an icon and "PAYMENT"
+in place of a lone list crumb), the record's
 name (28/36) with its status badges (the list's status column, or the admin's: (tone, text) or (tone, text, icon)), one line of key
 facts (get_ui_detail_facts: links, mono IDs, copy buttons; the record's ID by default), the admin's sentence, and the
 actions on the right (ui/record/actions.html: up to three buttons, "More actions"). Drawn with the page, and again out
@@ -9,14 +10,7 @@ every width; on a phone the actions come after them (detail.css), or stay at the
 "More actions" (no bottom bar then).
 {% endcomment %}<div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>
     <header class="el-page-header el-record-head{% if ui_header_actions and not ui_header_actions.buttons %} is-menu-only{% endif %}">
-        {% with ancestors=ui_page.crumbs|ui_ancestors %}{% if ancestors and not ui_eyebrow or ancestors|length > 1 %}
-            <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}"><ol>
-                {% for crumb in ancestors %}<li>
-                    {% if crumb.href %}<a href="{{ crumb.href }}">{% if forloop.last %}{% icon "chevleft" size=16 css="el-crumb-back" %}{% endif %}{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
-                    {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
-                </li>{% endfor %}
-            </ol></nav>
-        {% endif %}{% endwith %}
+        {% with ancestors=ui_page.crumbs|ui_ancestors %}{% if not ui_eyebrow or ancestors|length > 1 %}{% ui_breadcrumbs ancestors %}{% endif %}{% endwith %}
         {% if ui_eyebrow %}<p class="el-eyebrow"><a href="{{ ui_eyebrow.href }}">{% icon ui_eyebrow.icon size=14 %}<span>{{ ui_eyebrow.label }}</span></a></p>{% endif %}
         <div class="el-ph">
             <div class="el-ph-title">

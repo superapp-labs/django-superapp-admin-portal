@@ -483,15 +483,20 @@ class StripeHeaderTests(TestCase):
         self.group = Group.objects.create(name="Editors")
         self.url = reverse("record_actions_test:auth_group_change", args=[self.group.pk])
 
-    def test_the_eyebrow_names_the_kind_and_links_to_the_list(self):
+    def test_the_breadcrumb_leads_back_to_the_list_and_the_eyebrow_is_opt_in(self):
         response = self.client.get(self.url)
+        self.assertIsNone(response.context["ui_eyebrow"])
+        self.assertNotContains(response, 'class="el-eyebrow"')
+        head = response.content.decode().split('id="ui-detail-head"')[1].split("</header>")[0]
+        self.assertIn(f'<a href="{reverse("record_actions_test:auth_group_changelist")}">', head)
+        self.assertIn("Groups</a>", head)
+        admin = actions_site._registry[Group]
+        with mock.patch.object(type(admin), "ui_eyebrow", True):
+            response = self.client.get(self.url)
         eyebrow = response.context["ui_eyebrow"]
         self.assertEqual((eyebrow.label, eyebrow.icon), ("group", "file"))
         self.assertContains(response, f'<p class="el-eyebrow"><a href="{eyebrow.href}">')
         self.assertNotContains(response, '<nav class="el-crumbs"')  # the eyebrow stands in for the list's crumb
-        admin = actions_site._registry[Group]
-        with mock.patch.object(type(admin), "ui_eyebrow", False):
-            self.assertNotContains(self.client.get(self.url), 'class="el-eyebrow"')
 
     def test_a_shortcut_is_in_the_tooltip_not_a_chip(self):
         url = reverse("record_related_test:auth_group_change", args=[self.group.pk])  # Edit is a button there

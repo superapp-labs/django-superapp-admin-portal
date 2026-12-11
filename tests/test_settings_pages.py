@@ -59,7 +59,7 @@ class PersonalPageTests(TestCase):
 
     def test_the_crumbs_are_a_list_whose_nearest_link_is_the_phones_back_link(self):
         crumbs = CRUMBS.search(self.client.get(reverse("admin:settings_notifications")).content.decode()).group(1)
-        self.assertRegex(crumbs, r'^<ol>\s*<li>\s*<a href="/[^"]*settings/"><svg class="el-ic el-crumb-back"')
+        self.assertRegex(crumbs, r'^<ol>\s*<li class="is-phone"><a href="/[^"]*settings/"><svg class="el-ic el-crumb-back"')
         self.assertIn("Settings</a>", crumbs)
 
     def test_the_older_personal_address_goes_to_the_profile(self):

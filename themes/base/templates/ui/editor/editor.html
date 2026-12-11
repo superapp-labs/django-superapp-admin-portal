@@ -1,8 +1,9 @@
 {% extends "unfold/layouts/skeleton.html" %}
-{% load i18n ui %}
+{% load i18n ui ui_shell %}
 {% comment %}
 The document editor (ui/editor.py; themes/dashboard/DESIGN_SYSTEM.md §8 Editor): a full page without the shell. A 68 px
-top bar (✕ | the title … the autosave status, "Hide preview", the primary), then two panes that scroll on their own:
+top bar (✕ | the breadcrumbs into the title, "Invoices › ACME-0042 › Edit invoice" … the autosave status, "Hide
+preview", the primary), then two panes that scroll on their own:
 the form (form.html: the editor's fieldsets as sections, a column of at most 608 px) and the preview (one tab per
 get_preview_tabs, the document in an iframe drawn from what the form holds). js/components/editor.js (elEditor)
 saves drafts, draws the preview again after each committed change and runs the line items. Without JavaScript the
@@ -30,7 +31,7 @@ On a phone the editor is the whole screen and the preview a pane of its own behi
         <header class="el-ed-top">
             <a class="el-btn el-btn-ghost el-btn-icon el-ed-close" href="{{ editor.close }}" data-ed-close title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 %}</a>
             <span class="el-ed-divider" aria-hidden="true"></span>
-            <h1 class="el-ed-title" data-ed-title>{{ editor.title }}</h1>
+            <div class="el-ed-where">{% ui_breadcrumbs editor.crumbs lead=True %}<h1 class="el-ed-title" data-ed-title>{{ editor.title }}</h1></div>
             <div class="el-ed-top-actions">
                 <span class="el-ed-status" data-ed-status role="status" aria-live="polite">{{ editor.saved_at }}</span>
                 {% if editor.tabs %}<button type="button" class="el-btn el-btn-sm el-ed-preview-btn" data-ed-preview-toggle aria-controls="ui-editor-preview" aria-expanded="true" hidden>{% trans "Hide preview" %}</button>{% endif %}

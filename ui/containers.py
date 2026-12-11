@@ -674,7 +674,7 @@ class UIContainersMixin:
     def _ui_form_context(
         self, request: HttpRequest, context: dict[str, Any], add: bool, obj: Any, kind: str
     ) -> dict[str, Any]:
-        from superapp.apps.admin_portal.ui.pages import Crumb  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs as breadcrumbs  # noqa: PLC0415
 
         adminform = context["adminform"]
         form = adminform.form
@@ -700,9 +700,7 @@ class UIContainersMixin:
         invalid_inlines = any(inline.errors or any(r.errors for r in inline.rows) for inline in inlines)
         # Only an inline row has errors: its own form opens (container_inlines.js).
         first_bad = next((r.prefix for i in inlines if not (i.table or i.own) for r in i.rows if r.errors), "")
-        crumbs = [Crumb(capfirst(str(self.opts.verbose_name_plural)), _admin_url(self, "changelist"))]
-        if obj is not None:
-            crumbs.append(Crumb(str(obj), _admin_url(self, "change", quote(obj.pk))))
+        trail = breadcrumbs.within(self, request, obj) if obj is not None else breadcrumbs.trail(self, request)
         return {
             "kind": kind,
             "title": title,
@@ -719,7 +717,7 @@ class UIContainersMixin:
             "inlines": inlines,
             "rows_inlines": any(not inline.table and not inline.own for inline in inlines),
             "open_row": first_bad if not form.errors else "",
-            "crumbs": crumbs,
+            "crumbs": trail,
             "cancel": _admin_url(self, "change", quote(obj.pk)) if obj is not None else _admin_url(self, "changelist"),
         }
 

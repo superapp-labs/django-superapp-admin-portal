@@ -700,7 +700,8 @@ class DataExchangeAdminMixin:
         from django.template.response import TemplateResponse  # noqa: PLC0415
 
         from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
-        from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui.pages import PageHeader  # noqa: PLC0415
 
         container = container_of(request)
         dialog = _in_dialog(request)
@@ -775,9 +776,7 @@ class DataExchangeAdminMixin:
             if container and request.method == "GET":
                 response.template_name = "ui/admin/export_container.html"
         context.update(
-            ui_page=PageHeader(
-                title=capfirst(title % {"things": things}), crumbs=[Crumb(capfirst(things), changelist)]
-            ),
+            ui_page=PageHeader(title=capfirst(title % {"things": things}), crumbs=crumbs.trail(self, request)),
             ui_exchange=exchange,
         )
         return response

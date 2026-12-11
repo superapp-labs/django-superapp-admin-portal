@@ -364,6 +364,13 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
     now = timezone.now()
     return {
         "crumbs": [Crumb(_("Home"), reverse("admin:index")), Crumb(_("Component gallery"))],
+        # Breadcrumbs: a record's (its list's section, back to it), a deep one (its middle behind "…") and one
+        # with a page the person may not open (words alone).
+        "sample_trails": [
+            [Crumb(_("Transactions"), here)],
+            [Crumb(_("Settings"), here), Crumb(_("Team"), here), Crumb(_("Roles"), here), Crumb(_("Admins"), here)],
+            [Crumb(_("Products"), plain=True), Crumb("Pro plan", here)],
+        ],
         "stats": [
             Stat(_("Paid"), 1, of=1, context=_("100% of all"), icon="check"),
             Stat(_("Open alerts"), 2, context=_("1 about payments"), icon="bell", href=here),

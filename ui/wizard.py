@@ -264,7 +264,8 @@ class _Run:
         self, path_now: list[Step], answers: dict[str, dict[str, Any]], index: int, *, current_form: Any = None,
         show_errors: bool = True, problem: str = "", blocked: bool = False,
     ) -> HttpResponse:  # fmt: skip
-        from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui.pages import PageHeader  # noqa: PLC0415
 
         step = path_now[index]
         form = current_form if current_form is not None else self.shown_form(step, answers, show_errors=show_errors)
@@ -305,11 +306,7 @@ class _Run:
                 "record_url": self.record_url,
                 "container": bool(container_of(self.request)),
             },
-            "ui_page": PageHeader(title=str(step.title), crumbs=[
-                Crumb(str(admin.opts.verbose_name_plural).capitalize(), reverse(
-                    f"{admin.admin_site.name}:{admin.opts.app_label}_{admin.opts.model_name}_changelist")),
-                Crumb(str(self.obj), self.record_url),
-            ]),
+            "ui_page": PageHeader(title=str(step.title), crumbs=crumbs.within(admin, self.request, self.obj)),
         }  # fmt: skip
         template = "ui/wizard/body.html" if container_of(self.request) else "ui/wizard/page.html"
         return TemplateResponse(self.request, template, context)

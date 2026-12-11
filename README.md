@@ -203,6 +203,13 @@ table opens the related add form with this record filled in (`?<fk>=<pk>`). Thos
 views (ui/containers.py), so validation, permissions, `save_model`, the history and the audit trail work as before;
 after a save the page loads its content again. Without JavaScript each is a page.
 
+- **Breadcrumbs** (`ui/crumbs.py`, one component in every header): a record shows its list's section title
+  (`ui_section`: "Transactions") or the list's name, a link back to the list with the person's filters; with
+  `ui_parent = "product"` (a foreign key) the parent's trail instead ("Products › Pro plan" above a price); its
+  history, delete and edit pages, the editor, wizards and pages of your own add the record
+  (`crumbs.within(model_admin, request, obj)`; `crumbs.trail(model_admin, request)` for the add page). A crumb to a
+  page the person may not open is words alone. `get_ui_breadcrumbs(request, obj)` replaces a record's trail
+  (`obj` None: the add page). Lists and other top-level pages have none.
 - **Header**: the list as breadcrumb, the record's name with its status badge (the list's status column, or
   `get_ui_detail_badges`), one line of key facts (`get_ui_detail_facts`: `DetailRow`s, `copy=True` adds a copy
   button; default the ID), and the actions (below). `get_ui_key_facts` adds a strip of 3-5 facts under it.
@@ -216,8 +223,8 @@ after a save the page loads its content again. Without JavaScript each is a page
   "Metadata". A `DetailRow` can carry a small `icon` and an `edit` link: `edit=self.ui_field_edit_url(request,
   obj, "description")` puts "Edit ✎" after the value, that one field in a dialog (the admin's form for it; only
   where the field is shown, not read-only, and the record theirs to change).
-- **The record header's touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
-  `ui_eyebrow_icon`); header buttons without key chips (the shortcut is in the tooltip); `ui_edit_action = "menu"`
+- **The record header's touches**: the breadcrumbs over the title (below); the uppercase eyebrow, the model's
+  icon and name ("PAYMENT"), is opt-in (`ui_eyebrow = True`, `ui_eyebrow_icon`); header buttons without key chips (the shortcut is in the tooltip); `ui_edit_action = "menu"`
   puts "Edit <name>" in "More actions" (False: nowhere) for records changed by their actions and one-field
   dialogs; `ui_activity_title = _("Timeline")`; `ui_events = False` folds the edits into the timeline; a fieldset
   with `"classes": ("ui-form-only",)` is in the edit form only; a breakdown module from `get_ui_cards`

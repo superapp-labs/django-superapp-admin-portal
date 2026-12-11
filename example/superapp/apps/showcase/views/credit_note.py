@@ -16,7 +16,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from superapp.apps.admin_portal.audit import record
-from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader
+from superapp.apps.admin_portal.ui import crumbs
+from superapp.apps.admin_portal.ui.pages import PageHeader
 
 from ..forms.invoice import CreditLineForm, CreditNoteForm
 from ..models import Invoice
@@ -96,9 +97,6 @@ def credit_note_view(model_admin: Any, request: HttpRequest, object_id: str) -> 
         "back": back,
         "amount_due": format_money(invoice.amount_due, invoice.currency),
         "total": format_money(invoice.total, invoice.currency),
-        "ui_page": PageHeader(title=title, crumbs=[
-            Crumb(_("Invoices"), reverse("admin:showcase_invoice_changelist")),
-            Crumb(str(invoice), back),
-        ]),
+        "ui_page": PageHeader(title=title, crumbs=crumbs.within(model_admin, request, invoice)),
     }  # fmt: skip
     return TemplateResponse(request, "showcase/invoice/credit_note.html", context, status=422 if problems else 200)

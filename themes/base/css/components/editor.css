@@ -19,6 +19,11 @@
   }
   .el-ed-close { width: 36px; height: 28px; }
   .el-ed-divider { flex: none; width: 1px; height: 20px; background: var(--border-strong); }
+  .el-ed-where { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .el-ed-where .el-crumbs { display: flex; flex: none; align-items: center; gap: 4px; }
+  @media (max-width: 899.98px) {
+    .el-ed-where .el-crumbs { display: none; }  /* a phone: ✕ goes back, the title stays */
+  }
   .el-ed-title { min-width: 0; margin: 0; overflow: hidden; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
   .el-ed-top-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .el-ed-status { color: var(--text-3); font-size: 14px; line-height: 20px; white-space: nowrap; }
@@ -209,7 +214,7 @@
   }
   /* A narrow phone: ✕, the preview toggle and the primary; the title is the page's own (document.title). */
   @media (max-width: 479px) {
-    .el-ed-title, .el-ed-divider { display: none; }
+    .el-ed-where, .el-ed-divider { display: none; }
     .el-ed-top { gap: 6px; }
   }
   @media (prefers-reduced-motion: reduce) {

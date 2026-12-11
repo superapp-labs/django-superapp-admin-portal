@@ -159,7 +159,11 @@ class PaymentActionTests(fixtures.FreshCache, TestCase):
                          "reason": "duplicate"})  # fmt: skip
         response = self.client.get(reverse("admin:showcase_payment_change", args=(self.paid.pk,)))
         html = response.content.decode()
-        self.assertContains(response, '<span>payment</span>')  # the eyebrow
+        transactions = reverse("admin:showcase_payment_changelist")
+        crumbs = html.split('aria-label="Breadcrumbs"')[1].split("</nav>")[0]
+        self.assertIn(f'<a href="{transactions}">', crumbs)  # the breadcrumb: its section, back to its list
+        self.assertIn("Transactions</a>", crumbs)
+        self.assertNotContains(response, 'class="el-eyebrow"')
         self.assertContains(response, '<h2 id="ui-activity-title">Timeline</h2>')
         self.assertContains(response, "Add note")
         breakdown = html.split('id="ui-breakdown-title"')[1].split("</section>")[0]
@@ -285,7 +289,9 @@ class RecordPagesTests(fixtures.FreshCache, TestCase):
 
     def test_a_payout_reads_as_stripes(self):
         response, html = self._page("payout", self.payout.pk)
-        self.assertIn("<span>payout</span>", html)  # the eyebrow
+        crumbs = html.split('aria-label="Breadcrumbs"')[1].split("</nav>")[0]
+        self.assertIn(f'<a href="{reverse("admin:showcase_payout_changelist")}">', crumbs)
+        self.assertIn("Transactions</a>", crumbs)
         self.assertIn('€13,672.76 <span class="el-title-unit">EUR</span>', html)
         self.assertEqual([str(f.label) for f in response.context["ui_key_facts"]],
                          ["Arrival date", "Bank account", "Method", "Type"])  # fmt: skip

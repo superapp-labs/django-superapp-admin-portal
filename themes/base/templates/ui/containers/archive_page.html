@@ -1,6 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load i18n unfold ui %}
 {% comment %}Archiving a record opened as a page (no JavaScript, a new tab): the same question in a card.{% endcomment %}
+{% block page_title %}{% endblock %}
 {% block content %}
     <div class="el-page-body">
         {% component "ui/components/page_header.html" with title=ui_archive.title %}{% endcomponent %}

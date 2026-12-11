@@ -1,4 +1,4 @@
-{% load i18n ui unfold %}{% comment %}The gallery's menus and overlays (DESIGN_SYSTEM.md §9 Menu, Tooltip, Segmented control, Tabs, Dialog / drawer).{% endcomment %}<section class="el-gallery-sec" aria-labelledby="g-menus">
+{% load i18n ui ui_shell unfold %}{% comment %}The gallery's menus and overlays (DESIGN_SYSTEM.md §9 Menu, Tooltip, Segmented control, Breadcrumbs, Tabs, Dialog / drawer).{% endcomment %}<section class="el-gallery-sec" aria-labelledby="g-menus">
     <h2 id="g-menus" class="el-sec-title">{% trans "Menus & overlays" %}</h2>
     <div class="el-row">
         {% component "ui/components/menu.html" with items=menu_items label=_("Actions") %}{% endcomponent %}
@@ -9,6 +9,7 @@
         {% component "ui/components/segmented.html" with choices=view_choices value=view label=_("Status") %}{% endcomponent %}
         {% component "ui/components/segmented.html" with choices=seg_choices value="50" name="per" label=_("Rows per page") mono=1 %}{% endcomponent %}
     </div>
+    <div class="el-gallery-trails">{% for trail in sample_trails %}{% ui_breadcrumbs trail %}{% endfor %}</div>
     <nav class="el-tabs" aria-label="{% trans 'Sample tabs' %}"><a href="#g-menus" aria-current="page">{% trans "Overview" %}</a><a href="#g-menus">{% trans "Payments" %} <span class="el-num">12</span></a><a href="#g-menus">{% trans "Invoices" %}</a><a href="#g-menus">{% trans "Events" %}</a></nav>
     {% component "ui/components/toggle.html" with name="sample_toggle" id="g-toggle" label=_("Approvals need a second person") hint=_("Off: the author can approve their own request.") checked=1 %}{% endcomponent %}
     <div class="el-row">
