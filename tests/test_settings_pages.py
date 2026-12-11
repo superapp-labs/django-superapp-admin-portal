@@ -1,15 +1,16 @@
 """The Settings pages as pages (settings_groups/views.py, personal_pages.py): a page per personal area under the
 breadcrumb "Settings", a group's sections each saved alone (also by htmx, which gets only that section back), read-only
-groups, the choices applied at once and the leave guard's dialog."""
+groups, the choices applied at once, the leave guard's dialog, and the search palette's "Go to" results."""
 
 import json
 import re
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
+from .. import search
 from ..audit.models import AuditEvent
 from ..notifications.models import NotificationPreference
 from ..settings_groups import versions
@@ -227,3 +228,31 @@ class ReadOnlyGroupTests(TestCase):
         response = self.client.post(group_page("general"), {"_section": "1", "general-site_name": "Mine"})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(GeneralSettings.load().site_name, "")
+
+
+@override_settings(EMAIL_BACKEND=MAIL_BACKEND)
+class SearchPaletteTests(TestCase):
+    def results(self, user, term):
+        request = RequestFactory().get("/")
+        request.user = user
+        request.session = {}
+        return {result.title: result for result in search.search_callback(request, term)}
+
+    def test_settings_pages_are_go_to_results_as_breadcrumb_paths(self):
+        root = _user("root", is_superuser=True)
+        found = self.results(root, "relay")
+        self.assertEqual(found["Settings › Mail"].link, group_page("mail"))
+        self.assertEqual(str(found["Settings › Mail"].description), "Go to")
+        self.assertIn("Settings › Appearance", self.results(root, "dark"))
+        self.assertIn("Settings › General", self.results(root, "time zone"))
+
+    def test_only_the_pages_the_person_may_open(self):
+        reader = _user("reader", "view_generalsettings")
+        found = self.results(reader, "settings")
+        self.assertIn("Settings › General", found)
+        self.assertIn("Settings › Profile", found)
+        self.assertNotIn("Settings › Mail", found)
+        nobody = _user("staff")
+        found = self.results(nobody, "settings")
+        self.assertIn("Settings › Notifications", found)
+        self.assertNotIn("Settings › General", found)
