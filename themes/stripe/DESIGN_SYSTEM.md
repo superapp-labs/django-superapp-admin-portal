@@ -234,6 +234,12 @@ status badge and the ID as a mono chip with copy → actions (primary first, "�
 two columns: **main** (≈ 2/3: modules such as Payments, Invoices, Events, each a section with a 16/24 title, right
 links "View all" · "Create", a divider, then a mini table or rows) and **summary rail** (≈ 1/3: "Details" property
 list with "Edit", metadata, related). On a phone the rail goes first, collapsed.
+Built as `ui/admin/detail_form.html` (`.el-record-cols` > `.el-record-main` + `aside.el-record-rail`, from 1200 px)
+with `_detail_head.html` (status badge, `.el-id-chip`), a module per fieldset (`edit_card.html`: `.el-module`,
+`.el-module-head`, `.el-module-link`; edit in place), inlines as modules (`inline_module.html`: a `.el-dt-mini`
+table, "View all" to the list filtered by the record, the formset behind "Edit") and the rail's Details
+(`ui/record.py` `rail_rows`: the ID, `get_ui_details`, timestamps, related records; only fields the page shows and
+records the person may view). A fieldset with the class `ui-aside` joins the rail.
 
 **Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, one Save.
 
@@ -257,14 +263,14 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
 | **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
 | **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
-| **Count cards** (saved views) | a row of 38 px cards (radius 8, 1 px `--border-strong`, padding 7 × 11): label 14 500 + count; selected = 2 px `--text` border (or accent in the notifications panel). Click filters the list; the count is the number of rows behind it. |
-| **Chip** [Chip] | 28 px, radius full, 12-14 px. Suggested (no value): dashed border, "⊕ Status". Active: "Status \| Succeeded" (label grey, value accent) with a dropdown to change and × to clear. |
+| **Count cards** (saved views) | a row of 38 px cards (radius 8, 1 px `--border-strong`, padding 7 × 11): label 14 500 + count; selected = 2 px `--text` border (or accent in the notifications panel). Click filters the list; the count is the number of rows behind it. `ui/components/count_cards.html` (`.el-ccards`, `.el-ccard`); a list's come from `ui_quick_filters`. |
+| **Chip** [Chip] | 28 px, radius full, 12-14 px. Suggested (no value): dashed border, "⊕ Status". Active: "Status \| Succeeded" (label grey, value accent) with a dropdown to change and × to clear. `ui/components/filter_chips.html` (`.el-fchip`, `elChipMenu`); a lookup no filter covers (a "View all" link's `?customer__id__exact=12`) is a chip with only its × (`ui/lookup_chips.py`). |
 | **Tabs** [Tabs] | 14 500 labels, 16-24 px apart, active 600 with a 2 px underline in accent (moves 240 ms), a full-width 1 px divider below. In the URL. |
 | **Segmented control** | a pill track on `--bg-sub` with a white sliding thumb (`--sh-1`), 28 px. |
 | **Menu** [Menu] | `--raised`, `--pop`, radius 8, padding 4; items 32 px with 16 px icon, shortcut right in caption; groups divided; destructive items in red at the end. |
 | **Tooltip** [Tooltip] | dark (`--text` background) 12/16, radius 6, after 300 ms, never interactive. Any element with `data-tip="Words"` gets one below it (`data-tip-rail`: to its right, only in the rail); one shared `.el-tip` on `<body>` (`tooltip.js`). |
 | **Setup guide** | the floating card bottom right (`.el-guide`, `--sh-3`, radius 8): title, "1 of 4 done", a `<progress class="el-guide-bar">` in the accent, "Next: <link>", expand (the steps as a task list, `.el-guide-step` `.done` / `.next`) and close; the choice kept per guide (`localStorage["ui-guide:<id>"]`, `elSetupGuide`). Shown only while a step is left. `{% include "ui/components/setup_guide.html" with guide=guide %}`, or put `setup_guide` in a page's context (admin/base.html draws it). `guide = {"id": "billing", "title": _("Set up billing"), "steps": [{"title": _("Add a product"), "url": "...", "done": True, "description": _("optional")}, ...]}`. |
-| **Property list** [PropertyList] | label (12-13, `--text-3`) above value (14 `--text`), or side by side in a 2-column grid on wide cards; IDs mono with copy; "Show more" after 6. |
+| **Property list** [PropertyList] | label (12-13, `--text-3`) above value (14 `--text`), or side by side in a 2-column grid on wide cards; IDs mono with copy; "Show more" after 6 (3 on a phone). `ui/components/property_list.html` (`.el-plist`, `elPropertyList`), rows of `DetailRow`. |
 | **Accordion** [Accordion] | chevron + 14 600 title rows separated by dividers; opens with height + fade. |
 | **Task list** [TaskList] | status circle (not started / in progress / blocked / complete ✓), title, sub-tasks indented. |
 | **Empty state** | page-level: 52 px rounded tile with an outline icon, title 20/28 700 ending in a period, one-line description, "Learn more" link, one action that repeats the title. Section-level: dashed 1 px border, radius 8, padding 24, centred caption text. |
@@ -273,7 +279,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Avatar** | initials on `--brand-bg`, 24 / 32 px, radius full (people) or 6 (accounts). |
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
 | **Toast** (§13) | dark, bottom centre. |
-| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. |
+| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. The add dialog (`ui/admin/add_body.html`: `.el-add-head`, sticky `.el-add-foot`, a bottom sheet on a phone) and the delete confirmation (`delete_body.html`: "Delete customer Jane Diaz?", red "Delete customer"). |
 
 ## 10. Data tables
 
@@ -285,7 +291,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
   record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
 - **Columns**: key column first (amount or name, 600, `tabular-nums`, currency code after in `--text-3`
   "€24.00 EUR"), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
-  date ("Feb 24, 10:44 AM"; the year only when not this year), then the row's "…" menu (32 px icon button, always
+  date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's "…" menu (32 px icon button, always
   present, opens: Open, the admin's row actions, Copy ID, destructive last). Numbers right-aligned.
 - **Selection**: a checkbox column appears on hover and stays once one row is chosen; a bulk bar replaces the
   toolbar ("3 selected · Export · Delete · Clear").
@@ -297,6 +303,27 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
   create action; error → a critical banner above the table with "Try again".
 - **Phone**: rows become stacked cards (key value + status on top, two secondary facts below, chevron), the
   toolbar collapses to search + a "Filters" sheet.
+
+**Built as** (every list of a `SuperAppModelAdmin`; options in themes/stripe/CLAUDE.md "Lists and records"):
+
+- `ui/admin.py` `UIChangeList`: `ui_views` (count cards: every view's count in one conditional-aggregation query,
+  cached `ui_count_cache` seconds under a key made from the scoped query, only when counting was slow),
+  `ui_filter_chips` / `ui_chips` / `ui_clear_filters`, `ui_table`, `ui_pager`, `ui_any_rows`; every foreign key in
+  `list_display` joined when `list_select_related` isn't set.
+- `ui/table.py` `build(cl)`: `Table` of `Column` / `Row` / `Cell`, kinds `check`, `key`, `status`, `number`, `date`,
+  `bool`, `text`; `short_date` (the language's DATETIME_FORMAT without this year), `row_menu` (Open, the admin's
+  row actions, Copy ID, History, destructive last).
+- Templates `ui/admin/change_list.html` (partials `ui-views`, `ui-chips`, `ui-tools`, `ui-results`: a search or a
+  chip swaps only the results, the rest out of band), `results.html` (`table.el-dt` in `.el-dt-scroll`),
+  `pager.html` (`.el-dt-pager`), `bulk_bar.html` (`.el-dt-bulk`), `list_empty.html` (`.el-dt-empty-state`),
+  `list_notice.html`; `ui/components/row_menu.html`; the filter sheet `unfold/helpers/change_list_filter_vertical.html`.
+- `frontend/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),
+  `elChipMenu`, `elNotice`, `initTableEdges` (edge shadows); CSS in `frontend/css/components/list.css` (`.el-dt*`,
+  `.el-ccard`, `.el-fchip`) and `detail.css`.
+- Density: `html[data-density="compact"]` sets `--row-h` to 32 px. The header sticks under the top bar only while
+  the table fits its width (a table that scrolls sideways keeps its header in place).
+- Unfold's own list (`ui_list = False`): the same header, rows, hover and selection from the tokens
+  (`frontend/css/unfold-skin.css`, `#result_list:not(.el-dt)`).
 
 ## 11. Forms and inputs
 

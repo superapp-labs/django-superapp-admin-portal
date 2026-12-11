@@ -79,10 +79,13 @@ list, toasts, and Roboto with inline SVG icons. It is unfold underneath: the sam
 filters, inlines and widgets work, and nothing has to change in a project's admins.
 
 ![Items list](docs/screenshots/theme-list.png)
-**Lists**: search, filters in a sheet, sortable columns, a "…" menu per row (Open, the admin's row actions, History).
+**Lists**: saved views as count cards, filters as chips (and in a sheet), search, sortable columns, a "…" menu per
+row (Open, the admin's row actions, Copy ID, History, Delete), a bulk bar while rows are ticked, "Viewing 1–20 of
+844 results" with Previous / Next, and cards on a phone.
 
 ![Record page](docs/screenshots/theme-record.png)
-**Record pages**: each fieldset is a card in read mode; Edit opens it in place, Save stores just that card.
+**Record pages**: the status and ID by the title; each fieldset is a module in read mode (Edit opens it in place,
+Save stores just that module), inlines are mini tables, and a summary rail on the right lists the record's details.
 
 ![Editing a card](docs/screenshots/theme-edit-card.png)
 **Editing**: unfold's and the component's widgets inside the card (here `secret_fields` and `MarkdownEditorWidget`).
@@ -101,8 +104,9 @@ pages of your own (also the column chooser, the structured input, the diff view 
 something it set up: a template of its own (`change_list_template`, `change_form_template`, `add_form_template`),
 a sortable list or inline (`ordering_field`), horizontal filters, `conditional_fields`, or an `add_view` of its own.
 An admin can also say it: `ui_list = False`, `ui_detail = False`, `ui_add_dialog = False` (or `True` to insist).
-More per-admin options (tabs with `ui_quick_filters`, `ui_summary`, `ui_add_fields`, `ui_quick_look`, cards with
-`ui_card_templates`, ...) are listed in the docstrings of `ui/admin.py`.
+More per-admin options (count cards with `ui_quick_filters`, `ui_summary`, `ui_empty_text`, `ui_status_column`,
+`ui_row_menu`, `ui_per_page_choices`, `ui_count_cache`, `ui_add_fields`, `ui_quick_look`, cards with
+`ui_card_templates`, the rail's `get_ui_details`, ...) are listed in the docstrings of `ui/admin.py`.
 
 **Pages of your own.** Subclass `ui.views.UIPage` (or `UIFormPage`, `UIModelPage`), set `title`, `template_name`
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a
