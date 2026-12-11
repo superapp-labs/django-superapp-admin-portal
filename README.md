@@ -142,6 +142,7 @@ class PaymentAdmin(SuperAppModelAdmin):
     ui_quick_filters = (QuickFilter("recent", _("Recent"), q=recent_q),)  # a tab of a condition in Python
     ui_view_counts = False  # True: count cards with each view's count (a review queue) instead of tabs
     ui_export_date_field = "created"  # the export's date range (default: the first date filter)
+    ui_section = (_("Transactions"), ("shop.payment", "shop.payout"))  # lists as tabs under one title (each admin)
 ```
 
 "Filter" opens a popover with each `list_filter` field: dates (in the last N days, equal, between, on or after,

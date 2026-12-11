@@ -7,7 +7,7 @@
   .el-btn.htmx-request .el-btn-ic, form.htmx-request .el-btn-primary[type="submit"] .el-btn-ic { display: none; }
   a.el-btn { text-decoration: none; }
   a.el-btn-primary, a.el-btn-primary:hover { color: var(--on-primary); }
-  a.el-btn:not(.el-btn-primary, .el-btn-danger, .el-btn-dangerous) { color: var(--text); }
+  a.el-btn:not(.el-btn-primary, .el-btn-danger, .el-btn-dangerous, .el-btn-link) { color: var(--text); }
   .el-link { color: var(--primary-text); font-weight: 500; }
   .el-link:hover { color: var(--primary-hover); }
   .el-copy {

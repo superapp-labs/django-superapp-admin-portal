@@ -5,9 +5,10 @@ name (28/36) with its status badges (the list's status column, or the admin's: (
 facts (get_ui_detail_facts: links, mono IDs, copy buttons; the record's ID by default), the admin's sentence, and the
 actions on the right (ui/record/actions.html: up to three buttons, "More actions"). Drawn with the page, and again out
 of band (oob) when its content re-renders, so a new name or status shows at once. The facts sit under the title on
-every width; on a phone the actions come after them (detail.css).
+every width; on a phone the actions come after them (detail.css), or stay at the title's right when they are only
+"More actions" (no bottom bar then).
 {% endcomment %}<div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>
-    <header class="el-page-header el-record-head">
+    <header class="el-page-header el-record-head{% if ui_header_actions and not ui_header_actions.buttons %} is-menu-only{% endif %}">
         {% with ancestors=ui_page.crumbs|ui_ancestors %}{% if ancestors and not ui_eyebrow or ancestors|length > 1 %}
             <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}"><ol>
                 {% for crumb in ancestors %}<li>

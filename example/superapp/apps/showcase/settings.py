@@ -9,6 +9,8 @@ from superapp.apps.admin_portal.sidebar import add_sidebar_item, allowed, regist
 
 def extend_superapp_settings(main_settings):
     main_settings["INSTALLED_APPS"] += ["superapp.apps.showcase"]
+    # How admin_portal's record pages write an amount with its currency ("€13,672.76 EUR").
+    main_settings.setdefault("SUPERAPP_MONEY_FORMAT", "superapp.apps.showcase.services.money.money_text")
     _sidebar(main_settings)
 
 
@@ -24,20 +26,17 @@ def _sidebar(main_settings):
         # Its own page only: unfold marks a link active on every address it is part of (all of /showcase/...).
         "active": lambda request: request.path == reverse("admin:showcase_overview"),
         "permission": allowed("showcase.view_payment"),
+        "active": "superapp.apps.showcase.sidebar.on_overview",
     }, order=10)  # fmt: skip
+    # Stripe's Transactions: Payments, with Payouts as its second tab (the admins' ui_section); current on both.
     add_sidebar_item(main_settings, "showcase", {
-        "title": _("Payments"),
+        "title": _("Transactions"),
         "icon": "transfer",
         "link": reverse_lazy("admin:showcase_payment_changelist"),
         "permission": allowed("showcase.view_payment"),
+        "active": "superapp.apps.showcase.sidebar.in_transactions",
         "count": "superapp.apps.showcase.sidebar.payments_needing_attention",
     }, order=20)  # fmt: skip
-    add_sidebar_item(main_settings, "showcase", {
-        "title": _("Payouts"),
-        "icon": "arrow_circle_up",
-        "link": reverse_lazy("admin:showcase_payout_changelist"),
-        "permission": allowed("showcase.view_payout"),
-    }, order=30)  # fmt: skip
     add_sidebar_item(main_settings, "showcase", {
         "title": _("Customers"),
         "icon": "group",

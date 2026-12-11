@@ -45,6 +45,7 @@ export function goToList(url) {
 export function filterPop() {
   return {
     open: false,
+    built: false, // its fields are made when it first opens (filter.html <template x-if>): a lighter page
     field: "",
     nothing: false,
     init() {
@@ -60,6 +61,10 @@ export function filterPop() {
       this.open ? this.close() : this.show("");
     },
     show(field) {
+      if (!this.built) {
+        this.built = true;
+        this.$nextTick(() => window.htmx?.process(this.$refs.pop)); // its pills' links (hx-get)
+      }
       this.field = field || "";
       this.open = true;
       this.$nextTick(() => this.focusInside());

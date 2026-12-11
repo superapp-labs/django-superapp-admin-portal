@@ -140,7 +140,7 @@
   /* Badges (DESIGN_SYSTEM.md §9), Stripe's current chip: a tint with a 1 px border of the same family, 20 px, radius
      4, 12/16 500, sentence case; positive, negative, warning (action optional), urgent (action required: solid),
      info, neutral, brand; an optional 12 px icon after the word (`ui_status_icons`). */
-  .el-pill { @apply inline-flex items-center gap-1 h-5 py-0 px-1.5 rounded-badge text-[12px] leading-4 font-medium whitespace-nowrap normal-case tracking-normal align-middle; border: 1px solid transparent; }
+  .el-pill { @apply inline-flex items-center gap-1 h-5 py-0 px-1.5 rounded-badge text-[12px] leading-4 font-normal whitespace-nowrap normal-case tracking-normal align-middle; border: 1px solid transparent; }
   .el-pill svg { @apply flex-none -mr-0.5; }
   .el-p-urgent { @apply bg-danger text-(--white); border-color: var(--danger); }
   .el-p-ok { @apply bg-ok-bg text-ok-fg; border-color: var(--ok-border); }

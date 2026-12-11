@@ -338,7 +338,11 @@ payments, New customers, Top customers by spend / Payments by method, Recent pay
 scrolls sideways (36 px; their menus open as sheets from the bottom), the toolbar not sticky, one widget a row.
 
 **List** (Stripe's current list): title + header actions (export and import as 30 px icon buttons, "…", then the
-create button with its `N` hint) → optional dismissible promo/notice → saved views as tabs ("All", the list's own,
+create button with its `N` hint) → in a section of lists (`ui_section`, Stripe's Transactions: "Payments |
+Payouts"), the section's title and its tabs right under it (36 px links 14/20 600 in `--text-2`, 12 px either side,
+the first one's words under the title's; the current one in `--text` with a 2 px `--text` underline under its
+words; a 1 px `--border-strong` rule under them all; no summary line) → optional dismissible notice (`--bg-sub`, the
+bulb, one line, its action as a link (verb + noun, §16), ×, all centred on the line) → saved views as tabs ("All", the list's own,
 the person's; "+ Save as" while the search or filters differ from the view; "⋯" for the rest) → toolbar (search
 across, then "Filter" and the Table settings icon) → the applied filters as pills (+ "Clear filters") → table →
 "Viewing 1–20 of 844 results" with Previous / Next; a dark bar floats at the bottom while rows are ticked. A review
@@ -442,7 +446,7 @@ Our templates are in `themes/base/templates/ui/components/` and `themes/base/tem
 |---|---|
 | **Button** [Button] | primary (accent fill, `--ring-primary`), secondary (white, `--ring`), destructive (red fill), link. Sizes small 28 / medium 32 / large 40 px, radius 6, 14/20 600, icon 16 left. Pressed: `--press` shadow. Pending: spinner replaces the icon, disabled, label stays. Keyboard hint chip at the right (`N`). One primary per view. |
 | **Icon button** | 30-32 px square, secondary style in page headers (export, chart), bare in the top bar; always an `aria-label` and a tooltip. |
-| **Badge** [Badge] | Stripe's current chip: a tint with a 1 px border of the same family (neutral: `--bg-sub`, `--border-strong`, `--text-2`; positive: `--ok-bg`, `--ok-border`, `--ok-fg`; the same for negative, warning, info, brand; urgent: solid red), 20 px tall, radius 4, 12/16 500, padding 0 6; the word alone. A 12 px icon after the word only where an admin asks (`ui_status_icons`: ✓ positive, × negative, ⏱ neutral, ! warning; or per value, "Refunded ↩"). One per row. Everywhere a status shows: the list's status column, the record's header, Unfold's `@display(label=...)`, `{% pill %}` (`ui/status.py`). |
+| **Badge** [Badge] | Stripe's current chip: a tint with a 1 px border of the same family (neutral: `--bg-sub`, `--border-strong`, `--text-2`; positive: `--ok-bg`, `--ok-border`, `--ok-fg`; the same for negative, warning, info, brand; urgent: solid red), 20 px tall, radius 4, 12/16 400, padding 0 6; the word alone. A 12 px icon after the word only where an admin asks (`ui_status_icons`: ✓ positive, × negative, ⏱ neutral, ! warning; or per value, "Refunded ↩"). One per row. Everywhere a status shows: the list's status column, the record's header, Unfold's `@display(label=...)`, `{% pill %}` (`ui/status.py`). |
 | **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
 | **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
 | **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
@@ -523,17 +527,22 @@ Where each one is (the gallery shows them with their arguments):
   number). Narrower than the frame, the last column (the row's "…") takes what is left, so the columns don't
   stretch; wider, the table scrolls sideways inside its frame (the scrollbar under the rows) with the tick boxes and
   the key column staying put.
-- **Columns**: key column first (amount or name, 600, `tabular-nums`; an amount right-aligned with its currency code
-  after it in `--text-2` at 400, "€24.00 EUR", also in the header: `is-num`; `@display(formatting="price")` marks a
-  method column as an amount), status badge, description, related (email, linked),
+- **Columns** (each type as Stripe's Payments, Invoices and Subscriptions tables, 14/20 in `--text`, 16 px either
+  side): the key column first (the record's link, 600; an amount there is 600 with its currency code after it in
+  `--text-2` at 400, "€24.00 EUR"); other amounts and counts right-aligned at 400, header too (`is-num`;
+  `@display(formatting="price")` marks a method column as an amount); the status badge; IDs and numbers 12 px mono
+  in `--text-2` in Stripe's chip (`.el-mono`: 26 px, `--bg-sub`, a 1 px `--border`, radius 6, padding 2 6); text, names and emails left; dates left (a date field without a time: "25 Dec"); a
+  related record (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
-  on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
+  on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last;
+  the list has one menu, filled from the server when a row's "…" opens: `ui/list/row_menu_host.html`, elRowMenu,
+  `<object>/row-menu/`).
   Numbers right-aligned.
 - **Selection**: a 40 px checkbox column (48 on touch screens), always there in the header (select all) and every row: a 16 px box, radius
   4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
   a dark bar floats at the bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
-- **Empty cells** show "—" (`get_empty_value_display`, unless the admin or its site chose another).
+- **Empty cells** show "—" in the text's colour (`get_empty_value_display`, unless the admin or its site chose another).
 - **Pagination** (Stripe's): under the table on the left, "‹ ›" (ghost 28 px buttons, disabled where there is no
   previous or next page), then "1 – 20 of 844 results" in `--text-2`. Cursor-like: no page numbers. Rows per page in
   Table settings.
@@ -821,3 +830,6 @@ The dashboard has to feel instant.
   size, each cached server side (per user where it differs) and sent with `ETag` so a repeat is a 304.
 - Querysets use `select_related` / `prefetch_related`, list pages count once, and nothing in a template hits the
   database per row.
+- Nothing per row that waits for a click: a list draws only each row's "…" button and fills one shared menu when it
+  opens; its Filter popover and Table settings make their contents when first opened (`<template x-if>`); the row's
+  icons are CSS masks. Payments (25 rows): 3,431 → 1,523 nodes, 332 → 178 KB.

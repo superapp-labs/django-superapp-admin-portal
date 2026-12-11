@@ -18,3 +18,8 @@ def format_money(amount: Decimal | int | float | None, currency: str, *, code: b
     sign = "−" if value < 0 else ""
     shown = f"{sign}{symbol}{number_format(abs(value), 2, force_grouping=True)}"
     return f"{shown} {currency}" if code else shown
+
+
+def money_text(amount: Decimal | int | float | None, currency: str) -> str:
+    """Money as the record pages write it ("€13,672.76 EUR"): the project's SUPERAPP_MONEY_FORMAT."""
+    return format_money(amount, currency, code=True)
