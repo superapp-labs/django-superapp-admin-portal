@@ -1,6 +1,15 @@
 """How large a request body may be, decided before the body is read.
 
-Always on, with the limits below; ``SUPERAPP_BODY_LIMITS`` (a dict with the keys to change) raises or lowers them.
+Always on, with the limits below (``DEFAULTS``); ``SUPERAPP_BODY_LIMITS``, a dict with only the keys to change, raises
+or lowers them::
+
+    SUPERAPP_BODY_LIMITS = {
+        "signed_in": 20 * 1024 * 1024,
+        "uploads": [(r"/portal/files/document/import/", 50 * 1024 * 1024)],
+        "api": [(r"/api/v1/.*", 1024 * 1024)],
+    }
+
+A value that is no limit (``False`` included: raise a limit instead) stops ``manage.py check`` (``admin_portal.E002``).
 The middleware is always in ``MIDDLEWARE`` (right after the session and locale middleware, before the CSRF check
 reads the form).
 
@@ -16,9 +25,9 @@ A signed-in limit is the largest file or form the page takes; the form around it
 token) gets ``FORM`` more, so a file just over the page's own limit still reaches the page and gets its words.
 "uploads" and "api" are lists of ``(regex, bytes)``; the regex must match the whole path as the request wrote it
 (not decoded: ``%2F`` for a slash is no way to a larger limit). An app with an API adds its path to "api" in its own
-settings (the graphql app: /graphql); its requests still get the deadline below. A body without a length (chunked) is refused before any
-read: its size is unknown until it is read. A length that doesn't match the body can't smuggle more: the server
-reads exactly the declared length.
+settings (the graphql app: /graphql); its requests still get the deadline below. A body without a length (chunked),
+or with a length that is no plain number, is refused before any read: its size is unknown until it is read. A length
+that doesn't match the body can't smuggle more: the server reads exactly the declared length.
 
 Without a session, the whole body must arrive within ``anonymous_seconds`` (one deadline, not per read), so a slow
 sender holds a thread for seconds, not the proxy's timeout. Files spooled to /tmp are removed when the request
@@ -445,8 +454,14 @@ def _linger(sock: socket.socket) -> None:
 
 class SpoolingHandler(TemporaryFileUploadHandler):
     """Django's handler for files spooled to /tmp, which notes each file on its request, so the middleware removes
-    them all when the request ends: also a failed or refused upload's. List it in FILE_UPLOAD_HANDLERS in place of
-    ``TemporaryFileUploadHandler``."""
+    them all when the request ends: also a failed or refused upload's. Opt-in, in place of Django's
+    ``TemporaryFileUploadHandler``::
+
+        FILE_UPLOAD_HANDLERS = [
+            "django.core.files.uploadhandler.MemoryFileUploadHandler",
+            "superapp.apps.admin_portal.middleware.body_limit.SpoolingHandler",
+        ]
+    """
 
     def new_file(self, *args: Any, **kwargs: Any) -> None:
         super().new_file(*args, **kwargs)
