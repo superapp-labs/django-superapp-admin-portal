@@ -625,7 +625,7 @@ notify(User.objects.filter(groups__name="Finance"), _("Export ready"))   # a use
   made, one per person, in one insert. `kind` is `"action_required"` (something must be done: unread ones sort first)
   or `"update"`; `level` is `"info"`, `"success"`, `"warning"` or `"critical"`. `link` is a path on this site; a link
   to another site, a title over 140 characters or an unknown kind or level raises `ValidationError` before anything
-  is written. People who turned that kind off in the app (Settings > Personal > Notifications) get none.
+  is written. People who turned that kind off in the app (Settings › Notifications, `admin:settings_notifications`) get none.
 - **`mark_read(user, ids=None)`** (None: all; others' ids are passed over), **`unread_count(user)`** (kept per person
   in the shell's cache, `SUPERAPP_UI_CACHE`, and forgotten on every change), **`recent(user, kind=None, limit=20)`**.
 - **Live without websockets.** While a tab is visible its bell asks every 30 seconds whether anything changed
