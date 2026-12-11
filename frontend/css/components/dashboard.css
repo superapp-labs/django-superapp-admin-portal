@@ -6,16 +6,43 @@
  * motion. */
 @layer components {
   .el-dash { display: flex; flex-direction: column; min-width: 0; }
-  .el-dash-head { display: flex; align-items: center; min-height: 28px; }
-  .el-dash-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--text); }
-  /* The toolbar sticks under the top bar (Stripe: 61 px, a hairline under it). */
+  /* "Your overview" as Stripe's Home draws it (payments.md "Home"): the page title's size, then the toolbar. */
+  .el-dash-head { display: flex; align-items: center; min-height: 32px; margin-bottom: 8px; }
+  .el-dash-title { margin: 0; font-family: var(--font-head); font-size: var(--title-fs); line-height: var(--title-lh); font-weight: var(--title-fw); letter-spacing: var(--title-ls); color: var(--text); }
+  /* The toolbar sticks under the top bar, a hairline under it: 24 px chips 6 px apart, 28 px buttons, 16 px above
+     and below them. */
   .el-dash-bar {
     position: sticky; top: var(--top-h, 60px); z-index: 30;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px 0 16px;
     background: var(--bg); border-bottom: 1px solid var(--border-strong);
   }
-  .el-dash-bar .el-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+  .el-dash-bar .el-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+  .el-dash-bar :is(.el-chip, .el-drp-chip) { height: 24px; }
+  .el-dash-bar :is(.el-chip-main, .el-drp-chip) { padding-left: 10px; font-weight: 500; }
+  .el-dash-bar :is(.el-chip-main b, .el-drp-chip-value) { font-weight: 600; }
   .el-dash-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  /* A phone (payments.md, the iPhone's Home): "Your overview" with "+ Add" and "Edit" on its row, then the chips in
+     one row that scrolls sideways (their menus open as sheets from the bottom), not sticky. */
+  @media (max-width: 639.98px) {
+    .el-dash { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+    .el-dash > * { grid-column: 1 / -1; }
+    .el-dash-head { grid-row: 1; grid-column: 1; margin: 0; }
+    .el-dash-title { font-size: 24px; line-height: 32px; }
+    .el-dash-bar { display: contents; }
+    .el-dash-bar > .el-grow { display: none; }
+    .el-dash-tools { grid-row: 1; grid-column: 2; margin: 0; }
+    .el-dash-bar .el-filter-row {
+      grid-column: 1 / -1; flex-wrap: nowrap; margin: 12px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 16px; padding: 2px max(16px, env(safe-area-inset-left, 0px)) 14px;
+      overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--border-strong);
+    }
+    .el-dash-bar .el-filter-row::-webkit-scrollbar { display: none; }
+    .el-dash-bar .el-filter-row > * { flex: none; }
+    .el-dash-bar :is(.el-chip, .el-drp-chip) { height: 36px; }
+    .el-dash-bar .el-menu-pop {
+      position: fixed !important; inset: auto 0 0 0 !important; width: 100%; max-width: none; max-height: calc(100dvh - 48px);
+      overflow-y: auto; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  }
 
   /* The well and its grid. */
   .el-dash-well { container-type: inline-size; padding: 8px; border-radius: 12px; background: var(--offset); }
