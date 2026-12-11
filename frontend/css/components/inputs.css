@@ -107,9 +107,22 @@
   .el-choice-card > input:focus-visible { outline: none; }
   .el-choice-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-control); background: var(--bg-sub); color: var(--text-2); }
   .el-choice-card:has(> input:checked) .el-choice-ic { background: var(--primary-soft); color: var(--primary-text); }
-  .el-choice-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .el-choice-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+  .el-choice-row { display: flex; align-items: baseline; gap: 12px; }
   .el-choice-title { font-weight: 600; color: var(--text); }
+  .el-choice-aside { margin-left: auto; flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
   .el-choice-desc { font-size: 13px; line-height: 18px; color: var(--text-3); }
+  /* In a drawer or dialog a card with a description or an amount is Stripe's option card: white on the grey body,
+   * a bare 16 px icon on the title's line, the description under the title, the radio out of sight (still focused
+   * and read: the card shows its focus ring). */
+  .el-c .el-choice-card { padding: 16px; }
+  .el-c .el-choice-cards:has(.el-choice-desc, .el-choice-aside) { grid-template-columns: 1fr; }
+  .el-c .el-choice-card:has(.el-choice-desc, .el-choice-aside) .el-choice-ic { width: 20px; height: 20px; background: none; color: var(--primary-text); }
+  .el-c .el-choice-card:has(.el-choice-desc, .el-choice-aside) .el-choice-title { font-weight: 500; }
+  .el-c .el-choice-cards.is-radio .el-choice-card:has(.el-choice-desc, .el-choice-aside) > input {
+    position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none;
+  }
+  .el-c .el-choice-card:has(.el-choice-desc, .el-choice-aside) .el-choice-desc { font-size: 14px; line-height: 20px; color: var(--text-2); }
 
   /* Tags. */
   .el-tags { flex-wrap: wrap; height: auto; min-height: 32px; padding: 3px 4px; gap: 4px; cursor: text; }

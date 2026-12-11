@@ -35,7 +35,7 @@ the help text) or with your own markup around `{{ field }}`.
 | `ComboSelectMultiple` | the searchable selector for several values; the list stays open while you tick | `forms.ModelMultipleChoiceField(queryset=Tag.objects.all(), widget=ComboSelectMultiple())` |
 | `SwitchInput` | an on/off switch (`role="switch"`) for settings that apply at once | `forms.BooleanField(required=False, widget=SwitchInput(text=_("Email receipts")))` |
 | `CheckboxInput` | a checkbox with its text beside it | `forms.BooleanField(widget=CheckboxInput(text=_("I agree to the terms")))` |
-| `RadioCards` | one choice as cards: title, description, icon | `forms.ChoiceField(choices=PLANS, widget=RadioCards(descriptions={"pro": _("For teams")}, icons={"pro": "users"}))` |
+| `RadioCards` | one choice as cards: title, description, icon, an amount at the right (`asides`) | `forms.ChoiceField(choices=PLANS, widget=RadioCards(descriptions={"pro": _("For teams")}, icons={"pro": "users"}, asides={"pro": "€29"}))` |
 | `CheckboxCards` | several choices as cards | `forms.MultipleChoiceField(choices=EVENTS, widget=CheckboxCards(descriptions=EVENT_TEXTS))` |
 | `SegmentedControl` | one choice of a few, as a segmented control with a sliding thumb | `forms.ChoiceField(choices=INTERVALS, widget=SegmentedControl())` |
 | `TagsInput` | free tags as chips, with suggestions (the widget of `TagsField`) | `TagsInput(suggestions=("vip", "urgent"))` |

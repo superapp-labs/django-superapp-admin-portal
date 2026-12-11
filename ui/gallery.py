@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from superapp.apps.admin_portal.components.inputs import RadioCards
 from superapp.apps.admin_portal.ui import diffs, gallery_exchange
 from superapp.apps.admin_portal.ui.gallery_charts import chart_samples
 from superapp.apps.admin_portal.ui.gallery_foundations import foundations
@@ -102,6 +103,20 @@ class SampleContainerForm(forms.Form):
     note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
 
+class SampleFundsForm(forms.Form):
+    """The sample dialog's option card (Stripe's "Add funds to your balance"): checked, never stored."""
+
+    purpose = forms.ChoiceField(
+        label=gettext_lazy("Purpose"), choices=[("refunds", gettext_lazy("Refunds and disputes"))], initial="refunds",
+        widget=RadioCards(
+            descriptions={"refunds": gettext_lazy("Pay back a negative balance, or set aside funds for refunds and "
+                                                  "chargebacks to avoid future negative balances.")},  # fmt: skip
+            icons={"refunds": "back"}, asides={"refunds": "€0.00"},
+        ),
+    )
+    amount = forms.DecimalField(label=gettext_lazy("Amount"), min_value=1, decimal_places=2)
+
+
 CONTAINER_PARTS = {"c-drawer": "drawer", "c-dialog": "dialog", "c-confirm": "dialog"}
 
 
@@ -113,10 +128,11 @@ def _container(request: HttpRequest, part: str) -> HttpResponse:
         if request.method == "POST":
             return containers.saved()
         return TemplateResponse(request, "ui/gallery/container_confirm.html", {"action": request.get_full_path()})
-    form = SampleContainerForm(request.POST or None)
+    drawer = part == "c-drawer"
+    form = (SampleContainerForm if drawer else SampleFundsForm)(request.POST or None)
     if request.method == "POST" and form.is_valid():
         return containers.saved()
-    context = {"form": form, "action": request.get_full_path(), "drawer": part == "c-drawer"}
+    context = {"form": form, "action": request.get_full_path(), "drawer": drawer}
     response = TemplateResponse(request, "ui/gallery/container_sample.html", context)
     return containers.invalid(response) if request.method == "POST" else response
 

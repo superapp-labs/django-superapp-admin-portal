@@ -379,9 +379,11 @@ class GalleryContainerTests(TestCase):
         self.assertIn('data-ui-size="sm"', confirm)
         self.assertIn('data-body="plain"', confirm)  # a short confirmation: white, no dividers
 
-    def test_a_dialog_of_fields_has_the_grey_body(self):
+    def test_a_dialog_of_fields_has_the_grey_body_and_option_cards(self):
         body = self.client.get(self.url + "?part=c-dialog", headers=DIALOG).content.decode()
         self.assertIn('data-body="sub"', body)
+        self.assertIn('<span class="el-choice-aside">€0.00</span>', body)
+        self.assertIn('class="el-choice-desc"', body)
 
 
 class WithoutDrawerFilterTests(SimpleTestCase):
