@@ -130,13 +130,23 @@ def _heading_parts(context: template.Context) -> list[dict[str, Any]]:
     return [{"title": title}]
 
 
+def _part(crumb: Any) -> dict[str, Any]:
+    """A crumb (a dict with "title" and "link", or a ui.pages.Crumb) as Unfold's header part."""
+    if isinstance(crumb, dict):
+        return {"title": crumb.get("title", ""), "link": crumb.get("link", "")}
+    return {"title": getattr(crumb, "label", ""), "link": getattr(crumb, "href", "")}
+
+
 @register.simple_tag(takes_context=True)
 def ui_heading(context: template.Context) -> dict[str, Any]:
     """The title row of an Unfold page (ui/shell/page_title.html): the crumbs of its ancestors (a crumb repeating
     the next one dropped: templatetags/ui_layout.py `crumbs`) and its title."""
     from .ui_layout import crumbs  # noqa: PLC0415
 
-    parts = crumbs(_heading_parts(context))
+    # The account pages bring their own (account_crumbs, the authentication app's context processor): allauth's
+    # objects would read "Mfa > Authenticators". Dicts like Unfold's parts, or ui.pages.Crumb.
+    own = [_part(crumb) for crumb in context.get("account_crumbs") or ()]
+    parts = crumbs(own or _heading_parts(context))
     last = parts[-1] if parts else {"title": "", "as_entered": False}
     return {"crumbs": parts[:-1], "title": last["title"], "as_entered": last["as_entered"]}
 

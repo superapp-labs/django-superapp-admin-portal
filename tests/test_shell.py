@@ -95,6 +95,11 @@ class GuideAndCrumbTests(SimpleTestCase):
         self.assertEqual(ui_shell.ui_ancestors([Crumb("Order 7")]), [])
         self.assertEqual(ui_shell.ui_ancestors(None), [])
 
+    def test_the_account_pages_bring_their_own_crumbs(self):
+        heading = ui_shell.ui_heading(Context({"account_crumbs": [{"title": "Account", "link": "/a/"}, Crumb("Keys")]}))
+        self.assertEqual([part["title"] for part in heading["crumbs"]], ["Account"])
+        self.assertEqual(heading["title"], "Keys")
+
     def test_the_guide_shows_only_while_a_step_is_left(self):
         template = Template('{% include "ui/components/setup_guide.html" with guide=guide %}')
         left = {"id": "billing", "title": "Set up billing", "steps": [{"title": "Add a product", "url": "/p/"}]}
