@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.admin.utils import quote
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import strip_tags
 from django.utils.text import capfirst
 
 from .pages import Crumb
@@ -69,10 +70,17 @@ def list_crumb(model_admin: Any, request: HttpRequest, *, filters: bool = True) 
                  allowed)  # fmt: skip
 
 
+def record_name(model_admin: Any, request: HttpRequest, obj: Any) -> str:
+    """A record's name as its page titles it (the admin's get_ui_detail_title, in words: "Draft invoice", "€1,200.00
+    EUR"), else str(obj)."""
+    title = getattr(model_admin, "get_ui_detail_title", None)
+    return " ".join(strip_tags(str(title(request, obj))).split()) if title is not None else str(obj)
+
+
 def record_crumb(model_admin: Any, request: HttpRequest, obj: Any) -> Crumb:
     """The crumb of a record: its name, a link to its page when the person may view it."""
     allowed = model_admin.has_view_permission(request, obj)
-    return _link(str(obj), admin_url(model_admin, "change", obj.pk), allowed)
+    return _link(record_name(model_admin, request, obj), admin_url(model_admin, "change", obj.pk), allowed)
 
 
 def parent_of(model_admin: Any, obj: Any) -> tuple[Any, Any] | None:
