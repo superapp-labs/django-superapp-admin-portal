@@ -4,10 +4,16 @@
 @layer components {
   .el-page-header { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .el-page-header.el-ph-divided { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-  .el-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--text-3); }
-  .el-crumbs a { color: var(--primary-text); font-weight: 500; text-decoration: none; }
+  /* The breadcrumbs (Stripe's): an ordered list of the page's ancestors, links in the accent (--crumb-fw) 8 px from
+     a 12 px chevron in --text-3; a long trail wraps. On a phone only the nearest ancestor shows, as a back link
+     ("‹ Settings"); on touch each link's target is 44 px tall. */
+  .el-crumbs { min-height: 20px; font-size: 14px; line-height: 20px; color: var(--text-3); }
+  .el-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
+  .el-crumbs li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .el-crumbs a { position: relative; display: inline-flex; align-items: center; border-radius: 4px; color: var(--primary-text); font-weight: var(--crumb-fw); text-decoration: none; }
   .el-crumbs a:hover { text-decoration: underline; text-underline-offset: 2px; }
   .el-crumb-sep { flex: none; color: var(--text-3); }
+  .el-crumb-back { display: none; flex: none; margin-left: -4px; }
   .el-ph { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 36px; }
   .el-ph-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
   .el-ph h1, .el-title { margin: 0; font-family: var(--font-head); font-size: var(--title-fs); line-height: var(--title-lh); font-weight: var(--title-fw); letter-spacing: var(--title-ls); color: var(--text); overflow-wrap: anywhere; }
@@ -17,9 +23,14 @@
   .el-legacy-ph .el-ph-actions:empty { display: none; }
   @media (max-width: 899.98px) {
     .el-ph h1, .el-title { font-size: 24px; line-height: 32px; }
+    .el-crumbs li:not(:last-child) { display: none; }
+    .el-crumb-back { display: block; }
   }
   /* Touch screens: 32 px icon buttons 12 px apart, so their 44 px hit areas (components.css) don't overlap. */
-  @media (pointer: coarse) { .el-ph-actions { gap: 12px; } }
+  @media (pointer: coarse) {
+    .el-ph-actions { gap: 12px; }
+    .el-crumbs a::after { content: ""; position: absolute; inset: -12px -8px; }
+  }
 }
 /* Unfold's tabs (unfold/helpers/tab_items.html, under the page header), as Stripe's page tabs: --tab-gap under the
  * title (4 px in the Stripe theme; at least 12 under a description), --tab-h tall, 14/20 labels in --tab-fw 24 px

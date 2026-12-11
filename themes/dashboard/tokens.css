@@ -66,6 +66,7 @@
      pages 24. */
   --page-px: 40px; --page-max: 1360px; --page-pt: 24px; --list-max: none; --list-pt: 16px;
   --tab-h: 36px; --tab-fw: 600; --tab-gap: 4px;
+  --crumb-fw: 600; /* breadcrumb links: Stripe's 14/20 semibold */
   --row-h: 44px; --row-h-compact: 32px; --row-hover: #F6F8FA;
   /* Motion (Sail's durations; controls ease out quickly). */
   --ease-ui: cubic-bezier(0.2, 0, 0.1, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
