@@ -49,7 +49,9 @@ class ExpenseResource(resources.ModelResource):
 
 
 class ExpenseAdmin(SuperAppModelAdmin):
-    """django-import-export's default resource: every field of the model."""
+    """Leaves the file out of its form and names no resource: no import or export (test_exchange_resources)."""
+
+    exclude = ("attachment",)
 
 
 class ExpenseWithResourceAdmin(SuperAppModelAdmin):

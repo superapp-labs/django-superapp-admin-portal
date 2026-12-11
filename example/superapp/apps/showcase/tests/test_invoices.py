@@ -7,6 +7,7 @@ import json
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -126,6 +127,19 @@ class MassChangeTests(TestCase):
         self.assertEqual(response.status_code, 404)
         paid.refresh_from_db()
         self.assertEqual(paid.memo, "")
+
+
+class ImportExportTests(TestCase):
+    def test_invoices_name_no_resource_so_they_neither_import_nor_export(self):
+        """django-import-export's fallback resource took any column: an open invoice marked paid, its total rewritten."""
+        invoice = invoices.finalize(draft("100.00").pk)
+        rights = ("showcase.view_invoice", "showcase.add_invoice", "showcase.change_invoice", "showcase.view_customer")
+        self.client.force_login(fixtures.staff("billing@example.com", *rights))
+        rows = SimpleUploadedFile("rows.csv", f"id,status,amount_paid,total\n{invoice.pk},paid,1.00,1.00\n".encode())
+        upload = {"format": "0", "resource": "0", "import_file": rows}
+        self.assertEqual(self.client.post(reverse("admin:showcase_invoice_import"), upload).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:showcase_invoice_export")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:showcase_customer_export")).status_code, 200)  # it names one
 
 
 class DuplicateServiceTests(TestCase):

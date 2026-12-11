@@ -1,7 +1,6 @@
-"""An import never sets a FileField (ui/data_exchange.py, without_file_columns), with django-import-export's default
-resource or a project's own: a cell that names another record's stored file leaves the row without a file, and
-django-cleanup never deletes that file. An export imported back keeps each row's file; imports of models without files
-work as before."""
+"""An import never sets a FileField (ui/data_exchange.py, without_file_columns), even with a resource that names the
+file column: a cell that names another record's stored file leaves the row without a file, and django-cleanup never
+deletes that file. An export imported back keeps each row's file; imports of models without files work as before."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -14,7 +13,7 @@ from django.urls import reverse
 from .file_models import Expense, FileModelsTestCase, Receipt
 
 URLS = "superapp.apps.admin_portal.tests.urls"
-SITES = ("import_files_test", "import_files_resource_test")  # the default resource, then a project's own
+SITES = ("import_files_resource_test",)
 HTMX = {"HX-Request": "true", "HX-Target": "modal-content"}
 
 

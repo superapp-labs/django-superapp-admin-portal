@@ -1,15 +1,17 @@
 """Import and export on every SuperAppModelAdmin.
 
-SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: an admin imports and exports every field of its
-model, or the columns of the resource it names (`resource_classes = [CustomerResource]`; the showcase's:
-example/superapp/apps/showcase/resources.py).
+SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: an admin imports and exports the columns of the
+resource it names (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).
+An admin that names none has no Import or Export: django-import-export's fallback, a resource of every model field,
+would write fields the admin keeps read-only and export fields it withholds (exclude, fieldsets), such as a user's
+password hash. A resource lists exactly the fields its readers may see and its importers may set.
 `DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
   an Excel file unpacks to, nesting, YAML aliases); a refused file says why. A project's own format settings win.
 - **Storage** (upload_store.py): the file waits for Confirm in the database, not in one container's temp folder.
-- **Permissions**: plain Django. An import needs the admin's add and change permissions, an export its view
-  permission, each on top of django-import-export's own rule (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` /
+- **Permissions**: plain Django. An import needs a resource and the admin's add and change permissions, an export a
+  resource and its view permission, each on top of django-import-export's own rule (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` /
   `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them: "import" then needs the model's
   `import_<model>` permission, which the project creates, as Django makes only add, change, delete and view).
   Without it the menu item is gone and the page answers 403. `get_import_refusal(request)` lets an admin refuse
@@ -380,18 +382,29 @@ class DataExchangeAdminMixin:
 
     # --- permissions ---------------------------------------------------------------------------------------------
 
+    def get_resource_classes(self, request: HttpRequest) -> list[Any]:
+        """The resources the admin names; none when it names none, instead of django-import-export's resource of every
+        model field (modelresource_factory), which ignores the admin's exclude, fieldsets and read-only fields."""
+        names_one = getattr(self, "resource_classes", None) or getattr(self, "resource_class", None)
+        if not names_one and not hasattr(self, "get_resource_class"):
+            return []
+        return list(super().get_resource_classes(request))  # type: ignore[misc]
+
     def has_import_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
-        """django-import-export's rule and the admin's add and change permissions: an import adds and changes rows."""
+        """A resource to import with, django-import-export's rule and the admin's add and change permissions: an import
+        adds and changes rows."""
         return bool(
-            super().has_import_permission(request)  # type: ignore[misc]
+            self.get_import_resource_classes(request)
+            and super().has_import_permission(request)  # type: ignore[misc]
             and self.has_add_permission(request)  # type: ignore[attr-defined]
             and self.has_change_permission(request)  # type: ignore[attr-defined]
         )
 
     def has_export_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
-        """django-import-export's rule and the admin's view permission."""
+        """A resource to export with, django-import-export's rule and the admin's view permission."""
         return bool(
-            super().has_export_permission(request)  # type: ignore[misc]
+            self.get_export_resource_classes(request)  # type: ignore[attr-defined]
+            and super().has_export_permission(request)  # type: ignore[misc]
             and self.has_view_permission(request)  # type: ignore[attr-defined]
         )
 
@@ -437,8 +450,7 @@ class DataExchangeAdminMixin:
         return self._ui_exchange(request, super().process_import(request, **kwargs), "import")  # type: ignore[misc]
 
     def get_import_resource_classes(self, request: HttpRequest) -> list[Any]:
-        """The admin's import resources (its own, or django-import-export's default for the model), file columns
-        read-only (without_file_columns)."""
+        """The admin's import resources, file columns read-only (without_file_columns)."""
         resources = super().get_import_resource_classes(request)  # type: ignore[misc]
         return [without_file_columns(resource) for resource in resources]
 
