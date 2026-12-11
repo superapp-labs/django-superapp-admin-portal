@@ -5,7 +5,7 @@ Material Symbols name (`.errorlist li::before { content: "warning" }`, the
 date and time shortcuts, select2, the calendar...): the font's ligature turns
 the word into a glyph. We ship no icon font (material_icons.py), so the word
 itself showed ("warning" before a sign-in error). For every such rule in the
-built stylesheet this writes one in frontend/css/components/unfold-glyphs.css
+built stylesheet this writes one in themes/base/css/components/unfold-glyphs.css
 that empties the text and draws our SVG for that name (ui/icons.py,
 MATERIAL) as a mask in the text's colour (a data: URL, which the CSP allows
 for images).
@@ -28,7 +28,7 @@ from superapp.apps.admin_portal.ui.icons import MATERIAL, PATHS, stroke_for
 
 ROOT: Final = Path(__file__).resolve().parents[2]  # the admin_portal component
 BUILT: Final = ROOT / "static" / "admin_portal" / "theme" / "ui.css"
-OUT: Final = ROOT / "frontend" / "css" / "components" / "unfold-glyphs.css"
+OUT: Final = ROOT / "themes" / "base" / "css" / "components" / "unfold-glyphs.css"
 RULE: Final = re.compile(r"([^{}]+)\{([^{}]*)\}")
 # The glyphs sit in 14-18 px text (an error list, a date shortcut): drawn with the 16 px stroke.
 GLYPH_STROKE: Final = stroke_for(16)

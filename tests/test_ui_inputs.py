@@ -106,10 +106,9 @@ class LanguageMiddlewareOrderTests(SimpleTestCase):
 
 class SettingsTests(SimpleTestCase):
     def _settings(self, **extra):
-        app = Path("/app/superapp/apps/admin_portal")
         main_settings = {
             "BASE_DIR": Path("/app"),
-            "TEMPLATES": [{"DIRS": [app / "templates"], "OPTIONS": {"context_processors": []}}],
+            "TEMPLATES": [{"DIRS": [Path("/app/superapp/templates")], "OPTIONS": {"context_processors": []}}],
             "INSTALLED_APPS": [],
             "MIDDLEWARE": ["django.middleware.security.SecurityMiddleware", SESSION, LOCALE, AUTH, MESSAGES],
             **extra,

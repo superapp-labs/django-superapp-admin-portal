@@ -1,8 +1,9 @@
 """What a theme is: a name, its tokens (themes/<name>/tokens.css, compiled into ui.css) and how the page loads it.
 
-A theme changes how the admin looks, never what it does: every theme draws the same templates and components, so a
-page written for one works in every other. Tokens (colours, type, shape, layout, motion) carry the difference; a
-theme's theme.css may restyle a component further, always scoped to `:root[data-theme="<name>"]`.
+A theme changes how the admin looks, never what it does: every theme draws the same templates and components
+(themes/base/), so a page written for one works in every other. Tokens (colours, type, shape, layout, motion) carry
+the difference; a theme's own templates, css/index.css or js/index.js may change a component further, its CSS always
+scoped to `:root[data-theme="<name>"]` (themes/README.md "Folders").
 """
 
 from __future__ import annotations
