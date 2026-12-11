@@ -633,6 +633,9 @@ class UIContainersMixin:
 
     def _ui_scripts(self, request: HttpRequest, object_id: str | None = None) -> bool:
         """The form's widgets (or an inline's ordering) need scripts a swapped container doesn't run."""
+        own_form = getattr(self, "ui_add_form", None)
+        if own_form is not None and not object_id:
+            return bool(getattr(own_form(request=request).media, "_js", None))
         obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
         if object_id and obj is None:
             return False
@@ -707,6 +710,53 @@ class UIContainersMixin:
             "crumbs": crumbs,
             "cancel": _admin_url(self, "change", quote(obj.pk)) if obj is not None else _admin_url(self, "changelist"),
         }
+
+    def _ui_add_own_form(self, request: HttpRequest) -> HttpResponse:
+        """An admin's own add form (`ui_add_form`, ui/admin.py) in its container: the same fields, preview and save;
+        once saved, the new record's page (or `ui_add_done` in the container). Without one, the page as before."""
+        kind = container_of(request)
+        if not kind:
+            return super()._ui_add_own_form(request)  # type: ignore[misc, no-any-return]
+        from django.core.exceptions import ValidationError  # noqa: PLC0415
+        from django.template.loader import render_to_string  # noqa: PLC0415
+
+        from superapp.apps.admin_portal.ui.admin import ADD_PREVIEW_VAR  # noqa: PLC0415
+
+        if not self.has_add_permission(request):  # type: ignore[attr-defined]
+            raise PermissionDenied
+        posted = request.method == "POST"
+        form = self.ui_add_form(request.POST if posted else None, request.FILES if posted else None,  # type: ignore[attr-defined]
+                                request=request)  # fmt: skip
+        preview = getattr(self, "ui_add_preview", None)
+        if posted and request.GET.get(ADD_PREVIEW_VAR) and preview:
+            return HttpResponse(render_to_string(preview, {"form": form}, request=request))
+        if posted and form.is_valid():
+            try:
+                obj = form.save()
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                done = getattr(self, "ui_add_done", None)
+                if done:
+                    context = {"obj": obj, "next": self.get_ui_add_next(request, obj),  # type: ignore[attr-defined]
+                               "add_url": request.get_full_path(), "done": done, "kind": kind}  # fmt: skip
+                    answer = TemplateResponse(request, "ui/containers/done.html", context)
+                    answer["HX-Trigger"] = "ui-added"  # the list behind redraws
+                    return answer
+                return go(self.get_ui_add_next(request, obj))  # type: ignore[attr-defined]
+        name = self.opts.verbose_name
+        bound = [field for field in form if not field.is_hidden]
+        context = {
+            "title": getattr(self, "ui_add_label", None) or capfirst(_("Add %(name)s") % {"name": name}),
+            "summary": getattr(self, "ui_add_summary", None),
+            "form": form, "fields": bound, "hidden": [field for field in form if field.is_hidden],
+            "mixed": len({bool(field.field.required) for field in bound}) > 1,
+            "errors": form.non_field_errors(), "kind": kind, "preview": preview,
+            "preview_url": f"{request.path}?{ADD_PREVIEW_VAR}=1",
+            "multipart": form.is_multipart(),
+        }  # fmt: skip
+        response = TemplateResponse(request, "ui/containers/own_form.html", context)
+        return invalid(response) if posted else response
 
     def render_delete_form(self, request: HttpRequest, context: dict[str, Any]) -> HttpResponse:
         obj = context.get("object")

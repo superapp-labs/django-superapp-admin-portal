@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Price, Product
+from ..models import Payment, Price, Product
 from .fixtures import FreshCache, customer, price, subscription, superuser
 
 DRAWER = {"HX-Request": "true", "X-UI-Container": "drawer"}
@@ -60,3 +60,16 @@ class ShowcaseContainerTests(FreshCache, TestCase):
         self.assertEqual(self.client.post(url, headers=DIALOG).status_code, 204)
         product.refresh_from_db()
         self.assertFalse(product.active)
+
+    def test_create_payment_is_the_admins_own_form_in_the_drawer(self) -> None:
+        jane = customer()
+        url = reverse("admin:showcase_payment_add")
+        body = self.client.get(url, headers=DRAWER).content.decode()
+        self.assertIn("data-ui-title>Create payment</h2>", body)
+        self.assertIn('name="method"', body)
+        self.assertEqual(self.client.post(url, {"method": "card"}, headers=DRAWER).status_code, 422)
+        data = {"customer": jane.pk, "amount_0": "12.50", "amount_1": "EUR", "method": "card"}
+        response = self.client.post(url, data, headers=DRAWER)
+        made = Payment.objects.get(customer=jane)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["HX-Redirect"], reverse("admin:showcase_payment_change", args=[made.pk]))
