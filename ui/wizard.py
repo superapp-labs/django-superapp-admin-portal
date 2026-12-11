@@ -1,12 +1,13 @@
 """Status wizards (README.md "Status wizards"; themes/dashboard/DESIGN_SYSTEM.md §9 "Wizard"): a change of status with
-a consequence (mark an invoice paid, void it) asked step by step in a drawer, each step one Django form.
+a consequence (mark an invoice paid, void it) asked step by step in a drawer, each step one Django form. The showcase's
+invoices have one (example/superapp/apps/showcase/admin/invoice_wizard.py).
 
     class InvoiceStatus(Wizard):
         eyebrow = _("Change invoice status")
 
         def steps(self, answers):           # the path so far: it may branch on earlier answers
             path = [Step("mark", _("Mark invoice as"), MarkForm)]
-            if answers.get("mark", {}).get("status") == "void":
+            if answered(answers, "mark", "status") == "void":
                 path.append(Step("void", _("Mark invoice as void"), NoteForm, summary=True,
                                  notice=_("Voiding is permanent.")))
             return path
@@ -20,19 +21,23 @@ a consequence (mark an invoice paid, void it) asked step by step in a drawer, ea
     class InvoiceAdmin(SuperAppModelAdmin):
         ui_wizards = {"status": InvoiceStatus}
 
+        def get_object_actions(self, request, obj):     # "Void invoice" opens at the void step
+            return [*super().get_object_actions(request, obj),
+                    self.wizard_action(request, obj, "status", _("Void invoice"), answers={"mark__status": "void"})]
+
 `<pk>/wizard/<name>/` (`<app>_<model>_wizard`) is the wizard: the record's page opens it in the drawer (an
 ObjectAction with container "drawer": `wizard_action`; ui/containers.py); opened directly it is a page. Each step
 answers a container frame (ui/containers/frame.html) of 385 px ("sm"), 730 px ("md") on a step with the summary
 column; the drawer follows. The header says "Change invoice status · Step 2 of 3"; the footer Back (Cancel on
 the first step), Next, and Confirm on the last. Earlier answers travel as hidden fields and are checked again on
 Confirm, so nothing is kept between requests; Confirm locks the record and asks `disabled_reason()` again on it.
-`?<step>-<field>=value` answers a step in advance: the wizard opens at
-the first step left (the record's "Void invoice" opens at the void step; Back still goes to the first).
+`?<step>-<field>=value` answers a step in advance: the wizard opens at the first step left (Back still goes to the
+first).
 
 A step with errors comes back with them under their fields, the focus on the first (422, `containers.invalid`).
 Confirm runs `done`; a ValidationError from it shows above the form. Then the container closes and the page draws
-the record again (`containers.saved()`); opened as a page it goes back to the record's page. Only whoever may change the record
-may use it, and only while `disabled_reason()` says nothing.
+the record again (`containers.saved()`); opened as a page it goes back to the record's page. Only whoever may change
+the record may use it, and only while `disabled_reason()` says nothing.
 """
 
 from __future__ import annotations
