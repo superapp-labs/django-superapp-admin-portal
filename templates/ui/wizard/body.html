@@ -1,48 +1,7 @@
 {% load i18n ui unfold %}{% comment %}
-A wizard's step (ui/wizard.py; DESIGN_SYSTEM.md §9 "Wizard"): what a drawer shows (X-UI-Container), or a page's card
-(page.html). The header: the eyebrow with the step ("Change invoice status · Step 2 of 3"), the step's title, ✕. The
-body: the step's form (fields with their help and errors) and, on a summary step, the summary column beside it (the
-drawer widens from 385 to 730 px: data-wide). A step's notice (a caution: "Voiding is permanent.") sits above the
-footer. The footer: Cancel on the first step, else Back; Next, and Confirm on the last. Earlier answers travel as
-hidden fields. In the drawer the form posts itself back (htmx); a step with errors comes back with them (422) and the
-focus on the first (js/components/wizard.js).
-{% endcomment %}{% with wizard=ui_wizard step=ui_wizard.step form=ui_wizard.form %}<form class="el-wizard" method="post" action="{{ wizard.url }}" novalidate data-ui-wizard{% if wizard.wide %} data-wide{% endif %} data-dirty-guard x-data="elDirtyForm"{% if wizard.container %} hx-post="{{ wizard.url }}" hx-target="this" hx-swap="outerHTML" hx-headers='{"X-UI-Container": "drawer"}'{% endif %} aria-labelledby="ui-wizard-title">
-    {% csrf_token %}
-    <input type="hidden" name="_wizard_step" value="{{ step.name }}">
-    {% for key, value in wizard.kept %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-    <div class="el-wizard-head">
-        <div class="el-wizard-titles">
-            <p class="el-wizard-eyebrow">{{ wizard.eyebrow }} · {% blocktrans with number=wizard.number count=wizard.count %}Step {{ number }} of {{ count }}{% endblocktrans %}</p>
-            <h2 class="el-wizard-title" id="ui-wizard-title">{{ step.title }}</h2>
-        </div>
-        {% if wizard.container %}<button type="button" class="el-btn el-btn-ghost el-btn-icon el-btn-sm" data-ui-close title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 stroke=2 %}</button>{% endif %}
-    </div>
-    <div class="el-wizard-body">
-        <div class="el-wizard-main">
-            {% if wizard.problem %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" text=wizard.problem %}{% endcomponent %}{% endif %}
-            {% if not wizard.blocked %}
-                {% if form.non_field_errors %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" %}{% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}{% endif %}
-                <div class="el-wizard-fields">
-                    {% for bound in form.visible_fields %}{% include "ui/editor/input.html" with optional=True %}{% endfor %}
-                    {% for bound in form.hidden_fields %}{{ bound }}{% endfor %}
-                </div>
-                {% if step.notice %}{% component "ui/components/callout.html" with tone="warn" icon="alert" text=step.notice css="el-wizard-notice" %}{% endcomponent %}{% endif %}
-            {% endif %}
-        </div>
-        {% if wizard.summary %}{% include "ui/wizard/summary.html" with summary=wizard.summary %}{% endif %}
-    </div>
-    <div class="el-wizard-foot">
-        {% if wizard.first %}
-            {% if wizard.container %}<button type="button" class="el-btn" data-ui-close>{% trans "Cancel" %}</button>{% else %}<a class="el-btn" href="{{ wizard.record_url }}">{% trans "Cancel" %}</a>{% endif %}
-        {% else %}
-            <button type="submit" class="el-btn" name="_wizard_go" value="back" formnovalidate>{% trans "Back" %}</button>
-        {% endif %}
-        {% if not wizard.blocked %}
-            {% if wizard.last %}
-                <button type="submit" class="el-btn el-btn-primary" name="_wizard_go" value="confirm" data-wizard-primary><span class="el-spinner" aria-hidden="true"></span>{{ wizard.confirm }}</button>
-            {% else %}
-                <button type="submit" class="el-btn el-btn-primary" name="_wizard_go" value="next" data-wizard-primary><span class="el-spinner" aria-hidden="true"></span>{% trans "Next" %}</button>
-            {% endif %}
-        {% endif %}
-    </div>
-</form>{% endwith %}
+A wizard's step in the drawer (ui/wizard.py; ui/containers/frame.html; DESIGN_SYSTEM.md §9 "Wizard"): the eyebrow
+with the step ("Change invoice status · Step 2 of 3"), the step's title, ×; the step (_step.html); the footer: Cancel
+on the first step (discards), else Back; Next, or Confirm on the last. 385 px, 730 px with the summary column. The
+frame posts back into the drawer: a step with errors returns with them (422), Confirm closes it (ui:saved).
+{% endcomment %}{% with wizard=ui_wizard %}{% capture as foot silent %}{% if wizard.first %}<button type="button" class="el-btn el-btn-sm" data-ui-cancel>{% translate "Cancel" %}</button>{% else %}<button type="submit" class="el-btn el-btn-sm" name="_wizard_go" value="back" formnovalidate>{% translate "Back" %}</button>{% endif %}{% if not wizard.blocked %}{% if wizard.last %}{% include "ui/containers/_primary.html" with label=wizard.confirm name="_wizard_go" value="confirm" %}{% else %}{% translate "Next" as next %}{% include "ui/containers/_primary.html" with label=next name="_wizard_go" value="next" %}{% endif %}{% endif %}{% endcapture %}
+{% component "ui/containers/frame.html" with title=wizard.step.title eyebrow=wizard.heading size=wizard.size action=wizard.url errors=wizard.errors errors_shown=wizard.invalid foot=foot css="el-wizard" %}{% include "ui/wizard/_step.html" %}{% endcomponent %}{% endwith %}

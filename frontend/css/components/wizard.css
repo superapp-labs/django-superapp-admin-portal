@@ -1,30 +1,18 @@
-/* Status wizards (ui/wizard.py, templates/ui/wizard/; DESIGN_SYSTEM.md §9 "Wizard"): a right drawer, full height,
- * 385 px, widening to 730 px (240 ms) on a step with the summary column (data-wide). A header (the eyebrow 14/20 600
- * "Change invoice status · Step 2 of 3", the title 20/28 700, ✕), the step's fields scrolling on their own, a caution
- * pinned above the footer, the footer (Back / Next / Confirm) on the right. The summary column on --bg-sub. On a phone
- * the drawer is the whole screen and the summary goes under the fields. Opened directly: the same in a card.
- * Until the containers land (R1) the drawer is Unfold's modal restyled here (js/components/wizard.js). */
+/* Status wizards (ui/wizard.py, templates/ui/wizard/; DESIGN_SYSTEM.md §9 "Wizard"): each step is a container frame
+ * (containers.css) in the right drawer: 385 px ("sm"), 730 px ("md") on the step with the summary column, which sits on
+ * --bg-sub to the right of the fields, full height. On a phone the drawer is the whole screen and the summary goes
+ * under the fields. Opened directly: the same in a card. And the pending toast ("Duplicating…"). */
 @layer components {
-  .el-modal-wrap:has(> #modal-content > [data-ui-wizard]) { place-items: stretch end; padding: 0; perspective: none; }
-  #modal-content.el-dialog:has(> [data-ui-wizard]) {
-    width: min(385px, 100vw); height: 100dvh; max-height: none; border-radius: 0; overflow: hidden;
-    transition: width var(--dur-4) var(--ease-out); animation: el-wizard-in var(--dur-6) var(--ease-out) both;
-  }
-  #modal-content.el-dialog:has(> [data-ui-wizard][data-wide]) { width: min(730px, 100vw); }
-  @keyframes el-wizard-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-  .el-wizard { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--raised); }
-  .el-wizard-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-  .el-wizard-titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .el-wizard-eyebrow { margin: 0; color: var(--text-2); font-size: 14px; line-height: 20px; font-weight: 600; }
-  .el-wizard-title { margin: 0; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
-  .el-wizard-body { flex: 1 1 auto; display: flex; min-height: 0; }
-  .el-wizard-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 20px; overflow-y: auto; }
-  .el-wizard-fields { display: flex; flex-direction: column; gap: 16px; }
-  .el-wizard-fields .el-choice-cards { grid-template-columns: minmax(0, 1fr); }
-  .el-wizard-notice { margin-top: auto; }
+  .el-wizard-body { display: flex; flex-direction: column; gap: 24px; }
+  .el-wizard-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .el-wizard-main .el-choice-cards { grid-template-columns: minmax(0, 1fr); }
+  .el-wizard .el-c-body:has(.has-summary) { display: flex; flex-direction: column; padding: 0; }
+  .el-wizard .el-c-body:has(.has-summary) > .el-c-errors { margin: 20px 20px 0; }
+  .el-wizard .el-c-fields:has(> .has-summary) { flex: 1 0 auto; }
+  .el-wizard-body.has-summary { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 345px; gap: 0; }
+  .has-summary > .el-wizard-main { padding: 20px; }
   .el-wizard-summary {
-    flex: none; display: flex; flex-direction: column; gap: 12px; width: 345px; padding: 20px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px; padding: 20px;
     border-left: 1px solid var(--border); background: var(--bg-sub);
   }
   .el-wizard-summary h3 { margin: 0; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
@@ -37,22 +25,11 @@
   .el-wizard-rows div { display: flex; justify-content: space-between; gap: 12px; }
   .el-wizard-rows dt { color: var(--text-2); }
   .el-wizard-rows dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
-  .el-wizard-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .el-c-page.el-wizard { max-width: 760px; padding: 0; overflow: hidden; }
   .el-toast-pending .el-spinner { color: var(--on-primary); }
 
-  /* Opened as a page */
-  .el-wizard-card { max-width: 760px; padding: 0; overflow: hidden; }
-  .el-wizard-card .el-wizard { height: auto; }
-
   @media (max-width: 639px) {
-    #modal-content.el-dialog:has(> [data-ui-wizard]), #modal-content.el-dialog:has(> [data-ui-wizard][data-wide]) { width: 100vw; }
-    .el-wizard-body { flex-direction: column; overflow-y: auto; }
-    .el-wizard-main { flex: none; overflow: visible; }
-    .el-wizard-summary { width: auto; border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
-    .el-wizard-foot .el-btn { flex: 1 1 auto; height: 40px; }
+    .el-wizard-body.has-summary { display: flex; flex-direction: column; }
+    .el-wizard-summary { border-left: 0; border-top: 1px solid var(--border); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    #modal-content.el-dialog:has(> [data-ui-wizard]) { transition: none; animation: none; }
-  }
-  html[data-motion="reduced"] #modal-content.el-dialog:has(> [data-ui-wizard]) { transition: none; animation: none; }
 }

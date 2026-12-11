@@ -20,22 +20,22 @@ a consequence (mark an invoice paid, void it) asked step by step in a drawer, ea
     class InvoiceAdmin(SuperAppModelAdmin):
         ui_wizards = {"status": InvoiceStatus}
 
-`<pk>/wizard/<name>/` (`<app>_<model>_wizard`) is the wizard: the record's page opens it as a drawer (an
-ObjectAction with container "drawer": `wizard_action`); opened directly it is a page. The drawer is 385 px, 730 px
-on a step with the summary column. The header says "Change invoice status · Step 2 of 3"; the footer Back (Cancel on
+`<pk>/wizard/<name>/` (`<app>_<model>_wizard`) is the wizard: the record's page opens it in the drawer (an
+ObjectAction with container "drawer": `wizard_action`; ui/containers.py); opened directly it is a page. Each step
+answers a container frame (ui/containers/frame.html) of 385 px ("sm"), 730 px ("md") on a step with the summary
+column; the drawer follows. The header says "Change invoice status · Step 2 of 3"; the footer Back (Cancel on
 the first step), Next, and Confirm on the last. Earlier answers travel as hidden fields and are checked again on
 Confirm, so nothing is kept between requests. `?<step>-<field>=value` answers a step in advance: the wizard opens at
 the first step left (the record's "Void invoice" opens at the void step; Back still goes to the first).
 
-A step with errors comes back with them under their fields, the focus on the first (422). Confirm runs `done`; a
-ValidationError from it shows above the form. Then the container closes and the page draws the record again
-(204 + HX-Trigger "ui:saved"); opened as a page it goes back to the record's page. Only whoever may change the record
+A step with errors comes back with them under their fields, the focus on the first (422, `containers.invalid`).
+Confirm runs `done`; a ValidationError from it shows above the form. Then the container closes and the page draws
+the record again (`containers.saved()`); opened as a page it goes back to the record's page. Only whoever may change the record
 may use it, and only while `disabled_reason()` says nothing.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -46,7 +46,9 @@ from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch, path, reverse
 from django.utils.http import urlencode
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
+
+from superapp.apps.admin_portal.ui.containers import container_of, invalid, saved
 
 if TYPE_CHECKING:
     from django import forms
@@ -57,8 +59,6 @@ if TYPE_CHECKING:
 
 STEP_VAR, GO_VAR = "_wizard_step", "_wizard_go"
 NEXT, BACK, CONFIRM = "next", "back", "confirm"
-# The container a request comes from (the drawer, R1's containers): its body only.
-CONTAINER_HEADER = "X-UI-Container"
 
 
 @dataclass(frozen=True)
@@ -142,6 +142,7 @@ class UIWizardMixin:
         answers = options.pop("answers", {})
         wizard = self.ui_wizards[name](self, request, obj)
         reason = wizard.disabled_reason()
+        options.setdefault("size", "sm")
         return ObjectAction(label, self.wizard_url(obj, name, **answers), container="drawer",
                             disabled_reason=reason, **options)  # fmt: skip
 
@@ -172,8 +173,10 @@ class _Run:
         self.record_url = reverse(f"{model_admin.admin_site.name}:{model_admin.opts.app_label}_"
                                   f"{model_admin.opts.model_name}_change", args=(obj.pk,))  # fmt: skip
 
-    def form(self, step: Step, answers: dict[str, dict[str, Any]], *, bound: bool = True) -> Any:
-        has_data = bound and any(key.startswith(f"{step.name}-") for key in self.data)
+    def form(self, step: Step, answers: dict[str, dict[str, Any]], *, bound: bool | None = None) -> Any:
+        """The step's form; bound when the request carries its fields (None), always (True: the step just posted,
+        an empty choice included) or never (False)."""
+        has_data = bound if bound is not None else any(key.startswith(f"{step.name}-") for key in self.data)
         kwargs = {"prefix": step.name, **self.wizard.get_form_kwargs(step, answers)}
         return step.form_class(self.data if has_data else None, **kwargs)
 
@@ -224,9 +227,9 @@ class _Run:
             answers = {k: v for k, v in answers.items() if k in {s.name for s in path_now[:back]}}
             return self.render(path_now, answers, back, show_errors=False)
         step = path_now[index]
-        form = self.form(step, answers)
+        form = self.form(step, answers, bound=True)
         if not form.is_valid():
-            return self.render(path_now, answers, index, current_form=form, status=422)
+            return invalid(self.render(path_now, answers, index, current_form=form))
         answers[step.name] = form.cleaned_data
         path_now = self.wizard.steps(answers)
         if go != CONFIRM or index < len(path_now) - 1:
@@ -235,16 +238,14 @@ class _Run:
             with transaction.atomic():
                 self.wizard.done(answers)
         except ValidationError as error:
-            return self.render(path_now, answers, index, current_form=form, problem=" ".join(error.messages),
-                               status=422)  # fmt: skip
-        if self.request.headers.get(CONTAINER_HEADER):
-            saved = {"ui:saved": {"url": self.record_url}}
-            return HttpResponse(status=204, headers={"HX-Trigger": json.dumps(saved)})
+            return invalid(self.render(path_now, answers, index, current_form=form, problem=" ".join(error.messages)))
+        if container_of(self.request):
+            return saved()
         return HttpResponseRedirect(self.record_url)
 
     def render(  # noqa: PLR0913 - one call per way a step is shown
         self, path_now: list[Step], answers: dict[str, dict[str, Any]], index: int, *, current_form: Any = None,
-        show_errors: bool = True, problem: str = "", status: int = 200, blocked: bool = False,
+        show_errors: bool = True, problem: str = "", blocked: bool = False,
     ) -> HttpResponse:  # fmt: skip
         from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
 
@@ -257,6 +258,10 @@ class _Run:
         summary = self.wizard.summary(answers) if step.summary else None
         last = index == len(path_now) - 1
         admin = self.model_admin
+        errors = [problem] if problem else []
+        if not blocked:
+            errors += [str(error) for error in form.non_field_errors()]
+        where = gettext("Step %(number)d of %(count)d") % {"number": index + 1, "count": len(path_now)}
         context = {
             **admin.admin_site.each_context(self.request),
             "opts": admin.opts,
@@ -264,13 +269,16 @@ class _Run:
             "original": self.obj,
             "ui_wizard": {
                 "eyebrow": self.wizard.eyebrow,
+                "heading": f"{self.wizard.eyebrow} · {where}",
                 "step": step,
                 "number": index + 1,
                 "count": len(path_now),
                 "form": form,
                 "kept": kept,
                 "summary": summary,
-                "wide": bool(summary),
+                "size": "md" if summary else "sm",
+                "errors": errors,
+                "invalid": bool(form.is_bound and form.errors) or bool(problem),
                 "last": last,
                 "first": index == 0,
                 "confirm": self.wizard.confirm_label,
@@ -278,7 +286,7 @@ class _Run:
                 "blocked": blocked,
                 "url": self.request.path,
                 "record_url": self.record_url,
-                "container": bool(self.request.headers.get(CONTAINER_HEADER)),
+                "container": bool(container_of(self.request)),
             },
             "ui_page": PageHeader(title=str(step.title), crumbs=[
                 Crumb(str(admin.opts.verbose_name_plural).capitalize(), reverse(
@@ -286,8 +294,8 @@ class _Run:
                 Crumb(str(self.obj), self.record_url),
             ]),
         }  # fmt: skip
-        template = "ui/wizard/body.html" if self.request.headers.get(CONTAINER_HEADER) else "ui/wizard/page.html"
-        return TemplateResponse(self.request, template, context, status=status)
+        template = "ui/wizard/body.html" if container_of(self.request) else "ui/wizard/page.html"
+        return TemplateResponse(self.request, template, context)
 
     def _step_names(self, answers: dict[str, dict[str, Any]]) -> set[str]:
         """Every step the wizard can show (its answers travel along, so Back then Next keeps them)."""
@@ -304,4 +312,4 @@ def answered(answers: dict[str, dict[str, Any]], step: str, name: str, default: 
     return answers.get(step, {}).get(name, default)
 
 
-__all__ = ["CONTAINER_HEADER", "Step", "UIWizardMixin", "Wizard", "answered"]
+__all__ = ["Step", "UIWizardMixin", "Wizard", "answered"]

@@ -19,9 +19,9 @@
  *
  * elPreview: a preview's tabs and its iframe (preview_frame.html): data-live draws it from #ui-editor-form (a POST,
  * nothing saved; window event "ui-preview-refresh", detail.url: a new address), otherwise from the saved record.
- * elReview: the review dialog: the primary's words follow the chosen option; an answer with errors (400) is swapped
- * in. */
-import { openModal } from "./common.js";
+ * elReview: the review (a dialog of js/components/containers.js, 944 px): the primary's words follow the chosen option.
+ */
+import { openContainer } from "./containers.js";
 
 const COMMIT_MS = 500;
 const SEARCH_MS = 150;
@@ -463,8 +463,8 @@ export function editor() {
     const data = await save("review");
     button?.removeAttribute("aria-busy");
     if (!data?.ok) return;
-    if (data.review && window.htmx) {
-      window.htmx.ajax("GET", data.review, { target: "#modal-content", swap: "innerHTML" }).then(openModal);
+    if (data.review) {
+      openContainer("dialog", data.review, { size: "lg", opener: button });
     } else if (data.redirect) {
       window.location.assign(data.redirect);
     }
@@ -702,26 +702,8 @@ export function review() {
       const box = this.$root;
       box.addEventListener("change", (event) => {
         if (event.target.name !== "mode") return;
-        const label = box.querySelector("[data-review-label]");
+        const label = box.querySelector("[data-review-primary] > span:not(.el-spinner)");
         if (label && event.target.dataset.primary) label.textContent = event.target.dataset.primary;
-      });
-      box.addEventListener("htmx:beforeRequest", () => {
-        box.querySelector("[data-review-primary]")?.setAttribute("aria-busy", "true");
-      });
-      box.addEventListener("htmx:afterRequest", () => {
-        box.querySelector("[data-review-primary]")?.removeAttribute("aria-busy");
-      });
-      box.addEventListener("htmx:beforeSwap", (event) => {
-        if (event.detail.xhr?.status === 400) {
-          event.detail.shouldSwap = true;
-          event.detail.isError = false;
-        }
-      });
-      box.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-          event.preventDefault();
-          box.requestSubmit();
-        }
       });
     },
   };

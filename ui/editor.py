@@ -64,6 +64,7 @@ from django.utils import formats, timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
+from superapp.apps.admin_portal.ui.containers import container_of, go, invalid
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 
 if TYPE_CHECKING:
@@ -526,31 +527,32 @@ class UIEditorMixin:
         return super().response_change(request, obj)  # type: ignore[misc, no-any-return]
 
     def _editor_saved(self, request: HttpRequest, obj: Any) -> HttpResponse:
-        """Saved through Django's change form: a draft saved (its new address, the time, what the page now shows),
-        or on to the review (or the record's page)."""
+        """Saved through Django's change form. The editor's script gets what the page now is (its address, title,
+        the time, the ui_seen token, the line items with their keys) and where to go next: the review, or the
+        record's page (`redirect`, after "save" or a review with no options)."""
         action = request.POST.get(EDITOR_VAR, SAVE)
         record_url = self.ui_editor_url("change", obj.pk)
         review_url = self.ui_editor_url("review", obj.pk) if self.get_review_options(request, obj) else ""
         if not wants_json(request):
             return HttpResponseRedirect(review_url if action == REVIEW and review_url else record_url)
-        if action == AUTOSAVE:
-            seen = ""
-            seen_on = getattr(self, "_ui_seen_on", None)
-            if seen_on is not None and seen_on():
-                form_class = self.get_form(request, obj, change=True)  # type: ignore[attr-defined]
-                token = getattr(form_class(instance=obj), "ui_seen_token", None)
-                seen = token() if callable(token) else ""
-            return JsonResponse({
-                "ok": True,
-                "url": self.editor_url(obj),
-                "record": record_url,
-                "title": self._editor_title(obj),
-                "status": self._saved_at(obj),
-                "seen": seen,
-                "preview": self.ui_editor_url("preview", obj.pk, "tab").removesuffix("tab/"),
-                "lines": self._render_lines(request, obj, self._line_formsets(request, obj, bound=False)),
-            })  # fmt: skip
-        return JsonResponse({"ok": True, "review": review_url if action == REVIEW else "", "redirect": record_url})
+        seen = ""
+        seen_on = getattr(self, "_ui_seen_on", None)
+        if seen_on is not None and seen_on():
+            form_class = self.get_form(request, obj, change=True)  # type: ignore[attr-defined]
+            token = getattr(form_class(instance=obj), "ui_seen_token", None)
+            seen = token() if callable(token) else ""
+        return JsonResponse({
+            "ok": True,
+            "url": self.editor_url(obj),
+            "record": record_url,
+            "title": self._editor_title(obj),
+            "status": self._saved_at(obj),
+            "seen": seen,
+            "preview": self.ui_editor_url("preview", obj.pk, "tab").removesuffix("tab/"),
+            "lines": self._render_lines(request, obj, self._line_formsets(request, obj, bound=False)),
+            "review": review_url if action == REVIEW else "",
+            "redirect": record_url if action in (REVIEW, SAVE) else "",
+        })  # fmt: skip
 
     # ------------------------------------------------------------------------------------------------ preview
     def preview_view(self, request: HttpRequest, tab: str, object_id: str | None = None) -> HttpResponse:
@@ -632,9 +634,7 @@ class UIEditorMixin:
                 problem = " ".join(error.messages)
             else:
                 done = self.ui_editor_url("change", obj.pk)
-                if is_htmx(request):
-                    return HttpResponse(status=204, headers={"HX-Redirect": done})
-                return HttpResponseRedirect(done)
+                return go(done) if container_of(request) or is_htmx(request) else HttpResponseRedirect(done)
         from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
 
         mode = form["mode"].value() or options[0].value
@@ -651,6 +651,7 @@ class UIEditorMixin:
                 "mode": str(mode),
                 "primary": next((o.primary for o in options if o.value == str(mode)), options[0].primary),
                 "problem": problem,
+                "errors": [problem, *[str(e) for e in form.non_field_errors()]] if problem else form.non_field_errors(),
                 "url": self.ui_editor_url("review", obj.pk),
                 "back": self.editor_url(obj),
                 "tabs": self.get_preview_tabs(request, obj),
@@ -661,8 +662,9 @@ class UIEditorMixin:
                 Crumb(str(obj), self.ui_editor_url("change", obj.pk)),
             ]),
         }  # fmt: skip
-        status = 400 if posted else 200
-        return TemplateResponse(request, "ui/editor/review.html", context, status=status)
+        template = "ui/editor/review_dialog.html" if container_of(request) else "ui/editor/review.html"
+        response = TemplateResponse(request, template, context)
+        return invalid(response) if posted else response
 
     # ------------------------------------------------------------------------------------------------ duplicate
     def duplicate_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
@@ -678,9 +680,7 @@ class UIEditorMixin:
             copy = self.duplicate_object(request, obj)
             self.log_addition(request, copy, [{"added": {}}])  # type: ignore[attr-defined]
         target = self.editor_url(copy) if self.ui_editor else self.ui_editor_url("change", copy.pk)
-        if is_htmx(request):
-            return HttpResponse(status=204, headers={"HX-Redirect": target})
-        return HttpResponseRedirect(target)
+        return go(target) if is_htmx(request) else HttpResponseRedirect(target)
 
 
 def _mode_form(options: list[ReviewOption]) -> type[forms.Form]:

@@ -16,9 +16,9 @@ saved line, "Remove item" left). A line marked for deletion stays in the form, h
         </div>
         {% if form.non_field_errors %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" %}{% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}{% endif %}
         <div class="el-ed-line-grid">
-            {% include "ui/editor/input.html" with bound=row.title_field css="el-ed-line-title-field" %}
-            {% include "ui/editor/input.html" with bound=row.quantity_field css="el-ed-line-qty-field" %}
-            {% include "ui/editor/input.html" with bound=row.price_field css="el-ed-line-price-field" %}
+            {% include "ui/editor/input.html" with bound=row.title_field field_css="el-ed-line-title-field" %}
+            {% include "ui/editor/input.html" with bound=row.quantity_field field_css="el-ed-line-qty-field" %}
+            {% include "ui/editor/input.html" with bound=row.price_field field_css="el-ed-line-price-field" %}
             {% for bound in row.others %}{% include "ui/editor/input.html" %}{% endfor %}
         </div>
         {% for bound in row.hidden %}{{ bound }}{% endfor %}

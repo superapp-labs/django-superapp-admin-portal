@@ -111,12 +111,6 @@
   .el-ed-loading[hidden] { display: none; }
 
   /* Review */
-  #modal-content:has(> .el-review) { width: min(944px, 100%); max-height: min(86vh, 800px); overflow: hidden; }
-  #modal-content > .el-review { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-  .el-review .el-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .el-review-foot { border-top: 1px solid var(--border); padding-top: 12px; }
-  .el-review-head { flex-direction: row; align-items: flex-start; justify-content: space-between; }
-  .el-review-head h2 { margin: 0; }
   .el-review-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; }
   .el-review-options { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .el-review-seg { display: grid; width: 100%; }
@@ -125,8 +119,8 @@
   .el-review-desc { margin: 0; color: var(--text-body); }
   .el-review-preview { min-width: 0; padding: 16px; border-radius: var(--r-card); background: var(--bg-sub); }
   .el-review-preview .el-ed-frame { height: 480px; }
-  .el-review-card { padding: 0; }
-  .el-review-page .el-dialog-head { padding-top: 20px; }
+  .el-cdialog .el-review .el-c-body { padding-top: 16px; }
+  .el-c-page.el-review { max-width: 1000px; padding: 0; overflow: hidden; }
 
   /* Derived documents (a credit note): a bordered card, a white head, a grey body in sections, a white foot */
   .el-derived { overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); }
