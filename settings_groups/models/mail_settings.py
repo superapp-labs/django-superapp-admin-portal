@@ -46,6 +46,7 @@ class MailSettings(SettingsGroup):
         choices=[("starttls", _("STARTTLS (port 587)")), ("tls", _("TLS (port 465)")), ("none", _("None"))],
     )
     username = models.CharField(_("User name"), max_length=254, blank=True, default="")
+    # Stored as typed (the relay needs it back): protect the database and its backups like the project's other secrets.
     password = models.CharField(_("Password"), max_length=512, blank=True, default="")
     from_address = models.EmailField(
         _("Sender address"),
