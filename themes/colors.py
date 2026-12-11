@@ -27,6 +27,8 @@ AA: Final = 4.5
 # The OKLCH lightness a chart series may have, light and dark mode (the dataviz method's bands, kept clear of their
 # edges so the first series also reads at 3:1 on the surfaces).
 CHART_BANDS: Final = {"light": (0.45, 0.72), "dark": (0.60, 0.68)}
+# How far apart two chart series must be (OKLab ΔE × 100 in normal vision: the dataviz method's floor for neighbours).
+SERIES_FLOOR: Final = 15
 # A ready-made choice in the pickers: (name, colour).
 PRESETS: Final = (
     ("Cobalt", "#314EF4"),
@@ -146,6 +148,25 @@ def _series(hex_value: str, mode: str) -> str:
     return from_oklch(min(max(lightness, low), high), chroma, hue)
 
 
+def distance(one: str, other: str) -> float:
+    """How different two colours look: OKLab ΔE × 100 (the dataviz method's measure)."""
+    (l1, c1, h1), (l2, c2, h2) = to_oklch(one), to_oklch(other)
+    first = (l1, c1 * math.cos(math.radians(h1)), c1 * math.sin(math.radians(h1)))
+    second = (l2, c2 * math.cos(math.radians(h2)), c2 * math.sin(math.radians(h2)))
+    return 100 * math.dist(first, second)
+
+
+def series_swap(series: str, theirs: tuple[str, ...]) -> dict[str, str]:
+    """When the accent's chart series looks like one of the theme's other series, that one takes the accent's former
+    colour (the theme's own first series), so no two series look alike: {"chart-3": "#314EF4"}, or {} when nothing
+    is close, the theme lists no series, or the former colour is close to the accent too."""
+    if not theirs or distance(series, theirs[0]) < SERIES_FLOOR:
+        return {}
+    close = [(distance(series, value), slot) for slot, value in enumerate(theirs[1:], start=2)]
+    nearest = min(close, default=(SERIES_FLOOR, 0))
+    return {f"chart-{nearest[1]}": theirs[0]} if nearest[0] < SERIES_FLOOR else {}
+
+
 def _rgba(hex_value: str, alpha: float) -> str:
     r, g, b = (round(c * 255) for c in _rgb(hex_value))
     return f"rgba({r}, {g}, {b}, {alpha})"
@@ -212,12 +233,15 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
 
 
 @lru_cache(maxsize=64)
-def accent_css(hex_value: str) -> str:
-    """The accent's tokens as CSS: on a page with data-accent, more specific than any theme's own tokens."""
+def accent_css(hex_value: str, series: tuple[tuple[str, ...], tuple[str, ...]] = ((), ())) -> str:
+    """The accent's tokens as CSS: on a page with data-accent, more specific than any theme's own tokens. `series`
+    is the theme's chart-1 ... chart-6, light and dark: one too close to the accent's series swaps (series_swap)."""
     tokens = accent_tokens(hex_value)
     unfold_steps = "".join(f"--color-primary-{step}:{value};" for step, value in tokens["steps"].items())
-    light = "".join(f"--{name}:{value};" for name, value in tokens["light"].items())
-    dark = "".join(f"--{name}:{value};" for name, value in tokens["dark"].items())
+    light_tokens = {**tokens["light"], **series_swap(tokens["light"]["chart-1"], series[0])}
+    dark_tokens = {**tokens["dark"], **series_swap(tokens["dark"]["chart-1"], series[1])}
+    light = "".join(f"--{name}:{value};" for name, value in light_tokens.items())
+    dark = "".join(f"--{name}:{value};" for name, value in dark_tokens.items())
     return (
         f":root[data-theme][data-accent]{{{light}{unfold_steps}}}"
         f":root[data-theme][data-accent].dark{{{dark}}}"

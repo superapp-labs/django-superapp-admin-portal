@@ -48,4 +48,5 @@ def accent() -> str:
 def context(request: HttpRequest) -> dict[str, object]:  # noqa: ARG001 - a context processor's signature
     theme, chosen = active(), accent()
     # Only a colour other than the theme's own needs CSS: the theme's tokens already carry that one.
-    return {"ui_theme": theme, "ui_accent_css": "" if chosen == theme.accent else colors.accent_css(chosen)}
+    css = "" if chosen == theme.accent else colors.accent_css(chosen, theme.chart_series)
+    return {"ui_theme": theme, "ui_accent_css": css}

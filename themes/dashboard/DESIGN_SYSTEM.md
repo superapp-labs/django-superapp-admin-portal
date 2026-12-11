@@ -141,7 +141,10 @@ series is told by colour alone.
 `-pressed`, `-text`, `-soft`, `--on-primary`, `--brand-*`, `--focus`, `--ring-primary`, `--term-sel`, `--term-focus`
 and `--chart-1` for light and dark in OKLCH, and checks each against WCAG: accent text reads at 4.5:1 on `--bg` and
 `--bg-sub`, and the button's label at 4.5:1 on the button (a too-light colour is darkened, hue kept). `--code-key`
-and `--term-src` follow `--primary-text`. The pickers offer `colors.PRESETS` (cobalt first).
+and `--term-src` follow `--primary-text`. When the accent's series then looks like one of the theme's other series
+(OKLab ΔE under 15, the dataviz floor for neighbours: an orange brand beside the orange chart-4), that series takes the
+theme's own chart-1 instead, so no two series look alike (`colors.series_swap`, the theme's `chart_series`). The
+pickers offer `colors.PRESETS` (cobalt first).
 
 ## 3. Type
 

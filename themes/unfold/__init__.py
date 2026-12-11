@@ -14,4 +14,8 @@ THEME = Theme(
     accent="#9333EA",
     font_preloads=(f"{INTER}Inter-Regular.woff2", f"{INTER}Inter-SemiBold.woff2"),
     font_stylesheets=(f"{INTER}styles.css",),
+    chart_series=(
+        ("#9333EA", "#3B82F6", "#14B8A6", "#F59E0B", "#EF4444", "#22C55E"),
+        ("#C084FC", "#60A5FA", "#2DD4BF", "#FBBF24", "#F87171", "#4ADE80"),
+    ),
 )

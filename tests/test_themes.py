@@ -143,6 +143,38 @@ class DashboardTokensTests(SimpleTestCase):
                 self.assertGreaterEqual(colors.contrast(written["dark"]["control-edge"], written["dark"][surface]), 3)
 
 
+class ChartSeriesTests(SimpleTestCase):
+    """A brand colour's series takes chart-1; a theme series that looks like it takes the theme's own chart-1."""
+
+    def test_each_themes_series_are_those_of_its_tokens(self):
+        for name, theme in themes.THEMES.items():
+            written = css_tokens(name)
+            for index, mode in enumerate(("light", "dark")):
+                with self.subTest(theme=name, mode=mode):
+                    self.assertEqual(theme.chart_series[index], tuple(written[mode][f"chart-{n}"] for n in range(1, 7)))
+
+    def test_a_series_like_the_brand_colours_takes_the_themes_first(self):
+        series = themes.THEMES["dashboard"].chart_series
+        css = colors.accent_css("#ED6A04", series)  # an orange, beside the theme's orange chart-4
+        light, dark = css.split(".dark")
+        self.assertIn("--chart-4:#314EF4;", light)
+        self.assertIn("--chart-5:#4C71FB;", dark)  # dark mode lifts it nearest to the red chart-5
+        self.assertEqual(colors.series_swap(colors.accent_tokens("#ED6A04")["light"]["chart-1"], series[0]), {"chart-4": "#314EF4"})
+
+    def test_nothing_swaps_when_no_series_is_close(self):
+        series = themes.THEMES["dashboard"].chart_series
+        css = colors.accent_css("#9333EA", series)  # purple: none of the theme's series looks like it
+        self.assertNotRegex(css, r"--chart-[2-6]:")
+
+    def test_nothing_swaps_when_the_themes_first_is_close_too(self):
+        # A blue brand colour is near the theme's blue chart-2 and its cobalt chart-1: swapping would only trade one pair.
+        self.assertEqual(colors.series_swap("#0072E9", themes.THEMES["dashboard"].chart_series[0]), {})
+
+    @override_settings(SUPERAPP_THEME_ACCENT="#ED6A04")
+    def test_the_page_gets_the_swap(self):
+        self.assertIn("--chart-4:#314EF4;", themes.context(None)["ui_accent_css"])
+
+
 class ThemeOnThePageTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_superuser("theme@example.com", "theme@example.com", "pw-theme-only")

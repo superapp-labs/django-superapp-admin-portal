@@ -10,4 +10,8 @@ THEME = Theme(
     label=_("Dashboard"),
     description=_("Slate and cobalt, the system font, quiet surfaces and dense tables."),
     accent="#314EF4",
+    chart_series=(
+        ("#314EF4", "#0055BC", "#00A1C2", "#ED6804", "#B3063D", "#3DA00B"),
+        ("#4C71FB", "#3BABFD", "#22C7E0", "#F7870F", "#FA4A67", "#58BA27"),
+    ),
 )
