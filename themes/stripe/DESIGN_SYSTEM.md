@@ -412,8 +412,10 @@ page.
   verb repeated on the button.
 - **Numbers**: currency with its symbol and code where currencies mix ("€24.00 EUR"), thousands separators,
   percentages with one decimal at most in tables, short forms in charts ("$1.5K", "12.4M").
-- **Dates**: "Jan 3, 2026", "Jan 3, 3:25 PM" (this year), "Jan 2026"; relative for the recent past in feeds ("5 min
-  ago"); 12-hour clock in English, 24-hour where the language prefers it (the theme's `FORMAT_MODULE_PATH`).
+- **Dates**: in the project's formats (`FORMAT_MODULE_PATH`; the component's default is day first with a 24-hour
+  clock in every language: "3 Jan 2026", "3 Jan, 15:25"). Stripe's rule on top: the year only when it isn't this one;
+  relative for the recent past in feeds ("5 min ago"). A project that wants Stripe's US form ("Jan 3, 3:25 PM") sets
+  its own `FORMAT_MODULE_PATH`.
 - **Avoid**: exclamation marks, "please" in buttons, jargon, "simply/just", ALL CAPS, emoji.
 
 ## 17. Responsive
