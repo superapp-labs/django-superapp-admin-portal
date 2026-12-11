@@ -83,11 +83,9 @@ class DateRangeWidget(forms.MultiWidget):
 
     def __init__(self, attrs: dict[str, Any] | None = None, *, presets: bool | Iterable[str] = True) -> None:
         self.presets = PRESETS if presets is True else tuple(presets or ())
-        widgets = {
-            "start": DateInput(attrs={"aria-label": _("Start date")}),
-            "end": DateInput(attrs={"aria-label": _("End date")}),
-        }
-        super().__init__(widgets, attrs)
+        start = DateInput(attrs={"aria-label": _("Start date")})
+        end = DateInput(attrs={"aria-label": _("End date")})
+        super().__init__([start, end], attrs)  # posted as <name>_0 and <name>_1, as Django's own
 
     def decompress(self, value: Any) -> list[Any]:
         if isinstance(value, tuple | list) and len(value) == 2:  # noqa: PLR2004 - (start, end)

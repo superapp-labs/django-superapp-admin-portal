@@ -210,7 +210,7 @@ class RenderTests(SimpleTestCase):
 
 class DataTests(SimpleTestCase):
     def test_multi_widgets_read_their_parts(self):
-        data = {"budget_amount": "12.50", "budget_currency": "USD", "period_start": "2026-01-01", "period_end": "2026-01-31"}
+        data = {"budget_0": "12.50", "budget_1": "USD", "period_0": "2026-01-01", "period_1": "2026-01-31"}
         self.assertEqual(CurrencyAmountWidget().value_from_datadict(data, {}, "budget"), ["12.50", "USD"])
         self.assertEqual(DateRangeWidget().value_from_datadict(data, {}, "period"), ["2026-01-01", "2026-01-31"])
 
@@ -240,6 +240,9 @@ class FieldTests(SimpleTestCase):
         with self.assertRaises(forms.ValidationError):
             field.clean(["abc", "EUR"])
         self.assertIsNone(CurrencyAmountField(required=False).clean(["", "EUR"]))
+        from_choices = CurrencyAmountField(currencies=[("EUR", "Euro"), ("USD", "US dollar")])
+        self.assertEqual(from_choices.currencies, ("EUR", "USD"))
+        self.assertEqual(from_choices.clean(["3", "USD"]), (Decimal("3"), "USD"))
 
     def test_date_range_cleans_to_a_pair(self):
         field = DateRangeField(required=False)
@@ -299,8 +302,8 @@ class FieldTests(SimpleTestCase):
     def test_the_whole_form_validates(self):
         upload = SimpleUploadedFile("c.pdf", b"%PDF")
         data = {
-            "website": "acme", "price": "24.50", "budget_amount": "100", "budget_currency": "USD", "rate": "12.5",
-            "due": "2026-01-31", "period_start": "2026-01-01", "period_end": "2026-01-31", "kind": "b",
+            "website": "acme", "price": "24.50", "budget_0": "100", "budget_1": "USD", "rate": "12.5",
+            "due": "2026-01-31", "period_0": "2026-01-01", "period_1": "2026-01-31", "kind": "b",
             "live": "on", "plan": "a", "picks": ["a", "c"], "every": "c", "tags": "x, y", "color": "#533afd",
             "code": "123456", "note": "Hi",
         }  # fmt: skip
