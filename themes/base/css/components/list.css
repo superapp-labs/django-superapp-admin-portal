@@ -210,7 +210,7 @@
   /* Long text stops at Stripe's widths with "…"; the cell's title has all of it (ui/table.py). */
   .el-dt-clip { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
   .el-dt-clip.is-email { max-width: 250px; }
-  /* The list's notice (list_notice.html), Stripe's: the bulb, one line and "Get started" ×, all centred on the line. */
+  /* The list's notice (list_notice.html), Stripe's: the bulb, one line, its action and ×, all centred on the line. */
   .el-dt-notice .el-note { align-items: center; }
   .el-dt-notice .el-note > svg { margin-top: 0; }
   .el-dt-empty { color: var(--text); }  /* "—", in the text's own colour (Stripe) */

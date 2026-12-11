@@ -331,7 +331,7 @@ create button with its `N` hint) → in a section of lists (`ui_section`, Stripe
 Payouts"), the section's title and its tabs right under it (36 px links 14/20 600 in `--text-2`, 12 px either side,
 the first one's words under the title's; the current one in `--text` with a 2 px `--text` underline under its
 words; a 1 px `--border-strong` rule under them all; no summary line) → optional dismissible notice (`--bg-sub`, the
-bulb, one line, "Get started" as a link, ×, all centred on the line) → saved views as tabs ("All", the list's own,
+bulb, one line, its action as a link (verb + noun, §16), ×, all centred on the line) → saved views as tabs ("All", the list's own,
 the person's; "+ Save as" while the search or filters differ from the view; "⋯" for the rest) → toolbar (search
 across, then "Filter" and the Table settings icon) → the applied filters as pills (+ "Clear filters") → table →
 "Viewing 1–20 of 844 results" with Previous / Next; a dark bar floats at the bottom while rows are ticked. A review

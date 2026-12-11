@@ -90,7 +90,7 @@ class PaymentAdmin(SuperAppModelAdmin):
         """Stripe's tip above its payments: recurring billing without code, for whoever may create subscriptions."""
         if not request.user.has_perm("showcase.add_subscription"):
             return None
-        start = Action(_("Get started"), href=reverse("admin:showcase_subscription_add"), variant="link")
+        start = Action(_("Create subscription"), href=reverse("admin:showcase_subscription_add"), variant="link")
         return {"icon": "bulb", "text": _("Set up recurring subscriptions from the dashboard without any code."),
                 "action": start, "dismiss": "showcase-subscriptions"}  # fmt: skip
 

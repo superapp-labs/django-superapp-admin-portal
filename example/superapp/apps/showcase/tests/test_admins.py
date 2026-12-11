@@ -69,8 +69,8 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
         for body, current in ((payments, "Payments"), (payouts, "Payouts")):
             self.assertIn('data-guide="page-title">Transactions</h1>', body)
             self.assertIn(f'aria-current="page">{current}</a>', body.split('class="el-stabs"')[1].split("</nav>")[0])
-        self.assertIn("Get started", payments)  # Stripe's tip above its payments
-        self.assertNotIn("Get started", payouts)
+        self.assertIn("Create subscription", payments)  # Stripe's tip above its payments
+        self.assertNotIn("Create subscription", payouts)
 
     def test_the_sidebar_says_transactions_on_both_tabs(self):
         from django.test import RequestFactory
