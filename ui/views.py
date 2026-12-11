@@ -192,14 +192,18 @@ def _ensure_edit(request: HttpRequest, permission: Permission | None) -> None:
         check(request, permission)
 
 
-def ui_page(view: type[UIPageMixin], path: str, name: str) -> Any:
+def ui_page(view: type[UIPageMixin], path: str, name: str, *, cacheable: bool = False) -> Any:
     """The URL pattern for extend_superapp_admin_urlpatterns: the admin's own sign-in check (a visitor who isn't
-    signed in goes to the sign-in page, and back here afterwards), then the page's permission (dispatch)."""
+    signed in goes to the sign-in page, and back here afterwards), then the page's permission (dispatch).
+
+    `cacheable=True` leaves out the admin's never_cache, for a view that sets its own caching: a fragment answering
+    with an ETag and `Cache-Control: private, max-age=...` (django.views.decorators.http.condition,
+    patch_cache_control). Only for responses that depend on nothing but the signed-in person and the URL."""
     from django.urls import path as url_path  # noqa: PLC0415
 
     from superapp.apps.admin_portal.sites import superapp_admin_site  # noqa: PLC0415
 
-    return url_path(path, superapp_admin_site.admin_view(view.as_view()), name=name)  # type: ignore[attr-defined]
+    return url_path(path, superapp_admin_site.admin_view(view.as_view(), cacheable=cacheable), name=name)  # type: ignore[attr-defined]
 
 
 class UIEditCardsMixin:

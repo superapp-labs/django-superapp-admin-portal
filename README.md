@@ -108,7 +108,8 @@ More per-admin options (tabs with `ui_quick_filters`, `ui_summary`, `ui_add_fiel
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a
 callable), and add it with `ui_page(MyPage, "my-page/", "my_page")` in `extend_superapp_admin_urlpatterns`. The
 templates use the components in `templates/ui/components/` (`{% component "ui/components/callout.html" ... %}`);
-the gallery shows each one.
+the gallery shows each one. A fragment that sets its own `ETag` and `Cache-Control: private, max-age=…` (a
+dashboard's chart loaded with htmx) needs `ui_page(..., cacheable=True)`; otherwise the admin answers `never_cache`.
 
 **Settings** (all optional; set them in the project's `superapp/settings.py` or the environment it reads):
 
