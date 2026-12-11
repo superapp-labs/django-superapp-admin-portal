@@ -73,9 +73,7 @@ def _exchange(here: str, dialog: bool) -> dict[str, Any]:
 
 def _preview() -> SimpleNamespace:
     def changed(old: str, new: str) -> Any:
-        return format_html(
-            '<del style="background:#ffe6e6;">{}</del><ins style="background:#e6ffe6;">{}</ins>', old, new
-        )
+        return format_html("<del>{}</del><ins>{}</ins>", old, new)
 
     rows = [
         SimpleNamespace(import_type="new", diff=["", "C-20417", "draft", "640.00", "2026-10-20"]),

@@ -16,7 +16,7 @@ theme or a malformed colour is a system check error (`admin_portal.E201`, `E202`
 
 | Theme | Look | Rules for writing pages |
 |---|---|---|
-| `stripe` | Stripe's dashboard: slate, blurple, system font ([design system](stripe/DESIGN_SYSTEM.md)) | [stripe/CLAUDE.md](stripe/CLAUDE.md) |
+| `stripe` | the dashboard theme: zinc greys, a blue accent, system font ([design system](stripe/DESIGN_SYSTEM.md), its colours and contrast in §2) | [stripe/CLAUDE.md](stripe/CLAUDE.md) |
 | `unfold` | django-unfold's defaults: gray, purple, Inter ([design system](unfold/DESIGN_SYSTEM.md)) | [unfold/CLAUDE.md](unfold/CLAUDE.md) |
 
 ## How it works

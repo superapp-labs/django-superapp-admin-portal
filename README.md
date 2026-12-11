@@ -67,8 +67,9 @@ A site name set in Settings > General (below) wins over it.
 
 ### Themes
 
-`SUPERAPP_THEME = "stripe"` (the default: Stripe's dashboard) or `"unfold"` (django-unfold's own look), and
-optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"`, in the project's settings. Each theme's design system and the rules
+`SUPERAPP_THEME = "stripe"` (the default: the dashboard theme, neutral greys with a blue accent) or
+`"unfold"` (django-unfold's own look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead
+of the theme's), in the project's settings. Each theme's design system and the rules
 for writing pages in it are in [themes/README.md](themes/README.md).
 
 ### Admin theme

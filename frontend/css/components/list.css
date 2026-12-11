@@ -206,18 +206,18 @@
   .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   .el-dt-empty { color: var(--text-3); }
-  /* The tick boxes: always there (Stripe), a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
-   * --border-strong border; ticked: the accent with a white check. */
+  /* The tick boxes: always there, a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
+   * --control-edge border (3:1, like every checkbox); ticked: the accent with a white check. */
   .el-dt .el-dt-check { width: 48px; min-width: 48px; max-width: 48px; padding: 0; text-align: center; }
   .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; vertical-align: middle; }
   .el-dt-box .el-hit { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
   .el-dt-box input[type="checkbox"] {
     -webkit-appearance: none; appearance: none; display: block; width: 16px; min-width: 16px; height: 16px; margin: 0;
-    border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-sub) center / 12px 12px no-repeat;
+    border: 1px solid var(--control-edge); border-radius: 4px; background: var(--bg-sub) center / 12px 12px no-repeat;
     box-shadow: none; cursor: pointer; transition: background-color var(--dur-1) var(--ease-ui), border-color var(--dur-1) var(--ease-ui);
   }
   .el-dt-box input[type="checkbox"]::after { content: none; display: none; }
-  .el-dt-box input[type="checkbox"]:hover { border-color: var(--border-hover); }
+  .el-dt-box input[type="checkbox"]:hover { border-color: var(--control-edge-hover); }
   .el-dt-box input[type="checkbox"]:checked {
     border-color: var(--primary); background-color: var(--primary);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");

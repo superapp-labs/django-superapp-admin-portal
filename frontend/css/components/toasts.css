@@ -1,4 +1,4 @@
-/* Toasts (shell/toasts.html, toast.html; DESIGN_SYSTEM.md §13): dark slate, white 14 px, a coloured icon (✓ done,
+/* Toasts (shell/toasts.html, toast.html; DESIGN_SYSTEM.md §13): dark grey, white 14 px, a coloured icon (✓ done,
  * ⚠ caution, ✕ error, ⏱ pending), an optional action, bottom centre. One rises 8 px and fades in (240 ms), stays 4 s
  * (6 s with an action; the pointer or the focus on it pauses that) and leaves in 160 ms (toasts.js). */
 @layer components {

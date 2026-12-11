@@ -169,9 +169,9 @@ class RenderTests(SimpleTestCase):
         self.assertIn('<datalist id="id_tags_suggestions"><option value="vip"></option></datalist>', html)
 
     def test_colour_swatches_and_current(self):
-        html = ColorInput().render("c", "#0072e9", {"id": "id_c"})
-        self.assertIn('data-color="#0072E9" aria-pressed="true"', html)
-        self.assertIn('value="#0072e9"', html)  # the native picker
+        html = ColorInput().render("c", "#0369a1", {"id": "id_c"})
+        self.assertIn('data-color="#0369A1" aria-pressed="true"', html)
+        self.assertIn('value="#0369a1"', html)  # the native picker
         self.assertIn('maxlength="7"', html)
 
     def test_one_time_code_boxes(self):
@@ -304,7 +304,7 @@ class FieldTests(SimpleTestCase):
         data = {
             "website": "acme", "price": "24.50", "budget_0": "100", "budget_1": "USD", "rate": "12.5",
             "due": "2026-01-31", "period_0": "2026-01-01", "period_1": "2026-01-31", "kind": "b",
-            "live": "on", "plan": "a", "picks": ["a", "c"], "every": "c", "tags": "x, y", "color": "#533afd",
+            "live": "on", "plan": "a", "picks": ["a", "c"], "every": "c", "tags": "x, y", "color": "#2563eb",
             "code": "123456", "note": "Hi",
         }  # fmt: skip
         from django.utils.datastructures import MultiValueDict  # noqa: PLC0415
@@ -315,6 +315,6 @@ class FieldTests(SimpleTestCase):
         self.assertEqual(cleaned["budget"], Money(Decimal("100"), "USD"))
         self.assertEqual(cleaned["period"], (dt.date(2026, 1, 1), dt.date(2026, 1, 31)))
         self.assertEqual(cleaned["tags"], ["x", "y"])
-        self.assertEqual(cleaned["color"], "#533AFD")
+        self.assertEqual(cleaned["color"], "#2563EB")
         self.assertEqual(cleaned["picks"], ["a", "c"])
         self.assertTrue(cleaned["live"])
