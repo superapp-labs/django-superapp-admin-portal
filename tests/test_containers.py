@@ -354,3 +354,25 @@ class DrawerInTheAddressTests(TestCase):
         request.resolver_match = resolve(reverse("containers_test:auth_group_changelist"))
         request.user = get_user_model().objects.get(username="boss")
         self.assertEqual(admin.get_preserved_filters(request), "_changelist_filters=q%3DEdit")
+
+
+class GalleryContainerTests(TestCase):
+    """The gallery's sample drawer, dialog and confirmation (ui/gallery.py): fragments that close once saved."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        self.url = reverse("admin:ui_gallery")
+
+    def test_the_gallery_opens_them(self):
+        body = self.client.get(self.url).content.decode()
+        self.assertIn('id="g-containers"', body)
+        self.assertIn("data-ui-drawer", body)
+
+    def test_the_sample_drawer_checks_and_closes(self):
+        body = self.client.get(self.url + "?part=c-drawer", headers=DRAWER).content.decode()
+        self.assertIn("data-ui-title>Add sample</h2>", body)
+        self.assertEqual(self.client.post(self.url + "?part=c-drawer", {}, headers=DRAWER).status_code, 422)
+        saved = self.client.post(self.url + "?part=c-drawer", {"name": "Ava"}, headers=DRAWER)
+        self.assertEqual(saved.status_code, 204)
+        confirm = self.client.get(self.url + "?part=c-confirm", headers=DIALOG).content.decode()
+        self.assertIn('data-ui-size="sm"', confirm)
