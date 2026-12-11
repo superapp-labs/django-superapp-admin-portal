@@ -19,7 +19,8 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 - ApexCharts (UNFOLD["SCRIPTS"]) deferred: it never holds up the first paint; a project's other scripts as they are;
 - the CSRF token for htmx requests on <body> (the cookie may be HttpOnly), and
   the searchable selector's words (data-combo-*, js/components/combo.js);
-- the toast region (ui/shell/toasts.html) after Unfold's modal;
+- the toast region (ui/shell/toasts.html) after Unfold's modal, and the drawer and dialog that add, edit and confirm
+  open in (ui/containers/host.html) for signed-in people;
 - the project's theme (data-theme, themes/: SUPERAPP_THEME) and its brand colour when the project set one
   (data-accent and its tokens, themes/colors.py); only the fonts that theme uses are preloaded;
 - the person's stored mode (data-ui-theme, ui/preferences.py) for boot.js,
@@ -136,6 +137,8 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
         {{ page_base }}
 
         {% include "unfold/helpers/modal.html" %}
+
+        {% if request.user.is_authenticated %}{% include "ui/containers/host.html" %}{% endif %}
 
         {% include "ui/shell/toasts.html" %}
 

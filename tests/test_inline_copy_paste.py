@@ -12,7 +12,8 @@ URLS = "superapp.apps.admin_portal.tests.urls"
 
 @override_settings(ROOT_URLCONF=URLS)
 class InlineCopyPasteTests(TestCase):
-    """SuperAppTabularInline renders unfold's tabular inline unchanged, plus the CSV buttons when asked for."""
+    """SuperAppTabularInline renders unfold's tabular inline unchanged, plus the CSV buttons when asked for, on the
+    record's edit page (`?_edit=1`: the record page itself is read-only, and the buttons' script loads with a page)."""
 
     @classmethod
     def setUpTestData(cls):
@@ -40,10 +41,18 @@ class InlineCopyPasteTests(TestCase):
         self.assertContains(response, 'class="form-row')
 
     def test_no_buttons_without_the_flags(self):
+        # Without them the inline is the edit form's summary rows (ui/containers.py), no CSV buttons.
         response = self._change_form("plain_inline_test")
-        self.assertContains(response, 'data-inline-type="tabular"')
+        self.assertContains(response, 'data-inline="')
         self.assertNotContains(response, "data-inline-copy-paste")
         self.assertNotContains(response, "export-tabularinline")
 
     def test_the_inline_uses_the_wrapper_template(self):
         self.assertEqual(SuperAppTabularInline.template, "admin_portal/edit_inline/tabular.html")
+
+    def test_a_copy_paste_inline_opens_the_edit_form_as_a_page(self):
+        # Its script doesn't run in a drawer swapped in by htmx: the drawer sends the browser to the page instead.
+        url = reverse("inline_copy_paste_test:auth_group_change", args=[self.group.pk]) + "?_edit=1"
+        response = self.client.get(url, headers={"HX-Request": "true", "X-UI-Container": "drawer"})
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["HX-Redirect"], url)

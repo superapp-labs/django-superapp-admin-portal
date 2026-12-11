@@ -26,7 +26,7 @@ from django.template.response import TemplateResponse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from superapp.apps.admin_portal.ui import timeline
+from superapp.apps.admin_portal.ui import containers, timeline
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 from superapp.apps.admin_portal.ui.record_actions import admin_url
 
@@ -65,21 +65,21 @@ def back_to(model_admin: Any, obj: Any, anchor: str = "") -> HttpResponseRedirec
 
 
 def saved_response(model_admin: Any, request: HttpRequest, obj: Any, toast: str = "") -> HttpResponse:
-    """A dialog's form saved: 204 with `HX-Trigger: ui:saved` (the container closes and the page re-renders its
-    content), or back to the record page without JavaScript. `toast` ("Payment refunded", under 30 characters) is
-    shown only when the dialog was opened away from the record's page (from a list row), where the result can't be
-    seen: then the answer is 200 with the toast out of band and nothing else swapped."""
+    """A dialog's form saved: containers.saved() (the container closes and the page re-renders its content), or back
+    to the record page without JavaScript. `toast` ("Payment refunded", under 30 characters) is shown only when the
+    dialog was opened away from the record's page (from a list row), where the result can't be seen: then the answer
+    is 200 with the toast out of band and nothing else swapped."""
     from django.contrib.messages import SUCCESS  # noqa: PLC0415
     from django.contrib.messages.storage.base import Message  # noqa: PLC0415
     from django.template.loader import render_to_string  # noqa: PLC0415
 
-    if not is_htmx(request):
+    if not (containers.container_of(request) or is_htmx(request)):
         return back_to(model_admin, obj)
-    headers = {"HX-Trigger": "ui:saved"}
+    closed = containers.saved()
     if toast and not _on_record_page(model_admin, request, obj):
         html = render_to_string("ui/shell/toasts_oob.html", {"messages": [Message(SUCCESS, toast)]}, request=request)
-        return HttpResponse(html, headers={**headers, "HX-Reswap": "none"})
-    return HttpResponse(status=204, headers=headers)
+        return HttpResponse(html, headers={"HX-Trigger": closed["HX-Trigger"], "HX-Reswap": "none"})
+    return closed
 
 
 def _on_record_page(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
@@ -90,13 +90,26 @@ def _on_record_page(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
 
 
 def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateResponse:
-    """A small dialog's form (ui/record/dialog.html): only its body inside a container (`X-UI-Container`) or an htmx
-    request, else a page of the admin with it. Context: title, form, url (where it posts), submit (the primary's
-    words), notice (what it will do), danger, cancel (the record page), template (the form's own rows)."""
-    container = bool(request.headers.get("X-UI-Container")) or is_htmx(request)
-    status = 422 if request.method == "POST" else 200  # a POST that comes back has errors
+    """A small dialog's form (ui/record/dialog.html, R1's container frame): only its body inside a container
+    (`X-UI-Container`) or an htmx request, else a page of the admin with it; a POST that comes back has errors
+    (containers.invalid: 422). Context: title, form, url (where it posts), submit (the primary's words), notice (what
+    it will do), danger, cancel (the record page), template (the form's own rows), size ("sm" by default)."""
+    form = context.get("form")
+    formset = context.get("formset")
+    context = {
+        "size": "sm",
+        **context,
+        "errors": [
+            *context.get("errors", ()),
+            *(form.non_field_errors() if form is not None and hasattr(form, "non_field_errors") else ()),
+            *(formset.non_form_errors() if formset is not None else ()),
+        ],
+        "errors_shown": request.method == "POST",
+    }
+    container = bool(containers.container_of(request)) or is_htmx(request)
     page = "ui/record/dialog.html" if container else "ui/record/dialog_page.html"
-    return TemplateResponse(request, page, context, status=status)
+    response = TemplateResponse(request, page, context)
+    return containers.invalid(response) if request.method == "POST" else response
 
 
 # --- Notes ------------------------------------------------------------------------------------------------------------
@@ -273,7 +286,7 @@ def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResp
         "cancel": admin_url(model_admin, "change", obj.pk),
         "submit": _("Save"),
         "formset": formset,
-        "errors": errors or [str(error) for error in formset.non_form_errors()],
+        "errors": errors,
         "template": "ui/record/metadata_form.html",
         "opts": model_admin.model._meta,
         "original": obj,

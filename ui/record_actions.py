@@ -5,8 +5,9 @@ Detail, §9 "Object actions"; README.md "Admin theme").
 
 The default list (`default_object_actions`): the admin's Unfold `actions_detail` (its `actions_row` when it has no
 detail actions), "Edit <name>" (the change form in the drawer), "Duplicate <name>" (with `ui_duplicate` and a
-`<app>_<model>_duplicate` URL), "Archive <name>" (with `ui_archive_field` and a `<app>_<model>_archive` URL),
-"View history" and "Delete <name>": each only for whoever may do it. An admin overrides the method to make the list
+`<app>_<model>_duplicate` URL), "Archive <name>" / "Unarchive <name>" (with `ui_archive_field`: ui/containers.py's
+`<app>_<model>_archive` dialog), "View history" and "Delete <name>" (on the record page disabled, with the reason,
+while other records keep it: containers.delete_blocked): each only for whoever may do it. An admin overrides the method to make the list
 depend on the record's state (Refund when succeeded, Capture / Cancel when uncaptured), usually starting from
 `super().get_object_actions(request, obj)`.
 
@@ -23,6 +24,7 @@ POSTs to the URL with the CSRF token (an action that changes something at once).
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -189,8 +191,15 @@ def _remember(request: HttpRequest, model_admin: Any, obj: Any) -> None:
     known[(model_admin.model, str(obj.pk), None)] = obj
 
 
+# True while a list row's menu is built: Delete's "why not" (a walk of the related records) is left to its dialog.
+_IN_ROW_MENU: ContextVar[bool] = ContextVar("ui_in_row_menu", default=False)
+
+
 def default_object_actions(model_admin: Any, request: HttpRequest, obj: Any) -> list[ObjectAction]:
-    """The admin's actions, Edit, Duplicate, Archive, View history and Delete, each for whoever may do it."""
+    """The admin's actions, Edit, Duplicate, Archive / Unarchive, View history and Delete, each for whoever may do it.
+    Delete is disabled, with the reason, when other records keep the record (containers.delete_blocked; on the
+    record page only, never per list row)."""
+    from superapp.apps.admin_portal.ui import containers  # noqa: PLC0415
     name = str(model_admin.model._meta.verbose_name)
     record_group = _("Actions")
     actions = _unfold_actions(model_admin, request, obj)
@@ -201,16 +210,19 @@ def default_object_actions(model_admin: Any, request: HttpRequest, obj: Any) -> 
         if url := admin_url(model_admin, "duplicate", obj.pk):
             actions.append(ObjectAction(capfirst(_("Duplicate %(name)s") % {"name": name}), url, container="post",
                                         icon="copy", group=record_group))  # fmt: skip
-    if getattr(model_admin, "ui_archive_field", None) and model_admin.has_change_permission(request, obj):
+    archive = containers.archive_field(model_admin)
+    if archive and model_admin.has_change_permission(request, obj):
         if url := admin_url(model_admin, "archive", obj.pk):
-            actions.append(ObjectAction(capfirst(_("Archive %(name)s") % {"name": name}), url, container="dialog",
-                                        size="sm", icon="box", group=record_group))  # fmt: skip
+            verb = _("Unarchive %(name)s") if containers.is_archived(obj, archive) else _("Archive %(name)s")
+            actions.append(ObjectAction(capfirst(verb % {"name": name}), url, container="dialog", size="sm",
+                                        icon="box", group=record_group))  # fmt: skip
     if url := admin_url(model_admin, "history", obj.pk):
         label = getattr(model_admin, "ui_history_label", None) or _("View history")
         actions.append(ObjectAction(str(label), url, icon="history", group=record_group))
     if model_admin.has_delete_permission(request, obj) and (url := admin_url(model_admin, "delete", obj.pk)):
+        blocked = "" if _IN_ROW_MENU.get() else containers.delete_blocked(model_admin, request, obj)
         actions.append(ObjectAction(capfirst(_("Delete %(name)s") % {"name": name}), url, kind="danger",
-                                    container="dialog", size="sm", icon="trash"))  # fmt: skip
+                                    container="dialog", size="sm", icon="trash", disabled_reason=blocked or None))  # fmt: skip
     return actions
 
 
@@ -252,7 +264,11 @@ def row_menu(model_admin: Any, request: HttpRequest, obj: Any) -> list[MenuSecti
     `ui_row_menu = False` turns it off."""
     if not getattr(model_admin, "ui_row_menu", True):
         return []
-    actions = object_actions(model_admin, request, obj)
+    token = _IN_ROW_MENU.set(True)
+    try:
+        actions = object_actions(model_admin, request, obj)
+    finally:
+        _IN_ROW_MENU.reset(token)
     opened = admin_url(model_admin, "change", obj.pk)
     top = [ObjectAction(_("Open"), opened, icon="arrow")] if opened else []
     top += [action for action in actions if action.group is None and not action.danger]

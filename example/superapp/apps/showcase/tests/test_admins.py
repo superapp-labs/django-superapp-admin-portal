@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -79,7 +80,7 @@ class PaymentActionTests(fixtures.FreshCache, TestCase):
         self.assertContains(dialog, 'value="40.00"')  # all that is left, by default
         self.assertNotContains(dialog, "<html")
         response = self.client.post(url, {"amount": "15.00", "reason": "duplicate"}, headers={"HX-Request": "true"})
-        self.assertEqual((response.status_code, response["HX-Trigger"]), (204, "ui:saved"))
+        self.assertEqual((response.status_code, json.loads(response["HX-Trigger"])), (204, {"ui:saved": {}}))
         self.paid.refresh_from_db()
         self.assertEqual((self.paid.status, self.paid.amount_refunded), (PaymentStatus.SUCCEEDED, Decimal("15.00")))
         self.client.post(url, {"amount": "25.00", "reason": "requested_by_customer"})

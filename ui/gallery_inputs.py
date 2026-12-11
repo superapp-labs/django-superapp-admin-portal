@@ -22,6 +22,7 @@ from superapp.apps.admin_portal.components.inputs import (
     CurrencyInput,
     DateInput,
     DateRangeField,
+    DateRangePickerField,
     FileDropInput,
     OTPInput,
     PercentInput,
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
 
 PREFIX = "in"
-WIDE = frozenset({"period", "plan", "channels", "contract", "note", "accent"})  # fields that take the form's whole row
+WIDE = frozenset({"period", "report", "plan", "channels", "contract", "note", "accent"})  # fields that take the form's whole row
 PLANS = [("starter", _("Starter")), ("growth", _("Growth")), ("scale", _("Scale"))]
 CHANNELS = [("email", _("Email")), ("sms", _("Text message")), ("push", _("Push notification"))]
 
@@ -51,6 +52,7 @@ class SampleInputsForm(forms.Form):
     discount = forms.DecimalField(label=_("Discount"), max_digits=5, decimal_places=1, min_value=0, max_value=100, widget=PercentInput())
     due = forms.DateField(label=_("Due date"), widget=DateInput())
     period = DateRangeField(label=_("Period"), required=False)
+    report = DateRangePickerField(label=_("Report period"), required=False, presets=("today", "last_7_days", "last_4_weeks", "month_to_date", "all_time"))
     country = forms.ChoiceField(
         label=_("Country"), widget=SelectInput(),
         choices=[("", _("Choose a country")), ("de", _("Germany")), ("fr", _("France")), ("nl", _("Netherlands"))],
@@ -102,6 +104,8 @@ def sample_data() -> Bound:
         "due": (today + dt.timedelta(days=14)).isoformat(),
         "period_0": (today - dt.timedelta(days=6)).isoformat(),
         "period_1": today.isoformat(),
+        "report_0": (today - dt.timedelta(days=6)).isoformat(),
+        "report_1": today.isoformat(),
         "country": "de",
         "auto_payouts": "on",
         "plan": "growth",

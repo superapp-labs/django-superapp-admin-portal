@@ -52,7 +52,6 @@ export function metadataForm() {
   let opened = "";
   return {
     init() {
-      markModKeys(this.$root.closest("form") || this.$root);
       opened = this.state();
       this.$root.closest("form")?.addEventListener("input", () => this.refresh());
       this.refresh();
@@ -62,7 +61,7 @@ export function metadataForm() {
       return JSON.stringify(fields.map((field) => field.value.trim()).filter(Boolean));
     },
     refresh() {
-      const save = this.$root.closest("form")?.querySelector("[data-dirty-save]");
+      const save = this.$root.closest("form")?.querySelector("[data-ui-submit]");
       if (save) save.disabled = this.state() === opened;
     },
     add() {

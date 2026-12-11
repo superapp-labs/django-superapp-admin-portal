@@ -1,37 +1,9 @@
 {% load i18n ui unfold %}{% comment %}
-A small dialog's form for an object action (ui/record_views.py dialog_response; DESIGN_SYSTEM.md §9 Dialog): a 16/24
-title, the consequence notice, the problems of the whole form, the fields (label 14/20 600 above the input, help
-12/16 between them, the error under it with ⚠), then Cancel [Esc] and the primary that repeats the title's verb
-[⌘↵] (red for a destructive one). It posts to itself: errors come back in place (422); a save answers 204 with
-`HX-Trigger: ui:saved` (the container closes, the record page re-renders). Without JavaScript it is a page
-(dialog_page.html) and Cancel goes back to the record. Context: title, url, submit, cancel, notice, quote (a note's
-text being deleted), errors, form, formset, template (the form's own rows), danger, size.
-{% endcomment %}<form class="el-rdialog{% if size == 'sm' %} el-rdialog-sm{% endif %}" method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate data-dirty-guard>
-    {% csrf_token %}
-    <div class="el-dialog-head el-rdialog-head"><h2>{{ title }}</h2></div>
-    <div class="el-dialog-body el-rdialog-body">
-        {% if notice %}<p class="el-rdialog-notice">{{ notice }}</p>{% endif %}
-        {% if quote %}<blockquote class="el-note-card el-note-card-body">{{ quote }}</blockquote>{% endif %}
-        {% if errors or form.non_field_errors %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" %}{% for error in errors %}<span>{{ error }}</span>{% endfor %}{% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}{% endif %}
-        {% if template %}
-            {% include template %}
-        {% elif form %}
-            <div class="el-rdialog-fields">
-                {% for field in form %}
-                    {% if field.is_hidden %}{{ field }}{% else %}
-                        <div class="el-field{% if field.errors %} el-field-bad{% endif %}"{{ field|ui_show_when }}>
-                            <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
-                            {% if field.help_text %}<span class="el-hint" id="{{ field.auto_id }}_help">{{ field.help_text }}</span>{% endif %}
-                            {{ field }}
-                            {% if field.errors %}<span class="el-err" id="{{ field.auto_id }}_error" role="alert">{% icon "error" size=12 stroke=2.2 %}<span>{% for error in field.errors %}{{ error }} {% endfor %}</span></span>{% endif %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        {% endif %}
-    </div>
-    <div class="el-dialog-foot el-rdialog-foot">
-        <a class="el-btn el-btn-sm" href="{{ cancel }}" data-dirty-cancel data-ui-close>{% trans "Cancel" %}<kbd class="el-btn-kbd" aria-hidden="true">Esc</kbd></a>
-        <button type="submit" class="el-btn el-btn-sm {% if danger %}el-btn-danger{% else %}el-btn-primary{% endif %}" data-dirty-save><span class="el-spinner" aria-hidden="true"></span>{{ submit }}<kbd class="el-btn-kbd" aria-hidden="true"><span class="js-mod">Ctrl</span> ↵</kbd></button>
-    </div>
-</form>
+A small dialog's form for an object action (ui/record_views.py dialog_response; DESIGN_SYSTEM.md §9 "Drawer and
+dialog"): R1's container frame (ui/containers/frame.html) with the consequence notice, the problems of the whole form
+in its banner, the fields (ui/forms/field.html), then Cancel and the primary that repeats the title's verb [⌘↵] (red
+for a destructive one). It posts back into the container: errors come back in place (422); a save answers
+containers.saved() (the container closes, the record page re-renders). Without JavaScript it is a page
+(dialog_page.html). Context: title, summary, url, submit, cancel, notice, quote (a note's text being deleted), errors,
+errors_shown, form, formset, template (the form's own rows), danger, size.
+{% endcomment %}{% component "ui/containers/frame.html" with title=title summary=summary size=size action=url submit=submit danger=danger errors=errors errors_shown=errors_shown css="el-rdialog" %}{% include "ui/record/dialog_body.html" %}{% endcomponent %}

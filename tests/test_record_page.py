@@ -2,6 +2,8 @@
 its actions (the default list, permissions, the header's split, the row menu), and the page that renders them."""
 
 import datetime as dt
+import json
+from unittest import mock
 
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import get_user_model
@@ -186,7 +188,7 @@ class MetadataTests(TestCase):
         data = {**META_FORM, "meta-0-key": "segment", "meta-0-value": "enterprise", "meta-1-key": "crm",
                 "meta-1-value": "hs_1"}  # fmt: skip
         response = self.client.post(self._url("record_meta_test", "metadata"), data, headers={"HX-Request": "true"})
-        self.assertEqual((response.status_code, response["HX-Trigger"]), (204, "ui:saved"))
+        self.assertEqual((response.status_code, json.loads(response["HX-Trigger"])), (204, {"ui:saved": {}}))
         self.choice.refresh_from_db()
         self.assertEqual(self.choice.hidden, {"segment": "enterprise", "crm": "hs_1"})
         self.assertTrue(LogEntry.objects.filter(object_id=str(self.choice.pk), action_flag=CHANGE).exists())
@@ -285,12 +287,13 @@ class ReadOnlyPageTests(TestCase):
         self.assertNotIn("auth.Permission.None", body)  # a many-to-many value in words
         self.assertIn('hx-trigger="ui:saved from:body"', response.content.decode())
 
-    def test_edit_fieldset_post_and_container_requests_get_the_form(self):
-        for query, headers in (({"_edit": "1"}, {}), ({"_fieldset": "x"}, {}), ({}, {"X-UI-Container": "drawer"})):
+    def test_edit_and_container_requests_get_the_form(self):
+        for query, headers in (({"_edit": "1"}, {}), ({}, {"X-UI-Container": "drawer"})):
             with self.subTest(query=query, headers=headers):
                 response = self.client.get(self.url, query, headers=headers)
                 self.assertNotIn("ui_record", response.context)
                 self.assertContains(response, 'name="name"')
+        self.assertEqual(self.client.get(self.url, {"_fieldset": "nothing-called-that"}).status_code, 404)
 
     def test_the_content_alone_for_its_own_refresh(self):
         response = self.client.get(self.url, headers={"HX-Request": "true", "HX-Target": "ui-detail"})
@@ -412,7 +415,7 @@ class NoteViewTests(TestCase):
         dialog = self.client.get(self._url("note_delete", note.pk), headers={"X-UI-Container": "dialog"})
         self.assertContains(dialog, "Delete this note?")
         response = self.client.post(self._url("note_delete", note.pk), headers={"HX-Request": "true"})
-        self.assertEqual((response.status_code, response["HX-Trigger"]), (204, "ui:saved"))
+        self.assertEqual((response.status_code, json.loads(response["HX-Trigger"])), (204, {"ui:saved": {}}))
         self.assertFalse(Note.objects.exists())
 
     def test_only_its_author_deletes_a_note(self):
@@ -428,3 +431,35 @@ class NoteViewTests(TestCase):
 
     def test_get_is_refused(self):
         self.assertEqual(self.client.get(self._url("note_add")).status_code, 405)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class ContainerContractTests(TestCase):
+    """The record's dialogs answer R1's containers: the frame, 422 with the errors, saved() after it."""
+
+    def setUp(self):
+        self.boss = _user("boss", is_superuser=True)
+        self.client.force_login(self.boss)
+        self.group = Group.objects.create(name="Editors")
+
+    def test_a_dialog_is_the_container_frame_and_a_page_without_javascript(self):
+        note = Note.objects.create(record=self.group, author=self.boss, body="Mine")
+        url = reverse("record_actions_test:auth_group_note_delete", args=[self.group.pk, note.pk])
+        framed = self.client.get(url, headers={"X-UI-Container": "dialog"})
+        self.assertContains(framed, "data-ui-frame")
+        self.assertContains(framed, 'data-ui-size="sm"')
+        self.assertContains(framed, "data-ui-submit")
+        self.assertNotContains(framed, "<html")
+        page = self.client.get(url)
+        self.assertContains(page, "<html")
+        self.assertContains(page, reverse("record_actions_test:auth_group_change", args=[self.group.pk]))
+
+    def test_delete_says_why_it_cant_while_others_keep_the_record(self):
+        protected_site_admin = state_site._registry[Group]
+        request = _request(self.boss)
+        with mock.patch("superapp.apps.admin_portal.ui.containers.delete_blocked", return_value="Kept by others."):
+            delete = next(a for a in object_actions(protected_site_admin, request, self.group) if a.danger)
+            self.assertEqual(delete.disabled_reason, "Kept by others.")
+            menu = row_menu(protected_site_admin, request, self.group)
+        row_delete = next(a for section in menu for a in section.actions if a.danger)
+        self.assertFalse(row_delete.disabled)  # a list row leaves it to the dialog: no walk of relations per row

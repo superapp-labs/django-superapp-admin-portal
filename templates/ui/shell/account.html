@@ -2,7 +2,7 @@
 The account at the bottom of the sidebar and its menu: the
 theme (Light / Dark / System: Unfold's switchTheme at once, and saved as the
 person's preference) and the language (saved as the preference: ui/preferences.py),
-the person's own settings (admin:settings_personal, when there is such a page), the account pages
+the person's own settings (admin:settings_profile, when there is such a page), the account pages
 (UNFOLD["ACCOUNT"]["navigation"]) and Sign out. In the rail only the avatar shows. A held
 account (ui_held: it may open only its own account pages for now) gets what
 works there: the account pages, and Sign out as a link to the account pages'
@@ -11,7 +11,7 @@ back; and an account that came in with a one-time code can't sign in again
 with it: that page says so before it signs out). No theme and no language:
 both are saved as the person's preferences, on a page that is not open to it
 yet.
-{% endcomment %}{% ui_held as held %}{% url_or_empty "account_logout" as own_sign_out %}{% url_or_empty "admin:ui_preferences" as prefs_url %}{% url_or_empty "set_language" as set_language_url %}{% url_or_empty "admin:settings_personal" as personal_url %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
+{% endcomment %}{% ui_held as held %}{% url_or_empty "account_logout" as own_sign_out %}{% url_or_empty "admin:ui_preferences" as prefs_url %}{% url_or_empty "set_language" as set_language_url %}{% url_or_empty "admin:settings_profile" as personal_url %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
 <div class="el-acct" x-data="elMenu">
     <button type="button" class="el-acct-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-up.prevent="openAndFocus()" data-tip="{{ request.user.get_full_name|default:request.user.get_username }}" data-tip-rail>
         {% with full_name=request.user.get_full_name username=request.user.get_username %}

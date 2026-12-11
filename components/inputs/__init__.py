@@ -12,6 +12,7 @@ from .color import ColorField, ColorInput
 from .currency import CurrencyAmountField, CurrencyAmountWidget, CurrencyInput, Money
 from .date import DateInput
 from .date_range import DateRangeField, DateRangeWidget
+from .date_range_picker import DateRangePickerField, DateRangePickerWidget, date_range_picker, read_range
 from .file_drop import FileDropInput
 from .otp import OTPInput
 from .percent import PercentInput
@@ -36,6 +37,8 @@ __all__ = [
     "CurrencyInput",
     "DateInput",
     "DateRangeField",
+    "DateRangePickerField",
+    "DateRangePickerWidget",
     "DateRangeWidget",
     "FileDropInput",
     "Money",
@@ -48,4 +51,6 @@ __all__ = [
     "SwitchInput",
     "TagsField",
     "TagsInput",
+    "date_range_picker",
+    "read_range",
 ]
