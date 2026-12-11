@@ -130,7 +130,8 @@ def can_delete_note(request: HttpRequest, note: Any) -> bool:
 def activity_context(model_admin: Any, request: HttpRequest, obj: Any) -> dict[str, Any]:
     """What "Recent activity", "Events" and the rail's pinned note show."""
     entries = list(model_admin.get_ui_timeline(request, obj))
-    shown = timeline.activity(entries)
+    events_apart = getattr(model_admin, "ui_events", True)
+    shown = timeline.activity(entries) if events_apart else entries  # no "Events": its edits join the timeline
     notes_on = bool(getattr(model_admin, "ui_notes", False))
     writer = can_note(model_admin, request, obj)
     pinned = next((e.note for e in entries if e.note is not None and e.note.pinned), None)
@@ -139,6 +140,7 @@ def activity_context(model_admin: Any, request: HttpRequest, obj: Any) -> dict[s
         "ui_activity": shown[:SHOWN],
         "ui_activity_more": len(shown) > SHOWN,
         "ui_edits": timeline.edits(entries)[:SHOWN],
+        "ui_events_on": events_apart,
         "ui_history_url": admin_url(model_admin, "history", obj.pk),
         "ui_notes_on": notes_on,
         "ui_note_url": admin_url(model_admin, "note_add", obj.pk) if writer else "",
@@ -289,6 +291,47 @@ def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResp
         "formset": formset,
         "errors": errors,
         "template": "ui/record/metadata_form.html",
+        "opts": model_admin.model._meta,
+        "original": obj,
+    }
+    return dialog_response(request, context)
+
+
+def field_edit(model_admin: Any, request: HttpRequest, object_id: str, field_name: str) -> HttpResponse:
+    """One field of the record in a small dialog ("Edit ✎" after a value in the rail: the description): only for a
+    field the admin's fieldsets show this person, not read-only for them, on a record they may change (else 404 for
+    a GET, 403 for a POST). Through the admin's own form for that field (its widget and validation), `save_model`
+    and `log_change`, the row locked for the save."""
+    from django.db import transaction  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.record import field_editable  # noqa: PLC0415
+
+    name = field_name
+    obj = record_or_404(model_admin, request, object_id)
+    if not field_editable(model_admin, request, obj, name):
+        if request.method == "POST":
+            raise PermissionDenied
+        raise Http404
+    form_class = model_admin.get_form(request, obj, change=True, fields=[name])
+    form = form_class(instance=obj)
+    if request.method == "POST":
+        with transaction.atomic():
+            obj = record_or_404(model_admin, request, object_id)  # locked for the save (ThemeAdminMixin.get_object)
+            form = form_class(request.POST, request.FILES, instance=obj)
+            if form.is_valid():
+                saved = form.save(commit=False)
+                model_admin.save_model(request, saved, form, change=True)
+                if form.changed_data:
+                    model_admin.log_change(request, saved, model_admin.construct_change_message(request, form, None))
+                return saved_response(model_admin, request, saved)
+    label = str(form.fields[name].label or name)
+    context = {
+        **model_admin.admin_site.each_context(request),
+        "title": _("Edit %(field)s") % {"field": label[:1].lower() + label[1:]},
+        "url": admin_url(model_admin, "field", obj.pk, name),
+        "cancel": admin_url(model_admin, "change", obj.pk),
+        "submit": _("Update"),
+        "form": form,
         "opts": model_admin.model._meta,
         "original": obj,
     }

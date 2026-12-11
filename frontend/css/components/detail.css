@@ -54,7 +54,34 @@
   .el-module { display: flex; flex-direction: column; min-width: 0; }
   .el-module-head { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-bottom: 12px; }
   .el-module-head h2 { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
-  .el-record-rail .el-module-head h2 { font-size: 16px; line-height: 24px; }
+  /* The rail's titles as Stripe's: 20/28 with a rule under them (also a breakdown's). */
+  .el-record-rail .el-module-head, .el-module-head-ruled { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+
+  /* A breakdown (breakdown.html): label / amount rows split by hairlines; a row that opens (its refunds); the total
+     bold. */
+  .el-bd { display: flex; flex-direction: column; }
+  .el-bd-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; color: var(--text); font-size: 14px; line-height: 20px; }
+  .el-bd > .el-bd-row { border-bottom: 1px solid var(--border); }
+  .el-bd > .el-bd-row:first-child > .el-bd-line, .el-bd > .el-bd-line:first-child { padding-top: 0; }
+  .el-bd-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .el-bd-value { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .el-bd-info { display: inline-flex; padding: 0; border: 0; background: none; color: var(--text-3); cursor: help; }
+  .el-bd-info:hover { color: var(--text-2); }
+  .el-bd-group > summary { cursor: pointer; list-style: none; }
+  .el-bd-group > summary::-webkit-details-marker { display: none; }
+  .el-bd-chev { color: var(--text-3); transition: transform var(--dur-2) ease-out; }
+  .el-bd-group[open] .el-bd-chev { transform: rotate(90deg); }
+  .el-bd-group > summary:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
+  .el-bd-children { margin: 0 0 8px; padding: 0 0 0 20px; list-style: none; }
+  .el-bd-child { padding: 4px 0; color: var(--text-2); }
+  .el-bd > .el-bd-total { border-bottom: 0; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .el-bd-chev { transition: none; } }
+
+  /* A rail value's icon, its "Edit ✎" link, a card brand's neutral mark ("VISA"). */
+  .el-plist-ic { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--text-3); }
+  .el-plist-edit { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; color: var(--primary); font-weight: 600; text-decoration: none; }
+  .el-plist-edit:hover { text-decoration: underline; }
+  .el-brand-mark { display: inline-flex; align-items: center; height: 16px; margin-right: 6px; padding: 0 4px; border-radius: 3px; background: var(--bg-sub); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); font-size: 9px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
   .el-module-desc { margin: -4px 0 12px; color: var(--text-2); font-size: 14px; line-height: 20px; }
   .el-module-more { align-self: flex-start; margin-top: 8px; color: var(--primary-text); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; }
   a.el-module-more:hover { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 2px; }
@@ -199,11 +226,23 @@
     .el-plist-2 { grid-template-columns: minmax(0, 1fr); }
     .el-plist-wrap:not(.is-open) .el-plist-row.is-more-phone { display: none; }
     .el-plist-more.is-phone-only { display: inline; }
-    .el-keyfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .el-keyfact, .el-keyfact:first-child { padding: 0; border: 0; }
-    .el-tl-item { grid-template-columns: 16px minmax(0, 1fr) auto; }
-    .el-tl-when { grid-column: 2; grid-row: 2; margin-top: 2px; font-size: 12px; line-height: 16px; }
-    .el-tl-menu { grid-column: 3; grid-row: 1; }
+  }
+  /* A phone: the actions in a bar stuck to the bottom (the first wide and filled, then "…"), the key facts as a grey
+     band of rows (label left, value right). */
+  .el-phone-bar { display: none; }
+  @media (max-width: 767.98px) {
+    .el-record-head .el-ph-actions { display: none; }
+    .el-phone-bar { position: fixed; inset: auto 0 0; z-index: 60; display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: inset 0 1px 0 var(--border); }
+    .el-phone-bar .el-btn { height: 40px; }
+    .el-phone-bar .el-btn-icon { width: 48px; }
+    .el-phone-primary { flex: 1 1 auto; justify-content: center; }
+    .el-record { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+    .el-keyfacts { display: flex; flex-direction: column; gap: 0; margin: 0 -16px 24px; padding: 4px 16px; background: var(--bg-sub); }
+    .el-keyfact { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-left: 0; }
+    .el-keyfact + .el-keyfact { border-top: 1px solid var(--border); }
+    .el-keyfact:first-child { padding-left: 0; }
+    .el-keyfact dt { color: var(--text-2); font-size: 14px; line-height: 20px; }
+    .el-keyfact dd { font-weight: 600; text-align: right; }
   }
 
   .el-detail { min-width: 0; }

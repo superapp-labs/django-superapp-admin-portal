@@ -119,6 +119,17 @@ class HeaderActions:
     def __bool__(self) -> bool:
         return bool(self.buttons or self.menu)
 
+    @property
+    def phone_primary(self) -> ObjectAction | None:
+        """The phone's bottom bar: the first button, wide."""
+        return self.buttons[0] if self.buttons else None
+
+    @property
+    def phone_menu(self) -> list[MenuSection]:
+        """The phone's "…": the other buttons, then "More actions"."""
+        rest = self.buttons[1:]
+        return [MenuSection(None, rest), *self.menu] if rest else self.menu
+
 
 def admin_url(model_admin: Any, name: str, *args: Any) -> str:
     """The URL of one of the admin's views (`change`, `history`, ...) on its own site, or ""."""

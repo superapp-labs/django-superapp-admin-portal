@@ -19,10 +19,10 @@ from ..audit import record
 
 from ..ui.models import ColumnChoice
 from ..ui.notes import Note, render_note
-from ..ui.record import time_html
+from ..ui.record import BreakdownRow, time_html
 from ..ui.record_actions import ObjectAction, header_actions, object_actions, row_menu
 from ..ui.timeline import timeline
-from .urls_record import USERNAME, actions_site, state_site
+from .urls_record import USERNAME, actions_site, related_site, state_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_record"
 
@@ -505,3 +505,78 @@ class StripeHeaderTests(TestCase):
         admin = actions_site._registry[Group]
         with mock.patch.object(type(admin), "ui_activity_title", "Timeline", create=True):
             self.assertContains(self.client.get(self.url), '<h2 id="ui-activity-title">Timeline</h2>')
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class FieldDialogTests(TestCase):
+    """One field in its own dialog ("Edit ✎" in the rail): the admin's form for it, only where the person may."""
+
+    def setUp(self):
+        self.boss = _user("boss", is_superuser=True)
+        self.client.force_login(self.boss)
+        self.choice = ColumnChoice.objects.create(user=self.boss, page="shop.order", hidden={})
+
+    def _url(self, site, name):
+        return reverse(f"{site}:admin_portal_columnchoice_field", args=[self.choice.pk, name])
+
+    def test_it_saves_through_the_admin_and_logs_the_change(self):
+        url = self._url("record_meta_test", "page")
+        dialog = self.client.get(url, headers={"X-UI-Container": "dialog"})
+        self.assertContains(dialog, "data-ui-frame")
+        self.assertContains(dialog, 'name="page"')
+        response = self.client.post(url, {"page": "shop.invoice"}, headers={"HX-Request": "true"})
+        self.assertEqual(response.status_code, 204)
+        self.choice.refresh_from_db()
+        self.assertEqual(self.choice.page, "shop.invoice")
+        self.assertTrue(LogEntry.objects.filter(object_id=str(self.choice.pk), action_flag=CHANGE).exists())
+
+    def test_an_invalid_value_comes_back_with_its_error(self):
+        response = self.client.post(self._url("record_meta_test", "page"), {"page": ""})
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "List is required.", status_code=422)  # the theme's own required message
+
+    def test_a_field_not_shown_read_only_or_unknown_has_no_dialog(self):
+        for site, name in (("record_hidden_meta_test", "hidden"), ("record_readonly_meta_test", "hidden"),
+                           ("record_meta_test", "nothing"), ("record_meta_test", "id")):  # fmt: skip
+            with self.subTest(site=site, name=name):
+                self.assertEqual(self.client.get(self._url(site, name)).status_code, 404)
+                self.assertEqual(self.client.post(self._url(site, name), {name: "x"}).status_code, 403)
+
+    def test_someone_who_may_only_view_gets_none(self):
+        self.client.force_login(_user("viewer", "view_columnchoice"))
+        self.assertEqual(self.client.post(self._url("record_meta_test", "page"), {"page": "x"}).status_code, 403)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class PageBlocksTests(TestCase):
+    """The page's blocks for a Stripe-like record: form-only fieldsets, a breakdown, the phone's action bar."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        self.group = Group.objects.create(name="Editors")
+        self.url = reverse("record_related_test:auth_group_change", args=[self.group.pk])
+
+    def test_a_form_only_fieldset_is_no_module_but_stays_in_the_form(self):
+        admin = related_site._registry[Group]
+        fieldsets = ((None, {"fields": ("name",), "classes": ("ui-form-only",)}), ("Rights", {"fields": ("permissions",)}))
+        with mock.patch.object(type(admin), "fieldsets", fieldsets, create=True):
+            page = self.client.get(self.url)
+            self.assertEqual([m.title for m in page.context["ui_main_modules"]], ["Rights"])
+            self.assertContains(self.client.get(self.url, {"_edit": "1"}), 'name="name"')
+
+    def test_a_breakdown_draws_its_rows(self):
+        from django.template.loader import render_to_string
+
+        rows = [BreakdownRow("Payment amount", "€40.00 EUR"), BreakdownRow("Fees", "−€1.00 EUR", info="Kept"),
+                BreakdownRow("Refunded amount", "−€5.00 EUR", children=(("Refund · 3 Jan", "−€5.00 EUR"),)),
+                BreakdownRow("Net amount", "€34.00 EUR", total=True)]  # fmt: skip
+        html = render_to_string("ui/record/breakdown.html", {"title": "Payment breakdown", "rows": rows})
+        self.assertIn('<details class="el-bd-row el-bd-group">', html)
+        self.assertIn('data-tip="Kept"', html)
+        self.assertIn("el-bd-total", html)
+
+    def test_the_phone_bar_has_the_first_action_and_the_rest(self):
+        html = self.client.get(self.url).content.decode()
+        bar = html.split('class="el-phone-bar"')[1].split("</div>\n")[0]
+        self.assertIn("el-phone-primary", bar)
+        self.assertIn("Edit group", bar)
