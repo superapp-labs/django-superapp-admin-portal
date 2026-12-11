@@ -27,7 +27,6 @@ LIBRARIES = (
     "unfold.",
     "import_export.",
     "admin_confirm.",
-    "massadmin.",
     "superapp.apps.admin_portal.",
 )
 

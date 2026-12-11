@@ -10,7 +10,6 @@ def extend_superapp_urlpatterns(main_urlpatterns):
     main_urlpatterns += [
         path("", lambda request: redirect("admin:index"), name="homepage"),
         path("i18n/", include("django.conf.urls.i18n")),
-        path("portal/", include("massadmin.urls"), kwargs={"admin_site": superapp_admin_site}),
         path(
             "portal/autocomplete/",
             SmartSelectAutocompleteJsonView.as_view(admin_site=superapp_admin_site),

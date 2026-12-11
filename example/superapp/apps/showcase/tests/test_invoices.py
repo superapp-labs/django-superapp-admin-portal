@@ -114,6 +114,20 @@ class CreditNoteServiceTests(TestCase):
                                        lines=[invoices.CreditLine(invoice.lines.get(), 1, Decimal("10.00"))])  # fmt: skip
 
 
+class MassChangeTests(TestCase):
+    def test_there_is_no_mass_change_page_that_skips_the_invoices_rules(self):
+        """django-mass-edit's page took the first row's form for every row: a draft first, and a paid invoice's memo
+        changed with no audit event. The portal no longer mounts it."""
+        paid = invoices.finalize(draft("10.00").pk)
+        invoices.pay(paid.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        self.client.force_login(fixtures.staff("billing@example.com", "showcase.view_invoice", "showcase.change_invoice"))
+        url = f"/portal/showcase/invoice-masschange/{draft('5.00').pk},{paid.pk}/"
+        response = self.client.post(url, {"_mass_change": ["memo"], "memo": "Rewritten"})
+        self.assertEqual(response.status_code, 404)
+        paid.refresh_from_db()
+        self.assertEqual(paid.memo, "")
+
+
 class DuplicateServiceTests(TestCase):
     def test_a_new_draft_with_the_same_items(self):
         invoice = invoices.finalize(draft("10.00", "20.00", memo="Thanks").pk)

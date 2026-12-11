@@ -59,7 +59,6 @@ def extend_superapp_settings(main_settings):
             "unfold.contrib.import_export",
             "unfold.contrib.guardian",
             "unfold.contrib.simple_history",
-            "massadmin",
             "django_svelte_jsoneditor",
             "superapp.apps.admin_portal",
         ]
@@ -113,9 +112,6 @@ def extend_superapp_settings(main_settings):
         "SCRIPTS": [lambda request: static("admin_portal/js/apex.min.js")],
     }
     main_settings["UNFOLD"] = merge_unfold_settings(unfold_defaults, main_settings.get("UNFOLD") or {})
-    main_settings["MASSEDIT"] = {
-        "ADD_ACTION_GLOBALLY": False,
-    }
     main_settings["MIDDLEWARE"] += [
         "superapp.apps.admin_portal.middleware.RequestCacheMiddleware",
     ]
