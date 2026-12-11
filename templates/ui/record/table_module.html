@@ -1,13 +1,13 @@
 {% load i18n ui ui_record %}{% comment %}
 Related records as a compact read-only table (ui/record.py TableModule: an inline, or a `ui_related` relation;
-DESIGN_SYSTEM.md §8 Detail): a 20/28 title with "+" on the right (add one with this record filled in, in the drawer),
+DESIGN_SYSTEM.md §8 Detail): a 20/28 title with "+" on the right (add one with this record filled in, in the drawer, or as a page for a document editor),
 then at most five rows (12/16 600 headers, no outer border; each row a link to its record, its "…" on hover with the
 record's actions), "N results" under it (the related list filtered to this record); empty, an 84 px dashed box "No
 payments". Context: module.
 {% endcomment %}<section class="el-module el-table-module" id="ui-{{ module.key }}" aria-labelledby="ui-{{ module.key }}-title">
     <div class="el-module-head">
         <h2 id="ui-{{ module.key }}-title">{{ module.title }}</h2>
-        {% if module.add %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ module.add }}" data-ui-{{ module.add_container }} data-no-prefetch aria-label="{{ module.add_label|capfirst }}" data-tip="{{ module.add_label|capfirst }}">{% icon "plus" size=14 stroke=2 %}</a>{% endif %}
+        {% if module.add %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ module.add }}"{% if module.add_container != "page" %} data-ui-{{ module.add_container }}{% endif %} data-no-prefetch aria-label="{{ module.add_label|capfirst }}" data-tip="{{ module.add_label|capfirst }}">{% icon "plus" size=14 stroke=2 %}</a>{% endif %}
     </div>
     {% if module.rows %}
         <div class="el-dt-scroll" data-dt-scroll data-no-row-link>
