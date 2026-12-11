@@ -52,7 +52,9 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 :is(.el-add, .el-c-form) .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
 :is(.el-add, .el-c-form) .el-field textarea { field-sizing: content; min-height: 52px; max-height: 240px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; line-height: 20px; }
 :is(.el-add, .el-c-form) .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
-:is(.el-add, .el-c-form) .el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
+/* An invalid field's red ring outranks the plain ring above (input[type=…] weighs more than a class). */
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])):focus { box-shadow: var(--ring-danger), var(--focus); }
 :is(.el-add, .el-c-form) .el-field .el-cb { max-width: 100%; }
 /* A container's collapsed fieldset (ui/forms/section.html) is the theme's disclosure: none of Unfold's icon (an
  * absolute ::after on every `fieldset details > summary`, drawn by unfold-glyphs.css with an !important content)
