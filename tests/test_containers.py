@@ -78,6 +78,7 @@ class AddTests(TestCase):
         self.assertIn("<span>Add group</span>", body)  # the primary repeats the title
         self.assertIn("data-dirty-guard", body)
         self.assertIn('<summary class="el-fdisc"><span>Access</span>', body)  # the collapsed fieldset
+        self.assertIn('<span class="el-ff-opt">Optional</span>', body)  # the phone's chip on an optional field
         self.assertNotIn("<details class=\"el-fsec el-fsec-disc\" open", body)  # closed on an add form
         self.assertNotIn("_continue", body)  # no "Save and continue" / "Save and add another"
         self.assertEqual(re.findall(r"\s(on[a-z]+)=[\"']", body), [])  # no inline handlers (CSP)
@@ -376,6 +377,11 @@ class GalleryContainerTests(TestCase):
         self.assertEqual(saved.status_code, 204)
         confirm = self.client.get(self.url + "?part=c-confirm", headers=DIALOG).content.decode()
         self.assertIn('data-ui-size="sm"', confirm)
+        self.assertIn('data-body="plain"', confirm)  # a short confirmation: white, no dividers
+
+    def test_a_dialog_of_fields_has_the_grey_body(self):
+        body = self.client.get(self.url + "?part=c-dialog", headers=DIALOG).content.decode()
+        self.assertIn('data-body="sub"', body)
 
 
 class WithoutDrawerFilterTests(SimpleTestCase):
