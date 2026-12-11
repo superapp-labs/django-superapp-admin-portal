@@ -1,4 +1,4 @@
-/* The Filter popover of the theme's list (templates/ui/list/filter.html, filter_field.html; ui/filters/).
+/* The Filter popover of the theme's list (themes/base/templates/ui/list/filter.html, filter_field.html; ui/filters/).
  * - elFilterPop: the button and the popover; its list of filters (searchable when long) drills into one filter's view
  *   (`field`), ‹ goes back, Esc closes from any level, focus returns to the button. A pill's name above the table
  *   ([data-open-filter]) opens the popover at its filter.

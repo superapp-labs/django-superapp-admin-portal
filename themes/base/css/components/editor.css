@@ -1,5 +1,5 @@
 /* The document editor, its review dialog, the preview documents and derived-document pages (ui/editor.py,
- * templates/ui/editor/; DESIGN_SYSTEM.md §8 Editor).
+ * themes/base/templates/ui/editor/; DESIGN_SYSTEM.md §8 Editor).
  *
  * Editor: a fixed full page (no shell) — a 68 px top bar with an inset hairline, then two panes that scroll on their
  * own: the form (a column of at most 608 px: 528 of content), the preview on --bg-sub (650 px). "Hide preview" gives

@@ -1,4 +1,4 @@
-/* Status wizards (ui/wizard.py, templates/ui/wizard/; DESIGN_SYSTEM.md §9 "Wizard"): each step is a container frame
+/* Status wizards (ui/wizard.py, themes/base/templates/ui/wizard/; DESIGN_SYSTEM.md §9 "Wizard"): each step is a container frame
  * (containers.css) in the right drawer: 385 px ("sm"), 730 px ("md") on the step with the summary column, which sits on
  * --bg-sub to the right of the fields, full height. On a phone the drawer is the whole screen and the summary goes
  * under the fields. Opened directly: the same in a card. And the pending toast ("Duplicating…"). */

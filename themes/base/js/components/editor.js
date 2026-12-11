@@ -1,4 +1,4 @@
-/* The document editor (ui/editor.py, templates/ui/editor/; DESIGN_SYSTEM.md §8 Editor).
+/* The document editor (ui/editor.py, themes/base/templates/ui/editor/; DESIGN_SYSTEM.md §8 Editor).
  *
  * elEditor, on the editor page (#ui-editor):
  * - Every committed change (a field's change event, a line saved, a choice picked), 500 ms later: the preview is

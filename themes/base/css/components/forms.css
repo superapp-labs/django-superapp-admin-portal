@@ -1,4 +1,4 @@
-/* The containers' forms (templates/ui/forms/; ui/containers.py; DESIGN_SYSTEM.md §11 "Field anatomy"): a field's label
+/* The containers' forms (themes/base/templates/ui/forms/; ui/containers.py; DESIGN_SYSTEM.md §11 "Field anatomy"): a field's label
  * above it (14/20 600, "(required)" in --text-3 when required and optional fields mix), its help between label and
  * input (12/16 --text-3), the input (32 px, the theme's ring), its error under it (a 1 px red ring, ⚠ and a 12/16
  * message in --danger-text). Sections with a 16/24 heading; collapsed fieldsets as an accent "<Name> ▾" disclosure;

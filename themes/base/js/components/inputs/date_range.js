@@ -1,4 +1,4 @@
-/* elDateRange (templates/components/inputs/date_range.html): the menu of periods (the theme's menu, js/components/
+/* elDateRange (themes/base/templates/components/inputs/date_range.html): the menu of periods (the theme's menu, js/components/
  * menu.js) beside two date fields. A picked period's dates (written by the server on the item) go into the fields,
  * which then fire "input" and "change" like typed ones; the period the dates match is ticked and named on the
  * button. */

@@ -1,6 +1,6 @@
 /* Skeletons (themes/dashboard/DESIGN_SYSTEM.md §9, §13): blocks shaped like what is coming, one shimmer moving over
  * all of them together (background-attachment: fixed lines the bands up), none with reduced motion.
- * templates/ui/components/skeleton.html draws the common shapes; pages compose these classes for their own. */
+ * themes/base/templates/ui/components/skeleton.html draws the common shapes; pages compose these classes for their own. */
 @layer components {
   .el-skel {
     display: block; border-radius: 4px; background-color: var(--skeleton);

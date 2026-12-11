@@ -1,4 +1,4 @@
-/* Record pages (ui/admin/detail_form.html, _detail_head.html, templates/ui/record/; themes/dashboard/DESIGN_SYSTEM.md §8
+/* Record pages (ui/admin/detail_form.html, _detail_head.html, themes/base/templates/ui/record/; themes/dashboard/DESIGN_SYSTEM.md §8
  * Detail, §9): read-only. The header's line of key facts and the key facts strip; a 12-column grid from 1200 px (main
  * 9 / rail 3, 48 px apart: 948 / 284 in a 1280 column; the rail first below, never sticky); modules with a 20/28 title
  * and a 28 px icon button on the right, label / value rows, compact tables with "N results", the dashed empty box;

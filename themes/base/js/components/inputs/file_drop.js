@@ -1,4 +1,4 @@
-/* elFileDrop (templates/components/inputs/file_drop.html): the zone lights while files are dragged over it (the
+/* elFileDrop (themes/base/templates/components/inputs/file_drop.html): the zone lights while files are dragged over it (the
  * native input under the pointer takes the drop), the chosen files are listed with their sizes, and while an htmx
  * form sends them a bar shows how far the upload is. */
 function size(bytes) {

@@ -1,4 +1,4 @@
-/* elViews (templates/ui/list/views.html; ui/list_views.py): the list's saved views.
+/* elViews (themes/base/templates/ui/list/views.html; ui/list_views.py): the list's saved views.
  * - "+ Save as" turns into "Name your view" with Cancel and Save (Save waits for a name; Esc cancels); htmx posts it
  *   and the list moves to the new view (HX-Location).
  * - "⋯": the person's own views can be renamed in place or deleted (a first click asks "Delete?", a second deletes).

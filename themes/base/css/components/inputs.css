@@ -1,10 +1,10 @@
-/* The form inputs of components/inputs/ (templates/components/inputs/, DESIGN_SYSTEM.md §11). A field is 32 px,
+/* The form inputs of components/inputs/ (themes/base/templates/components/inputs/, DESIGN_SYSTEM.md §11). A field is 32 px,
  * radius 6, the control ring; hover the stronger ring, focus the accent ring plus the focus halo, invalid the danger
  * ring, disabled on --bg-sub. An input with parts (affixes, a clear button, chips) is a box (.el-control) around a
  * bare field (.el-control-input): the box takes the ring and shows the field's focus. 16 px text and 44 px boxes
  * on touch screens (no zoom on iOS, room for a thumb). */
 @layer components {
-  /* A field (templates/components/inputs/field.html): label, input, help or error. A group is a fieldset. */
+  /* A field (themes/base/templates/components/inputs/field.html): label, input, help or error. A group is a fieldset. */
   .el-optional { font-weight: 400; color: var(--text-3); }
   /* The error under the field says what is wrong; the label keeps its colour (Stripe). */
   .el-field-bad > .el-label { color: var(--text); }

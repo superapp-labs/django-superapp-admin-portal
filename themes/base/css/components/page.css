@@ -18,6 +18,6 @@
     .el-health-main { flex-wrap: wrap; }
     .el-health-msg { flex-basis: 100%; order: 3; text-align: left; margin-left: 28px; }
   }
-  /* A live value that just changed (ui/frontend/js/components/live.js). */
+  /* A live value that just changed (themes/base/js/components/live.js). */
   [data-live-key].live-flash { border-radius: 4px; animation: live-flash 1.6s ease-out; }
 }

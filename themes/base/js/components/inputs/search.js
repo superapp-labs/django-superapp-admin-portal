@@ -1,4 +1,4 @@
-/* elSearchInput (templates/components/inputs/search.html): its key ("/") focuses the field from anywhere on the
+/* elSearchInput (themes/base/templates/components/inputs/search.html): its key ("/") focuses the field from anywhere on the
  * page, unless someone is typing elsewhere; the × clears it and keeps the focus. CSS shows and hides the × and the
  * key hint from the field's state. */
 const TYPING = "input, textarea, select, [contenteditable=''], [contenteditable='true']";

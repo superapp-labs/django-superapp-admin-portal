@@ -1,4 +1,4 @@
-/* elDateRangePicker (templates/components/inputs/date_range_picker.html, components/inputs/date_range_picker.py): the
+/* elDateRangePicker (themes/base/templates/components/inputs/date_range_picker.html, components/inputs/date_range_picker.py): the
  * date range control. The chip opens the popover with a draft of the range: a period (dates written by the server),
  * the Start / End fields or the days of the two months change only the draft (a first click sets Start and empties
  * End, moving the pointer previews the range, a second click sets End); Apply writes the two hidden fields, fires

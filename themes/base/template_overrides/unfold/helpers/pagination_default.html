@@ -1,6 +1,6 @@
 {% load unfold_list ui %}
 {% comment %}Unfold 0.111.0's unfold/helpers/pagination_default.html, with one change: the page links come from
-ui_paginator_number (templatetags/ui.py), which keeps the address's #tab through $goKeepingHash (frontend/js/csp.js)
+ui_paginator_number (templatetags/ui.py), which keeps the address's #tab through $goKeepingHash (themes/base/js/csp.js)
 instead of an expression that reads window.location (Alpine's CSP build reaches no globals). Keep in step with
 Unfold.{% endcomment %}
 

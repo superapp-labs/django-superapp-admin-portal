@@ -7,8 +7,8 @@
     chart = LineChart(series=[Series(_("Gross volume"), points)], y_format=Format.currency("EUR"))
 
 Each object renders itself in a template, `{{ chart }}` or `{% load ui_charts %}{% chart chart %}`, through its own
-template in templates/components/charts/, so Django escapes every name and label. One Alpine component (elChart,
-js/components/charts/chart.js) adds the hover crosshair or band, the tooltip and the arrow keys.
+template in themes/base/templates/components/charts/, so Django escapes every name and label. One Alpine component
+(elChart, js/components/charts/chart.js) adds the hover crosshair or band, the tooltip and the arrow keys.
 """
 
 from .area import AreaChart

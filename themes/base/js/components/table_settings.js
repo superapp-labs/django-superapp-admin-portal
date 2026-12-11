@@ -1,4 +1,4 @@
-/* elTableSettings (templates/ui/list/table_settings.html; ui/columns.py): the list's "Table settings" popover. A box,
+/* elTableSettings (themes/base/templates/ui/list/table_settings.html; ui/columns.py): the list's "Table settings" popover. A box,
  * "Wrap cells" or a column dragged into another place (mouse, or Alt + ↑ / ↓ on its box) is saved at once (a POST
  * that answers 204, X-UI-Instant) and the results are fetched again behind the open popover ("Wrap cells" shows at
  * once). Rows per page and "Reset to default" fetch the results too; the popover's own links keep the list's

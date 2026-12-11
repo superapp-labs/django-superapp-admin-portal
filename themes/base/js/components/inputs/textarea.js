@@ -1,4 +1,4 @@
-/* elAutoTextarea (templates/components/inputs/textarea.html): the character count against the maximum ("120 /
+/* elAutoTextarea (themes/base/templates/components/inputs/textarea.html): the character count against the maximum ("120 /
  * 500", .is-near in the last tenth), and growing with the text where the browser lacks field-sizing: content. */
 const GROWS = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
 

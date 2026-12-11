@@ -1,5 +1,5 @@
 /* Small shared elements (DESIGN_SYSTEM.md §9): tabs, avatar, spinner, task list, accordion. Their templates are in
- * templates/ui/components/ (avatar.html, spinner.html, task_list.html, accordion.html); tabs are a class on a nav. */
+ * themes/base/templates/ui/components/ (avatar.html, spinner.html, task_list.html, accordion.html); tabs are a class on a nav. */
 @layer components {
   /* Tabs: 14 500 labels 20 px apart, the current one 600 in the accent over a 2 px underline that grows in (240 ms),
      a 1 px divider under all; scrolls sideways on a phone.

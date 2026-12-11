@@ -1,4 +1,4 @@
-/* elColor (templates/components/inputs/color.html): swatches coloured from their data-color (set through CSSOM: no
+/* elColor (themes/base/templates/components/inputs/color.html): swatches coloured from their data-color (set through CSSOM: no
  * inline style), the native picker and the hex field kept in step. The hex field is what the form posts. */
 const HEX = /^#[0-9a-f]{6}$/i;
 

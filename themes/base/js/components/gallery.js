@@ -1,4 +1,4 @@
-/* elGalleryNav (templates/ui/gallery/index.html): the section on screen marked in the gallery's left nav
+/* elGalleryNav (themes/base/templates/ui/gallery/index.html): the section on screen marked in the gallery's left nav
  * (aria-current), as the page scrolls. The nav works without it: plain anchors. */
 export function galleryNav() {
   return {

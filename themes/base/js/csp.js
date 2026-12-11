@@ -6,7 +6,7 @@
  *   x-data="theme(...)"               Unfold's theme component (and the tab it opens), on <html>; its
  *                                     ROOT_NAMES are what every expression on the page can call by name
  *   x-data="searchCommand()"          Unfold's command palette
- *   x-data="unfoldArrayWidget"        unfold.contrib.forms' ArrayWidget (template_overrides/unfold/forms/array.html)
+ *   x-data="unfoldArrayWidget"        unfold.contrib.forms' ArrayWidget (themes/base/template_overrides/unfold/forms/array.html)
  *   x-select-model="name"             a select2 / related-field select writes its value into the form's
  *                                     conditional-fields data (ui_changeform_condition)
  *   x-to-modal                        the element's children into Unfold's modal, then it opens

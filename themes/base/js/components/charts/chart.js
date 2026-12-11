@@ -1,4 +1,4 @@
-/* elChart (templates/components/charts/line.html, bar.html): the hover crosshair (lines) or band (bars), each
+/* elChart (themes/base/templates/components/charts/line.html, bar.html): the hover crosshair (lines) or band (bars), each
  * series' dot, and the tooltip: the point's date, a row per series (colour square, name, value) and the total.
  * Arrow keys move point by point while the chart has the focus (Home / End: the ends, Esc: hide), and a live region
  * reads the point. Every text comes formatted from the server (data-chart, components/charts/base.py

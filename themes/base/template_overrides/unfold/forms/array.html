@@ -1,7 +1,7 @@
 {% load i18n %}
 {% comment %}unfold.contrib.forms 0.111.0's unfold/forms/array.html, with the steps it wrote inline (remove a row,
 name a new row's input, add a row) as methods of the registered Alpine component unfoldArrayWidget
-(frontend/js/csp.js): Alpine's CSP build runs one expression per attribute and no `new`. Keep in step with Unfold.{% endcomment %}
+(themes/base/js/csp.js): Alpine's CSP build runs one expression per attribute and no `new`. Keep in step with Unfold.{% endcomment %}
 
 <div class="flex flex-col gap-4" x-data="unfoldArrayWidget">
     {% for subwidget in widget.subwidgets %}

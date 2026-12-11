@@ -1,7 +1,7 @@
 {% load unfold ui %}
 {% comment %}Unfold 0.111.0's unfold/helpers/fieldset_row.html, with one change: conditional fields go through
 ui_changeform_condition (templatetags/ui.py), which reads a select2 or related-field select with x-select-model
-(frontend/js/csp.js) instead of the jQuery statements Unfold writes into x-init (Alpine's CSP build runs
+(themes/base/js/csp.js) instead of the jQuery statements Unfold writes into x-init (Alpine's CSP build runs
 expressions only). Keep in step with Unfold.{% endcomment %}
 
 {% for field in line %}

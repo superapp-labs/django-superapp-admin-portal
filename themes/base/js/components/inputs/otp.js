@@ -1,4 +1,4 @@
-/* elOtp (templates/components/inputs/otp.html): one box per character over the code field the form posts. A
+/* elOtp (themes/base/templates/components/inputs/otp.html): one box per character over the code field the form posts. A
  * character moves on, Backspace goes back (and clears), arrows move, a pasted or autofilled code fills every box.
  * Letters are refused when the code is numeric. */
 export function otp() {

@@ -1,4 +1,4 @@
-/* Notifications (ui/shell/notifications.html, templates/notifications/; DESIGN_SYSTEM.md §14).
+/* Notifications (ui/shell/notifications.html, themes/base/templates/notifications/; DESIGN_SYSTEM.md §14).
  *
  * elBell: the bell's panel opens and closes (Esc and a click outside close it and give focus back to the bell); its
  * body loads the first time it opens, and again once a poll brought something new. A poll that brought something new

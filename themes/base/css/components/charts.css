@@ -1,4 +1,4 @@
-/* Dashboard charts (components/charts/, templates/components/charts/, DESIGN_SYSTEM.md §12): colours only through
+/* Dashboard charts (components/charts/, themes/base/templates/components/charts/, DESIGN_SYSTEM.md §12): colours only through
  * the chart tokens (.el-c-chart-N sets `color`, marks draw in currentColor), faint gridlines, labels in caption grey,
  * the tooltip a popover. Lines draw in from the left and bars rise (400 ms), never with reduced motion. */
 @layer components {

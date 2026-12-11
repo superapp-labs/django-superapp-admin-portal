@@ -1,4 +1,4 @@
-/* elTags (templates/components/inputs/tags.html): chips over a text field of comma-separated tags. Enter, Tab (with
+/* elTags (themes/base/templates/components/inputs/tags.html): chips over a text field of comma-separated tags. Enter, Tab (with
  * text) or a comma adds the typed tag, Backspace in the empty entry removes the last, × removes one. The hidden text
  * field always holds the tags joined with ", ": that is what the form posts. */
 function splitTags(text) {

@@ -1,4 +1,4 @@
-/* The form inputs' Alpine components (components/inputs/, templates/components/inputs/), registered by index.js, and
+/* The form inputs' Alpine components (components/inputs/, themes/base/templates/components/inputs/), registered by index.js, and
  * one page-wide rule: a click on an input box's affix or icon puts the caret in its field. */
 import { color } from "./color.js";
 import { dateRange } from "./date_range.js";
