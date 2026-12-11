@@ -892,8 +892,21 @@ class UIDetailMixin:
         adminform = context["adminform"]
         badges = list(self.get_ui_detail_badges(request, obj))
         metadata = record.metadata_field(self, request, obj)
-        modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata})
+        # The list's status column, unless the admin names its own badges (the same status, often); the status it
+        # says isn't a module row again ("Status  Paid").
+        status_badge = "" if badges else record.status_badge(self, request, obj)
+        shown_as_badge = {record.status_field(self, request)} - {""} if status_badge else set()
+        modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata}, elsewhere=shown_as_badge)
         can_change = self.has_change_permission(request, obj)  # type: ignore[attr-defined]
+        # An aside fieldset called "Details" joins the rail's "Details" (one, never two).
+        merged = [module for module in modules if module.aside and record.is_details(module)]
+        modules = [module for module in modules if module not in merged]
+        main = [module for module in modules if not module.aside]
+        key_facts = list(self.get_ui_key_facts(request, obj))
+        merged_rows = [row for module in merged for row in module.rows]
+        details = record.rail_rows(
+            self, request, obj, skip=record.module_fields(main), merged=merged_rows, taken=key_facts
+        )
         found = {
             "ui_record": obj,
             "ui_page": PageHeader(
@@ -903,13 +916,13 @@ class UIDetailMixin:
                 crumbs=list(self.get_ui_detail_crumbs(request, obj)),
             ),
             "ui_facts": list(self.get_ui_detail_facts(request, obj)),
-            "ui_key_facts": list(self.get_ui_key_facts(request, obj)),
+            "ui_key_facts": key_facts,
             "ui_insights": list(self.get_ui_insights(request, obj)),
             "ui_detail_sections": list(self.get_ui_detail_sections(request, obj)),
             "ui_cards": self._ui_cards_by_place(request, obj, adminform),
-            "ui_main_modules": [module for module in modules if not module.aside],
+            "ui_main_modules": main,
             "ui_rail_modules": [module for module in modules if module.aside],
-            "ui_details_rows": record.rail_rows(self, request, obj),
+            "ui_details_rows": details,
             "ui_details_shown": self.ui_details_shown,
             "ui_details_edit": (
                 record_actions.edit_url(self, obj)
@@ -917,8 +930,7 @@ class UIDetailMixin:
                 else ""
             ),
             "ui_eyebrow": record.eyebrow(self, context) if self.ui_eyebrow else None,
-            # The list's status column, unless the admin names its own badges (the same status, often).
-            "ui_detail_badge": "" if badges else record.status_badge(self, request, obj),
+            "ui_detail_badge": status_badge,
             "ui_table_modules": [
                 *record.inline_modules(self, request, obj, context.get("inline_admin_formsets")),
                 *record.related_modules(self, request, obj),

@@ -1,8 +1,0 @@
-{% load i18n unfold %}{% comment %}A payout's record page: the payments it carried (admin/payout.py get_ui_cards).{% endcomment %}
-{% component "unfold/components/card.html" with title=_("Payments in this payout") flush=1 %}
-    {% if payments %}
-        {% include "showcase/includes/payments_table.html" with payments=payments %}
-    {% else %}
-        <p class="el-card-body el-muted">{% trans "No payments in this payout." %}</p>
-    {% endif %}
-{% endcomponent %}

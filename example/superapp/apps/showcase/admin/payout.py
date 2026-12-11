@@ -1,25 +1,34 @@
-"""Payouts: money sent to the bank account, each with the payments it carried."""
+"""Payouts: money sent to the bank account, each with the payments it carried. The record page reads as Stripe's
+payout: "PAYOUT" over "€13,672.76 EUR" and its status, the arrival date, bank account, method and type as key
+facts, a breakdown (payments, refunds, fees, the payout amount), the payments it carried as a related table, the
+timeline, and the details in the rail. Payouts come from the balance: nothing to edit in the header."""
 
 from __future__ import annotations
 
+from decimal import Decimal
+from functools import partial
 from typing import Any
 
 from django.contrib import admin
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import HttpRequest
-from django.template.loader import render_to_string
+from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from unfold.decorators import display
 
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin
 from superapp.apps.admin_portal.sites import superapp_admin_site
-from superapp.apps.admin_portal.ui.pages import DetailCard, QuickFilter
+from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.record import BreakdownRow, breakdown_card, time_html
+from superapp.apps.admin_portal.ui.timeline import TimelineEntry
 
-from ..models import Payment, Payout, PayoutStatus
+from ..models import Payout, PayoutStatus
+from ..services.dates import short_date
 from ..services.money import format_money
 from .display import PAYOUT_LABELS, id_cell, money_cell
-
-SHOWN_PAYMENTS = 10
+from .payment import statement_descriptor
 
 
 @admin.register(Payout, site=superapp_admin_site)
@@ -40,10 +49,19 @@ class PayoutAdmin(SuperAppModelAdmin):
     empty_state = _("No payouts yet.")
 
     readonly_fields = ("public_id", "created")
+    # The page shows these its own way (the key facts, the rail): in the edit form only.
     fieldsets = (
-        (_("Payout"), {"fields": ("amount", "currency", "status", "arrival_date", "destination")}),
-        (_("Details"), {"fields": ("public_id", "created"), "classes": ("ui-aside",)}),
-    )
+        (_("Payout"), {"fields": ("amount", "currency", "status", "arrival_date", "destination"),
+                       "classes": ("ui-form-only",)}),
+        (_("Details"), {"fields": ("public_id", "created"), "classes": ("ui-form-only",)}),
+    )  # fmt: skip
+    ui_related = (
+        ("payments", {"title": _("Payments in this payout"), "add": False,
+                      "columns": ("amount_cell", "status_badge", "description_cell", "customer_email", "created")}),
+    )  # fmt: skip
+    ui_edit_action = "menu"
+    ui_activity_title = _("Timeline")
+    ui_events = False
 
     def get_queryset(self, request: HttpRequest) -> Any:
         return super().get_queryset(request).annotate(payments_carried=Count("payments"))
@@ -67,14 +85,80 @@ class PayoutAdmin(SuperAppModelAdmin):
     def public_id_cell(self, obj: Payout) -> str:
         return id_cell(obj.public_id)
 
-    def get_ui_detail_title(self, request: HttpRequest, obj: Payout) -> str:
-        return format_money(obj.amount, obj.currency, code=True)
+    # ---------------------------------------------------------------- record page
+    def get_ui_detail_title(self, request: HttpRequest, obj: Payout) -> Any:
+        return format_html('{} <span class="el-title-unit">{}</span>', format_money(obj.amount, obj.currency),
+                           obj.currency)  # fmt: skip
 
-    def get_ui_cards(self, request: HttpRequest, obj: Payout) -> list[DetailCard]:
-        carried = list(
-            Payment.objects.filter(payout=obj).select_related("customer").order_by("-created")[:SHOWN_PAYMENTS]
-        )
-        html = render_to_string(
-            "showcase/admin/payout_payments.html", {"payments": carried, "payout": obj}, request=request
-        )
-        return [DetailCard(html)]
+    def get_ui_detail_facts(self, request: HttpRequest, obj: Payout) -> list[DetailRow]:
+        return []  # the key facts strip says when and where
+
+    def get_ui_key_facts(self, request: HttpRequest, obj: Payout) -> list[DetailRow]:
+        return [
+            DetailRow(_("Arrival date"), short_date(obj.arrival_date)),
+            DetailRow(_("Bank account"), obj.destination),
+            DetailRow(_("Method"), _("Standard")),
+            DetailRow(_("Type"), _("Bank account")),
+        ]
+
+    def get_ui_details(self, request: HttpRequest, obj: Payout) -> list[DetailRow]:
+        return [
+            DetailRow(_("Payout ID"), obj.public_id, mono=True, copy=True, icon="arrowup"),
+            DetailRow(_("Bank account"), obj.destination),
+            DetailRow(_("Created"), time_html(obj.created)),
+            DetailRow(_("Arrival date"), short_date(obj.arrival_date)),
+            DetailRow(_("Statement descriptor"), statement_descriptor()),
+        ]
+
+    def get_ui_cards(self, request: HttpRequest, obj: Payout) -> list[Any]:
+        return [breakdown_card(str(_("Payout breakdown")), payout_breakdown(obj))]
+
+    def get_ui_timeline(self, request: HttpRequest, obj: Payout) -> list[TimelineEntry]:
+        """The audit trail and notes, with the payout's own steps (seeded payouts have no entries): created, then
+        in transit, paid or failed on its arrival date."""
+        entries = [entry for entry in super().get_ui_timeline(request, obj) if entry.kind != "created"]
+        entries += payout_lifecycle(obj)
+        entries.sort(key=lambda entry: entry.at, reverse=True)
+        return entries
+
+
+def payout_breakdown(payout: Payout) -> list[BreakdownRow]:
+    """What the payout carried: the payments (gross), less their refunds and fees: the payout amount."""
+    totals = payout.payments.aggregate(
+        count=Count("pk"), gross=Sum("amount"), refunded=Sum("amount_refunded"), fees=Sum("fee")
+    )
+    money = partial(format_money, currency=payout.currency, code=True)
+    refunded, fees = totals["refunded"] or Decimal(0), totals["fees"] or Decimal(0)
+    count = totals["count"]
+    return [
+        BreakdownRow(ngettext("%(n)d payment", "%(n)d payments", count) % {"n": count}, money(totals["gross"] or 0)),
+        BreakdownRow(str(_("Refunds")), f"−{money(refunded)}" if refunded else money(refunded)),
+        BreakdownRow(
+            str(_("Fees")),
+            f"−{money(fees)}" if fees else money(fees),
+            info=str(_("What the payment provider kept for processing these payments.")),
+        ),
+        BreakdownRow(str(_("Payout amount")), money(payout.amount), total=True),
+    ]
+
+
+def payout_lifecycle(payout: Payout) -> list[TimelineEntry]:
+    """A payout's steps from its own fields: created, then on its arrival date paid or failed (in transit or
+    pending until then)."""
+    from datetime import datetime, time  # noqa: PLC0415
+
+    created = TimelineEntry(payout.created, str(_("Payout created")), "event", icon="arrowup")
+    arrival = timezone.make_aware(datetime.combine(payout.arrival_date, time(9)))
+    outcomes = {
+        PayoutStatus.PAID: (_("Payout paid"), "neutral", _("The money reached %(account)s."), "check"),
+        PayoutStatus.FAILED: (_("Payout failed"), "bad", _("The bank refused it; the money is back in the balance."),
+                              "x"),
+        PayoutStatus.IN_TRANSIT: (_("Payout in transit"), "info", _("Expected in %(account)s on its arrival date."),
+                                  "clock"),
+    }  # fmt: skip
+    if payout.status not in outcomes:
+        return [created]
+    title, tone, body, icon = outcomes[payout.status]
+    at = arrival if payout.status != PayoutStatus.IN_TRANSIT else payout.created
+    words = str(body) % {"account": payout.destination} if "%(account)s" in str(body) else str(body)
+    return [created, TimelineEntry(max(at, payout.created), str(title), "event", body=words, tone=tone, icon=icon)]

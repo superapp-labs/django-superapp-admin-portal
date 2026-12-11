@@ -22,6 +22,7 @@ of five rows asks.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -63,22 +64,49 @@ def wants_record_page(request: HttpRequest) -> bool:
     return not any(name in request.GET for name in EDIT_PARAMS)
 
 
-def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString | str:
-    """The record's status badge, from the list's status column; "" when the list has none."""
-    names = list(model_admin.get_list_display(request))
+def _status_column(model_admin: Any, request: HttpRequest) -> Any:
+    """The list's status column: `ui_status_column`, else the first column drawn as a label; None when none."""
     wanted = getattr(model_admin, "ui_status_column", None)
-    for name in names:
+    for name in model_admin.get_list_display(request):
         attr = getattr(model_admin, name, None) if isinstance(name, str) else name
         if (wanted and name == wanted) or (not wanted and getattr(attr, "label", False)):
-            try:
-                _field, attr, value = lookup_field(name, obj, model_admin)
-            except (AttributeError, ObjectDoesNotExist):
-                return ""
-            label = getattr(attr, "label", None)
-            if value in (None, ""):
-                return ""
-            return status.badge(model_admin, value, label) if label else str(value)
+            return name
+    return None
+
+
+def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString | str:
+    """The record's status badge, from the list's status column; "" when the list has none."""
+    name = _status_column(model_admin, request)
+    if name is None:
+        return ""
+    try:
+        _field, attr, value = lookup_field(name, obj, model_admin)
+    except (AttributeError, ObjectDoesNotExist):
+        return ""
+    label = getattr(attr, "label", None)
+    if value in (None, ""):
+        return ""
+    return status.badge(model_admin, value, label) if label else str(value)
+
+
+def status_field(model_admin: Any, request: HttpRequest) -> str:
+    """The model field the header's status badge shows (the status column: a field, or a display ordered by one);
+    "" when none."""
+    name = _status_column(model_admin, request)
+    if isinstance(name, str) and _model_field_of(model_admin.model, name) is not None:
+        return name
+    attr = getattr(model_admin, name, None) if isinstance(name, str) else name
+    order = getattr(attr, "admin_order_field", "")
+    if isinstance(order, str) and "__" not in order and _model_field_of(model_admin.model, order) is not None:
+        return order
     return ""
+
+
+def _model_field_of(model: Any, name: str) -> Any:
+    try:
+        return model._meta.get_field(name)
+    except FieldDoesNotExist:
+        return None
 
 
 def _admin_url(site_name: str, opts: Any, name: str, *args: Any) -> str:
@@ -163,7 +191,7 @@ def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], 
         if not isinstance(found, models.ForeignKey) or found.name not in shown:
             continue
         label = capfirst(str(found.verbose_name))
-        if site._registry.get(found.related_model) is None or label in labels:
+        if site._registry.get(found.related_model) is None or _key(label) in labels:
             continue
         if getattr(obj, found.attname, None) is None:
             continue
@@ -186,22 +214,77 @@ def own_id(rows: list[DetailRow]) -> Any:
     return next((row.value for row in rows if is_id(row) and row.value), None)
 
 
+def public_id(model_admin: Any, obj: Any) -> Any:
+    """The ID people see for the record: its admin's `ui_id_field`, else a `public_id` field ("po_t6fB…"), else
+    the primary key."""
+    name = getattr(model_admin, "ui_id_field", None) or "public_id"
+    found = _model_field(obj, name)
+    value = getattr(obj, found.attname, None) if found is not None and found.concrete else None
+    return value or obj.pk
+
+
 def record_id(model_admin: Any, request: HttpRequest, obj: Any) -> Any:
-    """The ID the page header shows: the admin's own (own_id), else the primary key."""
+    """The ID the page header shows: the admin's own (own_id), else the record's public ID (public_id)."""
     found = own_id(list(model_admin.get_ui_details(request, obj)))
-    return obj.pk if found is None else found
+    return public_id(model_admin, obj) if found is None else found
 
 
-def rail_rows(model_admin: Any, request: HttpRequest, obj: Any) -> list[DetailRow]:
-    """The summary rail's "Details": ID (unless the admin's rows name one), the admin's own rows, timestamps, then
-    related records (only what the page shows this person, and records they may view)."""
+def rail_rows(  # noqa: PLR0913 - what the rail leaves out
+    model_admin: Any,
+    request: HttpRequest,
+    obj: Any,
+    skip: set[str] | None = None,
+    merged: list[Any] | None = None,
+    taken: list[Any] | None = None,
+) -> list[DetailRow]:
+    """The summary rail's "Details": the ID (the admin's, else the public ID), the admin's own rows, the rows of an
+    aside fieldset called "Details" (`merged`: one "Details", never two), timestamps, then related records (only what
+    the page shows this person, and records they may view). What the page adds by itself isn't repeated: a label
+    already there or in `taken` (the key facts strip's rows), related records the main column shows (`skip`: their
+    field names). The admin's own rows stay as it gave them."""
     own = list(model_admin.get_ui_details(request, obj))
-    labels = {str(row.label) for row in own}
     shown = shown_fields(model_admin, request, obj)
-    rows = own if own_id(own) is not None else [DetailRow(_("ID"), str(obj.pk), mono=True, copy=True), *own]
-    rows += [row for row in _timestamps(obj, shown) if str(row.label) not in labels]
-    rows += _related(model_admin, request, obj, shown, labels | {str(row.label) for row in rows})
+    # An aside "Details" row with nothing in it (an active subscription's "Canceled") says nothing.
+    added = [DetailRow(row.label, row.value) for row in merged or () if strip_tags(str(row.value)) != EMPTY]
+    added += _timestamps(obj, shown)
+    if own_id(own) is None:
+        added.insert(0, DetailRow(_("ID"), str(public_id(model_admin, obj)), mono=True, copy=True))
+    added = without_labels(added, [*own, *(taken or ())])
+    rows = _unique([*own, *added])
+    labels = {_key(row.label) for row in [*rows, *(taken or ())]}
+    rows += _related(model_admin, request, obj, shown - (skip or set()), labels)
     return rows
+
+
+def is_details(module: Any) -> bool:
+    """A module whose title is "Details": the rail's own name, so its rows join the rail's "Details"."""
+    return _key(module.title) == _key(_("Details"))
+
+
+def module_fields(modules: list[Any]) -> set[str]:
+    """The field names the modules show."""
+    return {name for module in modules for name in flatten_fieldsets([(None, {"fields": module.fieldset.fields})])}
+
+
+def without_labels(rows: list[DetailRow], others: list[Any]) -> list[DetailRow]:
+    """`rows` without those whose label is among `others`' (the key facts strip's: ID, Created)."""
+    taken = {_key(row.label) for row in others}
+    return [row for row in rows if _key(row.label) not in taken]
+
+
+def _key(label: Any) -> str:
+    return str(label).casefold()
+
+
+def _unique(rows: list[DetailRow]) -> list[DetailRow]:
+    """Rows without a second of the same label (the first stays): an aside "ID" or "Created" the rail has already."""
+    seen: set[str] = set()
+    kept = []
+    for row in rows:
+        if _key(row.label) not in seen:
+            seen.add(_key(row.label))
+            kept.append(row)
+    return kept
 
 
 # --- Fieldsets as read-only modules -------------------------------------------------------------------------------
@@ -274,11 +357,50 @@ def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: A
         return _copyable(raw)
     if isinstance(found, models.ManyToManyField) and not _masked(admin_field):
         return _many(getattr(obj, found.name).all())
+    if (shaped := _shaped(obj, found, raw)) is not None:
+        return shaped
     value = admin_field.contents() if admin_field.is_readonly else ui_value(admin_field.field)
     return EMPTY if value is None or strip_tags(str(value)).strip() in ("", "-") else value
 
 
 EMPTY = "—"
+HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def money_text(amount: Any, currency: str) -> str:
+    """An amount in its currency as the project writes money (`SUPERAPP_MONEY_FORMAT`: a dotted path to a function
+    of (amount, currency), e.g. "€13,672.76 EUR"), else "13,672.76 EUR"."""
+    from django.conf import settings  # noqa: PLC0415
+    from django.utils.module_loading import import_string  # noqa: PLC0415
+
+    path = getattr(settings, "SUPERAPP_MONEY_FORMAT", "")
+    if path:
+        return str(import_string(path)(amount, currency))
+    return f"{formats.number_format(amount, 2, force_grouping=True)} {currency}".strip()
+
+
+def currency_of(obj: Any, found: Any) -> str:
+    """The currency of a money field: a two-decimal DecimalField on a record with a `currency` field ("" otherwise)."""
+    if not isinstance(found, models.DecimalField) or found.decimal_places != 2:  # noqa: PLR2004
+        return ""
+    if _model_field(obj, "currency") is None:
+        return ""
+    return str(getattr(obj, "currency", "") or "")
+
+
+def _shaped(obj: Any, found: Any, raw: Any) -> Any:
+    """A value whose kind says how to show it: money with its currency, a list as words, a colour with a swatch."""
+    if raw is None or found is None:
+        return None
+    if currency := currency_of(obj, found):
+        return money_text(raw, currency)
+    if isinstance(found, models.JSONField) and isinstance(raw, list) and all(isinstance(i, str | int | float) for i in raw):
+        return ", ".join(str(item) for item in raw) or EMPTY
+    if isinstance(found, models.CharField) and isinstance(raw, str) and HEX_COLOUR.fullmatch(raw):
+        return format_html('<span class="el-swatch" style="background:{}" aria-hidden="true"></span>{}', raw, raw.upper())
+    return None
+
+
 # A fieldset class: the fieldset is in the edit form, not a module of the page.
 FORM_ONLY = "ui-form-only"
 # Related records a many-to-many value names before "and 3 more".
@@ -343,12 +465,19 @@ def fieldset_slug(name: Any) -> str:
     return slugify(str(name or ""))
 
 
-def fieldset_modules(
-    model_admin: Any, request: HttpRequest, obj: Any, adminform: Any, skip: set[str] | None = None
+def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
+    model_admin: Any,
+    request: HttpRequest,
+    obj: Any,
+    adminform: Any,
+    skip: set[str] | None = None,
+    elsewhere: set[str] | None = None,
 ) -> list[Module]:
     """Each fieldset as a read-only module; its pencil opens its own form for whoever may change the record. Fields
     in `skip` (the metadata field: its own module) aren't rows; a fieldset left without rows isn't a module, nor one
-    with the class "ui-form-only" (in the edit form only: the page shows those values its own way)."""
+    with the class "ui-form-only" (in the edit form only: the page shows those values its own way). Fields the page
+    shows elsewhere (`elsewhere`: the header's status badge) aren't rows either, unless they are all a fieldset has
+    (its pencil edits them)."""
     can_change = model_admin.has_change_permission(request, obj)
     own_templates = {str(k): v for k, v in getattr(model_admin, "ui_card_templates", {}).items()}
     after = {str(k): v for k, v in getattr(model_admin, "ui_card_after", {}).items()}
@@ -356,7 +485,9 @@ def fieldset_modules(
     for index, fieldset in enumerate(adminform, start=1):
         if FORM_ONLY in (fieldset.classes or ""):
             continue
-        rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
+        rows, editable = _rows(model_admin, request, obj, fieldset, (skip or set()) | (elsewhere or set()))
+        if not rows and elsewhere:
+            rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
         name = fieldset.name
         title = capfirst(str(name)) if name else capfirst(str(model_admin.model._meta.verbose_name))
         template = own_templates.get(str(name), "")
@@ -428,17 +559,23 @@ def _read_row(inline_form: Any) -> tuple[list[str], list[Any]]:
     """An inline form's labels and values as read mode shows them (ui_value: choices' labels, related names)."""
     from superapp.apps.admin_portal.templatetags.ui import ui_value  # noqa: PLC0415
 
+    instance = getattr(inline_form.form, "instance", None)
     labels, values = [], []
     for fieldset in inline_form:
         for line in fieldset:
             for admin_field in line:
                 if admin_field.is_readonly:
                     labels.append(capfirst(str(admin_field.field["label"])))
-                    values.append(admin_field.contents())
+                    values.append(_or_empty(admin_field.contents()))
                 elif not admin_field.field.is_hidden:
                     labels.append(capfirst(str(admin_field.field.label)))
+                    found = _model_field(instance, admin_field.field.name) if instance is not None else None
+                    raw = getattr(instance, found.attname, None) if found is not None and found.concrete else None
+                    if (shaped := _shaped(instance, found, raw)) is not None:
+                        values.append(shaped)
+                        continue
                     value = ui_value(admin_field.field)
-                    values.append(time_html(value) if isinstance(value, dt.date) else value)
+                    values.append(time_html(value) if isinstance(value, dt.date) else _or_empty(value))
     return labels, values
 
 
@@ -555,16 +692,23 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
         return time_html(value), False
     numeric = isinstance(value, int | float) and not isinstance(value, bool)
     if found is not None:
+        if value is not None and (currency := currency_of(row, found)):
+            return money_text(value, currency), True
         if isinstance(found, models.DecimalField | models.IntegerField | models.FloatField):
             numeric = True
-        return display_for_field(value, found, EMPTY), numeric
+        return _or_empty(display_for_field(value, found, EMPTY)), numeric
     boolean = getattr(attr, "boolean", False)
-    return display_for_value(value, EMPTY, boolean), numeric
+    return _or_empty(display_for_value(value, EMPTY, boolean)), numeric
+
+
+def _or_empty(shown: Any) -> Any:
+    """"—" for a cell with nothing in it (Django's "-" and "" alike)."""
+    return EMPTY if strip_tags(str(shown)).strip() in ("", "-") else shown
 
 
 def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:
     """The admin's `ui_related` as tables: each entry a reverse relation's accessor ("payments"), or (accessor,
-    {"columns": [...], "title": ...}). The rows and their count come from the related admin's own queryset
+    {"columns": [...], "title": ..., "add": False (no "+": records that never start from here)}). The rows and their count come from the related admin's own queryset
     (`get_queryset(request)`: its scoping, soft deletes, per-person filters) filtered to this record, never from the
     relation's manager; a row its admin doesn't let this person view (object permissions) is left out. One with no
     admin on the site, or whose admin doesn't let this person view its records, isn't shown."""
@@ -601,7 +745,7 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
                 rows=rows,
                 count=count,
                 more=_filtered_list(model_admin, model, fk, obj),
-                add=_add_with(model_admin, request, model, fk, obj),
+                add=_add_with(model_admin, request, model, fk, obj) if options.get("add", True) else "",
                 add_label=_("Add %(name)s") % {"name": model._meta.verbose_name},
                 add_container="page" if getattr(related_admin, "ui_editor", "") == "document" else "drawer",
                 empty=_("No %(names)s") % {"names": plural},

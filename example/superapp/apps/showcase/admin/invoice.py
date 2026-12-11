@@ -22,7 +22,6 @@ from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils import timezone
-from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _gettext
@@ -33,6 +32,7 @@ from superapp.apps.admin_portal.admin import SuperAppModelAdmin, SuperAppTabular
 from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption, is_editor
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.record import time_html
 
 from .. import inputs
 from ..forms.invoice import InvoiceEditorForm, InvoiceLineForm
@@ -206,23 +206,20 @@ class InvoiceAdmin(SuperAppModelAdmin):
 
     def get_ui_detail_summary(self, request: HttpRequest, obj: Invoice) -> str:
         return _gettext("Billed to %(customer)s · %(total)s") % {
-            "customer": obj.customer, "total": format_money(obj.total, obj.currency),
+            "customer": obj.customer, "total": format_money(obj.total, obj.currency, code=True),
         }  # fmt: skip
 
     def get_ui_details(self, request: HttpRequest, obj: Invoice) -> list[DetailRow]:
         return [
             DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
-            DetailRow(
-                _("Customer"),
-                obj.customer.email,
-                href=reverse("admin:showcase_customer_change", args=(obj.customer_id,)),
-            ),
-            DetailRow(_("Total"), format_money(obj.total, obj.currency)),
-            DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency)),
-            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency))] if obj.amount_paid else []),
-            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency))] if obj.amount_credited else []),
-            DetailRow(_("Finalised"), date_format(timezone.localtime(obj.finalized_at), "j M Y, H:i")
-                      if obj.finalized_at else _gettext("Not yet")),  # fmt: skip
+            # The customer is in the "Invoice" module and the header ("Billed to …"): not here again.
+            DetailRow(_("Total"), format_money(obj.total, obj.currency, code=True)),
+            DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency, code=True)),
+            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency, code=True))]
+              if obj.amount_paid else []),
+            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency, code=True))]
+              if obj.amount_credited else []),
+            DetailRow(_("Finalised"), time_html(obj.finalized_at) if obj.finalized_at else _gettext("Not yet")),
         ]
 
     def get_queryset(self, request: HttpRequest) -> Any:

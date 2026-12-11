@@ -9,6 +9,8 @@ from superapp.apps.admin_portal.sidebar import add_sidebar_item, allowed, regist
 
 def extend_superapp_settings(main_settings):
     main_settings["INSTALLED_APPS"] += ["superapp.apps.showcase"]
+    # How admin_portal's record pages write an amount with its currency ("€13,672.76 EUR").
+    main_settings.setdefault("SUPERAPP_MONEY_FORMAT", "superapp.apps.showcase.services.money.money_text")
     _sidebar(main_settings)
 
 

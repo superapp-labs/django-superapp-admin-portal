@@ -234,3 +234,76 @@ class PolishTests(fixtures.FreshCache, TestCase):
 
         moment = timezone.make_aware(timezone.datetime(timezone.localdate().year, 12, 10, 23, 59))
         self.assertEqual(short_datetime(moment), "10 Dec, 23:59")
+
+
+class RecordPagesTests(fixtures.FreshCache, TestCase):
+    """Every showcase record page says each thing once, in the right words: the public ID, money with its
+    currency, one "Details", related records as the standard tables."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.owner = fixtures.customer()
+        self.payout = Payout.objects.create(amount=Decimal("13672.76"), arrival_date=timezone.localdate(),
+                                            status="paid")  # fmt: skip
+        for index in range(7):
+            fixtures.payment(self.owner, "100.00", timezone.now() - timedelta(hours=index), payout=self.payout,
+                             fee=Decimal("2.00"))  # fmt: skip
+
+    def _page(self, name, pk):
+        response = self.client.get(reverse(f"admin:showcase_{name}_change", args=(pk,)))
+        self.assertEqual(response.status_code, 200, name)
+        return response, response.content.decode()
+
+    def test_a_payout_reads_as_stripes(self):
+        response, html = self._page("payout", self.payout.pk)
+        self.assertIn("<span>payout</span>", html)  # the eyebrow
+        self.assertIn('€13,672.76 <span class="el-title-unit">EUR</span>', html)
+        self.assertEqual([str(f.label) for f in response.context["ui_key_facts"]],
+                         ["Arrival date", "Bank account", "Method", "Type"])  # fmt: skip
+        breakdown = html.split('id="ui-breakdown-title"')[1].split("</section>")[0]
+        for words in ("7 payments", "€700.00 EUR", "Fees", "−€14.00 EUR", "Payout amount", "€13,672.76 EUR"):
+            self.assertIn(words, breakdown)
+        table = next(m for m in response.context["ui_table_modules"] if m.key.startswith("related"))
+        self.assertEqual((len(table.rows), table.count, table.add), (5, 7, ""))
+        self.assertNotIn("13672.76", html)
+        self.assertEqual(response.context["ui_header_actions"].buttons, [])  # nothing to edit in the header
+        rail = html.split('aria-label="Summary"')[1]
+        self.assertEqual(rail.count(">Details</h2>"), 1)
+        self.assertIn(self.payout.public_id, rail)
+
+    def test_no_record_page_shows_a_primary_key_or_two_details(self):
+        plan = fixtures.price("29.00")
+        held = fixtures.subscription(self.owner, plan, timezone.now())
+        for name, obj in (("price", plan), ("subscription", held), ("product", plan.product),
+                          ("customer", self.owner), ("payout", self.payout)):  # fmt: skip
+            with self.subTest(name=name):
+                response, html = self._page(name, obj.pk)
+                rail = html.split('aria-label="Summary"')[1]
+                self.assertLessEqual(rail.count(">Details</h2>"), 1)
+                ids = [row.value for row in response.context["ui_details_rows"] if str(row.label).endswith("ID")]
+                self.assertNotIn(str(obj.pk), [str(value) for value in ids])
+
+    def test_money_reads_with_its_currency(self):
+        plan = fixtures.price("29.00")
+        _response, html = self._page("price", plan.pk)
+        self.assertIn("€29.00 EUR", html.split('id="ui-detail"')[1])
+        _response, html = self._page("product", plan.product.pk)
+        prices = html.split(">Prices</h2>")[1].split("</section>")[0]
+        self.assertIn("€29.00 EUR", prices)
+        self.assertNotIn(">29.00<", prices)
+        _response, html = self._page("customer", self.owner.pk)
+        self.assertIn("€0.00 EUR", html.split('aria-label="Summary"')[1])  # the balance
+        strip = html.split('class="el-keyfacts"')[1].split("</dl>")[0]
+        self.assertIn(f'data-copy="{self.owner.public_id}"', strip)  # the ID, copied from the strip
+
+    def test_the_status_is_the_badge_not_a_row_again(self):
+        plan = fixtures.price("29.00")
+        held = fixtures.subscription(self.owner, plan, timezone.now())
+        for name, obj in (("subscription", held), ("price", plan), ("product", plan.product)):
+            with self.subTest(name=name):
+                response, _html = self._page(name, obj.pk)
+                labels = [str(row.label) for m in response.context["ui_main_modules"] for row in m.rows]
+                self.assertTrue(labels)
+                self.assertFalse({"Status", "Active"} & set(labels), labels)
+                self.assertTrue(response.context["ui_detail_badge"])

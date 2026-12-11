@@ -29,7 +29,6 @@ from .. import inputs
 from ..models import Customer, Invoice, Payment
 from ..models.customer import MAX_TAG_LENGTH, MAX_TAGS
 from ..resources import CustomerResource
-from ..services.dates import short_date
 from ..services.money import format_money
 from .display import id_cell, money_cell
 
@@ -118,16 +117,10 @@ class CustomerAdmin(SuperAppModelAdmin):
     def get_ui_detail_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         return [DetailRow(_("Email"), obj.email, copy=True)]
 
-    def get_ui_details(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
-        return [
-            DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
-            DetailRow(_("Customer since"), short_date(timezone.localtime(obj.created).date())),
-        ]
-
     def get_ui_key_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         """The strip under the header (a grey band of rows on a phone, as Stripe's app): ID, created, total spend."""
         return [
-            DetailRow(_("ID"), obj.public_id, mono=True),
+            DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
             DetailRow(_("Created"), time_html(obj.created)),
             DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
         ]
@@ -135,7 +128,8 @@ class CustomerAdmin(SuperAppModelAdmin):
     def get_ui_insights(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         if not getattr(obj, "payment_count", 0):
             return []
-        return [DetailRow(_("Payments"), obj.payment_count)]
+        # Succeeded ones only: "Payments" would disagree with the payments table's "18 results".
+        return [DetailRow(_("Successful payments"), obj.payment_count)]
 
     def get_object_actions(self, request: HttpRequest, obj: Customer) -> list[ObjectAction]:
         """"Create payment" and "Create invoice" for this customer (filled in), then Edit, history, Delete."""
