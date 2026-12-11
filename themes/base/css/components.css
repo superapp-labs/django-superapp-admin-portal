@@ -439,8 +439,8 @@
   .el-palette .el-pop-search input { @apply h-12 text-[15px]; }
   .el-palette .el-pop-list { @apply max-h-[48vh]; }
   .el-palette-foot { @apply flex flex-wrap gap-4 py-2 px-3 border-t border-t-border text-[12px] text-text-3; }
-  .el-toasts { @apply fixed z-95 left-[50%] transform-[translateX(-50%)] bottom-[calc(24px_+_env(safe-area-inset-bottom,0px))] flex flex-col gap-2 items-center pointer-events-none; }
-  .el-toast { @apply pointer-events-auto flex items-center gap-3 min-h-10 py-1.5 pr-1.5 pl-3.5 rounded-lg bg-(--toast-bg) text-(--white) shadow-pop animate-[fade_.14s_ease-out] max-w-[min(480px,calc(100vw_-_32px))] font-medium transition-[opacity] duration-140 ease-[ease]; }
+  .el-toasts { @apply fixed z-95 left-[50%] transform-[translateX(-50%)] bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] flex flex-col gap-2 items-center pointer-events-none; }
+  .el-toast { @apply pointer-events-auto flex items-center gap-3 min-h-10 py-1.5 pr-1.5 pl-3.5 rounded-[4px] bg-(--toast-bg) text-(--white) shadow-(--sh-2) max-w-[min(576px,calc(100vw_-_32px))] font-normal transition-[opacity] duration-140 ease-[ease]; }
   .el-toast svg { @apply text-(--toast-ic) flex-none; }
   .el-toast button { @apply h-7 py-0 px-2.5 border-0 rounded-md bg-[rgba(255,255,255,0.12)] text-(--white) font-semibold cursor-pointer; }
   .el-toast button:hover { @apply bg-[rgba(255,255,255,0.2)]; }

@@ -78,3 +78,26 @@ class ElementTests(SimpleTestCase):
         section = render("empty_state", title="No payouts yet.", section=1)
         self.assertIn("el-empty is-section", section)
         self.assertNotIn("el-empty-ic", section)
+
+
+class ToastTests(SimpleTestCase):
+    """Toasts as Stripe's .Toast (themes/base/css/components/toasts.css, DESIGN_SYSTEM.md §13): its gray-700, a
+    white tick in a circle, no ×: a toast leaves by itself."""
+
+    def test_a_toast_that_leaves_by_itself_has_no_close_button(self):
+        from django.contrib.messages import constants
+        from django.contrib.messages.storage.base import Message
+
+        for html in (render("toast", text="Saved"), render("toast", message=Message(constants.SUCCESS, "Saved"))):
+            self.assertIn("Saved", html)
+            self.assertNotIn("el-toast-x", html)
+            self.assertIn('class="el-toast"', html)
+
+    def test_the_built_toast_is_stripes(self):
+        from pathlib import Path
+
+        css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text()
+        self.assertIn("--toast-bg:#414552", css)
+        self.assertIn("--toast-bg:#3f3f46", css)  # the dark theme's: a raised zinc
+        self.assertIn("bottom:calc(8px + env(safe-area-inset-bottom,0px))", css)
+        self.assertIn("@keyframes el-toast-in{0%{opacity:0}to{opacity:1}}", css)

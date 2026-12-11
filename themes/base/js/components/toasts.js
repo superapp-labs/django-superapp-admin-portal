@@ -1,10 +1,11 @@
 /* Toasts (ui/shell/toasts.html, ui/components/toast.html; DESIGN_SYSTEM.md §13): each leaves after 4 s, 6 s when it
  * carries an action (data-ui-toast-action); the pointer or the keyboard focus on it pauses that, and leaving it
- * gives it half its time again. × closes it at once. One marked data-ui-toast-stay (motion.js's "that did not go
- * through") stays until it is closed. Works for toasts added later too (htmx out-of-band swaps). */
+ * gives it half its time again; it fades out in 300 ms, as Stripe's. One marked data-ui-toast-stay (motion.js's
+ * "that did not go through") stays until its × closes it. Works for toasts added later too (htmx out-of-band
+ * swaps). */
 const SHOW_MS = 4000;
 const ACTION_MS = 6000;
-const LEAVE_MS = 160;
+const LEAVE_MS = 300;
 
 function dismiss(toast) {
   if (toast.dataset.uiLeaving) return;

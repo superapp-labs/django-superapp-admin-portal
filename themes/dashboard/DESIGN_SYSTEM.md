@@ -92,7 +92,7 @@ Feedback (badge, banner, notice): background / text / border, Stripe's in both m
 Status dots, light / dark: `--ok-dot #3DA00B / #58BA27`, `--bad-dot #E61947 / #FA4A67`, `--warn-dot #E46602 /
 #F7870F`, `--info-dot #088EF9 / #3BABFD`, `--neutral-dot #95A4BA / #71717A`. A pinned note: `--note-bg #FDF8C9`,
 `--note-border #FBD992` (dark `#2A2410` / `#4D4115`). Shared by both themes
-([themes/base/css/tokens.css](../base/css/tokens.css)): the toast `#273951` with a `#7CD548` icon, the approve
+([themes/base/css/tokens.css](../base/css/tokens.css)): the toast (Stripe's gray-700 `#414552` with a white icon; zinc `#3F3F46` in the dark theme), the approve
 button `#0A7D46`, and the label colours. Stripe's full hue scales (slate, blue, green, orange, red, magenta: steps 0,
 25, 33, 50, 66, 100-1100) and Tailwind's zinc are the sources of these values; pick from them, never a new colour.
 
@@ -215,7 +215,8 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   - popover/menu: fade + 4 px slide from its anchor + scale .98 → 1, 160 ms; closes in 80-120 ms.
   - dialog: fade + scale .95 → 1, 120 ms; closes in 200 ms.
   - drawer/sheet: slides in from the edge 240 ms `--ease-out` while the scrim fades; out in 200 ms.
-  - toast: rises 8 px + fades in at the bottom, 240 ms; stays 4 s (6 s with an action); leaves 160 ms.
+  - toast: fades in at the bottom, 300 ms `ease-in-out` (Stripe's `.Toast`); stays 4 s (6 s with an action); fades
+    out in 300 ms.
   - row inserted: height 0 → row height + fade (`scale-in`); removed: the reverse.
   - bell: a damped swing (±35° decaying to 0 over 1 s) when a notification arrives; its unread row's background
     fades from `--bg-sub` to `--bg` once seen.
@@ -686,8 +687,10 @@ row each with an example: [components/README.md](../../components/README.md)). S
 
 - **Order**: loading → error → empty → content. A page never shows blank: the shell and the page's skeleton paint
   first.
-- **Toast** (result of the person's own action, when they can't see it where they are): dark slate, white 14 px, a
-  coloured icon (✓ success, ⏱ pending, ⚠ caution), optional action link, bottom centre, under 30 characters
+- **Toast** (result of the person's own action, when they can't see it where they are), as Stripe's: `#414552`
+  (a raised zinc in dark mode), white 14/20 at 400, radius 4, its medium shadow, 8 px above the bottom, centred; a
+  white ✓ in a circle (a coloured ⏱ pending, ⚠ caution); an optional action as its own segment at the end
+  ("Product created | View product"); no ×, it leaves by itself; under 30 characters
   ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and a change saved on a record's page need none: the
   page re-renders and shows it (a badge, a timeline entry); a dialog opened from a list row says it in a toast.
 - **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
