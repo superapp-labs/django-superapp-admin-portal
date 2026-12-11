@@ -1,0 +1,61 @@
+{% extends "ui/layouts/page.html" %}
+{% load i18n ui unfold showcase %}
+{% comment %}
+Reports (views/reports.py): the filters (a date range, how to group it, a customer search) as a GET form, the net
+volume chart and the table of the period, with its totals.
+{% endcomment %}
+{% block page %}
+<form method="get" class="el-card el-card-pad" aria-label="{% trans 'Report filters' %}">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end">
+        <div class="lg:col-span-2">{% include "showcase/includes/field.html" with field=form.period %}</div>
+        {% include "showcase/includes/field.html" with field=form.group %}
+        {% include "showcase/includes/field.html" with field=form.q %}
+    </div>
+    <div class="el-row justify-end mt-4">
+        <a class="el-btn el-btn-ghost" href="{% url 'admin:showcase_reports' %}">{% trans "Clear filters" %}</a>
+        <button type="submit" class="el-btn el-btn-primary">{% trans "Show report" %}</button>
+    </div>
+</form>
+
+{% blocktrans asvar chart_title with start=start|short end=end|short %}Net volume, {{ start }} – {{ end }}{% endblocktrans %}
+{% component "unfold/components/card.html" with title=chart_title %}{{ chart }}{% endcomponent %}
+
+{% component "unfold/components/card.html" with title=_("By period") flush=1 %}
+    {% if report.totals and report.totals.count %}
+        <div class="el-table-wrap">
+            <table class="el-table" data-no-row-link>
+                <thead><tr>
+                    <th scope="col">{% trans "Period" %}</th>
+                    <th scope="col" class="el-right">{% trans "Payments" %}</th>
+                    <th scope="col" class="el-right">{% trans "Gross volume" %}</th>
+                    <th scope="col" class="el-right">{% trans "Refunds" %}</th>
+                    <th scope="col" class="el-right">{% trans "Fees" %}</th>
+                    <th scope="col" class="el-right">{% trans "Net volume" %}</th>
+                </tr></thead>
+                <tbody>
+                    {% for row in report.rows %}
+                        <tr>
+                            <td class="el-nowrap">{{ row.bucket|short_day }}</td>
+                            <td class="el-right el-num">{{ row.count }}</td>
+                            <td class="el-right el-num">{{ row.gross|money:report.currency }}</td>
+                            <td class="el-right el-num el-muted">{{ row.refunded|money:report.currency }}</td>
+                            <td class="el-right el-num el-muted">{{ row.fees|money:report.currency }}</td>
+                            <td class="el-right el-num el-strong">{{ row.net|money:report.currency }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot><tr>
+                    <th scope="row">{% trans "Total" %}</th>
+                    <td class="el-right el-num el-strong">{{ report.totals.count }}</td>
+                    <td class="el-right el-num el-strong">{{ report.totals.gross|money:report.currency }}</td>
+                    <td class="el-right el-num el-strong">{{ report.totals.refunded|money:report.currency }}</td>
+                    <td class="el-right el-num el-strong">{{ report.totals.fees|money:report.currency }}</td>
+                    <td class="el-right el-num el-strong">{{ report.totals.net|money_code:report.currency }}</td>
+                </tr></tfoot>
+            </table>
+        </div>
+    {% else %}
+        <div class="el-card-body">{% component "ui/components/empty_state.html" with icon="search" title=_("No payments in this period.") text=_("Choose another date range or clear the search.") %}{% endcomponent %}</div>
+    {% endif %}
+{% endcomponent %}
+{% endblock %}

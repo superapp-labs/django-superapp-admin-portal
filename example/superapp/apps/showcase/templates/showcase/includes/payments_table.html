@@ -1,0 +1,26 @@
+{% load i18n ui showcase %}{% comment %}
+A mini table of payments (the overview's "Recent payments", a customer's Payments): amount first, the status badge,
+the description, the customer (unless hide_customer), the date; each row opens its payment.
+Arguments: payments, hide_customer.
+{% endcomment %}<div class="el-table-wrap">
+    <table class="el-table">
+        <thead><tr>
+            <th scope="col">{% trans "Amount" %}</th>
+            <th scope="col">{% trans "Status" %}</th>
+            <th scope="col">{% trans "Description" %}</th>
+            {% if not hide_customer %}<th scope="col">{% trans "Customer" %}</th>{% endif %}
+            <th scope="col" class="el-right">{% trans "Date" %}</th>
+        </tr></thead>
+        <tbody>
+            {% for payment in payments %}
+                <tr class="clickable">
+                    <td class="el-nowrap"><a data-row-link href="{% url 'admin:showcase_payment_change' payment.pk %}"><span class="el-num el-strong">{{ payment.amount|money:payment.currency }}</span> <span class="el-muted">{{ payment.currency }}</span></a></td>
+                    <td>{% pill payment.status|tone:"payment" payment.get_status_display %}</td>
+                    <td class="el-muted truncate">{{ payment.description|default:"-" }}</td>
+                    {% if not hide_customer %}<td class="truncate">{{ payment.customer.email }}</td>{% endif %}
+                    <td class="el-right el-nowrap el-muted el-num">{{ payment.created|short }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
