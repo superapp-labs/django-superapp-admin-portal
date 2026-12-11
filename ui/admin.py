@@ -25,7 +25,7 @@ from urllib.parse import parse_qsl
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.admin.utils import unquote
-from django.contrib.admin.views.main import PAGE_VAR, SEARCH_VAR, ChangeList
+from django.contrib.admin.views.main import PAGE_VAR, ChangeList
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
@@ -188,13 +188,14 @@ class UIChangeList(ChangeList):
         own_views = list_views.admin_views(admin)
         tabs: list[list_views.Tab] = []
         all_tab = getattr(admin, "ui_all_tab", True)
-        if all_tab and not any(key == "" for key, _label, _params in own_views):
+        if all_tab and not any(view.key == "" for view in own_views):
             tabs.append(list_views.Tab("", _("All"), all_href))
         tabs += [list_views.Tab(f.id, str(f.label), list_views.href((), f.id), more=f.more) for f in quick]
         tabs += [
-            list_views.Tab(key, label, list_views.href(params, key) if key else all_href, params=params)
-            for key, label, params in own_views
-        ]
+            list_views.Tab(view.key, view.label, list_views.href(view.params, view.key) if view.key else all_href,
+                           params=view.params, more=view.more)
+            for view in own_views
+        ]  # fmt: skip
         for view in list_views.saved_views(self.request, admin):
             params = list_views.state(parse_qsl(view.query))
             tabs.append(list_views.Tab(f"s{view.pk}", view.name, list_views.href(params, f"s{view.pk}"), params=params,
@@ -287,10 +288,6 @@ class UIChangeList(ChangeList):
         if self.result_count or self.ui_filtered() or self.ui_view is not None:
             return True
         return any(tab.count for tab in self.ui_tabs())
-
-    def ui_more_tabs(self) -> list[Any]:
-        """The views kept under "⋯" only (QuickFilter(more=True)), as menu items."""
-        return [MenuItem(tab.label, href=tab.href) for tab in self.ui_tabs() if tab.more]
 
     # ---------------------------------------------------------------- filters
     def ui_filters(self) -> list[Any]:
@@ -634,6 +631,12 @@ class UIChangeListMixin:
     def changelist_view(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponse:
         if self.ui_list and request.method == "POST" and list_views.VIEW_FIELD in request.POST:
             return list_views.handle_post(request, self)
+        if self.ui_list and request.method == "GET":
+            expanded = list_views.expand(request, self)
+            if expanded:
+                from django.http import HttpResponseRedirect  # noqa: PLC0415
+
+                return HttpResponseRedirect(expanded)
         response: HttpResponse = super().changelist_view(request, extra_context)  # type: ignore[misc]
         context = getattr(response, "context_data", None)
         if self.ui_list and isinstance(context, dict) and isinstance(context.get("cl"), UIChangeList):

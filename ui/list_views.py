@@ -4,7 +4,9 @@ A view is a set of the list's search and filters in the URL. Three kinds share t
 
 - "All" and the admin's `ui_quick_filters` (QuickFilter: a condition in Python, `?view=<id>`);
 - the admin's `ui_views = [("All", {}), (_("Succeeded"), {"status__exact": "succeeded"})]`: plain query parameters
-  (`?status__exact=succeeded&view=succeeded`); a view with no parameters is the "All" tab;
+  (`?status__exact=succeeded&view=succeeded`); a view with no parameters is the "All" tab; a third item
+  `{"more": True}` keeps a view under "⋯", `{"key": "paid"}` names it in links (`?view=paid` alone expands to the
+  view's parameters);
 - the person's own views ("+ Save as": `SavedView`, `?<its query>&view=s<pk>`), which they rename, delete and drag
   into their order. A saved view started from a quick filter keeps it (`base`).
 
@@ -74,18 +76,30 @@ def page_key(model_admin: Any) -> str:
     return str(model_admin.model._meta.label_lower)
 
 
-def admin_views(model_admin: Any) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
-    """The admin's `ui_views` as (key, label, params); the key is the label's slug ("" for the one without
-    parameters: the "All" tab)."""
-    found, seen = [], set()
+@dataclass(frozen=True)
+class AdminView:
+    key: str
+    label: str
+    params: tuple[tuple[str, str], ...]
+    more: bool = False
+
+
+def admin_views(model_admin: Any) -> list[AdminView]:
+    """The admin's `ui_views`: (label, params) or (label, params, options), options {"key": "...", "more": True}
+    (a view kept under "⋯"). The key is the label's slug unless given ("" for the one without parameters: the "All"
+    tab)."""
+    found: list[AdminView] = []
+    seen: set[str] = set()
     for entry in getattr(model_admin, "ui_views", None) or ():
         label, params = entry[0], entry[1]
+        options = entry[2] if len(entry) > 2 else {}  # noqa: PLR2004
+        options = {"key": options} if isinstance(options, str) else dict(options)
         own = state(params)
-        key = "" if not own else (entry[2] if len(entry) > 2 else slugify(str(label)) or f"v{len(found)}")  # noqa: PLR2004
+        key = "" if not own else (options.get("key") or slugify(str(label)) or f"v{len(found)}")
         if key in seen:
             key = f"{key}-{len(found)}"
         seen.add(key)
-        found.append((key, str(label), own))
+        found.append(AdminView(key, str(label), own, bool(options.get("more"))))
     return found
 
 
@@ -113,6 +127,23 @@ def saved_view(request: HttpRequest, model_admin: Any, key: str) -> Any:
 def href(params: tuple[tuple[str, str], ...], key: str) -> str:
     pairs = list(params) + ([(VIEW_VAR, key)] if key else [])
     return f"?{urlencode(pairs)}" if pairs else "?"
+
+
+def expand(request: HttpRequest, model_admin: Any) -> str:
+    """A link that names only a view (`?view=failed`, a saved `?view=s12`): the address with the view's parameters
+    (sorting and rows per page kept), so the list shows what the tab does; "" when there is nothing to add."""
+    key = str(request.GET.get(VIEW_VAR, "") or "")
+    if not key or state(request.GET):
+        return ""
+    saved = saved_view(request, model_admin, key)
+    if saved is not None:
+        params = state(parse_qsl(saved.query))
+    else:
+        params = next((view.params for view in admin_views(model_admin) if view.key == key), ())
+    if not params:
+        return ""
+    kept = [(name, request.GET[name]) for name in ("o", "per") if request.GET.get(name)]
+    return request.path + href((*params, *kept), key)
 
 
 class NameForm(forms.Form):
