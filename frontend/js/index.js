@@ -2,6 +2,8 @@
  * so the Alpine components register on "alpine:init". README.md lists them. */
 import { initBoot } from "./theme.js";
 import { drawer } from "./components/drawer.js";
+import { initContainers } from "./components/containers.js";
+import { initContainerInlines } from "./components/container_inlines.js";
 import { menu } from "./components/menu.js";
 import { initToasts } from "./components/toasts.js";
 import { initWhen } from "./components/when.js";
@@ -10,7 +12,7 @@ import { createMenu, initShell, setupGuide, shell, sideNav } from "./components/
 import { initTooltips } from "./components/tooltip.js";
 import { initLive } from "./components/live.js";
 import { bulk, initList, look } from "./components/list.js";
-import { editCards, initKeepInPlace } from "./components/edit_cards.js";
+import { initKeepInPlace } from "./components/edit_cards.js";
 import { editCard } from "./components/edit_card.js";
 import { initMotion } from "./components/motion.js";
 import { initCombo } from "./components/combo.js";
@@ -36,6 +38,9 @@ import { propertyList } from "./components/property_list.js";
 
 initBoot();
 initHtmxEvents();
+// Before the leave guard and htmx's boost see a click on a container's link (containers.js).
+initContainers();
+initContainerInlines();
 initToasts();
 initWhen();
 initCopy();
@@ -68,7 +73,6 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elSetupGuide", setupGuide);
   Alpine.data("elBulk", bulk);
   Alpine.data("elLook", look);
-  Alpine.data("elEditCards", editCards);
   Alpine.data("elEditCard", editCard);
   Alpine.data("elImportFile", importFile);
   Alpine.data("elRecordPicker", recordPicker);

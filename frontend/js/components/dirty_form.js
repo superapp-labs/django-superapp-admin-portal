@@ -17,7 +17,9 @@
  * (beforeunload). A link or form marked data-dirty-skip is never asked about.
  *
  * For a component of its own (an edit drawer closing): confirmLeave(scope) resolves true when nothing inside scope
- * (default: the page) has changes or the person chose to leave, false when they resume editing; isDirty(scope). */
+ * (default: the page) has changes or the person chose to leave, false when they resume editing; isDirty(scope).
+ * confirmLeave(scope, "ui-container-guard") asks in another <dialog> of the same kind (the containers' "Your progress
+ * will be lost", ui/containers/host.html); a page without leave_guard.html asks in that one too. */
 
 const CONTROLS = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea";
 const HTMX_VERBS = "[hx-get],[hx-post],[hx-put],[hx-patch],[hx-delete],[data-hx-get],[data-hx-post],[data-hx-put],[data-hx-patch],[data-hx-delete]";
@@ -162,9 +164,9 @@ export function isDirty(scope = document) {
   return changedForms(scope).length > 0;
 }
 
-export function confirmLeave(scope = document) {
+export function confirmLeave(scope = document, dialogId = "") {
   if (!isDirty(scope)) return Promise.resolve(true);
-  const dialog = document.getElementById("ui-leave-guard");
+  const dialog = document.getElementById(dialogId || "ui-leave-guard") || document.getElementById("ui-container-guard");
   if (!dialog || typeof dialog.showModal !== "function" || dialog.open) {
     // A page without the dialog (it forgot ui/components/leave_guard.html): the browser's own question.
     const leave = window.confirm(dialog?.querySelector("#ui-leave-title")?.textContent || "Leave without saving changes?");
