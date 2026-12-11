@@ -25,6 +25,11 @@
 @media (max-width: 640px) {
   .el-next-step { flex-wrap: wrap; }
   .el-next-step > .el-btn { margin-left: 40px; }
+  /* A banner on a phone: the text takes the row beside its icon, the action (and its ×) goes under it, lined up with
+   * the text, instead of squeezing the text into a column of single words. */
+  .el-note { flex-wrap: wrap; }
+  .el-note-action { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .el-note:has(> svg) .el-note-action { padding-left: 28px; }
 }
 /* Banner parts (callout.html): the × of a dismissible banner, a promo banner (on --bg-sub, a link), the dark setup
  * banner (setup_banner.html: --text behind --bg text, the icon in a circle, "Next up", Dismiss, "View all"). */
