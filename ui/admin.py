@@ -374,6 +374,8 @@ class UIChangeListMixin:
                           one) to whoever may change it (True)
     ui_status_column      the list_display column that is the record's status (on a phone card and the
                           record's header); None: the first @display(label=...) column
+    ui_status_icons       False: the status badge is the word alone (Stripe's current look); True: an icon after
+                          it by tone (✓ ⨯ ⏱ !); {value: icon or ""}: chosen per value (ui/status.py)
     ui_live               seconds: the rows refresh themselves (not while rows are ticked)
     ui_default_view       the view shown when none is asked for (its id); "All" is ?view=all
     ui_all_tab            show the "All" tab (True); "last": after the quick filters
@@ -395,6 +397,7 @@ class UIChangeListMixin:
     ui_filters: ClassVar[bool] = True
     ui_export_date_field: ClassVar[str | None] = None
     ui_row_edit: ClassVar[bool] = True
+    ui_status_icons: ClassVar[bool | dict[str, str]] = False
     ui_add_label: ClassVar[str | Promise | None] = None
     ui_empty_text: ClassVar[str | Promise | None] = None
     ui_quick_look: ClassVar[str | None] = None

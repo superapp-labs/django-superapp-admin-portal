@@ -339,7 +339,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 |---|---|
 | **Button** [Button] | primary (accent fill, `--ring-primary`), secondary (white, `--ring`), destructive (red fill), link. Sizes small 28 / medium 32 / large 40 px, radius 6, 14/20 600, icon 16 left. Pressed: `--press` shadow. Pending: spinner replaces the icon, disabled, label stays. Keyboard hint chip at the right (`N`). One primary per view. |
 | **Icon button** | 30-32 px square, secondary style in page headers (export, chart), bare in the top bar; always an `aria-label` and a tooltip. |
-| **Badge** [Badge] | 20 px tall, radius 4, 12/16 500, padding 2 × 6; positive / negative / warning (action optional) / urgent (action required) / info / neutral; optional trailing icon (✓ succeeded, ✕ failed, ⏱ pending). One per row. |
+| **Badge** [Badge] | Stripe's current chip: a tint with a 1 px border of the same family (neutral: `--bg-sub`, `--border-strong`, `--text-2`; positive: `--ok-bg`, `--ok-border`, `--ok-fg`; the same for negative, warning, info, brand; urgent: solid red), 20 px tall, radius 4, 12/16 500, padding 0 6; the word alone. A 12 px icon after the word only where an admin asks (`ui_status_icons`: ✓ positive, × negative, ⏱ neutral, ! warning; or per value, "Refunded ↩"). One per row. Everywhere a status shows: the list's status column, the record's header, Unfold's `@display(label=...)`, `{% pill %}` (`ui/status.py`). |
 | **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
 | **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
 | **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
@@ -377,7 +377,7 @@ Where each one is (the gallery shows them with their arguments):
 | Component | Template or class |
 |---|---|
 | Button, icon button | `{% component "unfold/components/button.html" with variant="primary\|default\|danger\|ghost\|link" size="sm\|lg" icon= icon_end= kbd= %}`; no text + `title=`: an icon button with its `aria-label` and tooltip. Classes `el-btn el-btn-primary\|-danger\|-ghost\|-link el-btn-sm\|-lg el-btn-icon`. |
-| Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. |
+| Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. A model's statuses: `@display(label={...})` (+ `ui_status_icons` on the admin). |
 | Banner | `ui/components/callout.html`: `tone="default\|caution\|critical\|info\|ok\|promo"`, `heading`, `text`, `action`, `dismiss=1`. |
 | Setup banner | `ui/components/setup_banner.html`: `title`, `next_label`, `next_href`, `all_href`, `dismiss`. |
 | Card / module | `unfold/components/card.html`; `.el-card` (`.el-card-head`, `.el-card-body`); cards on grey: `.el-offset`. |

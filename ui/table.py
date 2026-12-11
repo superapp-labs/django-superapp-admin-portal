@@ -43,7 +43,9 @@ from django.utils.safestring import SafeString, mark_safe
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from unfold.templatetags.unfold_list import result_headers
-from unfold.utils import display_for_dropdown, display_for_field, display_for_header, display_for_label, display_for_value
+from unfold.utils import display_for_dropdown, display_for_field, display_for_header, display_for_value
+
+from superapp.apps.admin_portal.ui import status
 
 if TYPE_CHECKING:
     from django.contrib.admin.views.main import ChangeList
@@ -236,7 +238,7 @@ def _cell_html(cl: ChangeList, result: Any, name: Any, kind: str) -> tuple[SafeS
         return empty, True, value
     if found is None or found.auto_created:
         if getattr(attr, "label", False):
-            return display_for_label(value, empty, attr.label), False, value
+            return status.badge(admin, value, attr.label, empty), False, value
         if getattr(attr, "dropdown", False):
             return display_for_dropdown(result, name, value, empty), False, value
         if getattr(attr, "header", False):

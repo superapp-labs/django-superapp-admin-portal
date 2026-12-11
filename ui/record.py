@@ -36,6 +36,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from unfold.utils import display_for_label
 
+from superapp.apps.admin_portal.ui import status
 from superapp.apps.admin_portal.ui.pages import DetailRow
 from superapp.apps.admin_portal.ui.record_actions import edit_url
 from superapp.apps.admin_portal.ui.table import short_date
@@ -76,7 +77,7 @@ def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString
             label = getattr(attr, "label", None)
             if value in (None, ""):
                 return ""
-            return display_for_label(value, "", label) if label else str(value)
+            return status.badge(model_admin, value, label) if label else str(value)
     return ""
 
 
