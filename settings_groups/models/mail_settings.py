@@ -17,7 +17,9 @@ class MailSettings(SettingsGroup):
 
     Only a superuser changes it (``may_change``): whoever sets the relay or the sender receives every mail of the
     project, every account's password-reset links, sign-in codes and invites included. The change permission alone,
-    which roles such as "*.change_*" hand out, shows the group read only, without its test mail."""
+    which roles such as "*.change_*" hand out, shows the group read only, without its test mail. An approval handler
+    (``SUPERAPP_SETTINGS_CHANGES``) doesn't open it to other staff: the page refuses their save before it reaches the
+    handler."""
 
     settings_key = "mail"
     settings_label = _("Mail")
