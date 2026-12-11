@@ -1,4 +1,4 @@
-"""The file formats of import and export (README.md "Import and export"): CSV, Excel (XLSX), JSON and YAML, with the
+"""The file formats of import and export (ui/data_exchange.py): CSV, Excel (XLSX), JSON and YAML, with the
 names people read in the format list (`label`) and bounded reading.
 
 Reading an import is bounded: the upload is at most `max_bytes()` (the form refuses more at once), and each format

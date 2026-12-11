@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the admin theme's static files (README.md "Admin theme", "How projects get the CSS").
+# Builds the admin theme's static files.
 #
 #   build.sh <unfold package dir> <output dir> [--scan DIR]... [--css-only]
 #
@@ -91,7 +91,7 @@ templates() {  # every template under the scanned folders
 }
 if [ "$css_only" = true ]; then
     # A project's own templates: their Alpine expressions must run under the CSP build too, and they may hold no
-    # inline script without the nonce or inline handler (README.md "Alpine without eval").
+    # inline script without the nonce or inline handler (themes/base/js/csp.js).
     templates | tr '\n' '\0' | xargs -0 node lint/alpine_csp.mjs --unfold "$unfold" --overrides ../themes/base/template_overrides
 else
     mkdir -p "$out/vendor" "$out/fonts"

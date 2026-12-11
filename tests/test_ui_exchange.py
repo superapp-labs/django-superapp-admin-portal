@@ -1,4 +1,4 @@
-"""Import and export (README.md "Import and export"): the bounded formats, the upload store, the dialogs and pages,
+"""Import and export (ui/data_exchange.py): the bounded formats, the upload store, the dialogs and pages,
 permissions, the audit trail, the template files and the settings."""
 
 import datetime as dt

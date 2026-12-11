@@ -13,7 +13,7 @@ def body_limit_errors(value) -> list[checks.CheckMessage]:
         parse_limits(value)
     except ImproperlyConfigured as exc:
         return [
-            checks.Error(str(exc), hint="See the admin portal's README, Request body limits.", id="admin_portal.E002")
+            checks.Error(str(exc), hint="See superapp/apps/admin_portal/middleware/body_limit.py.", id="admin_portal.E002")
         ]
     return []
 

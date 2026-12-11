@@ -1,4 +1,4 @@
-"""The theme on an admin: what SuperAppModelAdmin mixes in (README.md "Admin theme").
+"""The theme on an admin: what SuperAppModelAdmin mixes in.
 
 - the theme's list, record page and add form (ui/admin.py), each on unless the admin needs Unfold's own page
   (ui/policy.py);

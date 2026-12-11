@@ -1,4 +1,4 @@
-"""List pages on Django's ChangeList (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 List, §10): the
+"""List pages on Django's ChangeList (ui/model_admin.py; themes/dashboard/DESIGN_SYSTEM.md §8 List, §10): the
 theme's list page for every ModelAdmin unless `ui_list = False`.
 
 Django keeps doing the work (search_fields, list_filter, ordering, actions,
@@ -696,7 +696,7 @@ class UIChangeListMixin:
 
 
 class UIDetailMixin:
-    """A record's page on Django's change view (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 Detail),
+    """A record's page on Django's change view (ui/model_admin.py; themes/dashboard/DESIGN_SYSTEM.md §8 Detail),
     for every admin (`ui_detail = False` keeps Unfold's plain form, only for a page that truly needs one).
 
     The page is read-only; every change starts from a button that opens a container over it (ui/containers.py: the
@@ -1413,7 +1413,7 @@ def _own_add_view(cls: type) -> bool:
 
 def look_attrs(obj: Any) -> dict[str, str]:
     """A record named on another page opens its quick look over that page
-    (README.md "Lists"): the attributes for its link, whose href
+    (themes/dashboard/DESIGN_SYSTEM.md): the attributes for its link, whose href
     stays the record's page (Ctrl/⌘, Shift, Alt or the middle button open
     it as a page). {} when its admin has no quick look. The look is its
     list's (?look=<pk>, HX-Target modal-content); it keeps ?look in the

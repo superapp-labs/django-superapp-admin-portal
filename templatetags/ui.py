@@ -1,4 +1,4 @@
-"""The theme's small template tags (`{% load ui %}`, README.md "Components").
+"""The theme's small template tags (`{% load ui %}`, themes/dashboard/DESIGN_SYSTEM.md).
 
 - `{% icon "search" %}`: one of our icons, inline (size=16 class="" label="");
   the stroke follows the size (icons.stroke_for); Material Symbols names are

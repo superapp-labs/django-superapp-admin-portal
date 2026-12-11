@@ -1,4 +1,4 @@
-"""The widgets a dashboard can show (README.md "Dashboards"): each app registers its own from its ``ready()``, and each
+"""The widgets a dashboard can show: each app registers its own from its ``ready()``, and each
 person picks and orders them on the page ("+ Add", "Edit").
 
     register_widget(

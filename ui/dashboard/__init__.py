@@ -1,4 +1,4 @@
-"""Dashboards of widgets each person arranges (README.md "Dashboards"; DESIGN_SYSTEM.md §8 Overview): apps register
+"""Dashboards of widgets each person arranges (DESIGN_SYSTEM.md §8 Overview): apps register
 widgets (registry.py), a page shows them (views.DashboardPage, ui/dashboard/overview.html), each person adds, removes
 and reorders their own (layouts.py, admin_portal.DashboardLayout). The showcase's Overview is a full example
 (example/superapp/apps/showcase/widgets.py).

@@ -1,4 +1,4 @@
-"""Notes on a record (README.md "Admin theme", `ui_notes = True`): what the team writes on a record page's "Recent
+"""Notes on a record (ui/model_admin.py, `ui_notes = True`): what the team writes on a record page's "Recent
 activity" ("+ Add note"), newest first, the newest pinned one as a yellow card at the top of the rail.
 
 A note belongs to any record through a generic relation (its content type and its primary key as text, so any key

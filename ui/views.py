@@ -1,4 +1,4 @@
-"""The page framework (README.md "Build a page"): custom admin pages in the theme's look, with the permission
+"""The page framework: custom admin pages in the theme's look, with the permission
 declared on the page.
 
 - `UIPage`: a page of the admin (a TemplateView). Set `title`, `permission` (see `allowed`), `template_name`
@@ -207,7 +207,7 @@ def ui_page(view: type[UIPageMixin], path: str, name: str, *, cacheable: bool = 
 
 
 class UIEditCardsMixin:
-    """Cards that edit in place on a UIPage (README.md "Edit cards"): each
+    """Cards that edit in place on a UIPage: each
     card is one Django form.
 
         edit_cards = {"window": UpdateWindowForm, "notes": NotesForm}

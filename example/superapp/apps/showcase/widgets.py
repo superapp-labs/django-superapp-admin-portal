@@ -1,4 +1,4 @@
-"""The showcase's dashboard widgets (admin_portal's ui/dashboard, README.md "Dashboards"), on the overview's "Your
+"""The showcase's dashboard widgets (admin_portal's ui/dashboard/), on the overview's "Your
 overview" (views/overview.py): the metric cards, the period's charts and a few lists, each computed with one aggregate
 query (services/dashboard.py) and kept in the cache version of the showcase's data (services/cache.py), so a save
 shows at once. Registered from apps.py's ready()."""

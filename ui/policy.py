@@ -1,4 +1,4 @@
-"""Which of the theme's pages an admin gets (README.md "Admin theme").
+"""Which of the theme's pages an admin gets (ui/model_admin.py).
 
 Every SuperAppModelAdmin gets the theme's list, record page and add dialog unless the admin says `ui_list` /
 `ui_detail` / `ui_add_dialog = False`. An admin left on "auto" (None, the default) also keeps

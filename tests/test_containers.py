@@ -1,4 +1,4 @@
-"""Drawers and dialogs (ui/containers.py, README.md "Drawers and dialogs"): the contract every view answers by, and the
+"""Drawers and dialogs (ui/containers.py): the contract every view answers by, and the
 admin's add, edit, section, quick-create, delete and archive views answering in them."""
 
 import json

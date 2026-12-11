@@ -1,4 +1,4 @@
-"""Saved views as tabs on the theme's list (README.md "Admin theme" › Lists; DESIGN_SYSTEM.md §10 "Views").
+"""Saved views as tabs on the theme's list (ui/model_admin.py; DESIGN_SYSTEM.md §10 "Views").
 
 A view is a set of the list's search and filters in the URL. Three kinds share the tab row, in this order:
 

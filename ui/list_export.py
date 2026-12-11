@@ -1,4 +1,4 @@
-"""The list's Export dialog, Stripe's (README.md "Import and export"; DESIGN_SYSTEM.md §10 "Export"):
+"""The list's Export dialog, Stripe's (ui/data_exchange.py; DESIGN_SYSTEM.md §10 "Export"):
 
 - **Time zone**: the project's ("Europe/Bucharest (UTC+02:00)", the default) or UTC; date-time columns are written in
   it and say so in their names ("created (UTC)", "created (Europe/Bucharest)"). A project on UTC has no choice.

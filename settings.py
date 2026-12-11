@@ -233,7 +233,7 @@ def _with_theme_loader(loaders):
 
 
 def _theme(main_settings):
-    """The admin theme (README.md "Admin theme"): which one (SUPERAPP_THEME, the import path of a Theme: ours or
+    """The admin theme (ui/model_admin.py): which one (SUPERAPP_THEME, the import path of a Theme: ours or
     another mini app's, themes/README.md), its templates, its middleware and context processors."""
     from .themes import DEFAULT, PATHS  # noqa: PLC0415
 

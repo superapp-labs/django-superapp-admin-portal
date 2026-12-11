@@ -1,4 +1,4 @@
-"""A dashboard's views (README.md "Dashboards"; DESIGN_SYSTEM.md §8 Overview):
+"""A dashboard's views (DESIGN_SYSTEM.md §8 Overview):
 
     DashboardPage           a page with "Your overview": the toolbar (filters, "+ Add", "Edit") and the person's widgets
     WidgetView              ui/dashboard/<page>/widgets/<slug>/   one widget: a fragment (htmx), else a page of its own

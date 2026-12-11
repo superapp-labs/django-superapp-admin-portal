@@ -1,4 +1,4 @@
-"""The record page's own views (README.md "Admin theme"; UIDetailMixin.get_urls): notes, the metadata dialog, one
+"""The record page's own views (ui/model_admin.py; UIDetailMixin.get_urls): notes, the metadata dialog, one
 field in a dialog (`<id>/field/<name>/`, `field_edit`), a list row's "…" menu (`<id>/row-menu/`), and the two
 answers a small dialog of an object action gives (`dialog_response`, `saved_response`).
 

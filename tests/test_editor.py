@@ -1,6 +1,6 @@
-"""The document editor and the status wizards (ui/editor.py, ui/wizard.py; README.md "Document editor", "Status
-wizards"): the editor's pages, autosave and its answers, the preview, the review dialog, duplicate, the wizard's steps
-in the drawer and as a page, and who may use them."""
+"""The document editor and the status wizards (ui/editor.py, ui/wizard.py): the editor's pages, autosave and its
+answers, the preview, the review dialog, duplicate, the wizard's steps in the drawer and as a page, and who may use
+them."""
 
 import json
 from contextlib import contextmanager

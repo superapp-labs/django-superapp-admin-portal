@@ -1,4 +1,4 @@
-"""The admin theme (README.md "Admin theme"): which pages an admin gets, Alpine without eval and its CSP, the icons,
+"""The admin theme (ui/model_admin.py): which pages an admin gets, Alpine without eval and its CSP, the icons,
 the static files and the shell's defaults."""
 
 import re

@@ -1,4 +1,4 @@
-"""Where an import's file waits between its preview and Confirm (README.md "Import and export").
+"""Where an import's file waits between its preview and Confirm (ui/data_exchange.py).
 
 django-import-export keeps the upload in a "tmp storage" between the two requests. Its default, a file in the web
 container's temporary folder, breaks as soon as the project runs more than one web container (the Confirm lands on

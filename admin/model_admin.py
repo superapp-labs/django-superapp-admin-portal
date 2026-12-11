@@ -33,10 +33,10 @@ class SuperAppModelAdmin(
     ImportExportModelAdmin,
 ):
     # ThemeAdminMixin: the admin theme's list, record page and add dialog, the searchable selector, short save
-    # messages and stale-save protection (ui/model_admin.py, README.md "Admin theme"); each turns itself off where
+    # messages and stale-save protection (ui/model_admin.py); each turns itself off where
     # the admin needs Unfold's own page (ui/policy.py) or says so itself (ui_list, ui_detail, ui_add_dialog = False).
     # DataExchangeAdminMixin: django-import-export's import and export with bounded formats, the upload kept in the
-    # database, plain Django permissions and the audit trail (ui/data_exchange.py, README.md "Import and export").
+    # database, plain Django permissions and the audit trail (ui/data_exchange.py).
     actions_hidden = ()
     # Field names whose values are credentials (API keys, tokens, service
     # account JSON). They render masked by default with reveal/copy buttons.

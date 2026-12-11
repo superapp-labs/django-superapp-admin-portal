@@ -1,4 +1,4 @@
-"""Structured inputs for JSON- and list-shaped fields (README.md "Structured input").
+"""Structured inputs for JSON- and list-shaped fields.
 
 The field stays an ordinary textarea: it is what the form submits and what shows without JavaScript. The theme's
 script (themes/base/js/components/structured_input.js, in ui.js: no script of the widget's own, no inline script)

@@ -1,4 +1,4 @@
-"""The showcase's settings group on the Settings page: payments (README.md "Settings groups")."""
+"""The showcase's settings group on the Settings page: payments (settings_groups/)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Date and time formats of the admin theme (FORMAT_MODULE_PATH, README.md "Date formats"): day first and a 24-hour
+"""Date and time formats of the admin theme (FORMAT_MODULE_PATH): day first and a 24-hour
 clock, "15.10.2026, 11:21" in German (de/) and "15 Oct 2026, 11:21" in English (en/). Display formats only: the input
 formats stay Django's.
 

@@ -1,4 +1,4 @@
-"""Import and export on every SuperAppModelAdmin (README.md "Import and export").
+"""Import and export on every SuperAppModelAdmin.
 
 SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
 resource (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).

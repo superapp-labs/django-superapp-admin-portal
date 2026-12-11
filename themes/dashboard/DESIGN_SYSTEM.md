@@ -412,8 +412,8 @@ with its own Cancel and Save (or choices that apply at once).
   full-width 48 px primary at the bottom, × closes), the dialog a bottom sheet with its buttons full width (48 px).
 - Multi-step: steps in the footer, the last step's button primary.
 
-**Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, README.md "Document
-editor"): the whole window, no shell. A 68 px top bar (white, 1 px bottom border): ✕ (to the record's page, or the
+**Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, ui/editor.py): the whole
+window, no shell. A 68 px top bar (white, 1 px bottom border): ✕ (to the record's page, or the
 list), a divider, the title 14/20 500 ("Create invoice" → "Edit invoice"), then on the right the autosave status
 in `--text-3` ("Draft saved at 14:20"), "Hide preview" (secondary) and the primary "Review invoice" (⌘↵). Two panes
 that scroll on their own: the form (sections 20/28 700 with a 14/20 `--text-2` line, fields as §11, a column of at
@@ -508,11 +508,11 @@ Where each one is (the gallery shows them with their arguments):
 | Spinner | `ui/components/spinner.html` `size="sm\|md\|lg"`; in a button, `aria-busy="true"` or htmx's request turns its icon into one. |
 | Avatar | `ui/components/avatar.html`: `name`, `size=24`, `account=1`. |
 | Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"` (hidden on phones and touch screens, `(hover: none)`: any kbd in a button); a chord `<span class="el-chord"><kbd>c</kbd><kbd>i</kbd></span>`. |
-| Widget card | `ui.dashboard.register_widget(...)` (README.md "Dashboards"); drawn by `themes/base/templates/ui/dashboard/widget.html`, skeletons `themes/base/templates/ui/dashboard/skeletons/{metric,chart,list}.html`, rows `.el-wlist`. |
+| Widget card | `ui.dashboard.register_widget(...)` (ui/dashboard/); drawn by `themes/base/templates/ui/dashboard/widget.html`, skeletons `themes/base/templates/ui/dashboard/skeletons/{metric,chart,list}.html`, rows `.el-wlist`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
 | Dialog / drawer | A link opens its href in one: `<a href="…" data-ui-drawer>` or `data-ui-dialog` (`data-ui-size="sm\|md\|lg"`; `ui.containers.opens(kind, size)` gives the attributes; a new tab or no JS gets the page). The view answers `X-UI-Container` requests with `{% component "ui/containers/frame.html" with title= summary= eyebrow= size= action= submit= danger= foot= guard= %}` (body as children) and a form post with the form again (422), `saved()` (close + re-render), `created(obj)` (a picker selects it) or `go(url)`. In JS: `openContainer(kind, url, {opener})` (`js/components/containers.js`). Unfold's modal (`#modal-content.el-dialog`) stays for import and export; `ui/components/drawer.html` for a static drawer. |
-| Editor | `ui_editor = "document"` on the admin (README.md "Document editor"): `ui/editor/editor.html`, `form.html`, `lines.html`, `line.html`, `preview_frame.html`, `review_dialog.html`; previews extend `ui/editor/document.html`. |
-| Wizard | `ui_wizards` + a `ui.wizard.Wizard` (README.md "Status wizards"): `ui/wizard/body.html` (a container frame), `_step.html`, `summary.html`; `wizard_action()` for the record's actions. |
+| Editor | `ui_editor = "document"` on the admin (ui/editor.py): `ui/editor/editor.html`, `form.html`, `lines.html`, `line.html`, `preview_frame.html`, `review_dialog.html`; previews extend `ui/editor/document.html`. |
+| Wizard | `ui_wizards` + a `ui.wizard.Wizard` (ui/wizard.py): `ui/wizard/body.html` (a container frame), `_step.html`, `summary.html`; `wizard_action()` for the record's actions. |
 | Derived document | `.el-derived` form > `.el-derived-body` > `.el-derived-sec`s, `.el-derived-foot`; the items table `.el-derived-table` inside `x-data="elDerivedTotals"` (`data-currency`, `data-base`; rows `data-derived-row data-unit`, `[data-derived-pick]`, `[data-derived-qty]`, `[data-derived-amount]`; outputs `[data-derived-total]`, `[data-derived-minus]`, `[data-derived-after]`; `[data-derived-summary]`, `[data-derived-submit]`). |
 | Pending toast | `data-ui-pending="Duplicating…"` on a form or its submit button (`js/components/pending.js`). |
 | Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `themes/base/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
