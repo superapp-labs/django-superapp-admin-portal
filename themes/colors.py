@@ -171,6 +171,9 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "brand-fg": _readable(light_text, (from_oklch(0.94, min(chroma, 0.06), hue),), darker=True),
         "brand-border": from_oklch(0.88, min(chroma, 0.09), hue),
         "focus": f"0 0 0 4px {_rgba(base, 0.28)}",
+        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(16, 17, 26, 0.24)",
+        "term-sel": _rgba(base, 0.18),
+        "term-focus": base,
         "chart-1": base,
     }
     dark_button = base if contrast(base, DARK_SURFACES[0]) >= 3 else from_oklch(max(lightness, 0.62), chroma, hue)
@@ -186,6 +189,9 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "brand-fg": dark_text,
         "brand-border": from_oklch(0.4, min(chroma, 0.1), hue),
         "focus": f"0 0 0 4px {_rgba(dark_text, 0.35)}",
+        "ring-primary": f"0 0 0 1px {from_oklch(to_oklch(dark_button)[0] + 0.05, chroma, hue)}, 0 1px 1px rgba(0, 0, 0, 0.3)",
+        "term-sel": _rgba(dark_text, 0.34),
+        "term-focus": dark_text,
         "chart-1": dark_text,
     }
     steps = {step: from_oklch(target, chroma * (0.35 if target > 0.9 else 1), hue) for step, target in STEPS.items()}
