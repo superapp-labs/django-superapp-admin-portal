@@ -1,23 +1,30 @@
 """Import and export on every SuperAppModelAdmin (README.md "Import and export").
 
-SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`; `DataExchangeAdminMixin` makes it safe and
-plain-spoken on every admin, theme or not:
+SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
+resource (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).
+`DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
   an Excel file unpacks to, nesting, YAML aliases); a refused file says why. A project's own format settings win.
 - **Storage** (upload_store.py): the file waits for Confirm in the database, not in one container's temp folder.
 - **Permissions**: plain Django. An import needs the admin's add and change permissions, an export its view
   permission, each on top of django-import-export's own rule (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` /
-  `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them). `get_import_refusal(request)` lets an admin
-  refuse imports for a reason of its own (shown, and recorded as denied).
+  `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them: "import" then needs the model's
+  `import_<model>` permission, which the project creates, as Django makes only add, change, delete and view).
+  Without it the menu item is gone and the page answers 403. `get_import_refusal(request)` lets an admin refuse
+  imports for a reason of its own (shown, and recorded as denied).
+- **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
+  id, also one the admin's `get_queryset` hides. Where that matters, scope the resource's `get_queryset`, or leave
+  `id` out of its `import_id_fields`.
 - **Preview**: every row checked; rows with a problem are listed and left out, the others can be imported
   (`import_partial = False`: all rows or none). Confirm saves all of them or none.
 - **Audit trail**: every import and export, a refused file, a refused or denied import and a denied export
   ("data.import" / "data.export", with the model, format, file name and counts; never cell values).
 
-With the theme's list the steps open as dialogs over it (`ui_exchange_dialogs`, ui/admin.py; README "Import and
-export"); opened directly each step is a page. The import shows its columns (`get_import_columns`) and offers a
-template file per format with every column and one example row (XLSX: a second sheet describes the columns).
+With the theme's list the steps open as dialogs over it (`ui_exchange_dialogs`, ui/admin.py; ui/policy.py says when an
+admin keeps django-import-export's pages instead); opened directly each step is a page. The import shows its columns
+(`get_import_columns`) and offers a template file per format with every column and one example row (XLSX: a second
+sheet describes the columns). The Export dialog's time zone, date range and columns: list_export.py.
 """
 
 from __future__ import annotations
