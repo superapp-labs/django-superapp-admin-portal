@@ -223,6 +223,8 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   - charts: lines draw in left to right (a clip-path reveal, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
   - numbers that change count to the new value (300 ms) rather than jump.
   - a horizontally scrolling table shows soft inset shadows at the edge that has more columns.
+- **Popovers** are placed (x-anchor) only once they open, so a page of closed menus costs nothing to show
+  (`frontend/js/components/anchor.js`).
 - **Don't** animate layout on page load, loop anything but a spinner or shimmer, or delay a click's result.
 
 ## 7. Shell

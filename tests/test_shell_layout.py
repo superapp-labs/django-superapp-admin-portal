@@ -11,7 +11,8 @@ from django.test import SimpleTestCase
 
 from .test_themes import css_tokens
 
-THEME = Path(__file__).resolve().parent.parent / "static" / "admin_portal" / "theme"
+ROOT = Path(__file__).resolve().parent.parent
+THEME = ROOT / "static" / "admin_portal" / "theme"
 LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt", "tab-h", "tab-fw", "tab-gap")
 
 
@@ -68,3 +69,9 @@ class NothingMovesThePageTests(SimpleTestCase):
     def test_the_sidebar_column_switches_at_once(self):
         self.assertIsNone(re.search(r"transition[\w-]*:[^;}]*grid-template-columns", self.css))
         self.assertNotIn("el-side-anim", self.css + self.js)
+
+
+class PopoverTests(SimpleTestCase):
+    def test_closed_popovers_are_not_placed(self):
+        # anchor.js wraps Alpine's x-anchor directive as Unfold's plugin registers it (built into ui.js).
+        self.assertRegex((THEME / "ui.js").read_text(encoding="utf-8"), r'=="anchor"\?\w+\(')
