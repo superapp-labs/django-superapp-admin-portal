@@ -40,6 +40,8 @@ class SuperAppModelAdmin(
     actions_hidden = ()
     # Field names whose values are credentials (API keys, tokens, service
     # account JSON). They render masked by default with reveal/copy buttons.
+    # Masked, not withheld: the form's HTML holds the value for whoever may
+    # open the form. The record page shows "••••••••" (templatetags/ui.py).
     secret_fields = ()
     formfield_overrides = {
         models.TextField: {

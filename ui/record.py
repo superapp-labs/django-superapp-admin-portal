@@ -13,7 +13,7 @@ every change starts from a button that opens a container (ui/record_actions.py).
   compact table (five rows, each a link with its "…"), "N results" to the related list filtered to this record and
   "+" to add one with this record filled in;
 - `metadata_rows`: a JSON field of keys and values the admin names (`ui_metadata_field`), when the page shows it;
-- `time_html`: a date with a dotted underline whose popover shows it in the project's time zone and in UTC.
+- `time_html`: a date with a dotted underline and a popover of it in other time zones (`{% ui_time value %}`).
 
 All of it reads the record the change view fetched (its foreign keys once each): nothing per row but what a table
 of five rows asks.
@@ -118,7 +118,8 @@ def _admin_url(site_name: str, opts: Any, name: str, *args: Any) -> str:
 
 def time_html(value: dt.datetime | dt.date | None) -> SafeString | str:
     """A date as the record page shows it ("11 Dec, 09:23"), with a dotted underline; a date and time also has a
-    popover (record.js) with it in the project's time zone and in UTC."""
+    popover (record.js) with it in the project's time zone, in UTC and, where it differs, on the person's computer.
+    In a template: `{% load ui_record %}{% ui_time value %}`."""
     if value is None:
         return ""
     if not isinstance(value, dt.datetime) or timezone.is_naive(value):

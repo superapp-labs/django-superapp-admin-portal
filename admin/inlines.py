@@ -7,7 +7,10 @@ from ..autocomplete import CachedAutocompleteForeignKeyMixins
 
 class SuperAppTabularInline(CachedAutocompleteForeignKeyMixins, TabularInline):
     # unfold's tabular inline (included unchanged) plus the CSV copy/paste buttons of inlines that set
-    # display_copy_action / display_paste_action.
+    # display_copy_action / display_paste_action. Copy puts the rows on the clipboard as tab-separated text with a
+    # heading row; paste fills the rows already there, matched by their read-only cells (else their first column),
+    # adds none and saves nothing until the form does. With either set, the theme's edit form keeps this template
+    # for the inline and opens as a page, where its script runs (ui/containers.py own_template).
     template = "admin_portal/edit_inline/tabular.html"
 
     class Media:
