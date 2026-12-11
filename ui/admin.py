@@ -1,4 +1,4 @@
-"""List pages on Django's ChangeList (README.md "Admin theme"; themes/stripe/DESIGN_SYSTEM.md §8 List, §10): the
+"""List pages on Django's ChangeList (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 List, §10): the
 theme's list page for every ModelAdmin unless `ui_list = False`.
 
 Django keeps doing the work (search_fields, list_filter, ordering, actions,
@@ -665,7 +665,7 @@ class UIChangeListMixin:
 
 
 class UIDetailMixin:
-    """A record's page on Django's change view (README.md "Admin theme"; themes/stripe/DESIGN_SYSTEM.md §8 Detail),
+    """A record's page on Django's change view (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 Detail),
     for every admin (`ui_detail = False` keeps Unfold's plain form, only for a page that truly needs one).
 
     The page is read-only; every change starts from a button that opens a container over it (ui/containers.py: the

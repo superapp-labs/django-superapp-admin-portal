@@ -5,8 +5,10 @@ Requires Python 3.13, Django 6.0 and django-unfold 0.111 (exact versions in `req
 
 ### What you get
 
-Screenshots from a demo project: the API connections, Inventory and Organizations entries are its own apps, and the
-Audit trail sidebar link is added as shown under "Audit trail" below.
+The theme's screenshots (lists, records, drawers, dialogs, the gallery, settings) come from the example project's
+showcase (`example/`, a sample business). The first ones come from another demo project: its API connections,
+Inventory and Organizations entries are its own apps, and the Audit trail sidebar link is added as shown under "Audit
+trail" below.
 
 ![Search palette](docs/screenshots/search-palette.png)
 **Search palette** (Cmd/Ctrl+K): finds sidebar pages, "New …" for the models you may add, and list actions.
@@ -67,9 +69,10 @@ A site name set in Settings > General (below) wins over it.
 
 ### Themes
 
-`SUPERAPP_THEME = "stripe"` (the default: the dashboard theme, neutral greys with a blue accent) or
-`"unfold"` (django-unfold's own look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead
-of the theme's), in the project's settings. Each theme's design system and the rules
+`SUPERAPP_THEME = "dashboard"` (the default: slate greys, zinc in dark mode, a cobalt accent) or `"unfold"`
+(django-unfold's own look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead of the theme's), in the
+project's settings. `"stripe"`, the dashboard theme's former name, still works and is reported by a system check
+warning (`admin_portal.W201`). Each theme's design system and the rules
 for writing pages in it are in [themes/README.md](themes/README.md).
 
 ### Admin theme
@@ -79,7 +82,7 @@ filter sheet and a row menu, read-only record pages, adding and editing in a dra
 confirmations in small dialogs), toasts, and Roboto with inline SVG icons (Lucide's). It is unfold underneath: the
 same `ModelAdmin` options, actions, filters, inlines and widgets work, and nothing has to change in a project's admins.
 
-![Items list](docs/screenshots/theme-list.png)
+![Payments list](docs/screenshots/theme-list.png)
 **Lists**, as Stripe's: saved views as tabs (the person's own ones too: "+ Save as"), one "Filter" button whose
 popover filters by each `list_filter` field and applied filters as pills, instant search, Table settings (columns,
 their order, wrapped cells, rows per page), sortable columns, "Edit" and a "…" menu per row (Open, the admin's row
@@ -148,7 +151,7 @@ in `list_filter` as `("created", DateFilter)`); any other filter shows its own l
 ### Drawers and dialogs
 
 Adding and editing happen in a container over the page, the way Stripe's dashboard does it (`ui/containers.py`;
-the look and the rules: [DESIGN_SYSTEM.md](themes/stripe/DESIGN_SYSTEM.md) §8 Form):
+the look and the rules: [DESIGN_SYSTEM.md](themes/dashboard/DESIGN_SYSTEM.md) §8 Form):
 
 - **Drawer** (from the right, full height, 673 px): "Add customer" from the list and "Edit customer" (the whole
   form, `<change url>?_edit=1`). After adding, the new record's page opens; after editing, the drawer closes and the
@@ -206,7 +209,7 @@ after a save the page loads its content again. Without JavaScript each is a page
   "Metadata". A `DetailRow` can carry a small `icon` and an `edit` link: `edit=self.ui_field_edit_url(request,
   obj, "description")` puts "Edit ✎" after the value, that one field in a dialog (the admin's form for it; only
   where the field is shown, not read-only, and the record theirs to change).
-- **The Stripe touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
+- **The record header's touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
   `ui_eyebrow_icon`); header buttons without key chips (the shortcut is in the tooltip); `ui_edit_action = "menu"`
   puts "Edit <name>" in "More actions" (False: nowhere) for records changed by their actions and one-field
   dialogs; `ui_activity_title = _("Timeline")`; `ui_events = False` folds the edits into the timeline; a fieldset
@@ -1122,7 +1125,7 @@ BillingSettings.load().payment_days
   nothing is sent (tests, harness projects and dev never mail real people; tests use Django's in-memory backend). The
   password is stored as typed: protect the database and its backups like the rest of the project's secrets.
 
-![The groups opened, dark mode](docs/screenshots/settings-groups-dark.png)
+![A settings group's page (Mail), dark mode](docs/screenshots/settings-groups-dark.png)
 
 **Changes that need approval.** The page hands every change to the class named in `SUPERAPP_SETTINGS_CHANGES`
 (default `settings_groups.changes.DirectChanges`, which applies it at once). A project that wants a second person to
@@ -1216,3 +1219,6 @@ the reverse proxy too.
   `tabular_inline_import_export.js`, which `SuperAppTabularInline` now loads. Point your own `Media` at the new name;
   the old copy will be removed in a later version. Load only one of the two: both bind the same import/export handlers.
 - `PasswordToggleWidget`: use `SecretInput`.
+- `{% icon ... stroke=... %}`: the line weight follows the size (`ui/icons.py` `stroke_for`), so `stroke=` is
+  ignored. The tag still accepts it so your templates keep rendering; drop the argument, it will be refused in a
+  later version.

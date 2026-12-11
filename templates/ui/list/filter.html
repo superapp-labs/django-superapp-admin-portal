@@ -9,7 +9,7 @@ over a dimmed page (a tap on it closes the sheet: the popover's click outside).
 Context: cl, request, ui_today.
 {% endcomment %}{% with fields=cl.ui_filters pills=cl.ui_pills %}{% if fields %}<div class="el-filter" x-data="elFilterPop" data-path="{{ request.path }}">
     <button type="button" class="el-btn el-filter-btn{% if pills %} is-active{% endif %}" x-ref="trigger" aria-haspopup="dialog" x-bind:aria-expanded="open" aria-controls="ui-filter-pop" x-on:click="toggle()">
-        {% icon "filter" size=14 stroke=2 %}<span>{% if pills %}{% blocktrans count n=pills|length %}{{ n }} filter{% plural %}{{ n }} filters{% endblocktrans %}{% else %}{% trans "Filter" %}{% endif %}</span>
+        {% icon "filter" size=14 %}<span>{% if pills %}{% blocktrans count n=pills|length %}{{ n }} filter{% plural %}{{ n }} filters{% endblocktrans %}{% else %}{% trans "Filter" %}{% endif %}</span>
     </button>
     <div class="el-filter-scrim" aria-hidden="true" x-cloak x-show="open" x-transition.opacity></div>
     <div class="el-pop el-filter-pop" id="ui-filter-pop" role="dialog" aria-label="{% trans 'Filter' %}" x-ref="pop" x-cloak x-show="open" x-anchor.bottom-end.offset.6="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)">
@@ -25,7 +25,7 @@ Context: cl, request, ui_today.
         {% for item in fields %}
             <form class="el-filter-field" x-cloak x-show="isField('{{ item.key }}')" x-data="elFilterField" data-key="{{ item.key }}" data-kind="{{ item.kind }}" data-names="{{ item.names|json_attr }}" data-expected="{{ item.expected|json_attr }}" data-today="{{ ui_today }}"{% if item.search_url %} data-search="{{ item.search_url }}"{% endif %} novalidate x-on:submit.prevent="apply()" x-on:input="refresh()" x-on:change="refresh()">
                 <div class="el-filter-field-head">
-                    <button type="button" class="el-filter-back" x-on:click="back()" aria-label="{% trans 'Back to the filters' %}">{% icon "chevleft" size=16 stroke=2 %}</button>
+                    <button type="button" class="el-filter-back" x-on:click="back()" aria-label="{% trans 'Back to the filters' %}">{% icon "chevleft" size=16 %}</button>
                     <h3>{{ item.title }}</h3>
                 </div>
                 {% include "ui/list/filter_field.html" %}

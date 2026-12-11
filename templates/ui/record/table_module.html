@@ -7,7 +7,7 @@ payments". Context: module.
 {% endcomment %}<section class="el-module el-table-module" id="ui-{{ module.key }}" aria-labelledby="ui-{{ module.key }}-title">
     <div class="el-module-head">
         <h2 id="ui-{{ module.key }}-title">{{ module.title }}</h2>
-        {% if module.add %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ module.add }}"{% if module.add_container != "page" %} data-ui-{{ module.add_container }}{% endif %} data-no-prefetch aria-label="{{ module.add_label|capfirst }}" data-tip="{{ module.add_label|capfirst }}">{% icon "plus" size=14 stroke=2 %}</a>{% endif %}
+        {% if module.add %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ module.add }}"{% if module.add_container != "page" %} data-ui-{{ module.add_container }}{% endif %} data-no-prefetch aria-label="{{ module.add_label|capfirst }}" data-tip="{{ module.add_label|capfirst }}">{% icon "plus" size=14 %}</a>{% endif %}
     </div>
     {% if module.rows %}
         <div class="el-dt-scroll" data-dt-scroll data-no-row-link>

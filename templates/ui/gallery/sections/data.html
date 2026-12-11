@@ -25,8 +25,8 @@
     <h2 id="g-exchange" class="el-sec-title">{% trans "Import and export" %}</h2>
     <p class="el-hint">{% trans "Every list's header opens these dialogs: the import checks every row and shows a preview before anything is saved; the export takes the list's search and filters, a date range and the columns. Sample invoices: nothing is imported." %}</p>
     <div class="el-row">
-        <a class="el-btn" href="{{ import_url }}" data-ui-dialog data-ui-size="lg" data-no-prefetch>{% icon "upload" size=14 stroke=2 %}{% trans "Import invoices" %}</a>
-        <a class="el-btn" href="{{ export_url }}" data-ui-dialog data-ui-size="md" data-no-prefetch>{% icon "download" size=14 stroke=2 %}{% trans "Export invoices" %}</a>
+        <a class="el-btn" href="{{ import_url }}" data-ui-dialog data-ui-size="lg" data-no-prefetch>{% icon "upload" size=14 %}{% trans "Import invoices" %}</a>
+        <a class="el-btn" href="{{ export_url }}" data-ui-dialog data-ui-size="md" data-no-prefetch>{% icon "download" size=14 %}{% trans "Export invoices" %}</a>
     </div>
 </section>
 

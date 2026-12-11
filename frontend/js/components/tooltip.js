@@ -1,4 +1,4 @@
-/* Tooltips (themes/stripe/DESIGN_SYSTEM.md §9 "Tooltip"): an element with data-tip="words" shows them in a small
+/* Tooltips (themes/dashboard/DESIGN_SYSTEM.md §9 "Tooltip"): an element with data-tip="words" shows them in a small
  * dark label after 300 ms of hover or keyboard focus, below it; one with data-tip-rail only while the sidebar is
  * the rail, to its right (the labels of the rail's icons). One shared label on <body>, so the sidebar's clipping
  * never cuts it; it is never interactive and screen readers skip it (the element has its own name). It goes on

@@ -1,4 +1,4 @@
-/* Motion (themes/stripe/DESIGN_SYSTEM.md §6): the classes Alpine's x-transition takes for what the shell opens,
+/* Motion (themes/dashboard/DESIGN_SYSTEM.md §6): the classes Alpine's x-transition takes for what the shell opens,
  * the page change, and the person's "Reduce motion" (Settings, data-motion on <html>), which drops every
  * transition and the page's view transition as the system setting does in base.css.
  *   popover / menu   x-transition:enter="el-pop-in" enter-start="el-pop-from" leave="el-pop-out" leave-end="el-pop-from"

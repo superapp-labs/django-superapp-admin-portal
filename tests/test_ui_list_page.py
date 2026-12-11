@@ -1,4 +1,4 @@
-"""The theme's list page (themes/stripe/DESIGN_SYSTEM.md §10, ui/admin.py, ui/table.py): count cards (ui_view_counts)
+"""The theme's list page (themes/dashboard/DESIGN_SYSTEM.md §10, ui/admin.py, ui/table.py): count cards (ui_view_counts)
 counted in one query and cached safely, filters and pills read from the URL, the empty and "No results" states, the
 pagination, the table's column kinds and dates, and a query count that doesn't grow with the rows. Saved views as
 tabs, the Filter popover's filters and Table settings: test_ui_list_views.py."""

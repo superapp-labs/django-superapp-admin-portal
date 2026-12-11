@@ -1,5 +1,5 @@
 /* Unfold's modal (modal.html, dialog.html) and the theme's own dialogs and drawers (DESIGN_SYSTEM.md §6, §9): a light
- * grey scrim that fades in (240 ms), the box radius 12 with the modal shadow, entering with a fade and a scale from
+ * slate scrim that fades in (240 ms), the box radius 12 with the modal shadow, entering with a fade and a scale from
  * .96 (240 ms); a submit that comes back with errors shakes it once (400 ms, dialog.js). Unfold's own z-indexes are
  * kept, so its palette and shortcuts still sit on top. Nothing moves with reduced motion. */
 @layer components {

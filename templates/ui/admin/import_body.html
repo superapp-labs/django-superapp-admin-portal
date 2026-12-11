@@ -24,14 +24,14 @@ import_step2.html; over the theme's list the import opens as a container (import
         <div class="el-dialog-body">{% include "ui/admin/import_step2.html" %}</div>
         <div class="el-dialog-foot">
             {% if dialog %}
-                <button type="button" class="el-btn" hx-get="{{ ui_exchange.import_url }}" hx-target="#modal-content" hx-swap="innerHTML" hx-select="unset"><span class="el-btn-ic">{% icon "back" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Back" %}</button>
+                <button type="button" class="el-btn" hx-get="{{ ui_exchange.import_url }}" hx-target="#modal-content" hx-swap="innerHTML" hx-select="unset"><span class="el-btn-ic">{% icon "back" size=14 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Back" %}</button>
                 <span class="el-grow"></span>
                 <button type="button" class="el-btn" x-on:click="openModal = false">{% trans "Cancel" %}</button>
             {% else %}
-                <a class="el-btn" href="{{ ui_exchange.import_url }}">{% icon "back" size=14 stroke=2 %}{% trans "Back" %}</a>
+                <a class="el-btn" href="{{ ui_exchange.import_url }}">{% icon "back" size=14 %}{% trans "Back" %}</a>
                 <span class="el-grow"></span>
             {% endif %}
-            <button type="submit" class="el-btn el-btn-primary"><span class="el-btn-ic">{% icon "check" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Confirm import" %}</button>
+            <button type="submit" class="el-btn el-btn-primary"><span class="el-btn-ic">{% icon "check" size=14 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Confirm import" %}</button>
         </div>
     </form>
 {% else %}
@@ -49,7 +49,7 @@ import_step2.html; over the theme's list the import opens as a container (import
         <div class="el-dialog-body">{% include "ui/admin/import_step1.html" %}</div>
         <div class="el-dialog-foot">
             {% if dialog %}<button type="button" class="el-btn" x-on:click="openModal = false">{% trans "Cancel" %}</button>{% else %}<a class="el-btn" href="{{ ui_exchange.list_url }}">{% trans "Cancel" %}</a>{% endif %}
-            <button type="submit" class="el-btn el-btn-primary"><span class="el-btn-ic">{% icon "check" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Check the rows" %}</button>
+            <button type="submit" class="el-btn el-btn-primary"><span class="el-btn-ic">{% icon "check" size=14 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Check the rows" %}</button>
         </div>
     </form>
 {% endif %}

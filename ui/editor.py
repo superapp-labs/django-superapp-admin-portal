@@ -1,4 +1,4 @@
-"""The document editor (README.md "Document editor"; themes/stripe/DESIGN_SYSTEM.md §8 Editor): records that are
+"""The document editor (README.md "Document editor"; themes/dashboard/DESIGN_SYSTEM.md §8 Editor): records that are
 documents with an output (an invoice: its PDF, its email) are created and edited on a full-page focus editor with a
 live preview, then reviewed in a dialog before they go out. Opt in per ModelAdmin with `ui_editor = "document"`.
 

@@ -1,7 +1,7 @@
 """A colour: ready-made swatches, the browser's own picker for any other, and the hex code as text (#RRGGBB).
 
-    accent = ColorField(required=False)                        # cleaned: "#2563EB" (upper case)
-    accent = ColorField(widget=ColorInput(presets=(("Ocean", "#0369A1"), ("Forest", "#15803D"))))
+    accent = ColorField(required=False)                        # cleaned: "#314EF4" (upper case)
+    accent = ColorField(widget=ColorInput(presets=(("Ocean", "#0072E9"), ("Forest", "#217005"))))
 
 Swatches show their colour through the script (CSSOM, no inline style); without it the hex field and the native
 picker work on their own. ColorField checks the value is #RRGGBB.
@@ -40,7 +40,7 @@ class ColorInput(ThemedWidget, forms.TextInput):
 
 class ColorField(forms.CharField):
     widget = ColorInput
-    default_validators = [RegexValidator(HEX, _("Enter a colour as # and six hex digits, like #2563EB."))]
+    default_validators = [RegexValidator(HEX, _("Enter a colour as # and six hex digits, like #314EF4."))]
 
     def __init__(self, **kwargs: Any) -> None:
         kwargs.setdefault("max_length", 7)

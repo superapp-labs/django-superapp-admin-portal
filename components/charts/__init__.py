@@ -1,5 +1,5 @@
 """Dashboard charts drawn on the server as SVG from the theme's tokens: no chart library on the page
-(themes/stripe/DESIGN_SYSTEM.md §12, components/README.md).
+(themes/dashboard/DESIGN_SYSTEM.md §12, components/README.md).
 
     from superapp.apps.admin_portal.components.charts import (
         Series, Format, LineChart, AreaChart, BarChart, Sparkline, MeterChart, DonutChart, MetricCard, ChartSkeleton)

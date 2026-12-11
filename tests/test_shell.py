@@ -1,4 +1,4 @@
-"""The shell (themes/stripe/DESIGN_SYSTEM.md §7): the sidebar's rail, the top bar's Create menu and help, the page
+"""The shell (themes/dashboard/DESIGN_SYSTEM.md §7): the sidebar's rail, the top bar's Create menu and help, the page
 header's crumbs, the boosted page change's skeletons, the setup guide and the keyboard shortcuts dialog."""
 
 from unittest import mock

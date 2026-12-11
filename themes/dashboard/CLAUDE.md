@@ -1,7 +1,7 @@
-# Building pages in the Stripe theme
+# Building pages in the dashboard theme
 
-The working rules for anyone, person or agent, who writes a page, component or text for a project on the Stripe
-theme (`SUPERAPP_THEME = "stripe"`, the default). Open it before you build a screen; the values and the reasons behind
+The working rules for anyone, person or agent, who writes a page, component or text for a project on the dashboard
+theme (`SUPERAPP_THEME = "dashboard"`, the default). Open it before you build a screen; the values and the reasons behind
 each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ## Before you write anything

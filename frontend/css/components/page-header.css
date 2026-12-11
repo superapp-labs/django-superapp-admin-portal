@@ -1,4 +1,4 @@
-/* The page header (ui/components/page_header.html, ui/shell/page_title.html; themes/stripe/DESIGN_SYSTEM.md §7,
+/* The page header (ui/components/page_header.html, ui/shell/page_title.html; themes/dashboard/DESIGN_SYSTEM.md §7,
  * §8): the breadcrumbs of the page's ancestors, the title (--title-* tokens) with its badge, the actions on the
  * right, one sentence under it, and a divider where the page asks for one. Then Unfold's tabs under it. */
 @layer components {

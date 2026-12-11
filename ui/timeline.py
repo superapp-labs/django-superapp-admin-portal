@@ -1,4 +1,4 @@
-"""What happened to a record, newest first (themes/stripe/DESIGN_SYSTEM.md §9 "Timeline"): its notes, its audit
+"""What happened to a record, newest first (themes/dashboard/DESIGN_SYSTEM.md §9 "Timeline"): its notes, its audit
 events and the admin's own log of edits, merged into one list.
 
     timeline(request, obj, limit=100) -> [TimelineEntry]

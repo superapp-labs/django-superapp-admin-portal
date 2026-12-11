@@ -1,4 +1,4 @@
-/* Notifications (themes/stripe/DESIGN_SYSTEM.md §14): the bell in the top bar and its dot (ui/shell/notifications.html,
+/* Notifications (themes/dashboard/DESIGN_SYSTEM.md §14): the bell in the top bar and its dot (ui/shell/notifications.html,
  * notifications/_state.html), its 450 px panel (a sheet under the top bar on a phone), the count cards, the rows
  * (notifications/_row.html) and the Notifications page. Motion (§6): the panel fades in with a 4 px slide, the bell
  * swings once when something arrives, an unread row's tint fades once it is seen; none with reduced motion. */

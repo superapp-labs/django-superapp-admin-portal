@@ -1,7 +1,7 @@
 {% extends "admin_portal/layouts/auth.html" %}
 {% load i18n %}
 {% comment %}
-An error page in the admin's look (errors/pages.py; themes/stripe/DESIGN_SYSTEM.md §13): the card of the sign-in
+An error page in the admin's look (errors/pages.py; themes/dashboard/DESIGN_SYSTEM.md §13): the card of the sign-in
 page (admin_portal/layouts/auth.html) with the status, what happened, what to do, and always a way back. Rendered
 without the request (no context processors, no session, no database), so it also renders while the database is
 down. Child pages fill error_title, error_heading and error_text (error_label, error_code to change the status

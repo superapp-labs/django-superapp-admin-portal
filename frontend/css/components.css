@@ -525,7 +525,7 @@
   /* A key hint on a button ("N"): an 18 px chip, light on the accent, grey on the others. */
   .el-btn-kbd { @apply inline-grid place-items-center min-w-4.5 h-4.5 ml-1 -mr-1 px-1 rounded-badge bg-[rgba(255,255,255,0.2)] text-inherit text-[11px] leading-4 font-medium font-ui shadow-none; }
   .el-btn:not(.el-btn-primary, .el-btn-danger) .el-btn-kbd { @apply bg-bg-sub text-text-3; box-shadow: inset 0 0 0 1px var(--border); }
-  /* Touch screens: every button answers a 44 px area without looking bigger (themes/stripe/CLAUDE.md "Mobile"): an
+  /* Touch screens: every button answers a 44 px area without looking bigger (themes/dashboard/CLAUDE.md "Mobile"): an
    * invisible ::after, centred, at least 44 × 44. Neighbours sit 44 px minus their size apart so areas never overlap. */
   @media (pointer: coarse) {
     .el-btn::after {

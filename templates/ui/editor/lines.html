@@ -15,7 +15,7 @@ Drawn again after each committed line (with the saved rows' keys after an autosa
         <div class="el-ed-finder" data-ed-finder>
             <input type="text" class="el-input el-ed-finder-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ui-ed-finder-{{ formset.prefix }}" autocomplete="off" placeholder="{% trans 'Find or add an item' %}" aria-label="{% trans 'Find or add an item' %}" data-ed-finder-input data-no-combo data-dirty-skip-field>
             <ul class="el-pop el-ed-finder-pop" id="ui-ed-finder-{{ formset.prefix }}" role="listbox" aria-label="{% trans 'Items' %}" data-ed-finder-list hidden>
-                <li role="option" id="ui-ed-finder-{{ formset.prefix }}-new" class="el-ed-opt el-ed-opt-new" data-ed-new aria-selected="true">{% icon "plus" size=14 stroke=2 %}<span data-ed-new-text>{% trans "Add a new line item" %}</span></li>
+                <li role="option" id="ui-ed-finder-{{ formset.prefix }}-new" class="el-ed-opt el-ed-opt-new" data-ed-new aria-selected="true">{% icon "plus" size=14 %}<span data-ed-new-text>{% trans "Add a new line item" %}</span></li>
             </ul>
         </div>
     {% endif %}

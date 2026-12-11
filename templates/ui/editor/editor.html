@@ -1,7 +1,7 @@
 {% extends "unfold/layouts/skeleton.html" %}
 {% load i18n ui %}
 {% comment %}
-The document editor (ui/editor.py; themes/stripe/DESIGN_SYSTEM.md §8 Editor): a full page without the shell. A 68 px
+The document editor (ui/editor.py; themes/dashboard/DESIGN_SYSTEM.md §8 Editor): a full page without the shell. A 68 px
 top bar (✕ | the title … the autosave status, "Hide preview", the primary), then two panes that scroll on their own:
 the form (form.html: the editor's fieldsets as sections, a column of at most 608 px) and the preview (one tab per
 get_preview_tabs, the document in an iframe drawn from what the form holds). js/components/editor.js (elEditor)
@@ -28,7 +28,7 @@ On a phone the editor is the whole screen and the preview a pane of its own behi
          data-new-line="{% trans 'Add a new line item' %}"
          data-new-line-named="{% trans 'Add “{text}” as a new line item' %}">
         <header class="el-ed-top">
-            <a class="el-btn el-btn-ghost el-btn-icon el-ed-close" href="{{ editor.close }}" data-ed-close title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 stroke=2 %}</a>
+            <a class="el-btn el-btn-ghost el-btn-icon el-ed-close" href="{{ editor.close }}" data-ed-close title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 %}</a>
             <span class="el-ed-divider" aria-hidden="true"></span>
             <h1 class="el-ed-title" data-ed-title>{{ editor.title }}</h1>
             <div class="el-ed-top-actions">

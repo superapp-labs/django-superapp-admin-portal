@@ -40,8 +40,8 @@
   --font-sans: var(--font);
 }
 @import "./css/fonts.css";
-/* The themes (themes/README.md): Stripe first, it is the default on :root too; then the shared names. */
-@import "../themes/stripe/tokens.css";
+/* The themes (themes/README.md): dashboard first, it is the default on :root too; then the shared names. */
+@import "../themes/dashboard/tokens.css";
 @import "../themes/unfold/tokens.css";
 @import "./css/tokens.css";
 @import "./css/base.css";

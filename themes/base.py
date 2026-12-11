@@ -20,6 +20,9 @@ class Theme:
     font_preloads: tuple[str, ...] = field(default=())
     # Stylesheets with @font-face rules the theme's font stack names (static paths); fonts download only when used.
     font_stylesheets: tuple[str, ...] = field(default=())
+    # Its chart-1 ... chart-6, light and dark, as in its tokens.css (a test holds them equal): a brand colour's series
+    # takes chart-1, and a series of these too close to it swaps to the theme's own chart-1 (colors.series_swap).
+    chart_series: tuple[tuple[str, ...], tuple[str, ...]] = field(default=((), ()))
 
     def __str__(self) -> str:
         return str(self.label)

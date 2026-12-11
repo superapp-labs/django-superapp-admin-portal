@@ -1,4 +1,4 @@
-"""The theme's list filters (README.md "Admin theme" › Lists; themes/stripe/DESIGN_SYSTEM.md §10): Django
+"""The theme's list filters (README.md "Admin theme" › Lists; themes/dashboard/DESIGN_SYSTEM.md §10): Django
 FieldListFilters with plain lookups in the URL (fields.py), and what the Filter popover and the pills show
 (popover.py). Open it to add a filter to a list or to see which lookups a filter writes.
 

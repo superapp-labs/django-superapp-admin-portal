@@ -1,4 +1,4 @@
-"""Status wizards (README.md "Status wizards"; themes/stripe/DESIGN_SYSTEM.md §9 "Wizard"): a change of status with
+"""Status wizards (README.md "Status wizards"; themes/dashboard/DESIGN_SYSTEM.md §9 "Wizard"): a change of status with
 a consequence (mark an invoice paid, void it) asked step by step in a drawer, each step one Django form.
 
     class InvoiceStatus(Wizard):

@@ -1,4 +1,4 @@
-/* Containers (ui/containers.py; themes/stripe/DESIGN_SYSTEM.md §9 "Drawer and dialog"): the right drawer and the small
+/* Containers (ui/containers.py; themes/dashboard/DESIGN_SYSTEM.md §9 "Drawer and dialog"): the right drawer and the small
  * centred dialog that add, edit, quick-create and confirm open in, over the page (ui/containers/host.html, once per
  * page).
  *

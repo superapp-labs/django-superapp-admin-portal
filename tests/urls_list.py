@@ -1,4 +1,4 @@
-"""The project's URLs plus throwaway admin sites for the theme's list, record and add pages (test_ui_list_stripe)."""
+"""The project's URLs plus throwaway admin sites for the theme's list, record and add pages (test_ui_list_page)."""
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model

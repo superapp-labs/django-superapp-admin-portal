@@ -196,7 +196,7 @@ class FaviconTests(TestCase):
 
     def test_the_accent_colours_the_tile(self):
         self.assertIn('fill="#0072E9"', favicon_svg("settings", "#0072E9"))
-        self.assertIn('fill="#2563EB"', favicon_svg("nope", "#2563EB"))  # an unknown symbol: the default
+        self.assertIn('fill="#314EF4"', favicon_svg("nope", "#314EF4"))  # an unknown symbol: the default
 
     def test_a_projects_own_favicons_are_kept(self):
         from ..sites import superapp_admin_site

@@ -2,7 +2,8 @@
 
 - `{% icon "search" %}`: one of our icons, inline (size=16 class="" label="");
   the stroke follows the size (icons.stroke_for); Material Symbols names are
-  mapped to ours (icons.MATERIAL).
+  mapped to ours (icons.MATERIAL). `stroke=` is deprecated: still accepted,
+  ignored (README.md "Deprecated").
 - `{% pill "ok" text %}`: a status pill, word plus colour.
 - `{% when value %}`: a time as "6h ago" in the reader's language, the exact
   time on hover; ui.js keeps it current. `{{ value|ago }}` gives the text alone.
@@ -59,7 +60,7 @@ def icon_name(name: str) -> str | None:
 
 @register.simple_tag
 def icon(name: str, size: int = 16, stroke: object = None, css: str = "", label: str = "") -> SafeString:
-    """`stroke` is accepted for older templates and ignored: the weight follows `size` (icons.stroke_for)."""
+    """`stroke` is deprecated: accepted for older templates and ignored, the weight follows `size` (icons.stroke_for)."""
     del stroke
     found = icon_name(name)
     hidden = mark_safe(' aria-hidden="true"')

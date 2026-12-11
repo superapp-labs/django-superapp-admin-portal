@@ -78,7 +78,7 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 #result_list thead .sortoptions a:hover { color: var(--text); }
 
 /* Unfold's own list (an admin with ui_list = False, or one that keeps Unfold's list: ui/policy.py) in the theme's
- * table look (themes/stripe/DESIGN_SYSTEM.md §10): header 12/16 600 in --text-3, rows of --row-h with a --border
+ * table look (themes/dashboard/DESIGN_SYSTEM.md §10): header 12/16 600 in --text-3, rows of --row-h with a --border
  * divider and --row-hover, no stripes, ticked rows in --primary-soft. The theme's own table is .el-dt. */
 #result_list:not(.el-dt) thead th { height: 32px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-3); font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; }
 #result_list:not(.el-dt) thead th a { color: inherit; }

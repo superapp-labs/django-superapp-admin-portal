@@ -1,4 +1,4 @@
-"""The theme's data table (themes/stripe/DESIGN_SYSTEM.md §10) for a list page: what each column is and what each
+"""The theme's data table (themes/dashboard/DESIGN_SYSTEM.md §10) for a list page: what each column is and what each
 cell shows, so ui/admin/results.html draws it with the theme's rules.
 
 Django's ChangeList keeps doing the work (columns, ordering, links, list_editable forms); `build(cl)` adds a kind

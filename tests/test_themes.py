@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core import checks
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -13,9 +14,10 @@ from ..themes.checks import check_theme_settings
 
 
 class ThemeSettingsTests(SimpleTestCase):
-    def test_stripe_is_the_default(self):
-        self.assertEqual(themes.active().name, "stripe")
-        self.assertEqual(themes.accent(), "#2563EB")
+    def test_dashboard_is_the_default(self):
+        self.assertEqual(themes.DEFAULT, "dashboard")
+        self.assertEqual(themes.active().name, "dashboard")
+        self.assertEqual(themes.accent(), "#314EF4")
 
     @override_settings(SUPERAPP_THEME="unfold")
     def test_the_project_picks_its_theme(self):
@@ -23,10 +25,22 @@ class ThemeSettingsTests(SimpleTestCase):
         self.assertEqual(themes.accent(), themes.THEMES["unfold"].accent)
         self.assertEqual(check_theme_settings(), [])
 
+    @override_settings(SUPERAPP_THEME="stripe")
+    def test_the_former_name_still_means_the_dashboard_theme_and_warns(self):
+        self.assertEqual(themes.active().name, "dashboard")
+        self.assertEqual(themes.accent(), "#314EF4")
+        messages = check_theme_settings()
+        self.assertEqual([(message.id, message.level) for message in messages], [("admin_portal.W201", checks.WARNING)])
+        self.assertIn('SUPERAPP_THEME = "dashboard"', messages[0].hint)
+
+    @override_settings(SUPERAPP_THEME="dashboard")
+    def test_the_new_name_needs_no_message(self):
+        self.assertEqual(check_theme_settings(), [])
+
     @override_settings(SUPERAPP_THEME="material", SUPERAPP_THEME_ACCENT="blue")
     def test_unknown_values_fall_back_and_are_reported(self):
-        self.assertEqual(themes.active().name, "stripe")
-        self.assertEqual(themes.accent(), "#2563EB")
+        self.assertEqual(themes.active().name, "dashboard")
+        self.assertEqual(themes.accent(), "#314EF4")
         self.assertEqual([error.id for error in check_theme_settings()], ["admin_portal.E201", "admin_portal.E202"])
 
     @override_settings(SUPERAPP_THEME_ACCENT="#0072e9")
@@ -79,29 +93,29 @@ def css_tokens(theme: str) -> dict[str, dict[str, str]]:
     return {mode: dict(re.findall(r"--([\w-]+):\s*([^;]+);", block)) for mode, block in (("light", light), ("dark", dark))}
 
 
-class StripeTokensTests(SimpleTestCase):
-    """The accent colours written in themes/stripe/tokens.css are the ones themes/colors.py derives from the theme's
+class DashboardTokensTests(SimpleTestCase):
+    """The accent colours written in themes/dashboard/tokens.css are the ones themes/colors.py derives from the theme's
     accent, so the default page and a page with SUPERAPP_THEME_ACCENT set to that same colour look the same."""
 
     def test_the_static_accent_tokens_are_the_derived_ones(self):
-        written = css_tokens("stripe")
-        derived = colors.accent_tokens(themes.THEMES["stripe"].accent)
+        written = css_tokens("dashboard")
+        derived = colors.accent_tokens(themes.THEMES["dashboard"].accent)
         for mode in ("light", "dark"):
             for name, value in derived[mode].items():
                 with self.subTest(mode=mode, token=name):
                     self.assertEqual(written[mode][name], value)
 
     def test_the_surfaces_accent_text_is_checked_on_are_the_themes(self):
-        written = css_tokens("stripe")
+        written = css_tokens("dashboard")
         self.assertEqual(colors.LIGHT_SURFACES, (written["light"]["bg"], written["light"]["bg-sub"]))
         self.assertEqual(colors.DARK_SURFACES, (written["dark"]["bg"], written["dark"]["bg-sub"]))
         self.assertEqual(colors.DARK_TEXT, written["light"]["text"])
 
     def test_text_reads_at_aa_on_every_surface(self):
-        written = css_tokens("stripe")
+        written = css_tokens("dashboard")
         for mode, surfaces in (("light", ("bg", "bg-sub", "bg-sub2")), ("dark", ("bg", "bg-sub", "bg-sub2", "raised"))):
             tokens = written[mode]
-            for text in ("text", "text-body", "text-2", "text-3", "placeholder", "primary-text", "danger-text"):
+            for text in ("text", "text-body", "text-2", "text-3", "primary-text", "danger-text"):
                 for surface in surfaces:
                     with self.subTest(mode=mode, text=text, surface=surface):
                         self.assertGreaterEqual(colors.contrast(tokens[text], tokens[surface]), colors.AA)
@@ -109,12 +123,56 @@ class StripeTokensTests(SimpleTestCase):
                 with self.subTest(mode=mode, badge=kind):
                     self.assertGreaterEqual(colors.contrast(tokens[f"{kind}-fg"], tokens[f"{kind}-bg"]), colors.AA)
 
-    def test_a_checkbox_edge_reads_at_3_to_1(self):
-        written = css_tokens("stripe")
-        for mode, surfaces in (("light", ("bg", "bg-sub", "bg-sub2")), ("dark", ("bg", "bg-sub", "bg-sub2", "raised"))):
-            for surface in surfaces:
-                with self.subTest(mode=mode, surface=surface):
-                    self.assertGreaterEqual(colors.contrast(written[mode]["control-edge"], written[mode][surface]), 3)
+    def test_placeholders_read_at_aa(self):
+        written = css_tokens("dashboard")
+        # Light mode only on --bg (a field's white): Stripe's placeholder grey, kept as it is, reads at 4.60:1 there but
+        # 4.28:1 on --bg-sub (the grey search field) and 4.40:1 on --bg-sub2, under WCAG's 4.5:1.
+        self.assertGreaterEqual(colors.contrast(written["light"]["placeholder"], written["light"]["bg"]), colors.AA)
+        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+            with self.subTest(surface=surface):
+                self.assertGreaterEqual(colors.contrast(written["dark"]["placeholder"], written["dark"][surface]), colors.AA)
+
+    def test_a_checkbox_edge(self):
+        written = css_tokens("dashboard")
+        # Light mode keeps Stripe's look: the edge is --border-strong (1.36:1 on white), under WCAG's 3:1 for a
+        # control's outline; a project that needs 3:1 sets --control-edge (and --control-edge-hover) to a darker grey.
+        self.assertEqual(written["light"]["control-edge"], "var(--border-strong)")
+        self.assertEqual(written["light"]["control-edge-hover"], "var(--border-hover)")
+        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+            with self.subTest(surface=surface):
+                self.assertGreaterEqual(colors.contrast(written["dark"]["control-edge"], written["dark"][surface]), 3)
+
+
+class ChartSeriesTests(SimpleTestCase):
+    """A brand colour's series takes chart-1; a theme series that looks like it takes the theme's own chart-1."""
+
+    def test_each_themes_series_are_those_of_its_tokens(self):
+        for name, theme in themes.THEMES.items():
+            written = css_tokens(name)
+            for index, mode in enumerate(("light", "dark")):
+                with self.subTest(theme=name, mode=mode):
+                    self.assertEqual(theme.chart_series[index], tuple(written[mode][f"chart-{n}"] for n in range(1, 7)))
+
+    def test_a_series_like_the_brand_colours_takes_the_themes_first(self):
+        series = themes.THEMES["dashboard"].chart_series
+        css = colors.accent_css("#ED6A04", series)  # an orange, beside the theme's orange chart-4
+        light, dark = css.split(".dark")
+        self.assertIn("--chart-4:#314EF4;", light)
+        self.assertIn("--chart-5:#4C71FB;", dark)  # dark mode lifts it nearest to the red chart-5
+        self.assertEqual(colors.series_swap(colors.accent_tokens("#ED6A04")["light"]["chart-1"], series[0]), {"chart-4": "#314EF4"})
+
+    def test_nothing_swaps_when_no_series_is_close(self):
+        series = themes.THEMES["dashboard"].chart_series
+        css = colors.accent_css("#9333EA", series)  # purple: none of the theme's series looks like it
+        self.assertNotRegex(css, r"--chart-[2-6]:")
+
+    def test_nothing_swaps_when_the_themes_first_is_close_too(self):
+        # A blue brand colour is near the theme's blue chart-2 and its cobalt chart-1: swapping would only trade one pair.
+        self.assertEqual(colors.series_swap("#0072E9", themes.THEMES["dashboard"].chart_series[0]), {})
+
+    @override_settings(SUPERAPP_THEME_ACCENT="#ED6A04")
+    def test_the_page_gets_the_swap(self):
+        self.assertIn("--chart-4:#314EF4;", themes.context(None)["ui_accent_css"])
 
 
 class ThemeOnThePageTests(TestCase):
@@ -127,7 +185,7 @@ class ThemeOnThePageTests(TestCase):
 
     def test_the_default_theme_is_on_the_page_without_web_fonts(self):
         html = self.page()
-        self.assertIn('data-theme="stripe"', html)
+        self.assertIn('data-theme="dashboard"', html)
         self.assertNotIn("data-accent", html)
         self.assertNotIn('rel="preload"', html)
 

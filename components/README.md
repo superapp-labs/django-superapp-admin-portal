@@ -1,7 +1,7 @@
 # Components
 
 The theme's Python components, form inputs and charts, one row each with an example. Open it to pick an input or a
-chart for a page; how they look and when to use which is in `themes/stripe/DESIGN_SYSTEM.md` §11 and §12.
+chart for a page; how they look and when to use which is in `themes/dashboard/DESIGN_SYSTEM.md` §11 and §12.
 
 Each draws itself through a template in `templates/components/` on the active theme's tokens, works without
 JavaScript, in htmx-swapped fragments and under the strict CSP; the gallery (`/<admin>/ui/gallery/`) shows them all.

@@ -5,7 +5,7 @@ or more on the page and its panels, and the label on an accent button too (white
 white would not reach it). Steps are made in OKLCH, so lighter and darker shades keep the colour's hue. The first
 chart series is the accent moved into the lightness band the dataviz method allows for series (CHART_BANDS).
 
-    accent_tokens("#2563EB")            {"light": {"primary": ..., ...}, "dark": {...}}
+    accent_tokens("#314EF4")            {"light": {"primary": ..., ...}, "dark": {...}}
     accent_css("#0072E9")               the CSS that puts them on the page (themes/context.py)
     is_hex("#0072e9")                   whether a value is a colour this module takes
 """
@@ -18,26 +18,28 @@ from functools import lru_cache
 from typing import Final
 
 HEX: Final = re.compile(r"^#[0-9a-fA-F]{6}$")
-# The surfaces accent text must read on, light and dark (the themes' --bg and --bg-sub).
-LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F4F5")
+# The surfaces accent text must read on, light and dark (the dashboard theme's --bg and --bg-sub), and its darkest
+# text (the label on a light accent button).
+LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F7FA")
 DARK_SURFACES: Final = ("#111113", "#18181B")
-DARK_TEXT: Final = "#18181B"
+DARK_TEXT: Final = "#1A2C44"
 AA: Final = 4.5
 # The OKLCH lightness a chart series may have, light and dark mode (the dataviz method's bands, kept clear of their
 # edges so the first series also reads at 3:1 on the surfaces).
 CHART_BANDS: Final = {"light": (0.45, 0.72), "dark": (0.60, 0.68)}
+# How far apart two chart series must be (OKLab ΔE × 100 in normal vision: the dataviz method's floor for neighbours).
+SERIES_FLOOR: Final = 15
 # A ready-made choice in the pickers: (name, colour).
 PRESETS: Final = (
-    ("Blue", "#2563EB"),
-    ("Violet", "#7C3AED"),
-    ("Sky", "#0369A1"),
-    ("Teal", "#0F766E"),
-    ("Green", "#15803D"),
-    ("Orange", "#C2410C"),
-    ("Red", "#B91C1C"),
-    ("Magenta", "#A21CAF"),
+    ("Cobalt", "#314EF4"),
+    ("Blue", "#0072E9"),
+    ("Teal", "#0E7C86"),
+    ("Green", "#217005"),
+    ("Orange", "#CC4B00"),
+    ("Red", "#C0123C"),
+    ("Magenta", "#B70094"),
     ("Purple", "#9333EA"),
-    ("Graphite", "#3F3F46"),
+    ("Slate", "#3C4F69"),
 )
 # Unfold's primary steps (its markup's bg-primary-600 ...) and the lightness each gets, light to dark.
 STEPS: Final = {
@@ -146,6 +148,25 @@ def _series(hex_value: str, mode: str) -> str:
     return from_oklch(min(max(lightness, low), high), chroma, hue)
 
 
+def distance(one: str, other: str) -> float:
+    """How different two colours look: OKLab ΔE × 100 (the dataviz method's measure)."""
+    (l1, c1, h1), (l2, c2, h2) = to_oklch(one), to_oklch(other)
+    first = (l1, c1 * math.cos(math.radians(h1)), c1 * math.sin(math.radians(h1)))
+    second = (l2, c2 * math.cos(math.radians(h2)), c2 * math.sin(math.radians(h2)))
+    return 100 * math.dist(first, second)
+
+
+def series_swap(series: str, theirs: tuple[str, ...]) -> dict[str, str]:
+    """When the accent's chart series looks like one of the theme's other series, that one takes the accent's former
+    colour (the theme's own first series), so no two series look alike: {"chart-3": "#314EF4"}, or {} when nothing
+    is close, the theme lists no series, or the former colour is close to the accent too."""
+    if not theirs or distance(series, theirs[0]) < SERIES_FLOOR:
+        return {}
+    close = [(distance(series, value), slot) for slot, value in enumerate(theirs[1:], start=2)]
+    nearest = min(close, default=(SERIES_FLOOR, 0))
+    return {f"chart-{nearest[1]}": theirs[0]} if nearest[0] < SERIES_FLOOR else {}
+
+
 def _rgba(hex_value: str, alpha: float) -> str:
     r, g, b = (round(c * 255) for c in _rgb(hex_value))
     return f"rgba({r}, {g}, {b}, {alpha})"
@@ -184,7 +205,7 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "brand-fg": _readable(light_text, (from_oklch(0.94, min(chroma, 0.06), hue),), darker=True),
         "brand-border": from_oklch(0.88, min(chroma, 0.09), hue),
         "focus": f"0 0 0 4px {_rgba(base, 0.28)}",
-        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(24, 24, 27, 0.24)",
+        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(16, 17, 26, 0.24)",
         "term-sel": _rgba(base, 0.18),
         "term-focus": base,
         "chart-1": _series(base, "light"),
@@ -212,12 +233,15 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
 
 
 @lru_cache(maxsize=64)
-def accent_css(hex_value: str) -> str:
-    """The accent's tokens as CSS: on a page with data-accent, more specific than any theme's own tokens."""
+def accent_css(hex_value: str, series: tuple[tuple[str, ...], tuple[str, ...]] = ((), ())) -> str:
+    """The accent's tokens as CSS: on a page with data-accent, more specific than any theme's own tokens. `series`
+    is the theme's chart-1 ... chart-6, light and dark: one too close to the accent's series swaps (series_swap)."""
     tokens = accent_tokens(hex_value)
     unfold_steps = "".join(f"--color-primary-{step}:{value};" for step, value in tokens["steps"].items())
-    light = "".join(f"--{name}:{value};" for name, value in tokens["light"].items())
-    dark = "".join(f"--{name}:{value};" for name, value in tokens["dark"].items())
+    light_tokens = {**tokens["light"], **series_swap(tokens["light"]["chart-1"], series[0])}
+    dark_tokens = {**tokens["dark"], **series_swap(tokens["dark"]["chart-1"], series[1])}
+    light = "".join(f"--{name}:{value};" for name, value in light_tokens.items())
+    dark = "".join(f"--{name}:{value};" for name, value in dark_tokens.items())
     return (
         f":root[data-theme][data-accent]{{{light}{unfold_steps}}}"
         f":root[data-theme][data-accent].dark{{{dark}}}"
