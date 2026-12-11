@@ -1,0 +1,10 @@
+{% load i18n ui showcase %}{% comment %}
+"Payouts" (widgets.py): the next payout on its way, then the last ones paid. Context: data (services/dashboard.py
+Payouts).
+{% endcomment %}<ul class="el-wlist">{% for payout in data.upcoming %}<li>
+    <span class="el-wlist-main"><a href="{% url 'admin:showcase_payout_change' payout.pk %}" class="el-num">{{ payout.amount|money:payout.currency }}</a><span class="el-wlist-sub">{% blocktrans with date=payout.arrival_date|ui_short_date %}Expected {{ date }}{% endblocktrans %} · {{ payout.destination }}</span></span>
+    <span class="el-wlist-end">{% pill payout.status|tone:"payout" payout.get_status_display %}</span>
+</li>{% endfor %}{% for payout in data.recent %}<li>
+    <span class="el-wlist-main"><a href="{% url 'admin:showcase_payout_change' payout.pk %}" class="el-num">{{ payout.amount|money:payout.currency }}</a><span class="el-wlist-sub">{{ payout.arrival_date|ui_short_date }}</span></span>
+    <span class="el-wlist-end">{% pill payout.status|tone:"payout" payout.get_status_display %}</span>
+</li>{% endfor %}</ul>

@@ -1,0 +1,8 @@
+{% load i18n ui showcase %}{% comment %}
+Payments as a list widget's rows (widgets.py: "Recent payments", "Latest failed payments"; payments.md "Your
+overview"): the amount in bold, when ("10 Dec, 14:11": ui_short_date) and the customer's email under it, the status on the right; each row a link to
+its payment. Context: data (services/dashboard.py Rows of payments).
+{% endcomment %}<ul class="el-wlist">{% for payment in data %}<li>
+    <span class="el-wlist-main"><a class="el-num" href="{% url 'admin:showcase_payment_change' payment.pk %}">{{ payment.amount|money:payment.currency }}</a><span class="el-wlist-sub">{{ payment.created|ui_short_date }} · {{ payment.customer.email }}</span></span>
+    <span class="el-wlist-end">{% pill payment.status|tone:"payment" payment.get_status_display %}</span>
+</li>{% endfor %}</ul>

@@ -17,8 +17,8 @@ from django.utils.translation import gettext_lazy as _
 from unfold.decorators import action
 
 from ..admin import SuperAppModelAdmin
-from ..post_actions import shows_own_page
 from ..sites import superapp_admin_site
+from ..utils.post_actions import shows_own_page
 from .labels import humanize_action, registered_label
 from .models import AuditEvent, Category, Result
 from .services import record

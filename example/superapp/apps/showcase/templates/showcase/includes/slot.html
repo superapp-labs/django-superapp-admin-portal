@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}
+Where a module of the overview loads (views/modules.py): its skeleton, the same size as the module, until htmx
+swaps the module in. trigger: "load" above the fold, "revealed" below it. Without JavaScript a link opens the module
+as a page of its own. Arguments: slot ({module, url}), trigger.
+{% endcomment %}<div hx-get="{{ slot.url }}" hx-trigger="{{ trigger|default:'load' }}" hx-target="this" hx-swap="outerHTML" hx-select="unset" hx-push-url="false" data-module="{{ slot.module.key }}">
+    {% include slot.module.skeleton with module=slot.module %}
+    <noscript><a class="el-link" href="{{ slot.url }}">{% blocktrans with title=slot.module.title %}Show {{ title }}{% endblocktrans %}</a></noscript>
+</div>

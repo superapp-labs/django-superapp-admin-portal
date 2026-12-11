@@ -1,0 +1,7 @@
+{% load i18n showcase %}{% comment %}
+"Outstanding invoices" (widgets.py): open invoices by how late they are, each bucket's total and count, then the whole.
+Context: data (services/dashboard.py Aging).
+{% endcomment %}<ul class="el-wlist">{% for key, label, total, count in data.buckets %}<li>
+    <span class="el-wlist-main"><b>{{ label }}</b><span class="el-wlist-sub">{% blocktrans count counter=count %}{{ counter }} invoice{% plural %}{{ counter }} invoices{% endblocktrans %}</span></span>
+    <span class="el-wlist-end">{{ total|money:data.currency }}</span>
+</li>{% endfor %}<li><span class="el-wlist-main"><b>{% trans "Total" %}</b></span><span class="el-wlist-end"><b>{{ data.total|money:data.currency }}</b></span></li></ul>

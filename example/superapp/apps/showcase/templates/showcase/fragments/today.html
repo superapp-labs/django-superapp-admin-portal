@@ -1,0 +1,16 @@
+{% load i18n showcase %}{% comment %}
+Today (views/modules.py "today"): gross volume so far against yesterday's at the same hour, and the chart of both.
+{% endcomment %}<section class="el-stack-sm" aria-label="{% trans 'Gross volume today' %}">
+    <div class="el-row gap-8">
+        <div class="el-stack-xs">
+            <span class="el-muted">{% trans "Gross volume" %}</span>
+            <span class="el-mcard-value el-num">{{ data.total|money:data.currency }}</span>
+        </div>
+        <div class="el-stack-xs">
+            <span class="el-muted">{% trans "Yesterday" %}</span>
+            <span class="el-mcard-value el-num text-text-3">{{ data.yesterday_so_far|money:data.currency }}</span>
+        </div>
+    </div>
+    {{ chart }}
+    <p class="el-hint">{% blocktrans with time=data.as_of|time:"TIME_FORMAT" total=data.yesterday_total|money:data.currency %}Updated {{ time }} · Yesterday's total {{ total }}{% endblocktrans %}</p>
+</section>

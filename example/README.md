@@ -1,0 +1,40 @@
+# Example project
+
+A small local project to run admin_portal and its showcase app without Docker. Open it to develop or try the
+component; it is never copied into projects (`copier.yml` excludes it).
+
+`superapp/apps/admin_portal` links to this checkout, so changes to the component show up immediately. SQLite and the
+local-memory cache stand in for PostgreSQL and Redis.
+
+```sh
+cd example
+uv venv --python 3.13 .venv
+uv pip install --python .venv -r requirements.txt -r ../requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_showcase           # sample data and the demo account (admin@example.com)
+.venv/bin/python manage.py runserver 8000          # http://localhost:8000/portal/
+.venv/bin/python manage.py test superapp.apps.showcase superapp.apps.admin_portal
+```
+
+## The showcase app
+
+`superapp/apps/showcase/` is a Stripe-like business that uses every part of the theme, and the layout to copy for an
+app of your own (models, admin and services packages, one class per file).
+
+`seed_showcase [--days 120] [--customers 400] [--seed 42] [--reset]` loads about 6,600 payments over the last 120
+days (a weekly rhythm and a growth trend), 400 customers, subscriptions, invoices and payouts, and creates or updates
+the demo account from `DEFAULT_LOGIN_EMAIL` / `DEFAULT_LOGIN_PASSWORD`. The same seed gives the same data; it runs
+once unless `--reset` removes the showcase's records first.
+
+| Open | To see |
+|---|---|
+| `/portal/showcase/` (Overview) | Today, metric cards with filter chips, charts, recent payments, balance, payouts, recommendations, setup guide; every module loads as a cached fragment |
+| `/portal/showcase/payment/` | a list with count cards, chips, columns, a refund dialog in each row's "…" menu, "Create payment" |
+| a customer's page | Payments, Subscriptions and Invoices in the main column, the details on the right |
+| `/portal/showcase/invoice/` | invoice lines inline, "Send invoice", "Void invoice" |
+| `/portal/showcase/pricing/` (New pricing) | a form with the custom inputs: currency amount, radio cards, switch, colour |
+| `/portal/showcase/reports/` | a date range, grouping and search over the payments report |
+| `/portal/settings/` | the Payments settings group, with a secret webhook signing secret |
+
+`?dev-login=1` on any admin URL signs in the demo account (DEBUG and this machine only, `superapp/dev_login.py`), for
+headless screenshots.

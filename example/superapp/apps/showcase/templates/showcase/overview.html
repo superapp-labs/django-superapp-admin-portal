@@ -1,0 +1,27 @@
+{% extends "ui/layouts/page.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+The overview (views/overview.py, DESIGN_SYSTEM.md §8 Overview): "Today" (today's gross volume against yesterday, and
+beside it the balance and one recommendation at a time: dismissing it brings the next), then "Your overview": the person's dashboard of widgets
+(ui/dashboard/overview.html: the toolbar's date range, interval and comparison, "+ Add", "Edit"). Every module and
+widget is a fragment that loads after the page with a skeleton of its size (includes/slot.html, ui/dashboard/grid.html).
+The setup steps are the floating setup guide (setup_guide in the context).
+{% endcomment %}
+{% block page %}
+<div class="el-stack-lg">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div class="min-w-0 lg:col-span-2">{% if today %}{% include "showcase/includes/slot.html" with slot=today %}{% endif %}</div>
+        <aside class="el-stack min-w-0" aria-label="{% trans 'Balance and recommendations' %}">
+            {% if balance %}{% include "showcase/includes/slot.html" with slot=balance %}{% endif %}
+            {% if recommendations %}
+                <section class="el-stack-sm" aria-labelledby="ov-recommendations">
+                    <h2 id="ov-recommendations" class="el-sec-title">{% trans "Recommendations" %}</h2>
+                    {% include "showcase/includes/recommendation.html" with recommendation=recommendations.0 %}
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+
+    {% include "ui/dashboard/overview.html" %}{% partialdef dashboard-grid %}{% include "ui/dashboard/grid.html" %}{% endpartialdef %}
+</div>
+{% endblock %}

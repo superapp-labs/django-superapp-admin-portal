@@ -1,0 +1,28 @@
+{% extends "ui/editor/document.html" %}
+{% load i18n %}
+{% comment %}
+The email the customer gets when the invoice is sent (InvoiceAdmin.get_preview_tabs): who it is from, the amount due
+and when, "Pay this invoice", the items and the memo.
+{% endcomment %}
+{% block title %}{% trans "Email" %}{% endblock %}
+{% block doc %}
+<div class="el-doc-mail">
+    <article class="el-doc-mail-card">
+        <p class="el-doc-muted">{% blocktrans %}To: {% endblocktrans %}{% if customer %}{{ customer.email }}{% else %}{% trans "customer@example.com" %}{% endif %}</p>
+        <h1>{% blocktrans %}New invoice from {{ seller }}{% endblocktrans %}</h1>
+        <div class="el-doc-mail-amount">
+            <b>{{ amount_due }}</b>
+            <span class="el-doc-muted">{% blocktrans with date=due|date:"j F Y" %}Due {{ date }}{% endblocktrans %}</span>
+        </div>
+        <span class="el-doc-button">{% trans "Pay this invoice" %}</span>
+        <table class="el-doc-table">
+            <tbody>
+                {% for row in line_rows %}<tr><td>{{ row.description }} × {{ row.quantity }}</td><td class="is-num">{{ row.amount }}</td></tr>{% empty %}<tr class="is-empty"><td colspan="2">{% trans "No items yet." %}</td></tr>{% endfor %}
+                <tr><td><b>{% trans "Amount due" %}</b></td><td class="is-num"><b>{{ amount_due }}</b></td></tr>
+            </tbody>
+        </table>
+        {% if obj.memo %}<p class="el-doc-memo">{{ obj.memo }}</p>{% endif %}
+        <p class="el-doc-muted">{% blocktrans %}Invoice {{ number }}{% endblocktrans %}</p>
+    </article>
+</div>
+{% endblock %}

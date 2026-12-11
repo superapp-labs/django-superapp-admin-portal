@@ -1,0 +1,34 @@
+{% extends "ui/layouts/page.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+New pricing (views/pricing.py): one form in sections (product, price, availability) with the admin's custom inputs,
+Cancel and the one primary button at the end.
+{% endcomment %}
+{% block page %}
+<form method="post" novalidate class="el-stack-lg max-w-3xl">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        {% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" %}{% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}
+    {% endif %}
+    {% component "unfold/components/card.html" with title=_("Product") description=_("What customers buy.") %}
+        <div class="el-stack">
+            {% include "showcase/includes/field.html" with field=form.name %}
+            {% include "showcase/includes/field.html" with field=form.description %}
+            {% include "showcase/includes/field.html" with field=form.label_color %}
+        </div>
+    {% endcomponent %}
+    {% component "unfold/components/card.html" with title=_("Price") description=_("What they pay, and how often.") %}
+        <div class="el-stack">
+            {% include "showcase/includes/field.html" with field=form.amount %}
+            {% include "showcase/includes/field.html" with field=form.interval %}
+        </div>
+    {% endcomponent %}
+    {% component "unfold/components/card.html" with title=_("Availability") %}
+        {% include "showcase/includes/field.html" with field=form.active %}
+    {% endcomponent %}
+    <div class="el-row justify-end">
+        <a class="el-btn" href="{% url 'admin:showcase_product_changelist' %}">{% trans "Cancel" %}</a>
+        <button type="submit" class="el-btn el-btn-primary">{% icon "plus" size=15 %}{% trans "Add product" %}</button>
+    </div>
+</form>
+{% endblock %}

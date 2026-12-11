@@ -1,0 +1,12 @@
+{% load i18n showcase unfold %}{% comment %}The balance (views/modules.py "balance"): what is not paid out yet, available and on its way.{% endcomment %}
+{% capture as payouts_link silent %}<a class="el-link" href="{% url 'admin:showcase_payout_changelist' %}">{% trans "View payouts" %}</a>{% endcapture %}
+{% blocktrans asvar title with currency=data.currency %}{{ currency }} balance{% endblocktrans %}
+{% component "unfold/components/card.html" with title=title action=payouts_link %}
+    <div class="el-stack-sm">
+        <span class="el-mcard-value el-num">{{ data.total|money:data.currency }}</span>
+        <dl class="el-dl el-num">
+            <dt>{% trans "Available" %}</dt><dd>{{ data.available|money:data.currency }}</dd>
+            <dt>{% trans "Incoming" %}</dt><dd>{{ data.incoming|money:data.currency }}</dd>
+        </dl>
+    </div>
+{% endcomponent %}
