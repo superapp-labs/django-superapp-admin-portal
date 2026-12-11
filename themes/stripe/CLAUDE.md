@@ -1,0 +1,81 @@
+# Building pages in the Stripe theme
+
+The working rules for anyone, person or agent, who writes a page, component or text for a project on the Stripe
+theme (`SUPERAPP_THEME = "stripe"`, the default). Open it before you build a screen; the values and the reasons behind
+each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+## Before you write anything
+
+1. Pick the page template: **Overview**, **List**, **Detail**, **Settings** or **Form** (DESIGN_SYSTEM.md §8). A
+   model admin already gets List, Detail and the add dialog from `SuperAppModelAdmin`; configure it rather than
+   writing templates (`list_display`, `ui_quick_filters`, `ui_summary`, `ui_card_templates`, ... in `ui/admin.py`).
+2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/`,
+   `templates/components/inputs/`, `templates/components/charts/`. Use them; don't restyle them per page.
+3. Decide the one primary action of the page. Everything else is secondary, a link or in a "…" menu.
+
+## Look
+
+- Only tokens: `bg-bg`, `bg-bg-sub`, `bg-offset`, `text-text`, `text-text-2`, `text-text-3`, `border-border`,
+  `border-border-strong`, `text-primary-text`, `bg-primary`, `shadow-ring`, `shadow-pop`, `rounded-control`,
+  `rounded-card`, the feedback pairs (`bg-ok-bg text-ok-fg`, ...). Never a hex value, never Tailwind's palette
+  (`gray-500`, `indigo-600`) in a template.
+- Tailwind classes or the theme's `el-*` classes only; no `style=""`, no per-page CSS file. A new reusable look is a
+  component (a template + its CSS in `frontend/css/components/` + an entry in the gallery).
+- Type: one 28/36 bold title per page; 16/24 bold for module titles; 14/20 for everything else; 12/16 captions.
+  Sentence case everywhere, no uppercase labels.
+- Colour means something: accent = the primary action, links, selection; green/red/amber/blue = status. Status
+  always as a badge with words, never colour alone.
+- Group cards of an overview in an offset frame (`bg-offset rounded-card p-2 gap-2`) of white cards (`p-4`).
+- Numbers: `tabular-nums`, currency with its code where currencies mix, right-aligned in tables.
+
+## Behaviour
+
+- Every list row opens its record (a real link in the first cell); every row has a "…" menu.
+- Filters are chips above the table, saved views are count cards, both kept in the URL; "Clear filters" appears
+  only while a filter is active. Filters that hide everything say so; they never offer "Add …".
+- Create and edit open in a drawer or dialog over the page; destructive actions confirm, naming the thing.
+- Results of a person's action are toasts ("Customer updated"); lasting conditions are banners; field errors sit
+  under the field.
+- Loading: the page's skeleton (same shape as the result) immediately; spinners only inside a section, after 200 ms.
+  Slow parts load as fragments with their own skeleton (`hx-get` + `hx-trigger="load"` or `revealed`).
+- Keyboard: `/` or `⌘K` search, `N` the page's create action, `[` collapses the sidebar, Esc closes the top layer.
+
+## Copy (DESIGN_SYSTEM.md §16)
+
+- Buttons: verb + noun, no punctuation ("Add customer", "Export payments"). Never "Submit", "Get started", "Click
+  here".
+- Empty state: "No customers yet." / "Customers appear here after their first payment." / [Add customer].
+- Error: what happened + what to do, no blame. Toast: past tense, under 4 words.
+- Dates "Jan 3, 3:25 PM" (year only when not this one); relative times in feeds ("5 min ago").
+- Wrap every text in `gettext` / `{% trans %}`.
+
+## Backend: Django's own way, and safe
+
+- Models, `ModelForm` / `Form` for every input, class-based views (`UIPage`, `UIFormPage`, `UIModelPage` in
+  `ui/views.py`) or the admin's own views; business logic in `services/`.
+- Permissions on every view (`permission = "app.codename"`, `has_*_permission`, `admin_site.admin_view`); changes
+  only by POST with CSRF (`@require_POST`), redirects only to safe URLs (`url_has_allowed_host_and_scheme`).
+- The ORM only (no raw SQL), never client data as filter keywords (`qs.filter(**request.GET)`); validate with forms.
+- Templates escape; `format_html` for HTML built in Python, never `mark_safe` on anything a person typed.
+- Scripts: static files or `nonce="{{ csp_nonce }}"`, Alpine expressions the CSP build parses (logic in
+  `Alpine.data` components), no inline handlers, nothing loaded from another host.
+
+## Fast
+
+- `select_related` / `prefetch_related` for every relation a list shows; no query per row in a template.
+- Expensive numbers and charts: their own fragment URL, cached with Django's cache framework (per user where they
+  differ, a short timeout), `ETag` / `Last-Modified` through `django.views.decorators.http.condition`.
+- No new JavaScript library, web font or image where a token, an SVG or CSS does it.
+
+## Mobile
+
+Every screen works from 360 px wide: tables become cards, toolbars become search + a "Filters" sheet, dialogs become
+sheets, touch targets 44 px, no hover-only controls, inputs 16 px font. Check it at 390 px before you're done.
+
+## Done means
+
+- [ ] One primary action; titles, buttons and empty states follow the copy rules.
+- [ ] Loading, empty, filtered-empty and error states exist and look like this theme.
+- [ ] Works in light and dark mode, at 390 px and 1440 px, by keyboard.
+- [ ] No hex values or raw palette classes in templates; no inline script or handler.
+- [ ] Views check permissions, inputs go through forms, querysets don't repeat per row.

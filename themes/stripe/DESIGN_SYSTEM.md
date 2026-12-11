@@ -1,0 +1,403 @@
+# Stripe theme: design system
+
+The full reference of the Stripe theme: every token, layout measure, component, pattern, motion and copy rule.
+Open it when you design or build a screen in this theme, or need a value; the short working rules are in
+[CLAUDE.md](CLAUDE.md).
+
+Sources: Stripe's live dashboard (tokens read from its stylesheets, measured at 1512 px wide), its Stripe Apps
+component and pattern docs, the `@stripe/ui-extension-sdk` 9.4 types, and published screenshots of the redesign.
+Values are Stripe's own wherever it published or rendered them; the dark palette is ours, built on the same slate
+and blurple scales.
+
+**Contents:** 1 Principles · 2 Tokens · 3 Type · 4 Space and shape · 5 Elevation · 6 Motion · 7 Shell · 8 Page
+templates · 9 Components · 10 Data tables · 11 Forms and inputs · 12 Charts · 13 Feedback and states ·
+14 Notifications · 15 Settings · 16 Copy · 17 Responsive · 18 Accessibility · 19 Performance
+
+---
+
+## 1. Principles
+
+Stripe's dashboard runs businesses: people come to check a number, find a record or fix something. The design
+gets out of the way of that.
+
+- **Quiet surfaces, loud data.** White page, slate text, a single accent. Colour carries meaning (status, the one
+  primary action, links), never decoration. Numbers and statuses are what the eye lands on.
+- **One primary action per view.** Exactly one blurple button is visible: the most likely next step. Everything
+  else is secondary (white, bordered) or a link.
+- **Progressive disclosure.** Overview first, then drill down: list, record, detail section. Rare options sit
+  behind "…" menus, "Show more" and collapsed sections, so the default view stays short.
+- **Recognition over recall.** Saved views as count cards ("Succeeded 1,204"), filters as chips that show their
+  value, keyboard hints on buttons (`N`), breadcrumbs of ancestors. People see where they are and what they can do.
+- **Instant and steady.** The shell paints at once and never moves; content swaps in place. Skeletons have the
+  shape of what is coming, so nothing jumps. Charts keep a fixed height in every state.
+- **Calm confidence.** Plain, short, specific words. No exclamation marks, no promotion, no blame. Errors say what
+  happened and what to do next.
+- **Dense but breathable.** 14 px text on a 4 px grid, 40 px table rows, generous 40 px page margins. Density is
+  a person's choice (comfortable / compact), not the page's.
+
+## 2. Tokens
+
+Defined in [tokens.css](tokens.css); components use only these names (Tailwind: `bg-bg-sub`, `text-text-3`,
+`border-border-strong`, `shadow-pop`, `rounded-card`, ...). Never write a colour value in a component.
+
+### Colour: light / dark
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#FFFFFF` | `#0E1726` | the page, the sidebar, cards |
+| `--bg-sub` | `#F4F7FA` | `#16233A` | hover, the search field, panels, the offset container |
+| `--bg-sub2` | `#F9FAFC` | `#121D30` | a faint band (table header on hover, code) |
+| `--raised` | `#FFFFFF` | `#131E31` | popovers, dialogs, drawers |
+| `--offset` | `#F4F7FA` | `#121D30` | the grey frame around a group of cards (overview modules) |
+| `--text` | `#1A2C44` | `#F1F5F9` | headings, values, table cells |
+| `--text-body` | `#273951` | `#D4DEE9` | running text, form values |
+| `--text-2` | `#3C4F69` | `#BAC8DA` | subdued text, icons in controls, group labels |
+| `--text-3` | `#50617A` | `#95A4BA` | captions, column headers, timestamps |
+| `--placeholder` | `#667691` | `#7D8BA4` | placeholders only (4.6:1) |
+| `--border` | `#E1EAF3` | `#22314A` | dividers, card outlines, table rows |
+| `--border-strong` | `#D4DEE9` | `#2D3E5A` | controls (inputs, secondary buttons), popovers |
+| `--border-hover` | `#95A4BA` | `#50617A` | a hovered control |
+| `--primary` | `#533AFD` | `#675DFF` | the primary button, selected states, focus |
+| `--primary-hover` / `-pressed` | `#4A30EE` / `#4E11E2` | `#7A71FF` / `#533AFD` | |
+| `--primary-text` | `#533AFD` | `#A497FC` | links, active nav item, accent text (≥ 4.5:1) |
+| `--primary-soft` | `#F4F2FD` | `#1F1A4D` | selected row, accent wash |
+| `--danger` / `-text` | `#E61947` / `#C0123C` | `#E61947` / `#FA7E91` | destructive buttons and text |
+
+Feedback (badge, banner, notice): background / text / border.
+
+| Kind | Light | Dark | Means |
+|---|---|---|---|
+| `ok` (positive) | `#D1FAB3` / `#217005` / `#A8F170` | `#112A0D` / `#7CD548` / `#184310` | succeeded, active, paid |
+| `bad` (negative) | `#FDE9EE` / `#C0123C` / `#FBD3DC` | `#3A0A1C` / `#FA7E91` / `#4E0322` | failed, blocked, overdue |
+| `warn` (attention) | `#FCEEB5` / `#B13600` / `#FBD992` | `#3A1E05` / `#FCAF4F` / `#4A0F02` | needs a look (action optional) |
+| `info` | `#CBF5FD` / `#045AD0` / `#A7E7FC` | `#0A2156` / `#6DC9FC` / `#0D3485` | neutral news, pending |
+| `neutral` | `#ECF1F6` / `#50617A` / `#D4DEE9` | `#22314A` / `#BAC8DA` / `#2D3E5A` | draft, refunded, canceled |
+| `brand` | `#EFECFC` / `#533AFD` / `#E0D9FB` | `#2F0E63` / `#C3B6FB` / `#44139F` | new, beta, selected |
+
+Status dots: `--ok-dot #3DA00B`, `--bad-dot #E61947`, `--warn-dot #E46602`, `--info-dot #088EF9`, `--neutral-dot
+#95A4BA`. Charts: `--chart-1 #675DFF` (the accent's series), `--chart-2 #0055BC`, `--chart-3 #00A1C2`, `--chart-4
+#ED6804`, `--chart-5 #B3063D`, `--chart-6 #3DA00B`; the comparison series `--chart-compare #BAC8DA` (dashed),
+gridlines `--chart-grid #ECF1F6`, the hovered column's band `--chart-band`.
+
+Stripe's full hue scales (slate, blurple, blue, green, orange, red, magenta: steps 0, 25, 33, 50, 66, 100-1100)
+are the source of these values; pick from them, never a new colour.
+
+### Custom colour
+
+`SUPERAPP_THEME_ACCENT = "#RRGGBB"` replaces blurple. [themes/colors.py](../colors.py) derives `--primary`,
+`-hover`, `-pressed`, `-text`, `-soft`, `--on-primary`, `--brand-*`, `--focus`, `--chart-1` for light and dark in
+OKLCH, and checks each against WCAG: accent text reads at 4.5:1 on `--bg` and `--bg-sub`, and the button's label at
+4.5:1 on the button (a too-light colour is darkened, hue kept).
+
+## 3. Type
+
+The system font: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif`
+(nothing to download). Code, IDs and keys: `Menlo, Consolas, "Roboto Mono", monospace`. Numbers in tables and
+metrics: `tabular-nums`.
+
+| Role (SDK name) | Size / line | Weight | Use |
+|---|---|---|---|
+| Display | 40 / 48 | 700 | a first-run hero ("Start collecting payments") only |
+| Page title (`title`) | 28 / 36 | 700 | one per page (`--title-*` tokens) |
+| Section heading (`heading`) | 16 / 24 | 700 | a module or card title ("Recommendations") |
+| Subheading (`subheading`) | 14 / 20 | 600 | a group inside a card, a popover's list title |
+| Body (`body`) | 14 / 20 | 400 | everything else |
+| Emphasised (`bodyEmphasized`) | 14 / 20 | 500-600 | labels, active tab, a table's key column |
+| Metric (`subtitle`) | 20 / 28 | 400-600 | a KPI's value; 28-32 px on a hero metric |
+| Caption (`caption`) | 12 / 16 | 400 | timestamps, help text, column headers (sentence case) |
+| Kicker (`kicker`) | 11 / 16 | 600 | the rare uppercase eyebrow; avoid |
+
+Sentence case everywhere, never all caps (column headers included). Letter-spacing normal.
+
+## 4. Space and shape
+
+- **Spacing scale** (SDK names): `xxsmall 2` · `xsmall 4` · `small 8` · `medium 16` · `large 24` · `xlarge 32` ·
+  `xxlarge 48` px. Inside a card 16; between cards 8 (in an offset frame) or 16-24; between sections 32; page
+  margin 40 (`--page-px`; 16 on a phone).
+- **Radius**: badges 4 (`--r-badge`), controls and nav items 6 (`--r-control`), cards, popovers, search field 8
+  (`--r-card`), dialogs 12, sheets 16, avatars and pills full.
+- **Icons**: 16 px in controls and tables, 20 in the top bar, 12 inline in badges; 1.5 px stroke, `currentColor`.
+- **Hit areas**: at least 32 × 32 px on desktop, 44 × 44 on touch.
+
+## 5. Elevation
+
+Flat by default; depth only where something floats.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ring` | `0 0 0 1px #D4DEE9, 0 1px 1px rgba(16,17,26,.12)` | inputs, secondary buttons (a border with a hairline shadow) |
+| `--ring-primary` | `0 0 0 1px #533AFD, 0 1px 1px rgba(20,19,78,.32)` | the primary button |
+| `--press` | `0 -1px 1px rgba(16,17,26,.12)` | a pressed button (the shadow flips up) |
+| `--focus` | `0 0 0 4px rgba(83,58,253,.24)` | keyboard focus, added to the control's own ring |
+| `--sh-1` | small | a card that lifts on hover |
+| `--pop` (`--sh-2` + border) | `0 3px 6px rgba(0,0,0,.12), 0 7px 14px rgba(48,49,61,.08)` | menus, popovers, the notification panel, tooltips |
+| `--sh-3` | large | the floating setup guide, toasts |
+| `--modal` | `… 0 50px 100px rgba(48,49,61,.08)` | dialogs and drawers |
+| `--scrim` | `rgba(186,200,218,.7)` | behind a dialog: a light slate veil, not black |
+
+## 6. Motion
+
+Fast, purposeful, interruptible; never blocking. Everything honours `prefers-reduced-motion` and the person's
+"Reduced" motion preference (`html[data-motion="reduced"]`): transitions drop to none, shimmer stops.
+
+- **Durations** (Sail): `80` (fast out), `120` (fast: hover, press), `160` (out: closing), `240` (base: opening a
+  popover, a tab's underline), `320` (slow out), `400` ms (slow: a drawer, a chart drawing in).
+- **Easing**: controls `cubic-bezier(0.2, 0, 0.1, 1)` (`--ease-ui`); things that enter `cubic-bezier(0.16, 1, 0.3,
+  1)` (`--ease-out`); things that leave ease-in, shorter than they entered.
+- **Choreography** (keyframes found in Stripe's stylesheets):
+  - popover/menu: fade + 4 px slide from its anchor + scale .98 → 1, 160 ms; closes in 80-120 ms.
+  - dialog: fade + scale .96 → 1, 240 ms; a wrong submit shakes it (`translateX ±6 px, rotateY ±5°`, 400 ms).
+  - drawer/sheet: slide from the edge 400 ms `--ease-out`; scrim fades 240 ms.
+  - toast: rises 8 px + fades in at the bottom, 240 ms; stays 4 s (6 s with an action); leaves 160 ms.
+  - row inserted: height 0 → row height + fade (`scale-in`); removed: the reverse.
+  - bell: a damped swing (±35° decaying to 0 over 1 s) when a notification arrives; its unread row's background
+    fades from `--bg-sub` to `--bg` once seen.
+  - skeleton: a 1.2 s shimmer (a light band moving across `--skeleton`); none with reduced motion.
+  - charts: lines draw in (stroke-dashoffset 100% → 0, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
+  - numbers that change count to the new value (300 ms) rather than jump.
+  - a horizontally scrolling table shows soft inset shadows at the edge that has more columns.
+- **Don't** animate layout on page load, loop anything but a spinner or shimmer, or delay a click's result.
+
+## 7. Shell
+
+```
+┌──────────────┬────────────────────────────────────────────────────────────┐
+│ [■] Acme   ▾ │ [⌕ Search                    ⌘K]          (?) (🔔•) (⚙) (+) │  top bar 60 px
+│              ├────────────────────────────────────────────────────────────┤
+│ ⌂ Home       │  Customers                         [⇪] [▥] [+ Add customer N]│  page header
+│ ⇄ Payments   │  ────────────────────────────────────────────────────────── │
+│ ☺ Customers  │  page content (max 1440, 40 px margins)                      │
+│              │                                                            │
+│ Shortcuts    │                                                            │
+│ ☆ Invoices   │                                                            │
+│ Products     │                                                            │
+│ ▤ Billing  ▾ │                                                            │
+│      ⟨‹⟩     │                                                            │
+│ [A] Account ⇕│                                                            │
+└──────────────┴────────────────────────────────────────────────────────────┘
+  240 px (64 px collapsed)
+```
+
+- **Sidebar** 240 px, `--bg`, no border (the content's own whitespace separates it), padding 20 px. Top: the
+  account switcher (24 px square mark, the site name 14/20 600, the environment 12/16 below, chevron). Then the
+  navigation, scrolling on its own with fading edges. Bottom: the person's account.
+- **Nav item**: 30 px tall, radius 6, 16 px icon + 12 px gap + 14/20 label in `--text`. Hover: `--bg-sub` pill,
+  120 ms. **Active: accent text and icon, weight 600, no pill.** Counts right-aligned in caption grey; a badge for
+  things waiting (accent pill, 11 px).
+- **Groups**: a caption label (12/20, `--text-2`, sentence case, no uppercase) 26 px tall with 16 px above it.
+  Product groups expand inline with a chevron (accordion, 160 ms height + fade, remembered per person).
+- **Collapsed sidebar** (`[` key, or the ⟨‹⟩ toggle; remembered per person): a 64 px rail of centred icons;
+  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. Opening
+  and closing animates the width (240 ms) without reflowing the page twice.
+- **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it. Search: 360 px, 36 px tall,
+  `--bg-sub`, radius 8, no border, icon at 12 px, `⌘K` hint; it opens the palette. Right: help, notifications,
+  settings as 32 px icon buttons (20 px icons), then the **create button**: a 28 px accent circle with "+" opening
+  the "Create" menu (New customer, New invoice, …, each with its shortcut).
+- **Phone** (< 900 px): the sidebar becomes a drawer from the left over a scrim (hamburger in the top bar); search
+  becomes an icon; the create button stays.
+
+## 8. Page templates
+
+Every page is one of these. Build new pages from them; never invent a new layout.
+
+**Overview** (home, an app's first tab, never named "Home" inside an app: "Overview"):
+title + one primary action → optional banner (setup, an incident) → KPI strip or filter chips ("Date range |
+Last 7 days ▾", "Daily ▾", "Compare | Previous period ▾") → modules in an offset frame (`--offset`, radius 8,
+8 px gap, white cards radius 8, padding 16) → a right rail (≈ 30 %) of supporting modules (balance, payouts,
+recommendations on `--bg-sub`).
+
+**List**: title + header actions (export and analyse as 30 px icon buttons, then the create button with its
+`N` hint) → optional dismissible promo/notice → saved views as count cards → filter chips row (+ "Clear filters"
+while one is active) → toolbar (search, "Edit columns") → table → "Viewing 1–20 of 844 results" with Previous /
+Next. See §10.
+
+**Detail** (a record): breadcrumbs of ancestors only ("Customers") → title (the record's name, 28/36) with its
+status badge and the ID as a mono chip with copy → actions (primary first, "…" for the rest, destructive last) →
+two columns: **main** (≈ 2/3: modules such as Payments, Invoices, Events, each a section with a 16/24 title, right
+links "View all" · "Create", a divider, then a mini table or rows) and **summary rail** (≈ 1/3: "Details" property
+list with "Edit", metadata, related). On a phone the rail goes first, collapsed.
+
+**Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, one Save.
+
+**Form / create**: a drawer from the right (480 px) or a dialog (560 px) over the page so people keep their place;
+header (title, close), body (sections), sticky footer (Cancel · primary). Multi-step: steps in the footer, the last
+step's button primary.
+
+**First run**: a hero (40/48 title, 20/28 lead, primary "Continue setup") plus 3 cards of ways to start, and the
+floating setup guide (bottom right: title, progress bar in accent, "Next: <link>", expand/close).
+
+## 9. Components
+
+Our templates are in `templates/ui/components/` and `templates/components/`; the gallery
+(`/<admin>/ui/gallery/`) shows each with sample data. Names in brackets are the Stripe Apps equivalents.
+
+| Component | Anatomy and rules |
+|---|---|
+| **Button** [Button] | primary (accent fill, `--ring-primary`), secondary (white, `--ring`), destructive (red fill), link. Sizes small 28 / medium 32 / large 40 px, radius 6, 14/20 600, icon 16 left. Pressed: `--press` shadow. Pending: spinner replaces the icon, disabled, label stays. Keyboard hint chip at the right (`N`). One primary per view. |
+| **Icon button** | 30-32 px square, secondary style in page headers (export, chart), bare in the top bar; always an `aria-label` and a tooltip. |
+| **Badge** [Badge] | 20 px tall, radius 4, 12/16 500, padding 2 × 6; positive / negative / warning (action optional) / urgent (action required) / info / neutral; optional trailing icon (✓ succeeded, ✕ failed, ⏱ pending). One per row. |
+| **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
+| **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
+| **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
+| **Count cards** (saved views) | a row of 38 px cards (radius 8, 1 px `--border-strong`, padding 7 × 11): label 14 500 + count; selected = 2 px `--text` border (or accent in the notifications panel). Click filters the list; the count is the number of rows behind it. |
+| **Chip** [Chip] | 28 px, radius full, 12-14 px. Suggested (no value): dashed border, "⊕ Status". Active: "Status \| Succeeded" (label grey, value accent) with a dropdown to change and × to clear. |
+| **Tabs** [Tabs] | 14 500 labels, 16-24 px apart, active 600 with a 2 px underline in accent (moves 240 ms), a full-width 1 px divider below. In the URL. |
+| **Segmented control** | a pill track on `--bg-sub` with a white sliding thumb (`--sh-1`), 28 px. |
+| **Menu** [Menu] | `--raised`, `--pop`, radius 8, padding 4; items 32 px with 16 px icon, shortcut right in caption; groups divided; destructive items in red at the end. |
+| **Tooltip** [Tooltip] | dark (`--text` background) 12/16, radius 6, after 300 ms, never interactive. |
+| **Property list** [PropertyList] | label (12-13, `--text-3`) above value (14 `--text`), or side by side in a 2-column grid on wide cards; IDs mono with copy; "Show more" after 6. |
+| **Accordion** [Accordion] | chevron + 14 600 title rows separated by dividers; opens with height + fade. |
+| **Task list** [TaskList] | status circle (not started / in progress / blocked / complete ✓), title, sub-tasks indented. |
+| **Empty state** | page-level: 52 px rounded tile with an outline icon, title 20/28 700 ending in a period, one-line description, "Learn more" link, one action that repeats the title. Section-level: dashed 1 px border, radius 8, padding 24, centred caption text. |
+| **Skeleton** | `--skeleton` blocks with radius 4 (text: 12 px tall, rounded) shaped like the real layout; the shimmer moves over all of them together. |
+| **Spinner** [Spinner] | small 12 (cells, buttons), medium 20 (a section), large 32 (a page); appears only after 200-300 ms. |
+| **Avatar** | initials on `--brand-bg`, 24 / 32 px, radius full (people) or 6 (accounts). |
+| **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
+| **Toast** (§13) | dark, bottom centre. |
+| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. |
+
+## 10. Data tables
+
+- **Toolbar**: count cards → chips → (search input with "Search by name, email, etc.", "Filter", "Edit columns",
+  "Export"). Filter and sort state live in the URL.
+- **Header**: 12/16 600 `--text-3`, sentence case, no background, 1 px divider below, sortable columns show an arrow
+  on hover and when active. Sticky under the top bar on long lists.
+- **Rows**: 40 px (32 compact), 14/20, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
+  record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
+- **Columns**: key column first (amount or name, 600, `tabular-nums`, currency code after in `--text-3`
+  "€24.00 EUR"), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
+  date ("Feb 24, 10:44 AM"; the year only when not this year), then the row's "…" menu (32 px icon button, always
+  present, opens: Open, the admin's row actions, Copy ID, destructive last). Numbers right-aligned.
+- **Selection**: a checkbox column appears on hover and stays once one row is chosen; a bulk bar replaces the
+  toolbar ("3 selected · Export · Delete · Clear").
+- **Pagination**: "Viewing **1–20** of **844** results" left, "Previous" "Next" small secondary buttons right
+  (disabled at the ends). Cursor-like: no page numbers. Rows per page in the "Edit columns" menu (20 / 50 / 100).
+- **Horizontal overflow**: the table scrolls inside its card with inset edge shadows; the first column stays put.
+- **States**: skeleton rows (8, bars of varied width) while loading; empty with no data → the empty state with the
+  create action; empty because of filters → "No results match these filters." + "Clear filters", never the
+  create action; error → a critical banner above the table with "Try again".
+- **Phone**: rows become stacked cards (key value + status on top, two secondary facts below, chevron), the
+  toolbar collapses to search + a "Filters" sheet.
+
+## 11. Forms and inputs
+
+- Label above the field (14/20 500), help text below (12/16 `--text-3`), error below in `--danger-text` with an
+  icon, replacing help. "Optional" after the label for optional fields; required fields are the norm, unmarked.
+- **Field**: 32 px (36 in drawers), radius 6, `--ring` (1 px `--border-strong` + hairline shadow), padding 0 10,
+  14/20 `--text-body`; hover border `--border-hover`; focus `--ring-primary` + `--focus`; invalid border
+  `--danger`; disabled `--bg-sub` with `--text-3`.
+- **Inputs in components/inputs/**: affixed text (prefix/suffix "€", "%", "https://"), search (icon, clear, `/`),
+  currency (amount + currency code, right-aligned tabular), percent, date and date range (presets: Today, Last 7
+  days, Last 4 weeks, Last 3 months, Month to date, Year to date, All time), select (native, chevron), searchable
+  combo, switch (instant settings only), checkbox, radio cards and checkbox cards (title + description per choice),
+  segmented control, tags/chips, colour (swatches + hex), one-time code (6 boxes, paste fills all), file drop
+  (dashed zone, list with progress), auto-growing textarea with a counter.
+- Group related fields in sections with a 16/24 heading; two columns only for short pairs (city / postcode).
+- Validate on blur and on submit, never while typing the first time; keep what was typed.
+- The primary button says what happens ("Create customer"), pending while it saves; Cancel is secondary.
+
+## 12. Charts
+
+Server-rendered SVG ([components/charts/](../../components/charts)), drawn from tokens, no chart library on the
+page.
+
+- **Line**: 1.5-2 px stroke `--chart-1`, rounded joins; a dashed `--chart-compare` series for the previous period;
+  faint horizontal gridlines (`--chart-grid`), y-axis labels on the **right** in caption grey ("$1.5K"), x labels
+  only at the ends or every few ticks; the live point as a dot with a soft halo.
+- **Area**: the line plus a fill fading from 16 % to 0.
+- **Bars**: stacked or grouped, 2 px radius on top, 4-8 px gaps; hover highlights the column with `--chart-band`
+  and puts the x label in a pill.
+- **Tooltip**: `--raised`, `--pop`, radius 8: header (the date, 12 600), a row per series (colour square, label,
+  value right, tabular), a divider and "Total".
+- **Sparkline**: 24-32 px tall, no axes, in KPI cards and table cells.
+- **Meter**: one bar of segments with a legend of colour squares, values and shares.
+- **Metric card**: title 14 600 with an (i) tooltip, value 20-24 600, delta (+2.45 % in `--ok-fg`, −0.34 % in
+  `--bad-fg`), "previous period" caption, chart, footer "Updated 3:28 PM" · "View more"; selectable cards get a
+  2 px accent border.
+- Fixed height in every state (e.g. 180 px); legends as colour squares; never a pie with more than 5 slices.
+
+## 13. Feedback and states
+
+- **Order**: loading → error → empty → content. A page never shows blank: the shell and the page's skeleton paint
+  first.
+- **Toast** (result of the person's own action): dark slate, white 14 px, a coloured icon (✓ success, ⏱ pending, ⚠
+  caution), optional action link, bottom centre, under 30 characters ("Customer updated"). 4 s, 6 s with an
+  action; hover pauses.
+- **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
+- **Inline** (one field or one row): next to it.
+- **Confirm** before anything costly or irreversible: a dialog naming the thing ("Delete customer Jane Diaz?"), what
+  happens, Cancel + a destructive button repeating the verb ("Delete customer").
+- **Errors** say what failed and what to do ("The payment provider didn't answer. Try again in a minute.").
+
+## 14. Notifications
+
+- The bell in the top bar with an accent dot while anything is unread; it swings once when a new one arrives.
+- Panel: 450 px popover from the bell, `--pop`, radius 8: header "Notifications" 18/28 600 with "Mark all as read",
+  then count cards (All · Action required · Updates); rows (padding 16 × 24): title 14 600, body 14 `--text-2`,
+  time caption, accent unread dot on the right, the whole row a link; dividers. Footer link "View all".
+- Kinds: **action required** (something must be done: a failed payout, a verification) and **updates** (news,
+  completed jobs). Action required sorts first.
+- A full page lists them with the same count cards, read/unread, and a per-kind preference on the settings page
+  (in-app, email).
+
+## 15. Settings
+
+- **Index**: the title "Settings", then sections ("Personal", "Account", "Product settings") of cards in a 3-column
+  grid: icon, title 14 600, one-line description, the card a link. Search at the top filters cards.
+- **A settings page**: breadcrumb "Settings", title, then sections: a 16/24 heading and description on the left
+  third, the controls on the right two thirds; rows divided by hairlines. **One Save** at the bottom (sticky when the
+  page scrolls) with its status beside it ("Saved", "Couldn't save"); switches only for settings that apply at once.
+- Personal: profile, mode (light / dark / system), density, motion, language, notification preferences.
+  Account-wide settings need the permission and are recorded in the audit trail.
+
+## 16. Copy
+
+- **Voice**: plain, calm, specific, active, second person. Say what something does, not how great it is.
+- **Sentence case** for every title, label, button, tab, column and menu item. Proper nouns keep their capitals.
+- **Buttons**: verb + noun ("Add customer", "Send invoice", "Export payments"); one word when obvious (Save,
+  Cancel, Done, Delete). No punctuation, no "Click here", no "Submit", no "Get started".
+- **Titles**: nouns for places ("Customers", "Payouts"), never "Manage …" or "Home" inside an app ("Overview").
+- **Empty states**: title states what's missing and ends with a period ("No customers yet."); a description under
+  14 words on when data appears ("Customers appear here after their first payment."); the action echoes the title
+  ("Add customer").
+- **Errors**: what happened + what to do; never blame ("That email is already used by another account. Use
+  another one or sign in.").
+- **Toasts**: under 4 words, past tense ("Invoice sent", "Changes saved").
+- **Confirmations**: a question naming the thing ("Delete 3 customers?"), the consequence in one sentence, the
+  verb repeated on the button.
+- **Numbers**: currency with its symbol and code where currencies mix ("€24.00 EUR"), thousands separators,
+  percentages with one decimal at most in tables, short forms in charts ("$1.5K", "12.4M").
+- **Dates**: "Jan 3, 2026", "Jan 3, 3:25 PM" (this year), "Jan 2026"; relative for the recent past in feeds ("5 min
+  ago"); 12-hour clock in English, 24-hour where the language prefers it (the theme's `FORMAT_MODULE_PATH`).
+- **Avoid**: exclamation marks, "please" in buttons, jargon, "simply/just", ALL CAPS, emoji.
+
+## 17. Responsive
+
+Mobile-first, fluid between: `sm 640` · `md 900` (the sidebar becomes a drawer) · `lg 1200` (the detail rail sits
+beside the main column) · `xl 1440` (the page stops growing).
+
+- Page margins 16 px on a phone, 24 on a tablet, 40 on desktop; titles 24/32 on a phone.
+- Tables become cards (§10); count cards scroll sideways in one row; chips wrap; the toolbar becomes search + a
+  "Filters" sheet; dialogs become full-height sheets from the bottom; drawers full width.
+- Touch targets 44 px, no hover-only actions (the row menu stays visible), inputs 16 px font (no zoom on iOS),
+  `env(safe-area-inset-*)` respected.
+
+## 18. Accessibility
+
+WCAG 2.2 AA: text 4.5:1 (large 3:1), controls and focus 3:1; every interactive element reachable by keyboard with a
+visible focus ring (`--focus`); `aria-current="page"` on the active nav item; icon buttons labelled; tables keep
+real table semantics (the phone cards are the same rows restyled); motion reduced on request; colour never the only
+signal (badges carry words, deltas a sign).
+
+## 19. Performance
+
+The dashboard has to feel instant.
+
+- One stylesheet and one script bundle, content-hashed (`?v=`), cached for a year; no web font in this theme (the
+  system font); no chart library (SVG from the server); icons inline.
+- The shell and page skeleton paint from the first response; boosted navigation swaps only the content (htmx) and
+  keeps the shell; links the pointer rests on are prerendered.
+- Slow parts (charts, counts, feeds) load as their own fragments after the page, each with a skeleton of its final
+  size, each cached server side (per user where it differs) and sent with `ETag` so a repeat is a 304.
+- Querysets use `select_related` / `prefetch_related`, list pages count once, and nothing in a template hits the
+  database per row.

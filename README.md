@@ -63,6 +63,12 @@ Set `SUPERAPP_SITE_NAME = _("My Project")` in the project's `superapp/settings.p
 `extend_superapp_settings` runs) to name the admin. It defaults to "SuperApp", so the component file stays unedited.
 A site name set on the Settings page (Settings > General, below) wins over it.
 
+### Themes
+
+`SUPERAPP_THEME = "stripe"` (the default: Stripe's dashboard) or `"unfold"` (django-unfold's own look), and
+optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"`, in the project's settings. Each theme's design system and the rules
+for writing pages in it are in [themes/README.md](themes/README.md).
+
 ### Admin theme
 
 Every admin gets a new look on top of unfold: a sidebar and top bar with the search palette, lists
