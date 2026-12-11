@@ -67,3 +67,10 @@ class InvoiceTests(TestCase):
         self.assertFalse(first.is_overdue)
         self.assertTrue(second.is_overdue)
         self.assertEqual(list(Invoice.objects.overdue()), [second])
+
+
+class PaymentSettingsTests(TestCase):
+    def test_the_defaults_pass_their_own_checks(self):
+        from ..models import PaymentSettings
+
+        PaymentSettings.load().full_clean()

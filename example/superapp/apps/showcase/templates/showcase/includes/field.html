@@ -2,7 +2,7 @@
 One form field as the theme's forms draw it (ui/admin/add_body.html): the label above, the input, then the error
 (replacing the help text) or the help text. Argument: field (a bound field).
 {% endcomment %}{% if field.is_hidden %}{{ field }}{% else %}<div class="el-field{% if field.errors %} el-field-bad{% endif %}">
-    <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if not field.field.required %} <span class="el-muted">({{ _("optional") }})</span>{% endif %}</label>
+    <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if not field.field.required and field.field.widget.input_type != "checkbox" %} <span class="el-muted">({{ _("optional") }})</span>{% endif %}</label>
     {{ field }}
     {% if field.errors %}<span class="el-msg-slot"><span class="el-err" role="alert">{% icon "error" size=12 stroke=2.2 %}<span>{% for error in field.errors %}{{ error }} {% endfor %}</span></span></span>{% elif field.help_text %}<span class="el-msg-slot el-hint">{{ field.help_text }}</span>{% endif %}
 </div>{% endif %}

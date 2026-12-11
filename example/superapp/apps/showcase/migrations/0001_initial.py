@@ -224,7 +224,7 @@ class Migration(migrations.Migration):
                 (
                     "statement_descriptor",
                     models.CharField(
-                        default="ACME",
+                        default="ACME INC",
                         help_text="What customers see on their card statements: 5 to 22 characters.",
                         max_length=22,
                         validators=[

@@ -19,7 +19,9 @@ MAX_DAYS = 366
 
 class ReportsFilterForm(forms.Form):
     period = inputs.date_range_field(label=_("Date range"), required=False)
-    group = forms.ChoiceField(label=_("Group by"), choices=GROUPS, required=False, widget=inputs.segmented())
+    group = forms.ChoiceField(
+        label=_("Group by"), choices=GROUPS, required=False, initial=periods.DAY, widget=inputs.segmented()
+    )
     q = forms.CharField(label=_("Customer"), required=False, max_length=120, widget=inputs.search(_("Search by email")))
 
     def clean(self) -> dict[str, Any]:

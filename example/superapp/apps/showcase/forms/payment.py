@@ -16,7 +16,9 @@ from ..services import payments
 class CreatePaymentForm(forms.Form):
     """A payment taken by hand (a phone order); the admin's add dialog (``ui_add_form``)."""
 
-    customer = forms.ModelChoiceField(label=_("Customer"), queryset=Customer.objects.only("pk", "name", "email"))
+    customer = forms.ModelChoiceField(
+        label=_("Customer"), queryset=Customer.objects.only("pk", "name", "email"), widget=inputs.choice()
+    )
     amount = inputs.currency_amount_field(label=_("Amount"))
     method = forms.ChoiceField(
         label=_("Payment method"),
@@ -61,6 +63,7 @@ class RefundForm(BaseDialogForm):
             ("fraudulent", _("Fraudulent")),
         ],
         initial="requested_by_customer",
+        widget=inputs.choice(),
     )
 
     def get_before_template_context(self, request: Any, object_id: Any = None) -> dict[str, Any]:

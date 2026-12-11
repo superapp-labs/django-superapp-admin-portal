@@ -48,16 +48,19 @@ def _sidebar(main_settings):
         "items": [
             {
                 "title": _("Products"),
+                "order": 10,
                 "link": reverse_lazy("admin:showcase_product_changelist"),
                 "permission": allowed("showcase.view_product"),
             },
             {
                 "title": _("Prices"),
+                "order": 20,
                 "link": reverse_lazy("admin:showcase_price_changelist"),
                 "permission": allowed("showcase.view_price"),
             },
             {
                 "title": _("New pricing"),
+                "order": 30,
                 "link": reverse_lazy("admin:showcase_pricing"),
                 "permission": allowed("showcase.add_product", "showcase.add_price"),
             },

@@ -12,6 +12,7 @@ from superapp.apps.admin_portal.settings_groups.models import SettingsGroup
 
 from .money import Currency
 
+DEFAULT_DESCRIPTOR = "ACME INC"
 descriptor_validator = RegexValidator(r"^[A-Za-z0-9 .\-]+$", _("Use letters, digits, spaces, dots and hyphens only."))
 
 
@@ -33,7 +34,7 @@ class PaymentSettings(SettingsGroup):
     statement_descriptor = models.CharField(
         _("statement descriptor"),
         max_length=22,
-        default="ACME",
+        default=DEFAULT_DESCRIPTOR,
         validators=[MinLengthValidator(5), descriptor_validator],
         help_text=_("What customers see on their card statements: 5 to 22 characters."),
     )

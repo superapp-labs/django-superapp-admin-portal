@@ -14,7 +14,9 @@ from ..services import catalogue
 
 
 class PricingForm(forms.Form):
-    name = forms.CharField(label=_("Product name"), max_length=120, help_text=_("Customers see it on receipts."))
+    name = forms.CharField(
+        label=_("Product name"), max_length=120, help_text=_("Customers see it on receipts."), widget=inputs.text()
+    )
     description = forms.CharField(label=_("Description"), required=False, max_length=500, widget=inputs.auto_textarea())
     label_color = forms.CharField(
         label=_("Label colour"),

@@ -7,7 +7,7 @@ payouts, recommendations and the setup guide. Every module is a fragment that lo
 of its size (includes/slot.html): "load" above the fold, "revealed" below.
 {% endcomment %}
 {% block page %}
-<div class="grid gap-8 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
     <div class="el-stack-lg lg:col-span-2">
         {% if today %}{% include "showcase/includes/slot.html" with slot=today %}{% endif %}
 
@@ -23,11 +23,11 @@ of its size (includes/slot.html): "load" above the fold, "revealed" below.
                 </noscript>
             </div>
             {% if metrics %}
-                <div class="bg-offset rounded-card p-2 grid gap-2 md:grid-cols-2">
+                <div class="bg-offset rounded-card p-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                     {% for slot in metrics %}{% if forloop.counter0 < 4 %}{% include "showcase/includes/slot.html" with slot=slot trigger="load" %}{% else %}{% include "showcase/includes/slot.html" with slot=slot trigger="revealed" %}{% endif %}{% endfor %}
                 </div>
             {% endif %}
-            <div class="bg-offset rounded-card p-2 grid gap-2 md:grid-cols-2">
+            <div class="bg-offset rounded-card p-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                 {% if methods %}<div class="md:col-span-2">{% include "showcase/includes/slot.html" with slot=methods trigger="revealed" %}</div>{% endif %}
                 {% if method_share %}{% include "showcase/includes/slot.html" with slot=method_share trigger="revealed" %}{% endif %}
                 {% if subscriptions %}{% include "showcase/includes/slot.html" with slot=subscriptions trigger="revealed" %}{% endif %}

@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from ..models import PaymentSettings
+from ..models.payment_settings import DEFAULT_DESCRIPTOR
 
 DISMISSED_KEY = "showcase_dismissed_recommendations"
 
@@ -83,7 +84,7 @@ def setup_steps() -> list[Step]:
     payments_url = reverse("admin:settings") + "?open=" + PaymentSettings.key()
     steps = [
         Step(_("Add your first product"), True, reverse("admin:showcase_product_changelist")),
-        Step(_("Set your statement descriptor"), settings.statement_descriptor != "ACME", payments_url),
+        Step(_("Set your statement descriptor"), settings.statement_descriptor != DEFAULT_DESCRIPTOR, payments_url),
         Step(_("Add a webhook signing secret"), bool(settings.webhook_signing_secret), payments_url),
         Step(_("Turn on email receipts"), settings.send_receipts, payments_url),
     ]
