@@ -86,10 +86,10 @@
   .el-nav-rail-ic { display: none; }
 
   /* The rail's handle (Stripe's "Toggle navigation menu"; desktop only): a 40 x 56 target on the sidebar's right
-     edge, in the page's gutter, vertically centred. Its mark is a 2 x 14 bar in --control-edge, 7 px off the edge,
+     edge, in the page's gutter (never wider than it), vertically centred. Its mark is a 2 x 14 bar in --control-edge, 7 px off the edge,
      that bends into a chevron in --text-3 on hover or focus (100 ms): ‹ to collapse, and › moved 12 px out to
      expand. Switching is instant: the column snaps. */
-  .el-rail-handle { position: fixed; top: calc(50% - 28px); left: var(--side-now); z-index: 41; width: 40px; height: 56px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; cursor: pointer; }
+  .el-rail-handle { position: fixed; top: calc(50% - 28px); left: var(--side-now); z-index: 41; width: min(40px, var(--page-px)); height: 56px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; cursor: pointer; }
   .el-rail-handle-bars { position: absolute; top: 16px; left: 0; width: 16px; height: 24px; transition: transform var(--dur-1) var(--ease-ui); }
   .el-rail-handle-bars > span { position: absolute; left: 7px; width: 2px; height: 8px; border-radius: 2px; background: var(--control-edge); transition: transform var(--dur-1) var(--ease-ui), background-color var(--dur-1) var(--ease-ui), height var(--dur-1) var(--ease-ui); }
   .el-rail-handle-bars > span:first-child { top: 5px; }
