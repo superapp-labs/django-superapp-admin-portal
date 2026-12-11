@@ -64,12 +64,17 @@
 @import "./css/components/segmented.css";
 @import "./css/components/toasts.css";
 @import "./css/components/gallery.css";
+@import "./css/components/tooltip.css";
+@import "./css/components/charts.css";
 @import "./css/components/shell.css";
 @import "./css/components/page.css";
 @import "./css/components/list.css";
 @import "./css/components/detail.css";
 @import "./css/components/motion.css";
 @import "./css/components/skeleton.css";
+@import "./css/components/setup-guide.css";
 @import "./css/components/auth.css";
 @import "./css/components/log.css";
+@import "./css/components/notifications.css";
+@import "./css/components/settings.css";
 @import "./css/unfold-skin.css";

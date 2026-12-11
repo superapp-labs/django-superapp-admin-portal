@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from superapp.apps.admin_portal.ui import diffs, gallery_exchange
+from superapp.apps.admin_portal.ui.gallery_charts import chart_samples
 from superapp.apps.admin_portal.ui.admin import confirm_dialog
 from superapp.apps.admin_portal.ui.columns import COLUMNS_FIELD
 from superapp.apps.admin_portal.ui.icons import PATHS
@@ -371,4 +372,5 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
             },
         ],  # fmt: skip
         "now": now,
+        "charts": chart_samples(),
     }

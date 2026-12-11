@@ -3,7 +3,8 @@
 
     prefs_of(request)    the stored theme (Unfold's value), table density and motion; {} for nobody
     theme_of(request)    the stored theme, for the page before its first paint (skeleton.html data-ui-theme, boot.js)
-    save(user, **values) change some of them (theme, density, motion, language)
+    stored(user)         every stored value as saved (theme, density, motion, language; "" = not chosen)
+    save(user, **values) change some of them (theme, density, motion, language); Settings > Personal saves all four
     save_view            POST theme=light|dark|system and/or language=<code>: the account menu's buttons
 
 A language saved here is the person's language: LanguagePreferenceMiddleware activates it on every request (after
@@ -60,6 +61,13 @@ def prefs_of(request: HttpRequest) -> dict[str, str]:
 
 def theme_of(request: HttpRequest) -> str:
     return prefs_of(request).get("theme", "")
+
+
+def stored(user: Any) -> dict[str, str]:
+    """The person's stored preferences as saved ("" for one not chosen; all "" without a row)."""
+    model = _model()
+    found = model.objects.filter(user=user).values(*FIELDS).first() if model is not None else None
+    return {name: (found or {}).get(name) or "" for name in FIELDS}
 
 
 def save(user: Any, *, request: HttpRequest | None = None, **values: str) -> Any:

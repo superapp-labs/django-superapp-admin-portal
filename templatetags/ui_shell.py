@@ -1,0 +1,199 @@
+"""The shell's template tags (`{% load ui_shell %}`): the sidebar, the top bar, the setup guide and the sign-in page.
+
+- `{% ui_create_entries as entries %}`: the top bar's Create menu, "New <model>" for the models the user may add.
+- `{% ui_help_url as help_url %}`: where the top bar's help button goes ("" hides it).
+- `{{ link|ui_skeleton_for }}`: the skeleton a boosted page change shows while that page loads.
+- `{% ui_guide guide as state %}`: a setup guide's progress (ui/components/setup_guide.html).
+- `{{ form.field|ui_widget:"el-input" }}`: a form field drawn with the theme's input classes.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
+
+from django import template
+from django.conf import settings
+from django.urls import NoReverseMatch, Resolver404, resolve, reverse
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from django.forms import BoundField
+    from django.utils.safestring import SafeString
+
+register = template.Library()
+
+CREATE_MENU_SIZE = 8  # the rest stay one search away: the palette finds every "New ..."
+
+
+def _sidebar_links(groups: Iterable[Mapping[str, Any]] | None) -> list[str]:
+    """Every link of the sidebar, sub-items included, in the order shown."""
+    links: list[str] = []
+
+    def walk(items: Iterable[Mapping[str, Any]]) -> None:
+        for item in items:
+            link = str(item.get("link_callback") or item.get("link") or "")
+            if link and link != "#":
+                links.append(urlsplit(link).path)
+            walk(item.get("ui_children") or item.get("items") or ())
+
+    for group in groups or ():
+        walk(group.get("items") or ())
+    return links
+
+
+@register.simple_tag(takes_context=True)
+def ui_create_entries(context: template.Context) -> list[dict[str, str]]:
+    """"New <model>" for the models the user may add (search.creatable: the same permissions as the palette's).
+
+    The models the sidebar links to come first, in its order: they are what the project puts forward. Nothing for
+    a held account (shell.held) or without a request."""
+    from superapp.apps.admin_portal.search import creatable  # noqa: PLC0415
+    from superapp.apps.admin_portal.ui import shell  # noqa: PLC0415
+
+    request = context.get("request")
+    if request is None or shell.held(request) or not getattr(request.user, "is_staff", False):
+        return []
+    links = _sidebar_links(context.get("sidebar_navigation"))
+    order = {link: index for index, link in reversed(list(enumerate(links)))}
+    entries = sorted(creatable(request), key=lambda found: (order.get(found[0], len(order)), found[1].title))
+    return [
+        {"title": entry.title, "link": entry.link, "description": entry.description}
+        for _changelist, entry in entries[:CREATE_MENU_SIZE]
+    ]
+
+
+@register.simple_tag
+def ui_help_url() -> str:
+    """`SUPERAPP_HELP_URL` (the project's docs), else the admin's "help" page; "" when there is neither."""
+    configured = getattr(settings, "SUPERAPP_HELP_URL", "")
+    if configured:
+        return str(configured)
+    try:
+        return reverse("admin:help")
+    except NoReverseMatch:
+        return ""
+
+
+SKELETONS = {"changelist": "table", "change": "detail", "index": "overview", "app_list": "overview"}
+
+
+@register.filter
+def ui_skeleton_for(link: object) -> str:
+    """The skeleton shape of the page a link opens: "table" (a list), "detail" (a record), "overview" (the start
+    page) or "page" (anything else)."""
+    path = urlsplit(str(link or "")).path
+    if not path.startswith("/"):
+        return "page"
+    try:
+        name = resolve(path).url_name or ""
+    except Resolver404:
+        return "page"
+    return next((shape for suffix, shape in SKELETONS.items() if name == suffix or name.endswith(f"_{suffix}")), "page")
+
+
+def _reverse(name: str, *args: object) -> str:
+    try:
+        return reverse(name, args=args)
+    except NoReverseMatch:
+        return ""
+
+
+def _list_parts(site: str, meta: Any) -> list[dict[str, Any]]:
+    """A model's app and its list, as crumbs."""
+    return [
+        {"link": _reverse(f"{site}:app_list", meta.app_label), "title": meta.app_config.verbose_name},
+        {"link": _reverse(f"{site}:{meta.app_label}_{meta.model_name}_changelist"), "title": meta.verbose_name_plural},
+    ]
+
+
+def _heading_parts(context: template.Context) -> list[dict[str, Any]]:
+    """The page's place, outermost first, its own name last (Unfold's header_title, plus the add page's title)."""
+    request = context.get("request")
+    site = getattr(request, "current_app", None) or "admin"
+    opts = context.get("opts")
+    record = context.get("original") or context.get("object")
+    if opts is not None:
+        if record is not None and not isinstance(record, str):
+            meta = record._meta
+            change = _reverse(f"{site}:{meta.app_label}_{meta.model_name}_change", record.pk)
+            return [*_list_parts(site, meta), {"link": change, "title": record}]
+        parts = _list_parts(site, opts)
+        if context.get("add") and context.get("title"):
+            parts.append({"title": context["title"]})
+        return parts
+    model_admin = context.get("model_admin")
+    if model_admin is not None and hasattr(model_admin, "model"):
+        return _list_parts(site, model_admin.model._meta)
+    title = context.get("content_title") or context.get("title") or context.get("site_title") or ""
+    return [{"title": title}]
+
+
+def _part(crumb: Any) -> dict[str, Any]:
+    """A crumb (a dict with "title" and "link", or a ui.pages.Crumb) as Unfold's header part."""
+    if isinstance(crumb, dict):
+        return {"title": crumb.get("title", ""), "link": crumb.get("link", "")}
+    return {"title": getattr(crumb, "label", ""), "link": getattr(crumb, "href", "")}
+
+
+@register.simple_tag(takes_context=True)
+def ui_heading(context: template.Context) -> dict[str, Any]:
+    """The title row of an Unfold page (ui/shell/page_title.html): the crumbs of its ancestors (a crumb repeating
+    the next one dropped: templatetags/ui_layout.py `crumbs`) and its title."""
+    from .ui_layout import crumbs  # noqa: PLC0415
+
+    # The account pages bring their own (account_crumbs, the authentication app's context processor): allauth's
+    # objects would read "Mfa > Authenticators". Dicts like Unfold's parts, or ui.pages.Crumb.
+    own = [_part(crumb) for crumb in context.get("account_crumbs") or ()]
+    parts = crumbs(own or _heading_parts(context))
+    last = parts[-1] if parts else {"title": "", "as_entered": False}
+    return {"crumbs": parts[:-1], "title": last["title"], "as_entered": last["as_entered"]}
+
+
+@register.simple_tag(takes_context=True)
+def ui_unfold_tabs(context: template.Context) -> str:
+    """Unfold's tabs (UNFOLD["TABS"]) of the model admin page the request opened, for a page that draws its own
+    header (ui/components/page_header.html puts them under it); "" on any other page."""
+    from unfold.templatetags.unfold import tab_list  # noqa: PLC0415
+
+    request = context.get("request")
+    match = getattr(request, "resolver_match", None)
+    model_admin = getattr(getattr(match, "func", None), "model_admin", None)
+    if model_admin is None or not hasattr(model_admin.admin_site, "get_tabs_list"):
+        return ""
+    name = match.url_name or ""
+    page = "changelist" if name.endswith("_changelist") else "changeform" if name.endswith(("_change", "_add")) else ""
+    if not page:
+        return ""
+    tabs = model_admin.admin_site.get_tabs_list(request)
+    return tab_list(template.RequestContext(request, {"request": request, "tab_list": tabs}), page, model_admin.opts)
+
+
+@register.filter
+def ui_ancestors(crumbs: Iterable[Any] | None) -> list[Any]:
+    """Breadcrumbs without the page itself: trailing crumbs without a link are where the reader already is."""
+    kept = list(crumbs or ())
+    while kept and not getattr(kept[-1], "href", ""):
+        kept.pop()
+    return kept
+
+
+@register.simple_tag
+def ui_guide(guide: Mapping[str, Any] | None) -> dict[str, Any]:
+    """A setup guide's state: its steps, how many are done, the share done (0-100) and the next step (or None)."""
+    steps = list((guide or {}).get("steps") or ())
+    done = sum(1 for step in steps if step.get("done"))
+    return {
+        "steps": steps,
+        "done": done,
+        "total": len(steps),
+        "percent": round(100 * done / len(steps)) if steps else 0,
+        "next": next((step for step in steps if not step.get("done")), None),
+    }
+
+
+@register.filter
+def ui_widget(field: BoundField, css: str) -> SafeString:
+    """The field's widget with the theme's classes in place of the form's own (Unfold's input classes)."""
+    return field.as_widget(attrs={"class": css})

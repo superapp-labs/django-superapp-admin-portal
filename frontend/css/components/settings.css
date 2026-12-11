@@ -1,0 +1,102 @@
+/* Settings (themes/stripe/DESIGN_SYSTEM.md §15; settings_groups/templates/admin_portal/settings_groups/): the index's
+ * search and cards (three columns, two on a tablet, one on a phone), a settings page's sections (heading and
+ * description left third, rows right two thirds, hairlines between), its rows and fields, the mode cards and the
+ * notification preferences' table, and the one Save in a bar that stays at the bottom of the window. */
+@layer components {
+  /* The index. */
+  .el-set-index { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+  .el-set-search { max-width: 360px; }
+  .el-set-search .el-input { height: 36px; }
+  .el-set-sec { display: flex; flex-direction: column; gap: 12px; }
+  .el-set-sec-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+  .el-set-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .el-set-card {
+    display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--r-card);
+    background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-body); text-decoration: none;
+    transition: box-shadow var(--dur-2) var(--ease-ui), background-color var(--dur-2) var(--ease-ui);
+  }
+  .el-set-card:hover { box-shadow: inset 0 0 0 1px var(--border-strong), var(--sh-1); }
+  .el-set-card:focus-visible { box-shadow: inset 0 0 0 1px var(--primary), var(--focus); }
+  .el-set-card-ic {
+    flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-control);
+    background: var(--bg-sub); color: var(--text-2);
+  }
+  .el-set-card:hover .el-set-card-ic { color: var(--primary-text); }
+  .el-set-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .el-set-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+  .el-set-card-desc { color: var(--text-3); }
+  .el-set-none { margin: 0; color: var(--text-3); }
+
+  /* A settings page. */
+  .el-set-page { display: flex; flex-direction: column; min-width: 0; max-width: 1080px; }
+  .el-set-section {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; padding: 32px 0;
+    border-top: 1px solid var(--border);
+  }
+  .el-set-page > form:first-child > .el-set-section:first-of-type { border-top: 0; padding-top: 8px; }
+  .el-set-heading { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+  .el-set-desc { margin: 4px 0 0; color: var(--text-3); }
+  .el-set-rows { display: flex; flex-direction: column; min-width: 0; max-width: 560px; }
+  .el-set-row { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-top: 1px solid var(--border); min-width: 0; }
+  .el-set-row:first-child { padding-top: 0; border-top: 0; }
+  .el-set-row:last-child { padding-bottom: 0; }
+  .el-set-row-inline { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .el-set-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text); }
+  .el-set-value { color: var(--text); overflow-wrap: anywhere; }
+  .el-set-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .el-set-check input { flex: none; margin-top: 2px; }
+  .el-set-check-text { display: flex; flex-direction: column; gap: 2px; }
+  .el-set-err { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 16px; color: var(--danger-text); }
+  .el-set-err svg { flex: none; margin-top: 1px; }
+  .el-set-page > form > .el-note { margin-bottom: 16px; }
+
+  /* Mode: three cards, the chosen one with a 2 px accent border. */
+  .el-set-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 420px; }
+  .el-set-mode {
+    display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--r-card);
+    background: var(--raised); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text); font-weight: 500;
+    cursor: pointer; transition: box-shadow var(--dur-2) var(--ease-ui);
+  }
+  .el-set-mode:hover { box-shadow: inset 0 0 0 1px var(--border-hover); }
+  .el-set-mode-ic { display: inline-grid; color: var(--text-3); }
+  .el-set-mode:has(input:checked) { box-shadow: inset 0 0 0 2px var(--primary); }
+  .el-set-mode:has(input:checked) .el-set-mode-ic { color: var(--primary-text); }
+  .el-set-mode:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--primary), var(--focus); }
+
+  /* Notification preferences: a row per kind, a box per channel. */
+  .el-set-table { width: 100%; border-collapse: collapse; }
+  .el-set-table th, .el-set-table td { padding: 8px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  .el-set-table thead th { padding-top: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-3); }
+  .el-set-table thead th + th, .el-set-table td { width: 96px; text-align: center; }
+  .el-set-table tbody th { padding-right: 16px; font-weight: 400; }
+  .el-set-table tbody th > span { display: block; }
+  .el-set-table tbody th > .el-hint { margin-top: 2px; }
+  .el-set-table tbody tr:last-child > * { border-bottom: 0; }
+  .el-set-cell { display: inline-grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+
+  /* The one Save, its status beside it. */
+  .el-set-foot {
+    position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+    margin-top: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg); border-top: 1px solid var(--border);
+  }
+  .el-set-status { display: inline-flex; align-items: center; font-size: 13px; line-height: 20px; color: var(--text-3); }
+  .el-set-ok, .el-set-bad { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+  .el-set-ok { color: var(--ok-fg); }
+  .el-set-bad { color: var(--danger-text); }
+  .el-set-dirty { color: var(--text-2); }
+
+  @media (max-width: 1199px) {
+    .el-set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 899px) {
+    .el-set-section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 0; }
+  }
+  @media (max-width: 639px) {
+    .el-set-grid { grid-template-columns: minmax(0, 1fr); }
+    .el-set-search { max-width: none; }
+    .el-set-mode { height: 44px; padding: 0 10px; }
+    .el-set-foot .el-btn { height: 40px; }
+    .el-set-table thead th + th, .el-set-table td { width: 72px; }
+  }
+}
