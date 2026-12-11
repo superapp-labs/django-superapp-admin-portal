@@ -1,10 +1,67 @@
-/* List pages (ui/admin/change_list.html; themes/stripe/DESIGN_SYSTEM.md §8 List, §9, §10): count cards, filter
- * chips, the toolbar and the bulk bar that replaces it, the theme's table (results.html, ui/table.py), its loading,
- * empty and failed states, the pagination; phones get stacked cards. Tokens only. */
+/* List pages (ui/admin/change_list.html; themes/stripe/DESIGN_SYSTEM.md §8 List, §9, §10): saved views as tabs (and
+ * the count cards of `ui_view_counts`), the toolbar (instant search, Filter: filters.css, Table settings: columns.css),
+ * the theme's table (results.html, ui/table.py) with its hover quick actions, wrapped cells and marked search words,
+ * its loading, empty, "No results" and failed states, the pagination and the floating bulk bar; phones get stacked
+ * cards. The filter chips component stays for other pages. Tokens only. */
 @layer components {
-  .el-dt-page { gap: 20px; }
-  .el-dt-page .el-page-header + .el-dt-views:not(:has(.el-ccards)) { display: none; }
-  .el-dt-views:not(:has(.el-ccards)), .el-dt-chips:not(:has(.el-fchips)) { display: none; }
+  .el-dt-page { gap: 16px; }
+  .el-dt-chips:not(:has(.el-fchips)) { display: none; }
+
+  /* Saved views as tabs (ui/list/views.html): bordered, the current one with a 2 px ink border; "+ Save as" in the
+   * accent; the person's own drag into another order. One row; it scrolls sideways where it doesn't fit. */
+  .el-views { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .el-views:not(:has(.el-vtab, .el-ccards)) { display: none; }
+  .el-vtabs { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px; margin: -2px; }
+  .el-vtabs::-webkit-scrollbar { display: none; }
+  .el-vtab {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px;
+    border: 0; border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text); font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap;
+    text-decoration: none; cursor: pointer; transition: box-shadow var(--dur-2) var(--ease-ui), opacity var(--dur-2) var(--ease-ui);
+  }
+  .el-vtab:hover { box-shadow: inset 0 0 0 1px var(--border-hover); color: var(--text); }
+  .el-vtab[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--text); }
+  .el-vtab:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--primary), var(--focus); }
+  .el-vtab[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text), var(--focus); }
+  .el-vtab.is-own[draggable="true"] { cursor: grab; }
+  .el-vtab.is-dragging { opacity: .45; cursor: grabbing; }
+  .el-vmore-btn { width: 36px; padding: 0; color: var(--text-2); }
+  .el-vsave-btn {
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 10px; border: 0;
+    border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary-text);
+    font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .el-vsave-btn:hover { background: var(--primary-soft); }
+  .el-vsave-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary), var(--focus); }
+  .el-vsave {
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 10px; border-radius: var(--r-card);
+    background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  .el-vsave-input { width: 150px; min-width: 0; height: 30px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+  .el-vsave-input::placeholder { color: var(--placeholder); }
+  .el-vsave-input:focus, .el-vsave-input:focus-visible { outline: none; box-shadow: none; }
+  .el-vsave-cancel, .el-vsave-ok { height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .el-vsave-cancel { color: var(--text-2); }
+  .el-vsave-ok { color: var(--primary-text); }
+  .el-vsave-ok:disabled { opacity: .45; cursor: default; }
+  .el-vsave-cancel:hover, .el-vsave-ok:not(:disabled):hover { background: var(--bg-sub); }
+  .el-vsave :is(.el-vsave-cancel, .el-vsave-ok):focus-visible { outline: none; box-shadow: var(--focus); }
+  .el-vmore { flex: none; }
+  .el-vmore-pop { min-width: 260px; }
+  .el-vmore-row { display: flex; align-items: center; gap: 2px; }
+  .el-vmore-row > .el-pop-opt { flex: 1 1 auto; min-width: 0; }
+  .el-vmore-tick { flex: none; color: var(--text); }
+  .el-vmore-act {
+    display: inline-grid; grid-auto-flow: column; place-items: center; gap: 4px; flex: none; min-width: 28px; height: 28px; padding: 0 6px;
+    border: 0; border-radius: 6px; background: none; color: var(--text-3); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .el-vmore-act:hover { background: var(--bg-sub); color: var(--text); }
+  .el-vmore-act.is-danger:hover, .el-vmore-act.is-confirming { color: var(--danger-text); background: var(--bad-bg); }
+  .el-vmore-act:focus-visible { outline: none; box-shadow: var(--focus); }
+  .el-vmore-confirm { display: none; }
+  .el-vmore-act.is-confirming .el-vmore-confirm { display: inline; }
+  .el-vrename { display: flex; align-items: center; gap: 6px; padding: 4px; }
+  .el-vrename .el-input { height: 28px; }
 
   /* Saved views as count cards: one row; it scrolls sideways where it doesn't fit. */
   .el-ccards { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -48,25 +105,54 @@
   .el-fchips-clear { margin-left: 4px; color: var(--primary-text); font-size: 13px; font-weight: 500; text-decoration: none; }
   .el-fchips-clear:hover { color: var(--primary-hover); text-decoration: underline; }
 
-  /* The toolbar, and the bulk bar that takes its place while rows are ticked. */
-  .el-dt-toolbar { display: flex; align-items: center; min-height: 32px; }
-  .el-dt-tools { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
-  .el-dt-search { position: relative; flex: 0 1 320px; min-width: 0; }
-  .el-dt-search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
-  .el-dt-search .el-input { height: 32px; padding-left: 32px; padding-right: 32px; }
+  /* The toolbar: the search across, then Filter and Table settings (36 px, as the tabs). */
+  .el-dt-toolbar { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .el-dt-search { position: relative; flex: 1 1 auto; min-width: 0; }
+  .el-dt-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .el-dt-search .el-input { height: 36px; padding-left: 34px; padding-right: 36px; border-radius: var(--r-card); }
   .el-dt-search input::-webkit-search-cancel-button { display: none; }
-  .el-dt-search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
-  .el-dt-search.busy > svg { visibility: hidden; }
-  .el-dt-tool-btns { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .el-dt-filter-label-phone { display: none; }
-  .el-dt-bulk {
-    display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 0 8px 0 12px;
-    border-radius: var(--r-card); background: var(--primary-soft); overflow-x: auto; scrollbar-width: none;
+  .el-dt-search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+  .el-dt-search-x {
+    position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; transform: translateY(-50%);
+    border: 0; border-radius: 9999px; background: var(--bg-sub); color: var(--text-2); cursor: pointer;
   }
-  .el-dt-bulk-count { color: var(--text); font-weight: 600; white-space: nowrap; }
-  .el-dt-bulk-sep { flex: none; width: 1px; height: 16px; background: var(--border-strong); }
-  .el-dt-bulk .el-linkish { white-space: nowrap; font-weight: 500; }
-  .el-dt-bulk .el-btn { flex: none; }
+  .el-dt-search-x:hover { background: var(--border); color: var(--text); }
+  .el-dt-search-x:focus-visible { outline: none; box-shadow: var(--focus); }
+  /* A search on its way: the magnifier turns into a small spinner; the old rows stay. */
+  .el-dt-search.busy > svg { visibility: hidden; }
+  .el-dt-search.busy::before {
+    content: ""; position: absolute; left: 13px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border: 2px solid var(--text-3);
+    border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite;
+  }
+  .el-dt-tool-btns { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .el-dt-toolbar > .el-tset { flex: none; }
+
+  /* The bulk bar (bulk_bar.html): dark, floating at the bottom centre while rows are ticked. */
+  .el-dt-bulk {
+    position: fixed; left: 50%; bottom: 24px; z-index: 80; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 32px);
+    min-height: 52px; padding: 0 8px 0 18px; transform: translateX(-50%); border-radius: 12px; background: var(--toast-bg); color: var(--white);
+    box-shadow: var(--sh-3); font-size: 14px; line-height: 20px;
+  }
+  .el-dt-bulk.is-static { position: static; transform: none; align-self: center; }  /* the gallery's sample */
+  .el-dt-bulk-count { padding-right: 8px; font-weight: 600; white-space: nowrap; }
+  .el-dt-bulk-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: rgba(255, 255, 255, 0.2); }
+  .el-dt-bulk-acts { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .el-dt-bulk-acts::-webkit-scrollbar { display: none; }
+  .el-dt-bulk-act, .el-dt-bulk-link, .el-dt-bulk-x {
+    display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--white); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .el-dt-bulk-link { color: rgba(255, 255, 255, 0.8); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+  .el-dt-bulk-act.is-danger { color: color-mix(in srgb, var(--bad-dot) 55%, var(--white)); }
+  .el-dt-bulk-x { width: 32px; padding: 0; justify-content: center; color: rgba(255, 255, 255, 0.75); }
+  :is(.el-dt-bulk-act, .el-dt-bulk-link, .el-dt-bulk-x):hover { background: rgba(255, 255, 255, 0.12); color: var(--white); }
+  :is(.el-dt-bulk-act, .el-dt-bulk-link, .el-dt-bulk-x):focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
+  .el-bulk-in { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+  .el-bulk-out { transition: opacity var(--dur-2) ease-in, transform var(--dur-2) ease-in; }
+  .el-bulk-from { opacity: 0; transform: translate(-50%, 8px); }
+  @media (prefers-reduced-motion: reduce) { .el-bulk-in, .el-bulk-out { transition: opacity var(--dur-2) linear; } .el-bulk-from { transform: translateX(-50%); } }
+  html[data-motion="reduced"] :is(.el-bulk-in, .el-bulk-out) { transition: opacity var(--dur-2) linear; }
+  html[data-motion="reduced"] .el-bulk-from { transform: translateX(-50%); }
 
   /* The table: no frame of its own; header 12/16 600 in --text-3, rows --row-h with a divider. */
   .el-dt-results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -105,6 +191,17 @@
   .el-dt .el-dt-menu { width: 48px; padding: 0 8px 0 4px; text-align: right; }
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
+  .el-dt-quick { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .el-dt tbody .el-dt-quick .el-btn:hover { color: var(--text); background: var(--bg-sub); }
+  /* The row's quick actions and "…" show on hover or focus (always on touch screens), and while its menu is open. */
+  @media (hover: hover) {
+    .el-dt tbody > tr:not(:hover):not(:focus-within) .el-dt-quick:not(:has([aria-expanded="true"])) { opacity: 0; }
+  }
+  /* "Wrap cells" (Table settings): long cells wrap instead of being cut. */
+  .el-dt.is-wrap tbody > tr > :is(td, th) { height: auto; min-height: var(--row-h); padding-top: 10px; padding-bottom: 10px; white-space: normal; }
+  .el-dt.is-wrap tbody .el-dt-text { max-width: 360px; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  /* The search's words in the rows (data_table.js markMatches). */
+  .el-dt mark.el-hl { padding: 0 1px; border-radius: 2px; background: var(--warn-bg); color: inherit; }
   .el-dt-errors td { padding: 8px 12px; color: var(--danger-text); }
   /* The tick boxes show on hover and once a row is ticked (always on touch screens). */
   @media (hover: hover) {
@@ -141,7 +238,12 @@
   .el-dt-pages { display: flex; gap: 8px; }
   .el-dt-foot { color: var(--text-3); font-size: 13px; }
 
-  /* Empty states: nothing yet (with the add action), or nothing that matches (with "Clear filters"). */
+  /* Nothing matches the search or filters: Stripe's grey panel in the table's place, "Clear all" on the right. */
+  .el-dt-noresults { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px 14px 18px; border-radius: var(--r-card); background: var(--bg-sub); }
+  .el-dt-noresults h2 { color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .el-dt-noresults p { color: var(--text-2); font-size: 14px; line-height: 20px; }
+
+  /* Empty states: nothing yet (with the add action). */
   .el-dt-empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 64px 24px; text-align: center; }
   .el-dt-empty-tile { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 8px; border-radius: 12px; background: var(--bg-sub); color: var(--text-2); }
   .el-dt-empty-state h2 { color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
@@ -162,10 +264,10 @@
     .el-dt-search { flex: 1 1 auto; }
     .el-dt-search kbd { display: none; }
     .el-dt-search .el-input { font-size: 16px; }
-    .el-dt-tool-btns .el-colpick, .el-dt-tool-btns .el-dt-export { display: none; }
-    .el-dt-filter-label { display: none; }
-    .el-dt-filter-label-phone { display: inline; }
+    .el-dt-toolbar > .el-tset { display: none; }
     .el-ccard { flex: 0 0 auto; min-width: 0; }
+    .el-dt-noresults { flex-wrap: wrap; }
+    .el-dt-bulk { bottom: 16px; padding-left: 14px; }
     .el-dt-scroll:has(> .el-dt:not(.el-dt-mini)) { overflow: visible; }
     .el-dt:not(.el-dt-mini), .el-dt:not(.el-dt-mini) tbody { display: block; width: 100%; }
     .el-dt:not(.el-dt-mini) thead { display: none; }
@@ -181,6 +283,7 @@
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role="fact"] { grid-column: 1 / 3; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 13px; text-align: left; }
     .el-dt:not(.el-dt-mini) tbody > tr > .el-dt-menu { display: block; grid-row: 1; grid-column: 3; width: auto; padding: 0; position: static; box-shadow: none; }
     .el-dt:not(.el-dt-mini) tbody > tr > .el-dt-menu .el-btn { width: 32px; height: 32px; margin-top: -6px; }
+    .el-dt:not(.el-dt-mini) tbody .el-dt-quick > a[data-ui-drawer] { display: none; }  /* the card opens the record */
     .el-dt:not(.el-dt-mini) tbody > tr:has(.el-dt-link)::after {
       content: ""; grid-row: 2 / span 2; grid-column: 3; justify-self: center; align-self: center; width: 16px; height: 16px; background: var(--text-3);
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
@@ -266,5 +369,29 @@
   .el-label-short { display: none; }
   @media (max-width: 900px) {
     .el-search-btn .el-label-short { display: inline; }
+  }
+
+  /* The Export dialog (ui/admin/export_body.html): date range radios with their dates, the columns preset and its
+   * grouped boxes. */
+  .el-xp { display: flex; flex-direction: column; gap: 20px; }
+  .el-xp-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .el-xp-legend { padding: 0 0 4px; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .el-xp-hint { margin-left: 4px; color: var(--text-3); font-weight: 400; }
+  .el-xp-ranges { display: flex; flex-direction: column; gap: 0; }
+  .el-xp-radio { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding: 4px 0; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-radio .el-radio { flex: none; margin-top: 2px; }
+  .el-xp-radio-label { flex: none; min-width: 112px; }
+  .el-xp-dates { min-width: 0; color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-custom { padding: 4px 0 0 26px; }
+  .el-xp-custom .el-drp-fields { flex-direction: row; gap: 8px; }
+  .el-xp-preset { width: 240px; max-width: 100%; }
+  .el-xp-cols { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .el-xp-colgroup { display: flex; flex-direction: column; gap: 2px; }
+  .el-xp-colhead { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 8px; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .el-xp-colboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-left: 18px; }
+  @media (max-width: 639.98px) {
+    .el-xp-colboxes { grid-template-columns: minmax(0, 1fr); }
+    .el-xp-radio { min-height: 44px; align-items: center; }
+    .el-xp-radio .el-radio { margin-top: 0; }
   }
 }

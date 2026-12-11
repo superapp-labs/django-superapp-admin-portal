@@ -2,11 +2,14 @@
 The theme's table of a list page (ui/table.py; themes/stripe/DESIGN_SYSTEM.md §10): real table semantics, a header
 of sortable columns (an arrow on hover and on the sorted one; htmx swaps only the results), rows of --row-h whose key
 cell is a real link (the whole row opens it: js/components/list.js), the tick box column (shown on hover and while
-rows are ticked), and the row's "…" menu last. The first column and the menu stay put while a wide table scrolls
-sideways, with a soft shadow on the side that has more (js/components/data_table.js). Context: table, cl.
+rows are ticked), and last the row's quick actions ("Edit", opening the record's change view in a drawer) and "…"
+menu, shown on hover (always on touch screens). The first column and the menu stay put while a wide table scrolls
+sideways, with a soft shadow on the side that has more (js/components/data_table.js). "Wrap cells" (Table settings)
+lets long cells wrap. The row menu is the one include below (swap it for another menu there). Context: table, cl,
+ui_wrap.
 {% endcomment %}{% for hidden in table.hidden_fields %}{{ hidden }}{% endfor %}
 <div class="el-dt-scroll" data-dt-scroll{% if not cl.model_admin.ui_row_link %} data-no-row-link{% endif %}>
-    <table id="{{ table_id|default:"result_list" }}" class="el-dt{% if table.has_check %} has-check{% endif %}">
+    <table id="{{ table_id|default:"result_list" }}" class="el-dt{% if table.has_check %} has-check{% endif %}{% if ui_wrap %} is-wrap{% endif %}">
         <thead>
             <tr>
                 {% for column in table.columns %}
@@ -24,7 +27,7 @@ sideways, with a soft shadow on the side that has more (js/components/data_table
                 {% if row.errors %}<tr class="el-dt-errors"><td colspan="{{ table.columns|length|add:1 }}">{{ row.errors }}</td></tr>{% endif %}
                 <tr data-pk="{{ row.pk }}">
                     {% for cell in row.cells %}<{{ cell.tag }} class="field-{{ cell.name }} el-dt-{{ cell.kind }}{% if forloop.counter0 == table.sticky %} is-sticky{% endif %}"{% if cell.tag == "th" %} scope="row"{% endif %}{% if cell.role %} data-role="{{ cell.role }}"{% endif %}{% if cell.title %} title="{{ cell.title }}"{% endif %}>{% if cell.kind == "check" %}<span class="el-dt-box">{{ cell.html }}</span>{% else %}{{ cell.html }}{% endif %}</{{ cell.tag }}>{% endfor %}
-                    <td class="el-dt-menu">{% include "ui/components/row_menu.html" with items=row.menu name=row.label %}</td>
+                    <td class="el-dt-menu"><span class="el-dt-quick">{% if row.edit %}<a class="el-btn el-btn-ghost el-btn-sm el-btn-icon" href="{{ row.edit }}" data-ui-drawer data-no-prefetch aria-label="{% blocktrans with name=row.label %}Edit {{ name }}{% endblocktrans %}" data-tip="{% trans 'Edit' %}">{% icon "edit" size=15 %}</a>{% endif %}{% include "ui/components/row_menu.html" with items=row.menu name=row.label %}</span></td>
                 </tr>
             {% endfor %}
         </tbody>

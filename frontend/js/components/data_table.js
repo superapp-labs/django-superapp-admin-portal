@@ -1,21 +1,25 @@
 /* The theme's list page and data table (ui/admin/change_list.html, results.html; DESIGN_SYSTEM.md §10).
- * - elDataList (the list page, $root): counts the ticked rows (the bulk bar takes the toolbar's place while any
- *   is ticked; "Select all 844" ticks the other pages too: Django's select_across), the header box ticks the
- *   page, Esc or "Clear" unticks; while htmx fetches the results (search, a view, a chip, sorting, a page) the
- *   rows turn into skeleton bars after 150 ms; a failed fetch shows the banner with "Try again".
- * - elChipMenu: a filter chip's menu (elMenu), whose last entry opens the Filter sheet.
+ * - elDataList (the list page, $root): counts the ticked rows (the floating bulk bar shows while any is ticked;
+ *   "Select all 844" ticks the other pages too: Django's select_across), the header box ticks the page, Esc or ✕
+ *   unticks; while htmx fetches the results (a view, a filter, sorting, a page) the rows turn into skeleton bars
+ *   after 150 ms (a search keeps the old rows, its icon turns into a spinner); a failed fetch shows the banner with
+ *   "Try again".
+ * - elListSearch: the search field's ✕ (shown while it has text) clears it and searches again.
+ * - The search's words are marked in the rows (<mark>, on text nodes only: no HTML is parsed).
  * - elNotice: a notice × hides; a cookie keeps it hidden on the next visits (the server leaves it out).
  * - Tables that scroll sideways ([data-dt-scroll]) show a soft shadow on the side that has more
  *   (--dt-more-start / --dt-more-end); a table that fits gets `is-fit` (no scroll box, so its header can stick
  *   under the top bar). */
-import { menu } from "./menu.js";
-
 const ROW_BOX = "input.action-select";
 const SKELETON_AFTER_MS = 150;
 const RESULTS = "ui-results";
 
 function isResults(event) {
   return event.detail?.target?.id === RESULTS;
+}
+
+function fromSearch(event) {
+  return event.detail?.elt?.id === "changelist-search";
 }
 
 export function dataList() {
@@ -47,6 +51,11 @@ export function dataList() {
         this.failed = false;
         clearTimeout(timer);
         const target = event.detail.target;
+        if (fromSearch(event)) {
+          // Stripe: the old rows stay while the new ones come.
+          event.detail.elt.classList.add("busy");
+          return;
+        }
         timer = setTimeout(() => {
           target.classList.add("is-loading");
           target.setAttribute("aria-busy", "true");
@@ -55,6 +64,7 @@ export function dataList() {
       root.addEventListener("htmx:afterRequest", (event) => {
         if (!isResults(event)) return;
         clearTimeout(timer);
+        root.querySelector("#changelist-search")?.classList.remove("busy");
         event.detail.target.classList.remove("is-loading");
         event.detail.target.removeAttribute("aria-busy");
       });
@@ -99,14 +109,79 @@ export function dataList() {
   };
 }
 
-export function chipMenu() {
+export function listSearch() {
   return {
-    ...menu(),
-    openSheet() {
-      this.close();
-      this.filterOpen = true;
+    filled: false,
+    init() {
+      this.filled = Boolean(this.$root.querySelector("#searchbar")?.value);
+    },
+    typed() {
+      this.filled = Boolean(this.$root.querySelector("#searchbar")?.value);
+    },
+    clear() {
+      const input = this.$root.querySelector("#searchbar");
+      if (!input) return;
+      input.value = "";
+      this.filled = false;
+      input.dispatchEvent(new Event("search", { bubbles: true }));
+      input.focus();
     },
   };
+}
+
+const MARKED = "td:not(.el-dt-menu):not(.el-dt-check):not(.el-dt-status), th[scope=row]";
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// The search's words, marked in the rows' text (Stripe highlights the matching part).
+export function markMatches(root = document) {
+  const results = root.querySelector?.("#ui-results") || document.getElementById("ui-results");
+  const table = results?.querySelector("#result_list");
+  const words = (results?.dataset.query || "").split(/\s+/).filter((word) => word.length >= 2).map(escapeRegExp);
+  if (!table || !words.length) return;
+  const pattern = new RegExp(`(${words.join("|")})`, "gi");
+  table.querySelectorAll(`tbody ${MARKED.split(", ").join(", tbody ")}`).forEach((cell) => {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const text = node.nodeValue;
+      pattern.lastIndex = 0;
+      if (!text || !pattern.test(text) || node.parentElement?.closest("mark, button, .el-row-menu")) continue;
+      const parts = text.split(pattern);
+      const fragment = document.createDocumentFragment();
+      parts.forEach((part, index) => {
+        if (!part) return;
+        if (index % 2 === 1) {
+          const mark = document.createElement("mark");
+          mark.className = "el-hl";
+          mark.textContent = part;
+          fragment.appendChild(mark);
+        } else {
+          fragment.appendChild(document.createTextNode(part));
+        }
+      });
+      node.replaceWith(fragment);
+    }
+  });
+}
+
+// The header's Export follows the list's current search, filters and view (the results carry its address).
+function followExport() {
+  const href = document.getElementById("ui-results")?.dataset.exportHref;
+  const link = document.querySelector("a[data-ui-export]");
+  if (href && link) link.setAttribute("href", href);
+}
+
+export function initMatches() {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => markMatches());
+  else markMatches();
+  document.addEventListener("htmx:afterSettle", () => {
+    markMatches();
+    followExport();
+  });
 }
 
 export function notice() {

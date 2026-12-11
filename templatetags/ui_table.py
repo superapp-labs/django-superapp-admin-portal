@@ -42,7 +42,7 @@ def ui_rail_value(field: Any) -> Any:
 
 @register.simple_tag
 def ui_table_samples() -> dict[str, Any]:
-    """Sample data for the gallery's "Data tables" section (ui/gallery/sections/data.html): count cards, chips, a
+    """Sample data for the gallery's "Data tables" section (ui/gallery/sections/data.html): view tabs, pills, a
     table of each column kind, a pager and a property list, drawn by the same templates as a list page."""
     import datetime as dt  # noqa: PLC0415
     from types import SimpleNamespace  # noqa: PLC0415
@@ -91,19 +91,11 @@ def ui_table_samples() -> dict[str, Any]:
             {"label": _("Failed"), "count": 12, "href": "#", "current": False},
             {"label": _("Pending"), "count": 3, "href": "#", "current": False},
         ],
-        "chips": [
-            {"title": _("Status"), "active": True, "value": _("Paid"), "choices": [
-                {"label": _("Paid"), "href": "#", "selected": True}, {"label": _("Failed"), "href": "#", "selected": False}],
-             "more": False, "sheet": False, "remove": "#"},
-            {"title": _("Currency"), "active": False, "value": "", "choices": [
-                {"label": "EUR", "href": "#", "selected": False}, {"label": "USD", "href": "#", "selected": False}],
-             "more": False, "sheet": False, "remove": "#"},
-            {"title": _("Created"), "active": False, "value": "", "choices": [], "more": False, "sheet": True, "remove": "#"},
-        ],
+        "pills": [{"title": _("Status"), "value": _("Paid")}, {"title": _("Created"), "value": _("Last 7 days")}],
         "table": Table(columns=columns, rows=rows),
         "cl": SimpleNamespace(ui_pager=pager, model_admin=SimpleNamespace(ui_row_link=False), ui_filtered=False,
                               ui_clear_filters="#", opts=SimpleNamespace(verbose_name_plural=_("payments"))),
-        "filtered": SimpleNamespace(ui_filtered=True, ui_clear_filters="#"),
+        "filtered": SimpleNamespace(ui_filtered=True, ui_clear_filters="#", query="jane"),
         "empty_page": SimpleNamespace(primary=Action(_("Add payment"), href="#", icon="plus", variant="primary", kbd="N")),
         "rail": [
             DetailRow(_("ID"), "pay_0001", mono=True, copy=True),

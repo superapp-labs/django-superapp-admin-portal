@@ -9,7 +9,6 @@ from typing import Any
 from urllib.parse import urlencode
 
 from django.contrib import admin
-from django.contrib.admin import DateFieldListFilter
 from django.db import models
 from django.db.models import Q
 from django.http import HttpRequest
@@ -54,18 +53,19 @@ class CustomerAdmin(SuperAppModelAdmin):
         "phone",
     )
     default_hidden_columns = ("public_id_cell", "phone")
-    list_filter = ("country", ("created", DateFieldListFilter), "currency")
+    list_filter = ("created", "country", "balance", "currency")
     search_fields = ("name", "email", "public_id", "phone")
     resource_classes = [CustomerResource]
 
     ui_summary = _("The people and businesses that pay you.")
     ui_add_label = _("Add customer")
     ui_add_summary = _("Add the details you have; you can change them later.")
-    ui_quick_filters = (
-        QuickFilter("recent", _("Recent customers"), q=recent_q),
-        QuickFilter("credit", _("With credit"), q=Q(balance__lt=0)),
-        QuickFilter("owing", _("Owing"), q=Q(balance__gt=0)),
+    ui_quick_filters = (QuickFilter("recent", _("Recent customers"), q=recent_q),)
+    ui_views = (
+        (_("With credit"), {"balance__lt": "0"}, {"key": "credit"}),
+        (_("Owing"), {"balance__gt": "0"}, {"key": "owing"}),
     )
+    ui_export_date_field = "created"
     empty_state = _("No customers yet.")
 
     readonly_fields = ("public_id", "created", "spend_cell")

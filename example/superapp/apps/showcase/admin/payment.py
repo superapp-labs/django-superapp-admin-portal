@@ -1,15 +1,13 @@
-"""Payments: the list Stripe opens on (count cards, chips, the amount first) and a record page like Stripe's: the
-timeline first, actions that follow the payment's state (Refund when it can be refunded, Capture / Cancel while it is
-uncaptured), the refund and cancel dialogs."""
+"""Payments: the list Stripe opens on (view tabs, the Filter popover, the amount first) and a record page like
+Stripe's: the timeline first, actions that follow the payment's state (Refund when it can be refunded, Capture /
+Cancel while it is uncaptured), the refund and cancel dialogs."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from django.contrib import admin, messages
-from django.contrib.admin import DateFieldListFilter
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -19,7 +17,7 @@ from unfold.decorators import action, display
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin
 from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui import record_views
-from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.pages import DetailRow
 from superapp.apps.admin_portal.ui.record import time_html
 from superapp.apps.admin_portal.ui.record_actions import ObjectAction
 from superapp.apps.admin_portal.ui.timeline import TimelineEntry
@@ -41,7 +39,7 @@ class PaymentAdmin(SuperAppModelAdmin):
         "public_id_cell", "fee_cell", "currency",
     )  # fmt: skip
     default_hidden_columns = ("public_id_cell", "fee_cell", "currency")
-    list_filter = ("status", "method", ("created", DateFieldListFilter), "currency")
+    list_filter = ("created", "amount", "status", "method", "customer", "currency")
     search_fields = ("public_id", "description", "customer__email", "customer__name", "last4")
     list_select_related = ("customer",)
     list_per_page = 25
@@ -50,13 +48,15 @@ class PaymentAdmin(SuperAppModelAdmin):
     ui_summary = _("Every charge your customers made, newest first.")
     ui_add_label = _("Create payment")
     ui_add_form = CreatePaymentForm
-    ui_quick_filters = (
-        QuickFilter("succeeded", _("Succeeded"), q=Q(status=PaymentStatus.SUCCEEDED)),
-        QuickFilter("refunded", _("Refunded"), q=Q(status=PaymentStatus.REFUNDED)),
-        QuickFilter("uncaptured", _("Uncaptured"), q=Q(status=PaymentStatus.UNCAPTURED)),
-        QuickFilter("failed", _("Failed"), q=Q(status=PaymentStatus.FAILED)),
-        QuickFilter("disputed", _("Disputed"), q=Q(status=PaymentStatus.DISPUTED), more=True),
+    ui_views = (
+        (_("All"), {}),
+        (_("Succeeded"), {"status__exact": PaymentStatus.SUCCEEDED}, {"key": "succeeded"}),
+        (_("Refunded"), {"status__exact": PaymentStatus.REFUNDED}, {"key": "refunded"}),
+        (_("Uncaptured"), {"status__exact": PaymentStatus.UNCAPTURED}, {"key": "uncaptured"}),
+        (_("Failed"), {"status__exact": PaymentStatus.FAILED}, {"key": "failed"}),
+        (_("Disputed"), {"status__exact": PaymentStatus.DISPUTED}, {"key": "disputed", "more": True}),
     )
+    ui_export_date_field = "created"
     empty_state = _("No payments yet.")
 
     actions_hidden = ["capture_payment"]

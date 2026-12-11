@@ -226,10 +226,12 @@ Last 7 days ▾", "Daily ▾", "Compare | Previous period ▾") → modules in a
 8 px gap, white cards radius 8, padding 16) → a right rail (≈ 30 %) of supporting modules (balance, payouts,
 recommendations on `--bg-sub`).
 
-**List**: title + header actions (export and analyse as 30 px icon buttons, then the create button with its
-`N` hint) → optional dismissible promo/notice → saved views as count cards → filter chips row (+ "Clear filters"
-while one is active) → toolbar (search, "Edit columns") → table → "Viewing 1–20 of 844 results" with Previous /
-Next. See §10.
+**List** (Stripe's current list): title + header actions (export and import as 30 px icon buttons, "…", then the
+create button with its `N` hint) → optional dismissible promo/notice → saved views as tabs ("All", the list's own,
+the person's; "+ Save as" while the search or filters differ from the view; "⋯" for the rest) → toolbar (search
+across, then "Filter" and the Table settings icon) → the applied filters as pills (+ "Clear filters") → table →
+"Viewing 1–20 of 844 results" with Previous / Next; a dark bar floats at the bottom while rows are ticked. A review
+queue keeps count cards in place of the tabs (`ui_view_counts`). See §10.
 
 **Detail** (a record; read-only: every change opens a container over it): breadcrumbs of ancestors only
 ("Customers") → title (the record's name, 28/36; an amount as "€102.94" with a lighter "EUR") with its status badge →
@@ -321,8 +323,11 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
 | **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
 | **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
-| **Count cards** (saved views) | a row of 38 px cards (radius 8, 1 px `--border-strong`, padding 7 × 11): label 14 500 + count; selected = 2 px `--text` border (or accent in the notifications panel). Click filters the list; the count is the number of rows behind it. `ui/components/count_cards.html` (`.el-ccards`, `.el-ccard`); a list's come from `ui_quick_filters`. |
-| **Chip** [Chip] | 28 px, radius full, 12-14 px. Suggested (no value): dashed border, "⊕ Status". Active: "Status \| Succeeded" (label grey, value accent) with a dropdown to change and × to clear. `ui/components/filter_chips.html` (`.el-fchip`, `elChipMenu`); a lookup no filter covers (a "View all" link's `?customer__id__exact=12`) is a chip with only its × (`ui/lookup_chips.py`). |
+| **View tabs** (saved views) | 36 px bordered tabs (radius 8, 1 px `--border`, 14/20 600), the current one with a 2 px `--text` border; no counts. "+ Save as" (2 px accent outline) appears while the search or filters differ from the view and turns into "Name your view" with Cancel and Save in place; "⋯" lists every view (✓ on the current one) and renames or deletes (asks "Delete?" first) the person's own, which drag into another order (mouse, or Alt + ← / →). `ui/list/views.html` (`.el-vtabs`, `.el-vtab`, `.el-vsave`, `.el-vmore`; `elViews`). |
+| **Count cards** (a review queue's views) | a row of 38 px cards (radius 8, 1 px `--border-strong`, padding 7 × 11): label 14 500 + count; selected = 2 px `--text` border (or accent in the notifications panel). Click filters the list; the count is the number of rows behind it. `ui/components/count_cards.html` (`.el-ccards`, `.el-ccard`); a list shows them in place of tabs with `ui_view_counts = True`. |
+| **Filter** (popover) | one "Filter" button (36 px; "2 filters" in the accent while any is on) opens a 320 px popover: "Filter" and the list's filters (searchable past 8), an applied one with its value as a pill; a filter drills into its own view: ‹ back, the operator, the value, a full-width Apply that waits for a value. Dates: is in the last N days / weeks / months, is equal to, is between (the date range control), is on or after, is before or on; numbers: equal, between, greater, less; choices and Yes / No: boxes; related records: a search with boxes; text: contains / is equal to. Esc closes from any level; a phone gets a bottom sheet. `ui/list/filter.html`, `filter_field.html` (`.el-filter*`; `elFilterPop`, `elFilterField`). |
+| **Filter pill** | the applied filters above the table: 28 px, radius full, on `--primary-soft` with a `--brand-border` ring: "Status \| Succeeded, Refunded" (title `--text-2`, value accent) and ⊗; the name reopens the popover at that filter. A lookup no filter covers (a "View all" link's `?customer__id__exact=12`) is a pill with only its ⊗ (`ui/lookup_chips.py`). `ui/list/pills.html` (`.el-fpill*`). |
+| **Chip** [Chip] | 28 px, radius full, 12-14 px. Suggested (no value): dashed border, "⊕ Status". Active: "Status \| Succeeded" (label grey, value accent) with a dropdown to change and × to clear. `ui/components/filter_chips.html` (`.el-fchip`, `elChipMenu`), for pages other than lists (an overview's filters). |
 | **Tabs** [Tabs] | 14 500 labels, 16-24 px apart, active 600 with a 2 px underline in accent (moves 240 ms), a full-width 1 px divider below. In the URL. |
 | **Segmented control** | a pill track on `--bg-sub` with a white sliding thumb (`--sh-1`), 28 px. |
 | **Menu** [Menu] | `--raised`, `--pop`, radius 8, padding 4; items 32 px with 16 px icon, shortcut right in caption; groups divided; destructive items in red at the end. |
@@ -375,46 +380,69 @@ Where each one is (the gallery shows them with their arguments):
 
 ## 10. Data tables
 
-- **Toolbar**: count cards → chips → (search input with "Search by name, email, etc.", "Filter", "Edit columns",
-  "Export"). Filter and sort state live in the URL.
+- **Toolbar**: view tabs → (search input with "Search by name, email, etc." across, "Filter", Table settings) →
+  filter pills. Views, filters, sorting and rows per page live in the URL as plain Django lookups
+  (`?status__in=succeeded,refunded&created__date__gte=2026-12-05`).
+- **Search** is instant (debounced, `?q=`): the old rows stay while the new ones come (the magnifier turns into a
+  spinner), the matching words are marked in the rows, ✕ clears it.
+- **Table settings** (the sliders icon): "Wrap cells", the columns as boxes that apply at once and drag into another
+  order (the first stays first), rows per page (`ui_per_page_choices`, with the list's own), "Reset to default"; per person.
 - **Header**: 12/16 600 `--text-3`, sentence case, no background, 1 px divider below, sortable columns show an arrow
   on hover and when active. Sticky under the top bar on long lists.
 - **Rows**: 40 px (32 compact), 14/20, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
   record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
 - **Columns**: key column first (amount or name, 600, `tabular-nums`, currency code after in `--text-3`
   "€24.00 EUR"), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
-  date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's "…" menu (32 px icon button, always
-  present, opens: Open, the admin's row actions, Copy ID, destructive last). Numbers right-aligned.
-- **Selection**: a checkbox column appears on hover and stays once one row is chosen; a bulk bar replaces the
-  toolbar ("3 selected · Export · Delete · Clear").
+  date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
+  "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
+  on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
+  Numbers right-aligned.
+- **Selection**: a checkbox column appears on hover and stays once one row is chosen; a dark bar floats at the
+  bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
 - **Pagination**: "Viewing **1–20** of **844** results" left, "Previous" "Next" small secondary buttons right
-  (disabled at the ends). Cursor-like: no page numbers. Rows per page in the "Edit columns" menu (20 / 50 / 100).
+  (disabled at the ends). Cursor-like: no page numbers. Rows per page in Table settings.
+- **Export** (a dialog, md): what it covers (the view's rows, with its search and filters) as the summary; the
+  format; the date range as radios that say their dates ("Last 7 days · 5 Dec 2026 → 11 Dec 2026", All, Custom
+  with the date range control); the columns: "Default (5)" (the visible ones), "All columns (12)" or "Custom"
+  (boxes grouped by the record's sections, each with "Select all"). Date-time columns are in UTC and say so
+  ("created (UTC)"); CSV streams.
 - **Horizontal overflow**: the table scrolls inside its card with inset edge shadows; the first column stays put.
 - **States**: skeleton rows (8, bars of varied width) while loading; empty with no data → the empty state with the
-  create action; empty because of filters → "No results match these filters." + "Clear filters", never the
-  create action; error → a critical banner above the table with "Try again".
-- **Phone**: rows become stacked cards (key value + status on top, two secondary facts below, chevron), the
-  toolbar collapses to search + a "Filters" sheet.
+  create action; empty because of a search, filters or a view → a grey panel (`--bg-sub`, radius 8) in the table's
+  place: "No results" / "Try searching by ID, description or email." and "Clear all" (back to the view as saved),
+  never the create action; error → a critical banner above the table with "Try again".
+- **Phone**: rows become stacked cards (key value + status on top, two secondary facts below, chevron), the tabs
+  scroll sideways, the toolbar is search + "Filter" (a bottom sheet); Table settings stay on wider screens.
 - **On a record page** (related records, inlines): the compact kind (`.el-dt-mini .el-dt-related`): the same header
   and rows, at most five, no toolbar, no pager; "N results" under it opens the full list filtered by the record, the
   "…" shows on hover or focus. Its rows come from the related admin's own queryset, in one query, with its columns.
 
 **Built as** (every list of a `SuperAppModelAdmin`; options in themes/stripe/CLAUDE.md "Lists and records"):
 
-- `ui/admin.py` `UIChangeList`: `ui_views` (count cards: every view's count in one conditional-aggregation query,
-  cached `ui_count_cache` seconds under a key made from the scoped query, only when counting was slow),
-  `ui_filter_chips` / `ui_chips` / `ui_clear_filters`, `ui_table`, `ui_pager`, `ui_any_rows`; every foreign key in
+- `ui/admin.py` `UIChangeList`: `ui_tabs` (alias `ui_views`: "All", `ui_quick_filters`, `ui_views`, the person's
+  `SavedView`s; `ui_current_tab`, `ui_dirty`; with `ui_view_counts` every view's count in one conditional-aggregation
+  query, cached `ui_count_cache` seconds under a key made from the scoped query, only when counting was slow),
+  `ui_filters` / `ui_pills` / `ui_clear_filters`, `ui_table`, `ui_pager`, `ui_any_rows`; every foreign key in
   `list_display` joined when `list_select_related` isn't set.
+- `ui/list_views.py` (tabs, "+ Save as", rename / delete / order: POSTs to the list, the person's own views only),
+  `ui/filters/` (`fields.py`: `DateFilter`, `NumberFilter`, `ChoicesFilter`, `BooleanFilter`, `TextFilter`,
+  `RelatedFilter`, Django `FieldListFilter`s writing plain lookups; `popover.py`: what the popover and pills show),
+  `ui/columns.py` (Table settings: `ColumnChoice` hidden, order, wrap), `ui/list_export.py` (the export's range,
+  column groups, UTC, streamed CSV).
 - `ui/table.py` `build(cl)`: `Table` of `Column` / `Row` / `Cell`, kinds `check`, `key`, `status`, `number`, `date`,
   `bool`, `text`; `short_date` (the language's DATETIME_FORMAT without this year), `row_menu` (Open, the admin's
   row actions, Copy ID, History, destructive last).
-- Templates `ui/admin/change_list.html` (partials `ui-views`, `ui-chips`, `ui-tools`, `ui-results`: a search or a
-  chip swaps only the results, the rest out of band), `results.html` (`table.el-dt` in `.el-dt-scroll`),
-  `pager.html` (`.el-dt-pager`), `bulk_bar.html` (`.el-dt-bulk`), `list_empty.html` (`.el-dt-empty-state`),
-  `list_notice.html`; `ui/components/row_menu.html`; the filter sheet `unfold/helpers/change_list_filter_vertical.html`.
+- Templates `ui/admin/change_list.html` (partials `ui-views`, `ui-tools`, `ui-pills`, `ui-results`: a search, a
+  filter or a tab swaps only the results, the rest out of band), `ui/list/` (`views.html`, `filter.html`,
+  `filter_row.html`, `filter_field.html`, `pills.html`, `table_settings.html`), `results.html` (`table.el-dt` in
+  `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`), `bulk_bar.html`
+  (`.el-dt-bulk`), `list_empty.html` (`.el-dt-noresults`, `.el-dt-empty-state`), `list_notice.html`,
+  `export_container.html` / `export_form.html` / `export_body.html`; `ui/components/row_menu.html`.
 - `frontend/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),
-  `elChipMenu`, `elNotice`, `initTableEdges` (edge shadows); CSS in `frontend/css/components/list.css` (`.el-dt*`,
-  `.el-ccard`, `.el-fchip`) and `detail.css`.
+  `elListSearch`, `markMatches`, `elNotice`, `initTableEdges` (edge shadows); `filters.js` (`elFilterPop`,
+  `elFilterField`), `list_views.js` (`elViews`, `sortable`), `table_settings.js` (`elTableSettings`),
+  `exchange.js` (`elExportFields`); CSS in `frontend/css/components/list.css` (`.el-dt*`, `.el-vtab*`, `.el-ccard`,
+  `.el-xp*`), `filters.css` (`.el-filter*`, `.el-fpill*`), `columns.css` (`.el-tset*`) and `detail.css`.
 - Density: `html[data-density="compact"]` sets `--row-h` to 32 px. The header sticks under the top bar only while
   the table fits its width (a table that scrolls sideways keeps its header in place).
 - Unfold's own list (`ui_list = False`): the same header, rows, hover and selection from the tokens
@@ -505,6 +533,8 @@ row each with an example: [components/README.md](../../components/README.md)). S
   until the next page.
 - **A step that can't run** (a wizard on a record in the wrong status): the drawer says why in a critical banner and
   offers no Next; the record's action shows disabled with that reason as its tooltip.
+- **No results** (a search or filters that leave nothing): a quiet grey panel where the content was, "No results",
+  what to try, and one way back ("Clear all"); never an empty-state illustration or a create action.
 
 ## 14. Notifications
 
