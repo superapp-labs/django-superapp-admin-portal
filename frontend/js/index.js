@@ -5,6 +5,7 @@ import { drawer } from "./components/drawer.js";
 import { initContainers } from "./components/containers.js";
 import { initContainerInlines } from "./components/container_inlines.js";
 import { menu } from "./components/menu.js";
+import { rowMenu } from "./components/row_menu.js";
 import { initToasts } from "./components/toasts.js";
 import { initWhen } from "./components/when.js";
 import { initCopy } from "./components/copy.js";
@@ -78,6 +79,7 @@ document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
   registerCsp(Alpine);
   Alpine.data("elMenu", menu);
+  Alpine.data("elRowMenu", rowMenu);
   Alpine.data("elDrawer", drawer);
   Alpine.data("elSideNav", sideNav);
   Alpine.data("elShell", shell);

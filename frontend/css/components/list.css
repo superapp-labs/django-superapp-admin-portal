@@ -241,6 +241,19 @@
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
   .el-dt-quick { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  /* The row's two icons ("Edit", "…") as CSS masks of the icon set's shapes: two nodes a row instead of seven. */
+  .el-ic-mask {
+    display: inline-block; flex: none; color: var(--text-2); background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+  }
+  .el-ic-dots {
+    width: 16px; height: 16px;
+    --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E");
+  }
+  .el-ic-edit {
+    width: 15px; height: 15px;
+    --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E");
+  }
   .el-dt tbody .el-dt-quick .el-btn:hover { color: var(--text); background: var(--bg-sub); }
   /* The row's quick actions and "…" show on hover or focus (always on touch screens), and while its menu is open. */
   @media (hover: hover) {

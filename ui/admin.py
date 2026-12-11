@@ -779,6 +779,7 @@ class UIDetailMixin:
         name = f"{self.opts.app_label}_{self.opts.model_name}"
         own = [
             path("<path:object_id>/metadata/", view(record_views.metadata), name=f"{name}_metadata"),
+            path("<path:object_id>/row-menu/", view(record_views.row_menu), name=f"{name}_row_menu"),
             path("<path:object_id>/field/<str:field_name>/", view(record_views.field_edit), name=f"{name}_field"),
             path("<path:object_id>/notes/", view(record_views.note_add), name=f"{name}_note_add"),
             path("<path:object_id>/notes/<int:note_id>/pin/", view(record_views.note_pin), name=f"{name}_note_pin"),

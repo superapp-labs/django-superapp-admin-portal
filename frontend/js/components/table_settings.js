@@ -14,14 +14,30 @@ function refreshResults() {
 export function tableSettings() {
   return {
     ...menu(),
+    built: false, // its contents are made when it first opens (table_settings.html <template x-if>)
     init() {
-      sortable(this.$refs.cols, {
+      window.addEventListener("ui-container-open", () => { this.open = false; });
+    },
+    build() {
+      if (this.built) return;
+      this.built = true;
+      this.$nextTick(() => window.htmx?.process(this.$refs.pop));
+      this.$nextTick(() => sortable(this.$refs.cols, {
         item: ".el-tset-col",
         axis: "y",
         handleKey: (el) => el.matches("input[data-movable]"),
         announce: (col) => say(`${this.$root.dataset.moved || ""}: ${col.textContent.trim()}`),
         onChange: () => this.send(new FormData(this.$refs.form)),
-      });
+      }));
+    },
+    toggle() {
+      this.build();
+      this.open ? this.close() : (this.open = true);
+    },
+    openAndFocus() {
+      this.build();
+      this.open = true;
+      this.$nextTick(() => this.items()[0]?.focus());
     },
     save(event) {
       if (event.target.name === "wrap") document.getElementById("result_list")?.classList.toggle("is-wrap", event.target.checked);

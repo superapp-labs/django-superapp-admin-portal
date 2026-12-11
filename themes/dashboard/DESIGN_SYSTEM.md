@@ -520,7 +520,9 @@ Where each one is (the gallery shows them with their arguments):
   related record (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
-  on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
+  on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last;
+  the list has one menu, filled from the server when a row's "…" opens: `ui/list/row_menu_host.html`, elRowMenu,
+  `<object>/row-menu/`).
   Numbers right-aligned.
 - **Selection**: a 40 px checkbox column (48 on touch screens), always there in the header (select all) and every row: a 16 px box, radius
   4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
@@ -813,3 +815,6 @@ The dashboard has to feel instant.
   size, each cached server side (per user where it differs) and sent with `ETag` so a repeat is a 304.
 - Querysets use `select_related` / `prefetch_related`, list pages count once, and nothing in a template hits the
   database per row.
+- Nothing per row that waits for a click: a list draws only each row's "…" button and fills one shared menu when it
+  opens; its Filter popover and Table settings make their contents when first opened (`<template x-if>`); the row's
+  icons are CSS masks. Payments (25 rows): 3,431 → 1,523 nodes, 332 → 178 KB.

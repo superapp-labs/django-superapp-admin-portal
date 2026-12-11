@@ -190,8 +190,17 @@ class ListPageTests(TestCase):
         self.assertEqual([column.role for column in built.columns], ["", "key", "status", "fact"])
         row = built.rows[0]
         self.assertEqual(row.url, reverse("list_test:auth_group_change", args=[group.pk]))
-        # The row's "…" is the record's object actions (ui/record_actions.py row_menu), as on its page.
-        actions = [action for section in row.actions for action in section.actions]
+        # The row's "…" is the record's object actions (ui/record_actions.py row_menu), as on its page, loaded when it
+        # opens into the list's one menu: the row has only its button.
+        self.assertEqual(row.menu_url, reverse("list_test:auth_group_row_menu", args=[group.pk]))
+        body = response.content.decode()
+        self.assertIn(f'href="{row.url}" data-row-link', body)  # a real link: a middle click opens a tab
+        self.assertIn(f'data-row-menu="{row.menu_url}"', body)
+        self.assertIn('aria-controls="ui-row-menu"', body)
+        self.assertEqual(body.count('id="ui-row-menu"'), 1)
+        self.assertNotIn(f'data-copy="{group.pk}"', body)  # not in the page: in the menu, when it opens
+        menu = self.client.get(row.menu_url)
+        actions = [action for section in menu.context["actions"] for action in section.actions]
         self.assertEqual(
             [str(action.label) for action in actions], ["Open", "Edit group", "View history", "Copy ID", "Delete group"]
         )
@@ -199,9 +208,19 @@ class ListPageTests(TestCase):
         delete = actions[-1]
         self.assertEqual((delete.url, delete.container, delete.kind), (
             reverse("list_test:auth_group_delete", args=[group.pk]), "dialog", "danger"))
-        body = response.content.decode()
-        self.assertIn(f'href="{row.url}" data-row-link', body)  # a real link: a middle click opens a tab
-        self.assertIn(f'data-copy="{group.pk}"', body)
+        self.assertContains(menu, f'data-copy="{group.pk}"')
+        self.assertContains(menu, 'role="menuitem"')
+
+    def test_the_row_menu_is_only_for_whoever_may_see_the_record(self):
+        self._groups(1)
+        group = Group.objects.get()
+        url = reverse("list_test:auth_group_row_menu", args=[group.pk])
+        self.client.force_login(_user("nobody", is_staff=True))
+        self.assertIn(self.client.get(url).status_code, (403, 404))
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)  # to the sign-in page
+        self.client.force_login(_user("boss2", is_staff=True, is_superuser=True))
+        self.assertEqual(self.client.get(reverse("list_test:auth_group_row_menu", args=[group.pk + 99])).status_code, 404)
 
     def test_the_query_count_does_not_grow_with_the_rows(self):
         owner = _user("owner")

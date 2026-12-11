@@ -78,6 +78,7 @@ shows skeleton rows after 150 ms (a search keeps the old rows), a failed one a b
 
         {% if ui_bulk_actions %}{% include "ui/admin/bulk_bar.html" %}{% endif %}
         <span class="el-sr" id="ui-list-live" aria-live="polite"></span>
+        {% include "ui/list/row_menu_host.html" %}
 
         {% if ui_look_obj %}
             <div class="el-look-boot" x-data x-to-modal>{% partial modal-content %}</div>
