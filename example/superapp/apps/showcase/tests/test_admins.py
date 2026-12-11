@@ -71,6 +71,10 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
             self.assertIn(f'aria-current="page">{current}</a>', body.split('class="el-stabs"')[1].split("</nav>")[0])
         self.assertIn("Create subscription", payments)  # Stripe's tip above its payments
         self.assertNotIn("Create subscription", payouts)
+        # Shown from the first paint: x-show would keep it hidden until Alpine starts, then push the table down.
+        notice = payments.split('id="ui-callout"')[1].split(">")[0]
+        self.assertIn('x-bind:hidden="!shown"', notice)
+        self.assertNotIn("x-show", notice)
 
     def test_the_sidebar_says_transactions_on_both_tabs(self):
         from django.test import RequestFactory
