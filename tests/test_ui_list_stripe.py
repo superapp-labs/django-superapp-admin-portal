@@ -244,3 +244,13 @@ class RecordPageTests(TestCase):
         self.assertIn("Editor", str(response.context["ui_detail_badge"]))  # the list's status column
         self.assertContains(response, f'<code class="el-mono">{self.group.pk}</code>')
         self.assertContains(response, "el-record-rail")
+
+
+class GalleryTests(TestCase):
+    def test_the_data_tables_section(self):
+        self.client.force_login(_user("galler", is_staff=True, is_superuser=True))
+        response = self.client.get(reverse("admin:ui_gallery"))
+        self.assertContains(response, 'id="g-data"')
+        self.assertContains(response, "Viewing <b>1–20</b> of <b>844</b> results")
+        self.assertContains(response, "No results match these filters.")
+        self.assertNotContains(response, 'id="result_list"')  # its sample tables have their own IDs

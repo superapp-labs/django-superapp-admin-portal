@@ -6,7 +6,7 @@ rows are ticked), and the row's "…" menu last. The first column and the menu s
 sideways, with a soft shadow on the side that has more (js/components/data_table.js). Context: table, cl.
 {% endcomment %}{% for hidden in table.hidden_fields %}{{ hidden }}{% endfor %}
 <div class="el-dt-scroll" data-dt-scroll{% if not cl.model_admin.ui_row_link %} data-no-row-link{% endif %}>
-    <table id="result_list" class="el-dt{% if table.has_check %} has-check{% endif %}">
+    <table id="{{ table_id|default:"result_list" }}" class="el-dt{% if table.has_check %} has-check{% endif %}">
         <thead>
             <tr>
                 {% for column in table.columns %}

@@ -98,7 +98,7 @@
   .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   .el-dt-empty { color: var(--text-3); }
-  .el-dt .el-dt-check { width: 40px; padding: 0 0 0 12px; }
+  .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0 0 0 12px; }
   .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; transition: opacity var(--dur-2) var(--ease-ui); }
   .el-dt-box .el-hit { min-width: 24px; min-height: 24px; }
   .el-dt .el-dt-menu { width: 48px; padding: 0 8px 0 4px; text-align: right; }
@@ -118,7 +118,8 @@
   .el-dt-scroll.is-fit .el-dt thead :is(.is-sticky, .el-dt-check, .el-dt-menu) { z-index: 3; }
   .el-dt-scroll.is-fit .el-dt :is(.is-sticky, .el-dt-menu) { box-shadow: none; }
   /* Loading (data_table.js, after 150 ms): the rows keep their place and turn into skeleton bars. */
-  .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th) { position: relative; color: transparent; }
+  .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th) { color: transparent; }
+  .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th):not(.is-sticky, .el-dt-check, .el-dt-menu) { position: relative; }
   .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th) > * { visibility: hidden; }
   .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th):not(.el-dt-check, .el-dt-menu)::after {
     content: ""; position: absolute; left: 12px; top: 50%; width: min(60%, 140px); height: 12px; margin-top: -6px; border-radius: 6px;
