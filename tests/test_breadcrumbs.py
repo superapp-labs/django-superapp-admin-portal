@@ -156,3 +156,7 @@ class PageTrailTests(TestCase):
 
     def test_a_list_is_a_top_level_page(self):
         self.assertEqual(_crumbs(self._page(self.changelist)), [])
+
+    def test_the_record_fetches_itself_again_with_the_lists_filters(self):
+        html = self._page(f"{self.change}?_changelist_filters=q%3Ded")
+        self.assertIn(f'hx-get="{self.change}?_changelist_filters=q%3Ded"', html)  # a save keeps the way back
