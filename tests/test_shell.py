@@ -200,6 +200,17 @@ class ShellPageTests(TestCase):
         self.assertIn(">North branch<", menu)
         self.assertNotIn("View site", menu)
 
+    def test_the_account_menus_theme_is_one_row_of_icons_that_closes_it(self):
+        # Three words side by side don't fit the 208 px the sidebar allows: icons, named for screen readers and by
+        # their tooltips; a pick closes the menu.
+        row = self._body().split('<div class="el-acct-theme">')[1].split('<div class="el-pop-sep"')[0]
+        self.assertIn('<span class="el-acct-theme-label" id="ui-acct-theme">Theme</span>', row)
+        self.assertIn('aria-labelledby="ui-acct-theme" x-on:click="close(true)"', row)
+        for name in ("Light", "Dark", "System"):
+            with self.subTest(name):
+                self.assertIn(f'aria-label="{name}" data-tip="{name}"', row)
+                self.assertNotIn(f">{name}<", row)
+
     def test_the_top_bar(self):
         body = self._body()
         self.assertIn('class="el-search"', body)
