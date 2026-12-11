@@ -324,6 +324,18 @@ class PhoneHeaderTests(SimpleTestCase):
             self.assertIn(f".el-vtabs[data-fade={side}]", self.css)
         self.assertIn("dataset.fade", self.js)
 
+    def test_touch_screens_get_44_px_hit_areas_that_dont_overlap(self):
+        coarse = [part.split("}}", 1)[0] for part in self.css.split("@media (pointer:coarse){")[1:]]
+        rules = "}".join(coarse)
+        hit = 'content:"";width:max(100%,44px);height:max(100%,44px);position:absolute;top:50%;left:50%'
+        self.assertIn(f".el-btn:after{{{hit}", rules)  # icon buttons, the compact "+", chevrons, the row's "…"
+        self.assertIn(f".el-vtab:after,.el-vsave-btn:after{{{hit}", rules)  # the tabs
+        self.assertIn(".el-vtabs{margin:-3px;padding:3px}", rules)  # the tabs' areas aren't cut by their scroller
+        self.assertIn(".el-ph-actions{gap:12px}", rules)  # 32 px buttons: 12 px apart
+        self.assertIn(".el-dt-pages,.el-dt-quick{gap:16px}", rules)  # 28 px buttons: 16 px apart
+        self.assertIn(".el-dt{--row-h:44px}", rules)  # rows tall enough for the tick boxes' areas
+        self.assertIn(".el-dt-box,.el-dt-box .el-hit{min-width:44px;min-height:44px", rules)
+
     def test_the_search_placeholder_ends_in_an_ellipsis(self):
         self.assertIn("text-overflow:ellipsis", self.css.split(".el-dt-search .el-input{", 1)[1].split("}", 1)[0])
 

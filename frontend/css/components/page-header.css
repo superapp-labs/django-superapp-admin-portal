@@ -18,6 +18,8 @@
   @media (max-width: 899.98px) {
     .el-ph h1, .el-title { font-size: 24px; line-height: 32px; }
   }
+  /* Touch screens: 32 px icon buttons 12 px apart, so their 44 px hit areas (components.css) don't overlap. */
+  @media (pointer: coarse) { .el-ph-actions { gap: 12px; } }
 }
 /* Unfold's tabs (unfold/helpers/tab_items.html, under the page header): 14 500 labels 24 px apart, the active one
  * 600 with a 2 px accent underline that slides to it (240 ms), a full-width 1 px divider under them. Not in a layer
