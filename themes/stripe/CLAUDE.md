@@ -46,10 +46,23 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Loading: the page's skeleton (same shape as the result) immediately; spinners only inside a section, after 200 ms.
   Slow parts load as fragments with their own skeleton (`hx-get` + `hx-trigger="load"` or `revealed`).
 - Keyboard: `/` or `⌘K` search, `N` the page's create action (give its button `data-hotkey="n"`), `[` collapses the
-  sidebar, `?` lists the keys, Esc closes the top layer.
+  sidebar, `g` + a key a sidebar page, `c` + a key a Create menu entry, `?` the shortcuts drawer (with the person's
+  on/off switch), Esc closes the top layer. Don't bind single keys of your own; a sidebar item may name its `g` key
+  (`"shortcut": "p"`).
+- A model people create often says what it makes in the Create menu: `ui_create_description = _("…")` on its admin.
 - Page header: `ui/components/page_header.html` with crumbs of the page's ancestors only (never the page itself);
   `divider=True` where a line belongs under it. A setup to finish: `setup_guide` in the context (§9 "Setup guide").
 - A link to a page that loads into the content (boosted) may say what it opens: `data-skeleton="table|detail|overview"`.
+
+## Overview pages (dashboards)
+
+- An overview's numbers are widgets: `register_widget(slug, title, compute=..., span=2|3, kind="metric"|"chart"|
+  "list", permission=..., group=..., default=True)` in `AppConfig.ready()`, on a `DashboardPage` (README.md
+  "Dashboards"). Don't draw KPI cards by hand: the widget gets its fragment, cache, ETag, skeleton, "No data" state,
+  the toolbar's date range and a place in each person's arrangement for free.
+- `compute` does one aggregate query (no query per row) and returns plain data; give the widget `version` (a callable
+  that changes with the data) so a save shows at once, and a `permission` so nobody computes what they can't see.
+- One widget, one question ("Gross volume", "Top customers"); titles are nouns, links "More details" / "View all".
 
 ## Lists and records (a model admin)
 

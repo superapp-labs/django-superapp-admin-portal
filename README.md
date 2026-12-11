@@ -197,7 +197,7 @@ font or image from another host (`admin_portal.E003`, `offline_assets.py`; links
 The account menu at the bottom of the sidebar saves the person's theme (Light, Dark, System) and language on the
 server (`admin_portal.UserPreference`, one row per person; blank means not chosen), so they follow the person to every
 browser. Settings > Appearance (`admin:settings_appearance`, see "Settings") changes the same values, plus density
-and motion. The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
+and motion; the keyboard shortcuts drawer its `shortcuts` switch (`on` / `off`, see "Top bar and keys"). The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
 know is refused (400) and nothing is saved.
 
 `LanguagePreferenceMiddleware` makes a signed-in person's saved language win over the browser's. admin_portal's
@@ -461,12 +461,76 @@ Unfold's search palette (Cmd/Ctrl+K) finds the models whose name matches. admin-
 - "New …" for the models the user may add;
 - the list actions (`actions_list`) of the models the user may view, as unfold's action permissions allow.
 
+Results come grouped by kind, "Go to" first (Settings pages: `Settings › Mail`, drawn as a breadcrumb path), with
+the words typed in bold; the keys move over the results as soon as they come in.
+
 The palette never runs an action: a result links to the action only when a GET can't run it (the action has a
 dialog, is marked `@shows_own_page`, or POST-only actions are on and the GET asks first); otherwise it links to the
 list where the action's button is. Unfold caches each user's results for five minutes.
 
 A `search_callback` set before admin-portal's settings run wins (call `search_callback(request, term)` from your own to keep them). For records, turn on unfold's
 own `UNFOLD["COMMAND"]["search_models"]` (it uses each admin's search fields and queryset).
+
+### Top bar and keys
+
+- **Create menu** (the "+" circle): "New <model>" for the models the person may add, the sidebar's first, at most 8.
+  Each opens its add form in the drawer (an admin with `ui_editor = "document"`: as a page) and may say what it makes
+  in one line: `ui_create_description = _("Bill a customer for one-off items")` on the `ModelAdmin`.
+- **Keys**: `/` or Cmd/Ctrl+K search, `N` the page's create action, `[` the sidebar, Esc the top layer, and chords: `g`
+  then a key opens a sidebar page (`g h` the start page, `g ,` Settings, then a key per page from its words; a sidebar
+  item may name its own with `"shortcut": "p"`), `c` then a key a Create menu entry (`c c` New customer). `?` opens
+  the keyboard shortcuts drawer (`admin:ui_shortcuts`, `/<admin>/ui/shortcuts/`), which lists them all and has the
+  person's "Enable keyboard shortcuts" switch (`UserPreference.shortcuts`): off, only `?` and Cmd/Ctrl+K work.
+- **Settings gear**: in the accent, with `aria-current="page"`, on every page under `admin:settings`.
+- **Favicon**: without `UNFOLD["SITE_FAVICONS"]` every page links the site's mark (`admin:ui_favicon`,
+  `/<admin>/ui/favicon.svg`: `SITE_SYMBOL` on a tile in the accent), so browsers stop asking for `/favicon.ico`.
+
+Run `manage.py migrate` after updating (`0006_dashboardlayout` adds the switch).
+
+### Dashboards
+
+A dashboard is a grid of widgets each person arranges: "+ Add" opens "Add charts" (live previews grouped by app,
+ticked when on the dashboard; Apply), "Edit" lets them drag cards (or Space, the arrows, Space; Esc cancels) and
+remove them; every change is kept at once in `admin_portal.DashboardLayout` (one row per person and dashboard). The
+toolbar's date range, interval and comparison feed every widget. Each widget is its own cached fragment
+(`admin:ui_dashboard_widget`: computed once per filters, audience and `version`, then `ETag` / 304), with its
+skeleton while it loads and a dashed "No data" when it has nothing to show.
+
+```python
+from django.utils.translation import gettext_lazy as _
+
+from superapp.apps.admin_portal.ui.dashboard import DashboardPage, register_widget
+
+
+def signups(query):  # a WidgetQuery: request, window (the dates and the comparison), filters, now
+    return {"value": User.objects.filter(date_joined__range=(query.window.start, query.window.end)).count()}
+
+
+register_widget(
+    "signups", _("New sign-ups"), compute=signups, page="home", span=2, kind="metric",
+    template="myapp/widgets/signups.html", permission="auth.view_user", group=_("People"), default=True,
+)  # in AppConfig.ready()
+
+
+class HomePage(DashboardPage):  # a page with nothing but the dashboard; or include ui/dashboard/overview.html
+    dashboard = "home"
+    title = dashboard_title = _("Overview")
+```
+
+- **`register_widget(slug, title, *, compute, page="home", span=2|3, kind="metric"|"chart"|"list", ...)`**: `span` is
+  how many of the 6 columns it takes; `kind` picks its skeleton. Draw it with `template` (context: `data`, `widget`,
+  `query`) or `render(data, query)`; a metric with `render` and no template is its own card. More: `permission` (a
+  permission, several, or a callable of the request; a widget the person may not see is never computed nor offered), `group` (its heading in
+  "Add charts"), `info`, `href` + `link_label` (the card's foot link), `empty(data)`, `default` (on a new person's
+  dashboard; none marked: all), `filtered=False` (ignores the toolbar), `per_user`, `timeout` (seconds kept),
+  `version` (a callable: a new value leaves the kept numbers behind). `unregister_widget(page, slug)` removes one.
+- **`DashboardPage`** (a `UIPage`): `dashboard`, `dashboard_title`, `show_filters`. A page of its own includes
+  `ui/dashboard/overview.html` with the context's `dashboard` and defines the grid's partial, so Apply reloads only
+  the grid: `{% partialdef dashboard-grid %}{% include "ui/dashboard/grid.html" %}{% endpartialdef %}`.
+- **Filters**: `ui.dashboard.DashboardFilters(request.GET)` reads `start` / `end` (the shared date range control),
+  `interval` (only those that fit the range) and `compare`; `window()` gives the dates.
+
+The showcase's Overview is one (`example/superapp/apps/showcase/widgets.py`). Run `manage.py migrate` after updating.
 
 ### Custom admin pages
 
