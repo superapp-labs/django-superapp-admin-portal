@@ -1,7 +1,17 @@
-"""Invoices: the list by status, lines edited inline, "Send invoice" and "Void invoice"."""
+"""Invoices, the way Stripe's dashboard does them (README.md "Document editor", "Status wizards"):
+
+- "Create invoice" opens the full-page editor (ui/editor.py): customer first (it creates the draft: autosave), then
+  currency, the items (summary rows, "Find or add an item" from the catalogue, a sub-form with live maths), payment
+  terms, memo and footer; the PDF and email preview beside it. "Review invoice" → "Finalise" or "Finalise and send"
+  (sending is never automatic), then the invoice's page.
+- The invoice's page: "Edit draft" (the editor) while it is a draft; once finalised only the memo and the footer
+  change. "Mark as paid", "Void invoice", "Mark uncollectible" run the status wizard in a drawer; "Issue a credit
+  note" is a page of its own; "Duplicate invoice" makes a new draft and opens it in the editor.
+"""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from django.contrib import admin, messages
@@ -9,21 +19,27 @@ from django.contrib.admin import DateFieldListFilter
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _gettext
 from django.utils.translation import gettext_lazy as _
 from unfold.decorators import action, display
-from unfold.enums import ActionVariant
 
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin, SuperAppTabularInline
 from superapp.apps.admin_portal.sites import superapp_admin_site
-from superapp.apps.admin_portal.ui.admin import confirm_dialog
+from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption, is_editor
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
 
-from ..models import Invoice, InvoiceLine, InvoiceStatus
+from ..forms.invoice import InvoiceEditorForm, InvoiceLineForm
+from ..models import CreditNote, Invoice, InvoiceLine, InvoiceStatus, Price
+from ..models.money import ZERO
 from ..services import invoices
 from ..services.money import format_money
 from .display import INVOICE_LABELS, id_cell, money_cell
+from .invoice_wizard import InvoiceStatusWizard
+
+CATALOGUE_SIZE = 8
 
 
 def past_due_q() -> Q:
@@ -31,13 +47,14 @@ def past_due_q() -> Q:
 
 
 class InvoiceLineInline(SuperAppTabularInline):
+    """The invoice's items: the editor's line items (`ui_line_fields`), a read-only table once it is finalised."""
+
     model = InvoiceLine
+    form = InvoiceLineForm
     fields = ("description", "quantity", "unit_amount", "amount_cell")
     readonly_fields = ("amount_cell",)
     extra = 0
-    min_num = 1
-    display_copy_action = True
-    display_paste_action = True
+    ui_line_fields = ("description", "quantity", "unit_amount")
 
     @display(description=_("Amount"))
     def amount_cell(self, obj: InvoiceLine) -> str:
@@ -46,6 +63,36 @@ class InvoiceLineInline(SuperAppTabularInline):
 
     def get_queryset(self, request: HttpRequest) -> Any:
         return super().get_queryset(request).select_related("invoice")
+
+    def _draft(self, obj: Invoice | None) -> bool:
+        return obj is None or obj.is_draft
+
+    def has_add_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return self._draft(obj) and super().has_add_permission(request, obj)
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return self._draft(obj) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return self._draft(obj) and super().has_delete_permission(request, obj)
+
+
+class CreditNoteInline(SuperAppTabularInline):
+    """The credit notes issued on the invoice (read only: they are issued from their own page)."""
+
+    model = CreditNote
+    fields = ("number", "reason", "total", "created")
+    readonly_fields = fields
+    extra = 0
+
+    def has_add_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
 
 
 @admin.register(Invoice, site=superapp_admin_site)
@@ -64,7 +111,7 @@ class InvoiceAdmin(SuperAppModelAdmin):
     list_filter = ("status", ("created", DateFieldListFilter), ("due_date", DateFieldListFilter), "currency")
     search_fields = ("number", "public_id", "customer__email", "customer__name")
     list_select_related = ("customer",)
-    inlines = (InvoiceLineInline,)
+    inlines = (InvoiceLineInline, CreditNoteInline)
 
     ui_summary = _("What your customers owe you, and what they paid.")
     ui_add_label = _("Create invoice")
@@ -78,18 +125,44 @@ class InvoiceAdmin(SuperAppModelAdmin):
     )
     empty_state = _("No invoices yet.")
 
-    actions_row = ["send_invoice"]
-    actions_detail = ["send_invoice", "void_invoice"]
+    # The document editor (ui/editor.py).
+    ui_editor = "document"
+    ui_editor_key_field = "customer"
+    ui_editor_autosave = True
+    ui_editor_add_title = _("Create invoice")
+    ui_editor_edit_label = _("Edit draft")
+    ui_editor_fieldsets = (
+        (_("Customer"), {"fields": ("customer",)}),
+        (_("Currency"), {"fields": ("currency",)}),
+        (_("Items"), {
+            "fields": (), "classes": ("ui-lines",),
+            "description": _("Add one-off items, or products from your catalogue."),
+        }),
+        (_("Payment"), {"fields": ("days_until_due",)}),
+        (_("Additional options"), {
+            "fields": ("memo", "footer"),
+            "description": _("What the invoice says besides its items."),
+        }),
+    )  # fmt: skip
+    ui_duplicate = True
+    ui_wizards = {"status": InvoiceStatusWizard}
 
-    readonly_fields = ("public_id", "number", "total_cell", "created")
+    actions_row = ["send_invoice"]
+    actions_detail = ["send_invoice"]
+
     fieldsets = (
-        (_("Invoice"), {"fields": ("customer", "currency", "due_date", "status")}),
-        (_("Details"), {"fields": ("public_id", "number", "total_cell", "created"), "classes": ("ui-aside",)}),
+        (_("Invoice"), {"fields": ("customer", "currency", "days_until_due", "due_date", "status")}),
+        (_("Memo and footer"), {"fields": ("memo", "footer")}),
     )
 
+    # ------------------------------------------------------------------------------------------------ list cells
     @display(description=_("Total"), ordering="total")
     def total_cell(self, obj: Invoice) -> str:
         return money_cell(obj.total, obj.currency)
+
+    @display(description=_("Amount due"))
+    def amount_due_cell(self, obj: Invoice) -> str:
+        return format_money(obj.amount_due, obj.currency)
 
     @display(description=_("Status"), ordering="status", label=INVOICE_LABELS)
     def status_badge(self, obj: Invoice) -> tuple[str, str]:
@@ -99,7 +172,7 @@ class InvoiceAdmin(SuperAppModelAdmin):
 
     @display(description=_("Number"), ordering="number")
     def number_cell(self, obj: Invoice) -> str:
-        return id_cell(obj.number)
+        return id_cell(obj.number or _gettext("Draft"))
 
     @display(description=_("Customer"), ordering="customer__email")
     def customer_email(self, obj: Invoice) -> str:
@@ -109,11 +182,14 @@ class InvoiceAdmin(SuperAppModelAdmin):
     def public_id_cell(self, obj: Invoice) -> str:
         return id_cell(obj.public_id)
 
+    # ------------------------------------------------------------------------------------------------ record page
     def get_ui_detail_title(self, request: HttpRequest, obj: Invoice) -> str:
-        return format_money(obj.total, obj.currency, code=True)
+        return obj.number or _gettext("Draft invoice")
 
     def get_ui_detail_summary(self, request: HttpRequest, obj: Invoice) -> str:
-        return _("Invoice %(number)s to %(customer)s.") % {"number": obj.number, "customer": obj.customer}
+        return _gettext("Billed to %(customer)s · %(total)s") % {
+            "customer": obj.customer, "total": format_money(obj.total, obj.currency),
+        }  # fmt: skip
 
     def get_ui_details(self, request: HttpRequest, obj: Invoice) -> list[DetailRow]:
         return [
@@ -123,16 +199,157 @@ class InvoiceAdmin(SuperAppModelAdmin):
                 obj.customer.email,
                 href=reverse("admin:showcase_customer_change", args=(obj.customer_id,)),
             ),
+            DetailRow(_("Total"), format_money(obj.total, obj.currency)),
+            DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency)),
+            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency))] if obj.amount_paid else []),
+            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency))] if obj.amount_credited else []),
+            DetailRow(_("Finalised"), date_format(timezone.localtime(obj.finalized_at), "j M Y, H:i")
+                      if obj.finalized_at else _gettext("Not yet")),  # fmt: skip
         ]
 
     def get_queryset(self, request: HttpRequest) -> Any:
         return super().get_queryset(request).select_related("customer")
 
+    def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
+        if is_editor(request):
+            kwargs.setdefault("form", InvoiceEditorForm)
+        return super().get_form(request, obj, change=change, **kwargs)
+
+    def get_readonly_fields(self, request: HttpRequest, obj: Invoice | None = None) -> Any:
+        """Once finalised only the memo and the footer change (Stripe's "Edit the original invoice")."""
+        found = tuple(super().get_readonly_fields(request, obj))
+        if obj is not None and not obj.is_draft:
+            found += ("customer", "currency", "days_until_due", "due_date", "status")
+        return found
+
+    def get_formset_kwargs(self, request: HttpRequest, obj: Any, inline: Any, prefix: str) -> dict[str, Any]:
+        kwargs: dict[str, Any] = super().get_formset_kwargs(request, obj, inline, prefix)
+        if inline.model is InvoiceLine:
+            currency = getattr(obj, "currency", None) or request.POST.get("currency") or Invoice._meta.get_field("currency").default
+            kwargs["form_kwargs"] = {"currency": currency}
+        return kwargs
+
     def save_related(self, request: HttpRequest, form: Any, formsets: Any, change: bool) -> None:
         super().save_related(request, form, formsets, change)
         invoices.recalculate_total(form.instance)
 
-    @action(description=_("Send invoice"), icon="mail", permissions=["change"])
+    # ------------------------------------------------------------------------------------------------ the editor
+    def get_editor_disabled_reason(self, request: HttpRequest, obj: Invoice) -> str | None:
+        if not obj.is_draft:
+            return _gettext("A finalised invoice keeps its items: only its memo and footer can change.")
+        return None
+
+    def get_preview_tabs(self, request: HttpRequest, obj: Invoice | None) -> list[PreviewTab]:
+        return [
+            PreviewTab("pdf", _("PDF"), "showcase/invoice/preview_pdf.html"),
+            PreviewTab("email", _("Email"), "showcase/invoice/preview_email.html"),
+        ]
+
+    def get_preview_context(self, request: HttpRequest, obj: Invoice, lines: list[InvoiceLine]) -> dict[str, Any]:
+        from django.conf import settings  # noqa: PLC0415
+
+        currency = obj.currency or "EUR"
+        total = sum((line.amount for line in lines), ZERO)
+        due = obj.due_date or invoices.due_date_if_finalised(obj)
+        owed = max(total - (obj.amount_credited or ZERO) - (obj.amount_paid or ZERO), ZERO)
+        return {
+            "number": obj.number or _gettext("DRAFT"),
+            "seller": str(getattr(settings, "SUPERAPP_SITE_NAME", "") or "Acme"),
+            "customer": obj.customer if obj.customer_id else None,
+            "issued": obj.finalized_at or timezone.now(),
+            "due": due,
+            "line_rows": [
+                {"description": line.description or _gettext("Item"), "quantity": line.quantity or 0,
+                 "unit": format_money(line.unit_amount or ZERO, currency), "amount": format_money(line.amount, currency)}
+                for line in lines
+            ],  # fmt: skip
+            "subtotal": format_money(total, currency),
+            "total": format_money(total, currency),
+            "credited": format_money(obj.amount_credited, currency) if obj.amount_credited else "",
+            "paid": format_money(obj.amount_paid, currency) if obj.amount_paid else "",
+            "amount_due": format_money(owed, currency),
+        }
+
+    def get_editor_catalogue(self, request: HttpRequest, query: str) -> list[CatalogueItem]:
+        prices = Price.objects.active().select_related("product").order_by("product__name", "amount")
+        currency = request.GET.get("currency", "")
+        if currency:
+            prices = prices.filter(currency=currency)
+        if query:
+            prices = prices.filter(Q(product__name__icontains=query) | Q(nickname__icontains=query))
+        return [
+            CatalogueItem(price.product.name, str(price), {"description": price.product.name, "unit_amount": price.amount})
+            for price in prices[:CATALOGUE_SIZE]
+        ]
+
+    def format_line_amount(self, request: HttpRequest, obj: Any, quantity: Decimal, price: Decimal) -> str:
+        currency = getattr(obj, "currency", None) or request.POST.get("currency") or "EUR"
+        return format_money(quantity * price, currency)
+
+    def get_review_options(self, request: HttpRequest, obj: Invoice | None) -> list[ReviewOption]:
+        if obj is not None and not obj.is_draft:
+            return []
+        email = obj.customer.email if obj is not None and obj.customer_id else ""
+        return [
+            ReviewOption("finalize", _("Finalise only"), _("Finalise"),
+                         _("The invoice gets its number, and its PDF and payment page are made for you to share.")),
+            ReviewOption("send", _("Finalise and send"), _("Finalise and send"),
+                         _("The invoice is finalised and emailed to %(email)s with a link to pay.") % {"email": email}
+                         if email else _("The invoice is finalised and emailed to the customer with a link to pay.")),
+        ]  # fmt: skip
+
+    def get_review_title(self, request: HttpRequest, obj: Invoice) -> str:
+        return _gettext("Review %(amount)s invoice for %(customer)s") % {
+            "amount": format_money(invoices.lines_total(obj), obj.currency), "customer": obj.customer,
+        }  # fmt: skip
+
+    def review_document(self, request: HttpRequest, obj: Invoice, mode: str, data: dict[str, Any]) -> None:
+        invoices.finalize(obj.pk, send=mode == "send", request=request)
+
+    def duplicate_object(self, request: HttpRequest, obj: Invoice) -> Invoice:
+        return invoices.duplicate(obj, request=request)
+
+    # ------------------------------------------------------------------------------------------------ actions
+    def get_object_actions(self, request: HttpRequest, obj: Invoice) -> list[Any]:
+        """By status (Stripe's): a draft is edited and reviewed; an open invoice is sent, paid, voided or credited."""
+        actions = list(super().get_object_actions(request, obj))
+        if not self.has_change_permission(request, obj):
+            return actions
+        from superapp.apps.admin_portal.ui.record_actions import ObjectAction  # noqa: PLC0415
+
+        status_group = _("Change invoice status")
+        if obj.status in invoices.PAYABLE:
+            actions.append(self.wizard_action(request, obj, "status", _("Mark as paid"), group=status_group,
+                                              answers={"mark__status": "paid"}))  # fmt: skip
+            actions.append(self.wizard_action(request, obj, "status", _("Void invoice"), group=status_group,
+                                              answers={"mark__status": "void"}))  # fmt: skip
+            if obj.status == InvoiceStatus.OPEN:
+                actions.append(self.wizard_action(request, obj, "status", _("Mark uncollectible"), group=status_group,
+                                                  answers={"mark__status": "uncollectible"}))  # fmt: skip
+        if obj.status in invoices.CREDITABLE:
+            url = reverse("admin:showcase_invoice_credit_note", args=(obj.pk,))
+            actions.append(ObjectAction(_("Issue a credit note"), url, group=_("Issue credit"), icon="receipt"))
+        return actions
+
+    def get_urls(self) -> list[Any]:
+        from ..views.credit_note import credit_note_view  # noqa: PLC0415
+
+        def view(request: HttpRequest, object_id: str) -> HttpResponse:
+            return credit_note_view(self, request, object_id)
+
+        view.model_admin = self  # type: ignore[attr-defined]
+        own = [path("<path:object_id>/credit-note/", self.admin_site.admin_view(view), name="showcase_invoice_credit_note")]
+        return own + super().get_urls()
+
+    def has_send_invoice_permission(self, request: HttpRequest, object_id: Any = None) -> bool:
+        if not self.has_change_permission(request):
+            return False
+        if object_id is None:
+            return True
+        found = self.get_object(request, str(object_id))
+        return found is not None and found.status == InvoiceStatus.OPEN
+
+    @action(description=_("Send invoice"), icon="mail", permissions=["send_invoice"])
     def send_invoice(self, request: HttpRequest, object_id: str) -> HttpResponse:
         try:
             invoices.send(int(object_id), request=request)
@@ -142,23 +359,3 @@ class InvoiceAdmin(SuperAppModelAdmin):
             messages.success(request, _("Invoice sent"))
         return HttpResponseRedirect(reverse("admin:showcase_invoice_change", args=(object_id,)))
 
-    @action(
-        description=_("Void invoice"),
-        icon="cancel",
-        permissions=["change"],
-        variant=ActionVariant.DANGER,
-        dialog=confirm_dialog(
-            _("Void invoice?"),
-            _("Void invoice"),
-            description=_("The customer no longer owes this amount. A void invoice can't be opened again."),
-            danger=True,
-        ),
-    )
-    def void_invoice(self, request: HttpRequest, form: Any, object_id: str) -> HttpResponse:
-        try:
-            invoices.void(int(object_id), request=request)
-        except ValidationError as error:
-            messages.error(request, " ".join(error.messages))
-        else:
-            messages.success(request, _("Invoice voided"))
-        return HttpResponseRedirect(reverse("admin:showcase_invoice_change", args=(object_id,)))

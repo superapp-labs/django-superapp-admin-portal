@@ -58,15 +58,17 @@ class PriceTests(TestCase):
 
 
 class InvoiceTests(TestCase):
-    def test_numbers_count_up_and_overdue_means_open_past_its_due_date(self):
+    def test_numbers_count_up_from_finalised_invoices_and_overdue_means_open_past_its_due_date(self):
         jane = fixtures.customer()
-        first = Invoice.objects.create(customer=jane)
-        second = Invoice.objects.create(customer=jane, status="open", due_date=timezone.localdate() - timedelta(days=1))
+        draft = Invoice.objects.create(customer=jane)
+        first = Invoice.objects.create(customer=jane, status="open", due_date=timezone.localdate() - timedelta(days=1))
+        second = Invoice.objects.create(customer=jane, status="paid")
+        self.assertIsNone(draft.number)  # a draft gets its number when it is finalised
         self.assertEqual(first.number, "ACME-0001")
         self.assertEqual(second.number, "ACME-0002")
-        self.assertFalse(first.is_overdue)
-        self.assertTrue(second.is_overdue)
-        self.assertEqual(list(Invoice.objects.overdue()), [second])
+        self.assertFalse(draft.is_overdue)
+        self.assertTrue(first.is_overdue)
+        self.assertEqual(list(Invoice.objects.overdue()), [first])
 
 
 class PaymentSettingsTests(TestCase):
