@@ -135,7 +135,7 @@ SUPERAPP_THEME = "superapp.apps.acme_brand.theme.THEME"
   `themes/base/`, then the apps' ([Folders](#folders)). Its copy of a template may `{% extends %}` the same name to
   change one block.
 - **Scripts** load on every page while it is the theme; register Alpine components there for its own templates
-  (the CSP build: README.md "Alpine without eval").
+  (the CSP build: themes/base/js/csp.js).
 - **Tailwind classes** in its templates are built by the project's own stylesheet build (default-project's
   `make ui-css`, which scans `superapp/`), like every other template of the project.
 - A mini app that sorts after `admin_portal` and sets `SUPERAPP_THEME` in its `settings.py` overrides the default;
