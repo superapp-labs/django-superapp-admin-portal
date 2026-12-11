@@ -1,4 +1,6 @@
-"""The product catalogue: products with their prices inline."""
+"""The product catalogue: products with their prices inline. In the drawer a product's prices are summary rows
+("€29.00 EUR · Monthly"): "+ Add another price" and a row's Edit swap in the price's own form (Back / Next), all saved
+with the product. A product that is in use can only be archived."""
 
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ class PriceInline(SuperAppTabularInline):
     model = Price
     fields = ("amount", "currency", "interval", "nickname", "active")
     extra = 0
+    # A row in the drawer: "29.00 Euro" over "Monthly · Team".
+    ui_summary_fields = (("amount", "currency"), "interval", "nickname")
 
 
 @admin.register(Product, site=superapp_admin_site)
@@ -41,7 +45,9 @@ class ProductAdmin(SuperAppModelAdmin):
 
     ui_summary = _("What you sell, and at what prices.")
     ui_add_label = _("Add product")
-    ui_add_fields = ("name", "description", "unit_label", "label_color", "active")
+    ui_archive_field = "active"
+    ui_archive_text = _("An archived product can't be sold any more. Its subscriptions keep their prices, and you can "
+                        "unarchive it at any time.")  # fmt: skip
     ui_quick_filters = (
         QuickFilter("active", _("Active"), q=Q(active=True)),
         QuickFilter("archived", _("Archived"), q=Q(active=False)),
@@ -50,7 +56,8 @@ class ProductAdmin(SuperAppModelAdmin):
 
     readonly_fields = ("public_id", "created")
     fieldsets = (
-        (_("Product"), {"fields": ("name", "description", "unit_label", "label_color", "active")}),
+        (_("Product"), {"fields": ("name", "description", "active")}),
+        (_("More options"), {"fields": ("unit_label", "label_color"), "classes": ("collapse",)}),
         (_("Details"), {"fields": ("public_id", "created"), "classes": ("ui-aside",)}),
     )
 

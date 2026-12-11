@@ -2,6 +2,8 @@
  * so the Alpine components register on "alpine:init". README.md lists them. */
 import { initBoot } from "./theme.js";
 import { drawer } from "./components/drawer.js";
+import { initContainers } from "./components/containers.js";
+import { initContainerInlines } from "./components/container_inlines.js";
 import { menu } from "./components/menu.js";
 import { initToasts } from "./components/toasts.js";
 import { initWhen } from "./components/when.js";
@@ -10,7 +12,7 @@ import { createMenu, initShell, setupGuide, shell, sideNav } from "./components/
 import { initTooltips } from "./components/tooltip.js";
 import { initLive } from "./components/live.js";
 import { bulk, initList, look } from "./components/list.js";
-import { editCards, initKeepInPlace } from "./components/edit_cards.js";
+import { initKeepInPlace } from "./components/edit_cards.js";
 import { editCard } from "./components/edit_card.js";
 import { initMotion } from "./components/motion.js";
 import { initCombo } from "./components/combo.js";
@@ -25,6 +27,8 @@ import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
 import { bell, initNotifications } from "./components/notifications.js";
 import { settingsForm, settingsSearch } from "./components/settings.js";
+import { instantForm } from "./components/settings.js";
+import { dirtyForm, initLeaveGuard } from "./components/dirty_form.js";
 import { chart } from "./components/charts/chart.js";
 import { galleryNav } from "./components/gallery.js";
 import { initInputs, registerInputs } from "./components/inputs/index.js";
@@ -38,6 +42,9 @@ import { dateRangePicker } from "./components/date_range_picker.js";
 
 initBoot();
 initHtmxEvents();
+// Before the leave guard and htmx's boost see a click on a container's link (containers.js).
+initContainers();
+initContainerInlines();
 initToasts();
 initWhen();
 initCopy();
@@ -58,6 +65,7 @@ initTableEdges();
 initMatches();
 initInputs();
 initNotifications();
+initLeaveGuard();
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
@@ -70,7 +78,6 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elSetupGuide", setupGuide);
   Alpine.data("elBulk", bulk);
   Alpine.data("elLook", look);
-  Alpine.data("elEditCards", editCards);
   Alpine.data("elEditCard", editCard);
   Alpine.data("elImportFile", importFile);
   Alpine.data("elRecordPicker", recordPicker);
@@ -87,6 +94,8 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);
   Alpine.data("elSettingsForm", settingsForm);
+  Alpine.data("elInstantForm", instantForm);
+  Alpine.data("elDirtyForm", dirtyForm);
   Alpine.data("elChart", chart);
   Alpine.data("elGalleryNav", galleryNav);
   registerInputs(Alpine);

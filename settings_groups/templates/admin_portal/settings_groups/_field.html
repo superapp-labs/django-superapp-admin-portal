@@ -1,13 +1,10 @@
-{% load ui %}{% comment %}
-One field of a settings page: the label above the control, help under it, or the error (with its sign) in its place; a
-checkbox with its label beside it. Argument: field (a bound field).
-{% endcomment %}<div class="el-set-row{% if field.errors %} el-set-row-bad{% endif %}">
-    {% if field.field.widget.input_type == "checkbox" %}
-        <label class="el-set-check">{{ field }}<span class="el-set-check-text"><span class="el-set-label">{{ field.label }}</span>{% if field.help_text and not field.errors %}<span class="el-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}</span></label>
-    {% else %}
-        <label class="el-set-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text and not field.errors %}<span class="el-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
-    {% endif %}
-    {% if field.errors %}<span class="el-set-err" role="alert">{% icon "error" size=14 stroke=2 %}<span>{% for error in field.errors %}{{ error }} {% endfor %}</span></span>{% endif %}
-</div>
+{% load unfold %}{% comment %}
+One field of a settings section as a row (_row.html): its label on the left, the control on the right with its help or
+its error under it; a checkbox has its help beside it. A secret field's "Remove" box (clear) sits under its input.
+Arguments: field (a bound field), clear (its "Remove" box, or nothing), locked (why it can't be changed: a tooltip).
+{% endcomment %}{% if field.field.widget.input_type == "checkbox" %}{% component "admin_portal/settings_groups/_row.html" with label=field.label for=field.id_for_label errors=field.errors locked=locked %}
+    <label class="el-set-check">{{ field }}{% if field.help_text %}<span class="el-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}</label>
+{% endcomponent %}{% else %}{% component "admin_portal/settings_groups/_row.html" with label=field.label for=field.id_for_label errors=field.errors hint=field.help_text hint_id=field.auto_id|add:"_helptext" locked=locked %}
+    {{ field }}
+    {% if clear %}<label class="el-set-check">{{ clear }}<span class="el-hint">{{ clear.label }}</span></label>{% endif %}
+{% endcomponent %}{% endif %}

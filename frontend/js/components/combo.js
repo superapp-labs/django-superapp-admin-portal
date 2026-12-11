@@ -18,7 +18,13 @@
  * - The select's labels label the button (a click on one focuses it).
  *   Words come from <body data-combo-*> (skeleton.html).
  * - An option may carry a mark: data-icon (one of ICON) or data-color (a
- *   label colour); it shows in the list and in the button. */
+ *   label colour); it shows in the list and in the button.
+ * - Quick-create: a select with data-quick-add="<the related admin's add URL>" (ui/admin.py UIComboMixin, for whoever
+ *   may add one) lists "+ Add “<typed>”" first while something is typed; it opens that add form in the dialog
+ *   (containers.js) pre-filled from the text (?_quick=), and the new record, once added, is selected here. Not
+ *   inside the dialog itself (no dialog over a dialog). */
+import { openContainer } from "./containers.js";
+
 const SKIP = [
   "[data-no-combo]",
   "[data-combo-ready]",
@@ -33,6 +39,7 @@ const SKIP = [
 const ICON = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   updown: '<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',
   // An option's own icon (data-icon on the option; ui/utilities/icons.py's paths).
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
@@ -207,11 +214,16 @@ function draw() {
     if (own) item.append(own);
     item.append(main, svg("check", 14, "el-tick"));
     item.addEventListener("pointerdown", (event) => event.preventDefault()); // keep focus in the search
-    const index = current.rows.length;
-    item.addEventListener("click", () => pick(index));
-    item.addEventListener("pointermove", () => activate(index, false));
+    item.addEventListener("click", () => pick(rowIndex(item)));
+    item.addEventListener("pointermove", () => activate(rowIndex(item), false));
     list.append(item);
     current.rows.push({ option: row.option, item });
+  }
+  const quick = quickAdd(select, input.value.trim());
+  if (quick) {
+    list.prepend(quick.item);
+    current.rows.unshift(quick);
+    current.rows.forEach((row, at) => { row.item.id = `${list.id}-${at}`; });
   }
   if (!current.rows.length) {
     const empty = document.createElement("div");
@@ -219,8 +231,34 @@ function draw() {
     empty.textContent = words().empty;
     list.append(empty);
   }
-  const chosen = current.rows.findIndex((row) => row.option.selected);
-  activate(term || chosen < 0 ? 0 : chosen, true);
+  const chosen = current.rows.findIndex((row) => row.option?.selected);
+  // "+ Add …" is first but not picked by Enter while a match is there (Stripe's customer picker).
+  const firstMatch = current.rows.findIndex((row) => row.option);
+  activate(term ? (firstMatch < 0 ? 0 : firstMatch) : chosen < 0 ? 0 : chosen, true);
+}
+
+/* "+ Add “<typed>”": a row that opens the related admin's add form in the dialog. */
+function quickAdd(select, typed) {
+  const url = select.dataset.quickAdd;
+  if (!url || !typed || select.closest("[data-ui-host='dialog']")) return null;
+  const item = document.createElement("div");
+  item.className = "el-pop-opt el-pop-quick";
+  item.setAttribute("role", "option");
+  item.setAttribute("aria-selected", "false");
+  const main = document.createElement("span");
+  main.className = "el-opt-main";
+  const text = document.createElement("span");
+  text.textContent = (select.dataset.quickAddWords || "Add “{typed}”").replace("{typed}", typed);
+  main.append(text);
+  item.append(svg("plus", 14, "el-opt-ic"), main);
+  item.addEventListener("pointerdown", (event) => event.preventDefault());
+  item.addEventListener("click", () => pick(rowIndex(item)));
+  item.addEventListener("pointermove", () => activate(rowIndex(item), false));
+  return { item, quick: { url, typed } };
+}
+
+function rowIndex(item) {
+  return current ? current.rows.findIndex((row) => row.item === item) : -1;
 }
 
 function activate(index, scroll) {
@@ -239,6 +277,13 @@ function activate(index, scroll) {
 function pick(index) {
   const { select, button } = current;
   const row = current.rows[index];
+  if (row?.quick) {
+    const { url, typed } = row.quick;
+    close(false);
+    const join = url.includes("?") ? "&" : "?";
+    openContainer("dialog", `${url}${join}_quick=${encodeURIComponent(typed)}`, { opener: button, title: select.dataset.quickAddTitle });
+    return;
+  }
   if (!row || row.option.disabled) return;
   if (select.multiple) {
     row.option.selected = !row.option.selected;
@@ -384,6 +429,21 @@ function upgrade(select) {
   button.addEventListener("click", () => {
     if (current && current.button === button) close(true);
     else open(select, button);
+  });
+  // A record added from "+ Add …" (containers.js): it joins the choices, selected.
+  button.addEventListener("ui-created", (event) => {
+    const { value, label } = event.detail || {};
+    if (value === undefined) return;
+    let option = [...select.options].find((o) => o.value === String(value));
+    if (!option) {
+      option = new Option(label || String(value), String(value));
+      select.append(option);
+    }
+    if (select.multiple) option.selected = true;
+    else select.value = String(value);
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    render(select, button);
   });
   button.addEventListener("keydown", (event) => {
     if (["ArrowDown", "ArrowUp"].includes(event.key)) {

@@ -5,7 +5,8 @@ Unfold itself already finds the models whose name (or app name) matches, among t
 
 - the sidebar's pages (also sub-items), by title, except those that only repeat a model unfold lists already;
 - "New <model>" for models the user may add;
-- the list actions (unfold ``actions_list``) of the models the user may view, filtered by unfold's action permissions.
+- the list actions (unfold ``actions_list``) of the models the user may view, filtered by unfold's action permissions;
+- the Settings pages the user may open, under "Go to" as breadcrumb paths ("Settings › Mail"), found by their words.
 
 An action is never run from the palette. Its result links to the action itself only when following the link can't
 run it: the action has a dialog or a page of its own, or the POST-only guard answers a GET with a confirmation page.
@@ -145,6 +146,18 @@ def _models_and_actions(site: AdminSite, request: HttpRequest, term: str) -> lis
     return adds + actions
 
 
+def _settings_pages(request: HttpRequest, term: str) -> list[SearchResult]:
+    """The Settings pages the user may open (their own, the groups they may see) whose words hold ``term``."""
+    from .settings_groups.views import settings_links
+
+    settings = _("Settings")
+    return [
+        SearchResult(title=f"{settings} › {link.label}", description=_("Go to"), link=link.href, icon=link.icon)
+        for link in settings_links(request.user)
+        if term in f"{settings.casefold()} {link.search}"
+    ]
+
+
 def search_callback(request: HttpRequest, search_term: str) -> list[SearchResult]:
     """Pages, "New ..." and list actions matching ``search_term``, for what the user may open; at most ``LIMIT``."""
     term = (search_term or "").strip().lower()
@@ -154,7 +167,7 @@ def search_callback(request: HttpRequest, search_term: str) -> list[SearchResult
     site = _site()
     results = _pages(site, request, term, _models_unfold_lists(site, request, term))
     seen = {(result.title, result.link) for result in results}
-    for result in _models_and_actions(site, request, term):
+    for result in _models_and_actions(site, request, term) + _settings_pages(request, term):
         if (result.title, result.link) not in seen:
             results.append(result)
             seen.add((result.title, result.link))

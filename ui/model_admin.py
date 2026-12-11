@@ -1,7 +1,8 @@
 """The theme on an admin: what SuperAppModelAdmin mixes in (README.md "Admin theme").
 
-- the theme's list, record page and add dialog (ui/admin.py), each on unless the admin needs Unfold's own page
+- the theme's list, record page and add form (ui/admin.py), each on unless the admin needs Unfold's own page
   (ui/policy.py);
+- add, edit, delete and archive in a drawer or a dialog over the page (ui/containers.py);
 - the searchable selector for every choice, foreign-key and many-to-many field (UIComboMixin);
 - short messages after a save (UIMessagesMixin);
 - an empty table says what to do first: the admin's ``empty_state`` text, else "No <things> yet." with the add
@@ -26,6 +27,7 @@ from superapp.apps.admin_portal.ui.admin import (
     UIMessagesMixin,
 )
 from superapp.apps.admin_portal.ui.columns import UIColumnsMixin
+from superapp.apps.admin_portal.ui.containers import UIContainersMixin
 from superapp.apps.admin_portal.ui.seen import SEEN_FIELD, lock_row, seen_form
 
 if TYPE_CHECKING:
@@ -33,7 +35,8 @@ if TYPE_CHECKING:
 
 
 class ThemeAdminMixin(
-    UIColumnsMixin, UIMessagesMixin, UIChangeListMixin, UIDetailMixin, UIAddDialogMixin, UIComboMixin
+    UIContainersMixin, UIColumnsMixin, UIMessagesMixin, UIChangeListMixin, UIDetailMixin, UIAddDialogMixin,
+    UIComboMixin,
 ):
     """The theme's pages and behaviour on a ModelAdmin (mixed in before unfold's ModelAdmin)."""
 

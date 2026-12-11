@@ -2,35 +2,30 @@
 {% load i18n ui unfold %}
 {% comment %}
 A settings group's page (settings_groups/views.py SettingsGroupPage; DESIGN_SYSTEM.md §15): the breadcrumb "Settings",
-the group's title, its sections (heading and description left, fields right) in one form, and one Save in the bar at
-the bottom with its status. A person who may only see the group sees the values read only, without Save; a secret
-shows only whether one is set. Mail adds "Send a test mail" as a section of its own (a form of its own).
+the group's title, then its sections (_group_section.html), each saved alone with its own Cancel and Save. Leaving
+with a changed section asks first (ui/components/leave_guard.html). A person who may only see the group sees a
+callout saying so and the values read only; a secret shows only whether one is set. Mail adds "Send a test mail" (a
+form of its own); "Last saved" ends the page once someone saved the group.
 {% endcomment %}
 {% block page %}
-    <div class="el-set-page" x-data="elSettingsForm">
-        <form id="settings-form" method="post" action="{% url 'admin:settings_group' group.key %}" novalidate data-settings-group="{{ group.key }}" x-on:input="changed()" x-on:change="changed()">
-            {% csrf_token %}
-            {% if form.non_field_errors %}<div class="el-note el-bad" role="alert">{% icon "error" size=16 %}<span>{% for error in form.non_field_errors %}{{ error }} {% endfor %}</span></div>{% endif %}
-            {% for section in sections %}
-                {% component "admin_portal/settings_groups/_section.html" with id=section.id heading=section.heading description=section.description %}
-                    {% for row in section.rows %}
-                        {% include "admin_portal/settings_groups/_field.html" with field=row.field %}
-                        {% if row.clear %}{% include "admin_portal/settings_groups/_field.html" with field=row.clear %}{% endif %}
-                    {% endfor %}
-                {% endcomponent %}
-            {% endfor %}
-        </form>
+    <div class="el-set-page" data-settings-group="{{ group.key }}">
+        {% if not may_change %}{% component "ui/components/callout.html" with icon="lock" text=_("You can view these settings. Ask an administrator to change them.") %}{% endcomponent %}{% endif %}
+        {% for section in sections %}{% include "admin_portal/settings_groups/_group_section.html" %}{% endfor %}
         {% if mail_test %}
-            <form method="post" action="{% url 'admin:settings_mail_test' %}">
+            <form class="el-set-section" method="post" action="{% url 'admin:settings_mail_test' %}" aria-labelledby="section-test-title">
                 {% csrf_token %}
-                {% component "admin_portal/settings_groups/_section.html" with id="section-test" heading=_("Test mail") description=_("A mail to you, sent with the saved settings.") %}
-                    <div class="el-set-row el-set-row-inline">
-                        <button type="submit" class="el-btn">{% icon "mail" size=14 stroke=2 %}{% translate "Send a test mail" %}</button>
-                        <span class="el-hint">{% blocktranslate with to=request.user.email|default:"-" %}To {{ to }}{% endblocktranslate %}</span>
-                    </div>
-                {% endcomponent %}
+                <div class="el-set-head">
+                    <h2 id="section-test-title" class="el-set-heading">{% translate "Test mail" %}</h2>
+                    <p class="el-set-desc">{% translate "A mail to you, sent with the saved settings." %}</p>
+                </div>
+                <div class="el-set-rows">
+                    {% component "admin_portal/settings_groups/_row.html" with label=_("Send to") %}
+                        <div class="el-set-inline"><span class="el-set-value">{{ request.user.email|default:"-" }}</span><button type="submit" class="el-btn el-btn-sm">{% icon "mail" size=14 stroke=2 %}{% translate "Send a test mail" %}</button></div>
+                    {% endcomponent %}
+                </div>
             </form>
         {% endif %}
-        {% if may_change %}{% include "admin_portal/settings_groups/_footer.html" with form="settings-form" %}{% endif %}
+        {% if changed_at %}<p class="el-set-saved-at">{% translate "Last saved" %} {% when changed_at %}</p>{% endif %}
     </div>
+    {% if may_change %}{% include "ui/components/leave_guard.html" with leave=_("Leave settings") %}{% endif %}
 {% endblock %}

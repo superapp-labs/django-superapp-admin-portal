@@ -1,6 +1,6 @@
-"""A settings group's form (its page, views.py): a ModelForm with the admin's widgets (unfold's), whose secret fields
-never show their value. Yes/no fields are checkboxes: they apply with the page's Save, and switches are only for
-settings that apply at once (DESIGN_SYSTEM.md §15)."""
+"""A settings group's forms (its page, views.py): a ModelForm per section (the fields of one fieldset), with the admin's
+widgets (unfold's), whose secret fields never show their value. Yes/no fields are checkboxes: they apply with their
+section's Save, and switches are only for settings that apply at once (DESIGN_SYSTEM.md §15)."""
 
 from __future__ import annotations
 
@@ -66,15 +66,17 @@ class SettingsGroupForm(forms.ModelForm):
         return {name: bool(getattr(self.instance, name, "")) for name in getattr(group, "secret_fields", ())}
 
 
-def form_class(group: type[SettingsGroup], request: HttpRequest) -> type[forms.ModelForm]:
-    """The group's form class: its own ``settings_form`` or one made from its fields, with the admin's widgets."""
+def form_class(
+    group: type[SettingsGroup], request: HttpRequest, fields: list[str] | None = None
+) -> type[forms.ModelForm]:
+    """The group's form class for ``fields`` (default: every field of its page): its own ``settings_form`` or one made
+    from its fields, with the admin's widgets."""
     from ..sites import superapp_admin_site  # noqa: PLC0415
 
     base = group.settings_form
     if isinstance(base, str):
         base = import_string(base)
     base = base or SettingsGroupForm
-    fields = group.page_fields()
     admin = ModelAdmin(group, superapp_admin_site)
 
     def formfield(db_field: Any, **kwargs: Any) -> Any:
@@ -82,13 +84,18 @@ def form_class(group: type[SettingsGroup], request: HttpRequest) -> type[forms.M
             kwargs.setdefault("widget", UnfoldBooleanWidget)
         return admin.formfield_for_dbfield(db_field, request, **kwargs)
 
-    return modelform_factory(group, form=base, fields=fields, formfield_callback=formfield)
+    return modelform_factory(group, form=base, fields=fields or group.page_fields(), formfield_callback=formfield)
 
 
 def build_form(
-    group: type[SettingsGroup], request: HttpRequest, instance: SettingsGroup, data: Any = None
+    group: type[SettingsGroup],
+    request: HttpRequest,
+    instance: SettingsGroup,
+    data: Any = None,
+    fields: list[str] | None = None,
 ) -> forms.ModelForm:
-    form = form_class(group, request)(data=data, instance=instance, prefix=group.key())
+    """The form of ``fields`` (one section's; default: the whole page), read only without the change permission."""
+    form = form_class(group, request, fields)(data=data, instance=instance, prefix=group.key())
     if not group.may_change(request.user):
         for field in form.fields.values():
             field.disabled = True

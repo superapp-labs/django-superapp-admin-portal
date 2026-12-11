@@ -243,7 +243,8 @@ table, "View all" to the list filtered by the record, the formset behind "Edit")
 (`ui/record.py` `rail_rows`: the ID, `get_ui_details`, timestamps, related records; only fields the page shows and
 records the person may view). A fieldset with the class `ui-aside` joins the rail.
 
-**Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, one Save.
+**Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, each section
+with its own Cancel and Save (or choices that apply at once).
 
 **Form / create**: a drawer from the right (480 px) or a dialog (560 px) over the page so people keep their place;
 header (title, close), body (sections), sticky footer (Cancel · primary). Multi-step: steps in the footer, the last
@@ -282,6 +283,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
 | **Toast** (§13) | dark, bottom centre. |
 | **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. The add dialog (`ui/admin/add_body.html`: `.el-add-head`, sticky `.el-add-foot`, a bottom sheet on a phone) and the delete confirmation (`delete_body.html`: "Delete customer Jane Diaz?", red "Delete customer"). |
+| **Dirty form** (unsaved changes) | A form that knows it was changed: its Save and Cancel are disabled until then, Cancel puts the starting values back. While one on the page has changes, leaving (a link, the sidebar, a boosted page change, Back or Forward, another form that loads a page) asks in a small centred dialog (400 px, radius 12, the scrim): "Leave without saving changes?" / "If you leave this page now, you will lose your changes." / "Resume editing" (secondary, focused; also Esc and a click beside it) and "Leave page" (destructive; "Leave settings" on settings pages). A reload or closing the tab gets the browser's own question. A form that comes back with errors starts as changed, and Cancel still returns to what was saved. |
 
 Where each one is (the gallery shows them with their arguments):
 
@@ -304,6 +306,7 @@ Where each one is (the gallery shows them with their arguments):
 | Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
 | Dialog / drawer | `#modal-content.el-dialog` (Unfold's modal), `ui/components/drawer.html`. |
+| Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `frontend/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
 
 ## 10. Data tables
 
@@ -442,26 +445,52 @@ row each with an example: [components/README.md](../../components/README.md)). S
 
 ## 15. Settings
 
-- **Index**: the title "Settings", then sections ("Personal", "Account", "Product settings") of cards in a 3-column
-  grid: icon, title 14 600, one-line description, the card a link. Search at the top filters cards.
-  Ours: `admin:settings` (`SettingsIndexPage`, `admin_portal/settings_groups/index.html`): "Personal" (Profile,
-  Appearance, Notifications: anchors of the personal page), then each settings group under its `settings_section`;
-  the search filters as you type (`elSettingsSearch`) and is a `?q=` GET without scripts.
-- **A settings page**: breadcrumb "Settings", title, then sections: a 16/24 heading and description on the left
-  third, the controls on the right two thirds; rows divided by hairlines. **One Save** at the bottom (sticky when the
-  page scrolls) with its status beside it ("Saved", "Couldn't save"); switches only for settings that apply at once.
-  Ours: `admin:settings_group` (`SettingsGroupPage`, `group.html`; sections from the group's `settings_fieldsets`,
-  `_section.html`, `_field.html`), the Save bar `_footer.html` (`.el-set-foot`; "Unsaved changes" once something
-  changed: `elSettingsForm`), styles in `frontend/css/components/settings.css` (`.el-set-*`). Yes/no fields there
-  are checkboxes: they apply with Save.
-- Personal: profile, mode (light / dark / system), density, motion, language, notification preferences.
-  Account-wide settings need the permission and are recorded in the audit trail. Ours: `admin:settings_personal`
-  (`PersonalSettingsPage`, `personal.html`): mode as three cards (`.el-set-mode`), density and motion as segmented
-  controls, language, notification preferences as a table of boxes per kind; the project's theme is shown, never
-  chosen here.
-- The personal page never changes how a person signs in: the sign-in name and the email are shown read only, with
-  "Change in account settings" to the account pages (which confirm who is asking), so a stolen session can't take
-  the account over.
+- **Index**: the title "Settings", no breadcrumb (it is the root), then sections ("Personal settings", then each
+  group's heading) of cards in a 3-column grid (2 on a tablet, 1 on a phone, 12 px gaps, 40 px between sections):
+  a 32 px icon tile (`--bg-sub`, radius 20 %, the icon in the accent; it melts into the card on hover), the title
+  16/24 700 in the accent, a description of two lines at most; the whole card is a link, transparent, `--bg-sub` on
+  hover (320 ms). Our search at the top filters the cards (Stripe has none on the index; its global search finds
+  settings, and so does ours: "Go to" results as breadcrumb paths, "Settings › Mail").
+  Ours: `admin:settings` (`SettingsIndexPage`, `admin_portal/settings_groups/index.html`; `.el-set-card`,
+  `.el-set-card-ic`); the search filters as you type (`elSettingsSearch`) and is a `?q=` GET without scripts. The
+  palette's results: `search.py` `_settings_pages` from `settings_groups.views.settings_links(user)`, only the pages
+  the person may open.
+- **A settings page**: the breadcrumb "Settings" (ancestors only, never the page), the 28/36 title, one line under
+  it, then sections: a 16/24 heading and its description on top, then rows with the label on the left (a 340 px
+  column, 240 px on a tablet, above the control on a phone) and the control on the right (480 px at most; help or
+  the error under it), 1 px hairlines between rows. A group with several independent areas gets tabs that are links
+  with their own URLs (none needs them yet).
+- **Three ways to save**, never mixed in one section:
+  1. **Per section** (a group's page, Profile): at the end of each section a right-aligned Cancel and Save (small,
+     28 px; 40 px on a phone), both disabled until that section changes; Cancel puts its values back; Save posts only
+     that section and a toast says so ("General saved."). Errors show under their fields in that section, with
+     "Couldn't save" beside its buttons. No sticky bar, no "Unsaved changes" text. Leaving with a changed section
+     asks first (§9 "Dirty form", the button says "Leave settings").
+  2. **At once** (Appearance, Notifications, any single choice): radio tiles, boxes, a select or a switch apply when
+     changed, with a "Saved" toast ("Couldn't save" puts the choice back); without scripts, a Save.
+  3. **One "Save changes"** for a page whose controls drive a preview (none yet): a sticky bar at the bottom, white,
+     `0 -6px 16px` shadow.
+- **Locked**: without the change permission, the controls are disabled (grey `--bg-sub`, `--text-3`), each row with
+  a tooltip saying why ("Ask an administrator to change this."), and a callout on top: "You can view these settings.
+  Ask an administrator to change them." No buttons. (A value set by the server's configuration would say "Set by the
+  server configuration"; settings groups have no such fields yet.)
+- **Ours**: a group's page `admin:settings_group` (`SettingsGroupPage`, `group.html`, a form per fieldset
+  `_group_section.html`: `_section=<n>`, htmx swaps only it, target `section-<n>`), Profile `admin:settings_profile`,
+  Appearance `admin:settings_appearance`, Notifications `admin:settings_notifications` (`personal_pages.py`;
+  `admin:settings_personal` goes to Profile); rows `_row.html` (label, control, hint or errors, `locked`) and
+  `_field.html` (a bound field as a row; a checkbox with its help beside it), the buttons `_section_actions.html`
+  (`data-dirty-cancel`, `data-dirty-save`). Styles in `frontend/css/components/settings.css`: `.el-set-page`,
+  `.el-set-section`, `.el-set-head`, `.el-set-rows`, `.el-set-row` (`-label`, `-control`), `.el-set-actions`, the
+  tiles `.el-set-tiles` / `.el-set-tile` with their pictures `.el-set-art-<value>` (Light, Dark, System half and
+  half; Comfortable and Compact lines), the notification matrix `.el-set-table`. Yes/no fields of a group are
+  checkboxes: they apply with their section's Save. At once: `elInstantForm` (`js/components/settings.js`), each row
+  `hx-post` to its apply URL with `hx-params` naming its one field; mode, density and motion go on `<html>` at once.
+- Personal: profile, mode (light / dark / system), density, motion, language, notification preferences; the
+  project's theme is shown, never chosen here. Account-wide settings need the permission and are recorded in the
+  audit trail.
+- Profile never changes how a person signs in: the sign-in name and the email are read-only rows, with "Change in
+  account settings" to the account pages (which confirm who is asking), so a stolen session can't take the account
+  over.
 
 ## 16. Copy
 

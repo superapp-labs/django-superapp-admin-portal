@@ -33,6 +33,13 @@ def available(name: str) -> bool:
     return module is not None and hasattr(module, name)
 
 
+def tags_field(**kwargs: Any) -> forms.Field | None:
+    """admin_portal's TagsField (a list of words as chips), or None while it doesn't have one."""
+    module = _inputs()
+    found = getattr(module, "TagsField", None) if module is not None else None
+    return found(**kwargs) if found is not None else None
+
+
 def widget(name: str, fallback: Callable[[], forms.Widget], **kwargs: Any) -> forms.Widget:
     """admin_portal's widget ``name`` made with ``kwargs``, else ``fallback()``."""
     module = _inputs()

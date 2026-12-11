@@ -659,9 +659,9 @@ class UIDetailMixin:
     timestamps, related records: ui/record.py) and the fieldsets marked `ui-aside`. On a phone the rail comes
     first, its list cut after three rows.
 
-    Each module edits in place (Edit -> Save / Cancel in its head; a module of read-only fields has no Edit);
-    the page stays one Django form, so saving is Django's own (validation, save_model, history, audit). With
-    htmx a Save swaps only the page's content (`ui-detail`), and a module with errors opens in edit mode.
+    The page is read-only: a module's pencil edits its fieldset in a dialog and "Edit" the whole form in the
+    drawer (ui/containers.py), both Django's own change view (validation, save_model, history, audit); after a
+    save the page's content (`ui-detail`) loads again by itself.
 
     get_ui_details(request, obj)    [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
                                     ID) replaces the primary key there and in the header's ID chip
@@ -675,19 +675,15 @@ class UIDetailMixin:
     get_ui_detail_crumbs(request, obj)   [Crumb] above the title: the record's ancestors (default: the list)
     get_ui_cards(request, obj)      [DetailCard]: cards of the admin's own HTML
                                     between the fieldsets' modules or on the right
-    ui_card_templates               {fieldset title: template}: a module of its own
-                                    rows (same Edit / Save / Cancel)
+    ui_card_templates               {fieldset title: template}: a module of its own rows
     ui_card_after                   {fieldset title: template}: more under a module's
-                                    rows (e.g. a check's result), in both modes
-    ui_card_swap                    False: a Save reloads the page fully (for
-                                    fieldsets with Django's own JS widgets)
+                                    rows (e.g. a check's result)
     A fieldset with `"classes": ("ui-aside",)` is a module in the rail.
     """
 
     ui_detail: ClassVar[bool | None] = None  # None: the theme's record page unless the admin needs Unfold's
     ui_details: ClassVar[Sequence[str]] = ()
-    # A fieldset drawn by the admin's own template instead of edit_card.html
-    # (by its title): the same Edit / Save / Cancel, rows of its own.
+    # A fieldset drawn by the admin's own template instead of fieldset_module.html (by its title): rows of its own.
     ui_card_templates: ClassVar[dict[Any, str]] = {}
     # More under a fieldset card's rows (by its title), in read and edit mode.
     ui_card_after: ClassVar[dict[Any, str]] = {}
@@ -763,7 +759,8 @@ class UIDetailMixin:
         from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
 
         obj = context.get("original")
-        if self.ui_detail and obj is not None:
+        # The form in a drawer or a dialog (ui/containers.py) needs none of the record page's context.
+        if self.ui_detail and obj is not None and not getattr(request, "_ui_container_form", False):
             form = context["adminform"].form
             modules = record.inline_modules(self, obj, context.get("inline_admin_formsets"))
             badges = list(self.get_ui_detail_badges(request, obj))
@@ -944,7 +941,7 @@ class UIAddDialogMixin:
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         """A required field left empty says which one ("Name is required."), not Django's "This field is required."."""
         form = super().get_form(request, obj, change=change, **kwargs)  # type: ignore[misc]
-        if obj is None and self.ui_add_dialog:
+        if self.ui_add_dialog or obj is not None:
             name_required_fields(form.base_fields)
         return form
 
@@ -999,7 +996,7 @@ class UIAddDialogMixin:
         self, request: HttpRequest, context: dict[str, Any], *args: Any, **kwargs: Any
     ) -> HttpResponse:
         add = kwargs.get("add", args[0] if args else False)  # Django: (request, context, add, ...)
-        if self.ui_add_dialog and add:
+        if self.ui_add_dialog and add and not getattr(request, "_ui_container_form", False):
             rows: list[dict[str, Any]] = []
             for fieldset in context["adminform"]:
                 for line in fieldset:
@@ -1260,6 +1257,8 @@ def _own_add_view(cls: type) -> bool:
     for klass in cls.__mro__:
         if klass is UIAddDialogMixin:
             return False
+        if klass.__module__ == "superapp.apps.admin_portal.ui.containers":
+            continue  # the theme's own add view (a container), not the project's
         if "ui_add_dialog" in vars(klass) or "ui_add_form" in vars(klass):
             return False
         if "add_view" in vars(klass):
@@ -1354,7 +1353,9 @@ def _admin_url(opts: Any, name: str, *args: Any) -> str:
 class UIMessagesMixin:
     """Our short words after Django's admin saves, not
     Django's ("The group “x” was added successfully.", "You may edit it
-    again below."): "x added." (get_ui_add_message), "Saved.", "x deleted."."""
+    again below."): "x added." (get_ui_add_message), "Saved.", "Customer deleted"."""
+
+    opts: Any
 
     def message_user(self, request: HttpRequest, message: Any, level: int = 20,
                      *args: Any, **kwargs: Any) -> None:  # fmt: skip
@@ -1380,7 +1381,8 @@ class UIMessagesMixin:
         return response
 
     def response_delete(self, request: HttpRequest, obj_display: Any, obj_id: Any) -> Any:
-        request._ui_say = _("%(name)s deleted.") % {"name": obj_display}  # type: ignore[attr-defined]
+        # Short (a toast: under 30 characters), and the record's kind, not its name.
+        request._ui_say = _("%(kind)s deleted") % {"kind": capfirst(self.opts.verbose_name)}  # type: ignore[attr-defined]
         return super().response_delete(request, obj_display, obj_id)  # type: ignore[misc]
 
 
@@ -1415,9 +1417,32 @@ class UIComboMixin:
         from superapp.apps.admin_portal.ui.widgets import Combo  # noqa: PLC0415
 
         if self._ui_combo_ok(db_field, request, kwargs):
-            kwargs["widget"] = Combo()
+            kwargs["widget"] = Combo(attrs=self._ui_quick_add(db_field, request))
             kwargs.setdefault("empty_label", "")
         return super().formfield_for_foreignkey(db_field, request, **kwargs)  # type: ignore[misc]
+
+    def _ui_quick_add(self, db_field: Any, request: HttpRequest) -> dict[str, str]:
+        """The selector's "+ Add “<typed>”" (combo.js, ui/containers.py): the related admin's add form in a dialog,
+        for whoever may add one there (its theme's add form, on this admin's site)."""
+        from urllib.parse import urlencode  # noqa: PLC0415
+
+        site = getattr(self, "admin_site", None)
+        related = getattr(site, "_registry", {}).get(db_field.related_model)
+        if related is None or not getattr(related, "ui_add_dialog", False) or not related.has_add_permission(request):
+            return {}
+        opts = db_field.related_model._meta
+        try:
+            url = reverse(f"{site.name}:{opts.app_label}_{opts.model_name}_add")  # type: ignore[union-attr]
+        except NoReverseMatch:
+            return {}
+        target = db_field.remote_field.field_name
+        if target and target != opts.pk.name:
+            url += "?" + urlencode({"_to_field": target})
+        return {
+            "data-quick-add": url,
+            "data-quick-add-words": _("Add “{typed}”"),
+            "data-quick-add-title": capfirst(_("Add %(name)s") % {"name": opts.verbose_name}),
+        }
 
     def formfield_for_manytomany(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
         from superapp.apps.admin_portal.ui.widgets import ComboMultiple  # noqa: PLC0415
