@@ -25,6 +25,7 @@ class PaymentStatus(models.TextChoices):
     REFUNDED = "refunded", _("Refunded")
     DISPUTED = "disputed", _("Disputed")
     UNCAPTURED = "uncaptured", _("Uncaptured")
+    CANCELED = "canceled", _("Canceled")
 
 
 class PaymentMethod(models.TextChoices):
