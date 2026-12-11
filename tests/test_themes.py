@@ -125,22 +125,17 @@ class DashboardTokensTests(SimpleTestCase):
 
     def test_placeholders_read_at_aa(self):
         written = css_tokens("dashboard")
-        # Light mode only on --bg (a field's white): Stripe's placeholder grey, kept as it is, reads at 4.60:1 there but
-        # 4.28:1 on --bg-sub (the grey search field) and 4.40:1 on --bg-sub2, under WCAG's 4.5:1.
-        self.assertGreaterEqual(colors.contrast(written["light"]["placeholder"], written["light"]["bg"]), colors.AA)
-        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
-            with self.subTest(surface=surface):
-                self.assertGreaterEqual(colors.contrast(written["dark"]["placeholder"], written["dark"][surface]), colors.AA)
+        for mode in ("light", "dark"):
+            for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+                with self.subTest(mode=mode, surface=surface):
+                    self.assertGreaterEqual(colors.contrast(written[mode]["placeholder"], written[mode][surface]), colors.AA)
 
     def test_a_checkbox_edge(self):
         written = css_tokens("dashboard")
-        # Light mode keeps Stripe's look: the edge is --border-strong (1.36:1 on white), under WCAG's 3:1 for a
-        # control's outline; a project that needs 3:1 sets --control-edge (and --control-edge-hover) to a darker grey.
-        self.assertEqual(written["light"]["control-edge"], "var(--border-strong)")
-        self.assertEqual(written["light"]["control-edge-hover"], "var(--border-hover)")
-        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
-            with self.subTest(surface=surface):
-                self.assertGreaterEqual(colors.contrast(written["dark"]["control-edge"], written["dark"][surface]), 3)
+        for mode in ("light", "dark"):
+            for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+                with self.subTest(mode=mode, surface=surface):
+                    self.assertGreaterEqual(colors.contrast(written[mode]["control-edge"], written[mode][surface]), 3)
 
 
 class ChartSeriesTests(SimpleTestCase):
@@ -155,11 +150,11 @@ class ChartSeriesTests(SimpleTestCase):
 
     def test_a_series_like_the_brand_colours_takes_the_themes_first(self):
         series = themes.THEMES["dashboard"].chart_series
-        css = colors.accent_css("#ED6A04", series)  # an orange, beside the theme's orange chart-4
+        css = colors.accent_css("#ED6A04", series)  # an orange, beside the theme's orange chart-3
         light, dark = css.split(".dark")
-        self.assertIn("--chart-4:#314EF4;", light)
-        self.assertIn("--chart-5:#4C71FB;", dark)  # dark mode lifts it nearest to the red chart-5
-        self.assertEqual(colors.series_swap(colors.accent_tokens("#ED6A04")["light"]["chart-1"], series[0]), {"chart-4": "#314EF4"})
+        self.assertIn("--chart-3:#314EF4;", light)
+        self.assertIn("--chart-4:#4C71FB;", dark)  # dark mode lifts it nearest to the red chart-4
+        self.assertEqual(colors.series_swap(colors.accent_tokens("#ED6A04")["light"]["chart-1"], series[0]), {"chart-3": "#314EF4"})
 
     def test_nothing_swaps_when_no_series_is_close(self):
         series = themes.THEMES["dashboard"].chart_series
@@ -167,12 +162,12 @@ class ChartSeriesTests(SimpleTestCase):
         self.assertNotRegex(css, r"--chart-[2-6]:")
 
     def test_nothing_swaps_when_the_themes_first_is_close_too(self):
-        # A blue brand colour is near the theme's blue chart-2 and its cobalt chart-1: swapping would only trade one pair.
+        # A blue brand colour is near the theme's blue chart-6 and its cobalt chart-1: swapping would only trade one pair.
         self.assertEqual(colors.series_swap("#0072E9", themes.THEMES["dashboard"].chart_series[0]), {})
 
     @override_settings(SUPERAPP_THEME_ACCENT="#ED6A04")
     def test_the_page_gets_the_swap(self):
-        self.assertIn("--chart-4:#314EF4;", themes.context(None)["ui_accent_css"])
+        self.assertIn("--chart-3:#314EF4;", themes.context(None)["ui_accent_css"])
 
 
 class ThemeOnThePageTests(TestCase):
