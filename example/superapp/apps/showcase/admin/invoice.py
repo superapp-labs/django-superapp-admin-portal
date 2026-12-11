@@ -217,10 +217,12 @@ class InvoiceAdmin(SuperAppModelAdmin):
                 obj.customer.email,
                 href=reverse("admin:showcase_customer_change", args=(obj.customer_id,)),
             ),
-            DetailRow(_("Total"), format_money(obj.total, obj.currency)),
-            DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency)),
-            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency))] if obj.amount_paid else []),
-            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency))] if obj.amount_credited else []),
+            DetailRow(_("Total"), format_money(obj.total, obj.currency, code=True)),
+            DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency, code=True)),
+            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency, code=True))]
+              if obj.amount_paid else []),
+            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency, code=True))]
+              if obj.amount_credited else []),
             DetailRow(_("Finalised"), date_format(timezone.localtime(obj.finalized_at), "j M Y, H:i")
                       if obj.finalized_at else _gettext("Not yet")),  # fmt: skip
         ]

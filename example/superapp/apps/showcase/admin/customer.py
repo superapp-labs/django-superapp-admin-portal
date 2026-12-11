@@ -29,7 +29,6 @@ from .. import inputs
 from ..models import Customer, Invoice, Payment
 from ..models.customer import MAX_TAG_LENGTH, MAX_TAGS
 from ..resources import CustomerResource
-from ..services.dates import short_date
 from ..services.money import format_money
 from .display import id_cell, money_cell
 
@@ -117,12 +116,6 @@ class CustomerAdmin(SuperAppModelAdmin):
     # ---------------------------------------------------------------- record page
     def get_ui_detail_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         return [DetailRow(_("Email"), obj.email, copy=True)]
-
-    def get_ui_details(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
-        return [
-            DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
-            DetailRow(_("Customer since"), short_date(timezone.localtime(obj.created).date())),
-        ]
 
     def get_ui_key_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         """The strip under the header (a grey band of rows on a phone, as Stripe's app): ID, created, total spend."""
