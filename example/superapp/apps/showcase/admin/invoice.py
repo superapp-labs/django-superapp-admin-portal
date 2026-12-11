@@ -32,6 +32,7 @@ from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption, is_editor
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
 
+from .. import inputs
 from ..forms.invoice import InvoiceEditorForm, InvoiceLineForm
 from ..models import CreditNote, Invoice, InvoiceLine, InvoiceStatus, Price
 from ..models.money import ZERO
@@ -228,13 +229,15 @@ class InvoiceAdmin(SuperAppModelAdmin):
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         if is_editor(request):
             kwargs.setdefault("form", InvoiceEditorForm)
+        else:  # the memo and the footer edit in the drawer (a widget without scripts of its own)
+            kwargs.setdefault("widgets", {"memo": inputs.auto_textarea(), "footer": inputs.auto_textarea()})
         return super().get_form(request, obj, change=change, **kwargs)
 
     def get_readonly_fields(self, request: HttpRequest, obj: Invoice | None = None) -> Any:
         """Once finalised only the memo and the footer change (Stripe's "Edit the original invoice")."""
-        found = tuple(super().get_readonly_fields(request, obj))
+        found = (*super().get_readonly_fields(request, obj), "due_date", "status")  # set by the services only
         if obj is not None and not obj.is_draft:
-            found += ("customer", "currency", "days_until_due", "due_date", "status")
+            found += ("customer", "currency", "days_until_due")
         if obj is not None and obj.status in CLOSED:
             found += ("memo", "footer")
         return found

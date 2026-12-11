@@ -362,7 +362,12 @@ class RecordPageTests(fixtures.FreshCache, TestCase):
         url = reverse("admin:showcase_invoice_change", args=(invoice.pk,))
         answer = self.client.get(f"{url}?_edit=1", headers=DRAWER)
         self.assertEqual(answer["HX-Redirect"], reverse("admin:showcase_invoice_editor", args=(invoice.pk,)))
+        form = self.client.get(f"{url}?_edit=1").wsgi_request  # noqa: F841 - the page form below
+        admin = InvoiceAdmin(Invoice, superapp_admin_site)
+        self.assertIn("status", admin.get_readonly_fields(form, invoice))  # only the services change it
         opened = invoices.finalize(invoice.pk)
+        memo = self.client.get(f"{url}?_fieldset=memo-and-footer", headers=DRAWER)
+        self.assertEqual(memo.status_code, 200)  # a finalised invoice's memo: the drawer's section form
         self.assertEqual(self.client.get(reverse("admin:showcase_invoice_delete", args=(opened.pk,))).status_code, 403)
 
     def test_the_lines_show_their_currency(self):
