@@ -5,7 +5,7 @@ container's temporary folder, breaks as soon as the project runs more than one w
 another one) and its cache storage loses entries when the cache is full. `DatabaseStorage` keeps the file in a table
 of its own (`admin_portal.ExchangeUpload`), so every web process reads the same, and needs no shared filesystem.
 
-- Confirm removes the file; so does a file that can't be read.
+- Confirm removes the file; so does a preview with nothing to confirm (a file that can't be read, every row refused).
 - A file left behind (a preview nobody confirmed) is removed after `SUPERAPP_IMPORT_UPLOAD_LIFETIME` seconds (default
   a day): each new upload removes the expired ones, and `manage.py clear_import_uploads` does it on demand (from cron,
   for a site where nobody imports for a long time). An expired file reads as gone (None).

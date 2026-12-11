@@ -17,6 +17,9 @@ The limits are settings, read when a file is read (so the order in which setting
     SUPERAPP_IMPORT_MAX_BYTES = 5 * 1024 * 1024           # bytes per upload
     SUPERAPP_IMPORT_MAX_UNPACKED_BYTES = 50 * 1024 * 1024  # what an Excel file may unpack to
 
+A limit set to anything but a whole number above zero stops `manage.py check` (admin_portal.E107, ui/checks.py):
+there is no "no limit".
+
 Which formats an admin offers: the project's own `IMPORT_FORMATS` / `EXPORT_FORMATS` / `IMPORT_EXPORT_FORMATS`
 (django-import-export's settings) or an admin's `import_formats` / `export_formats` win; without them, `FORMATS`.
 Wherever django-import-export's plain CSV, XLSX, JSON or YAML class is listed, its bounded subclass here is used.
