@@ -358,3 +358,8 @@ pyrightconfig.json
 .env
 .env.local
 superapp_fork
+
+### The example project (example/README.md) ###
+example/.venv/
+example/staticfiles/
+example/superapp/static/

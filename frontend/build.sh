@@ -53,9 +53,11 @@ put unfold-source.css < "$unfold/styles.css"
         printf '@source "%s";\n' "$dir"
         # Templates, Python and the theme's script sources only: never built or vendored files (a minified
         # library or a built stylesheet holds every class name there is), Node's packages or migrations.
-        for skip in node_modules static staticfiles tailwind migrations locale .work; do
+        for skip in node_modules static staticfiles tailwind migrations locale .work .venv venv; do
             printf '@source not "%s/**/%s";\n' "$dir" "$skip"
         done
+        # The component's example project (example/README.md) is a project of its own, not the component.
+        printf '@source not "%s/example";\n' "$dir"
     done
 } | put sources.generated.css
 
@@ -68,7 +70,8 @@ test -s "$out/ui.css"
 templates() {  # every template under the scanned folders
     printf '%s\n' "$scans" | while IFS= read -r dir; do
         [ -n "$dir" ] || continue
-        find "$dir" -name '*.html' -path '*templat*' -not -path '*/node_modules/*' -not -path '*/static*/*' -not -path '*/.work/*'
+        find "$dir" -name '*.html' -path '*templat*' -not -path '*/node_modules/*' -not -path '*/static*/*' -not -path '*/.work/*' \
+            -not -path '*/.venv/*' -not -path '*/venv/*' -not -path "$dir/example/*"
     done
 }
 if [ "$css_only" = true ]; then

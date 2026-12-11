@@ -1,0 +1,5 @@
+# The example project's own dependencies; admin_portal's are in ../requirements.txt (installed together, see README.md).
+Django==6.0.11
+django_superapp==1.2.17
+django-debug-toolbar==8.0.0
+whitenoise==6.12.0
