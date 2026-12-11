@@ -20,6 +20,7 @@
     background: var(--raised); border-radius: var(--r-card); box-shadow: var(--pop); overflow: hidden;
   }
   .el-bell-pop:focus-visible { box-shadow: var(--pop), var(--focus); }
+  .el-notif-sample { position: static; max-height: none; }  /* the gallery: the panel as it opens */
   .el-bell-enter { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
   .el-bell-leave { transition: opacity var(--dur-2) ease-in, transform var(--dur-2) ease-in; }
   .el-bell-from { opacity: 0; transform: translateY(-4px) scale(0.98); }

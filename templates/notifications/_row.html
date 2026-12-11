@@ -2,8 +2,9 @@
 One notification (the bell's panel, the Notifications page): its title, its body (two lines at most), when it came,
 "Action required" when it is that kind, and the accent dot while it is unread. With a link the whole row is that link,
 and opening it marks it read (js/components/notifications.js: a POST that outlives the page); without a link an unread
-row is a button that marks it read (htmx swaps the row). Argument: n (a Notification).
-{% endcomment %}{% url "admin:notifications_read" n.pk as read_url %}{% with link=n.safe_link %}{% if link %}<a class="el-notif-row" href="{{ link }}"{% if n.is_unread %} data-unread data-notification-read="{{ read_url }}"{% endif %} data-no-prefetch>{% elif n.is_unread %}<button type="button" class="el-notif-row" data-unread hx-post="{{ read_url }}" hx-target="this" hx-swap="outerHTML">{% else %}<div class="el-notif-row">{% endif %}
+row is a button that marks it read (htmx swaps the row). Arguments: n (a Notification), sample (marks nothing read:
+the gallery's).
+{% endcomment %}{% url "admin:notifications_read" n.pk as read_url %}{% with link=n.safe_link %}{% if link %}<a class="el-notif-row" href="{{ link }}"{% if n.is_unread %} data-unread{% if not sample %} data-notification-read="{{ read_url }}"{% endif %}{% endif %} data-no-prefetch>{% elif n.is_unread %}<button type="button" class="el-notif-row" data-unread{% if not sample %} hx-post="{{ read_url }}" hx-target="this" hx-swap="outerHTML"{% endif %}>{% else %}<div class="el-notif-row">{% endif %}
     <span class="el-notif-main">
         <span class="el-notif-title">{{ n.title }}</span>
         {% if n.body %}<span class="el-notif-body">{{ n.body }}</span>{% endif %}

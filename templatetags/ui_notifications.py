@@ -41,3 +41,28 @@ def notification_bell(context: Any) -> Bell | None:
     from ..notifications.services import bell_state  # noqa: PLC0415 - models: imported once the apps are ready
 
     return Bell(state=bell_state(request), panel_url=panel_url, poll_url=poll_url)
+
+
+@register.simple_tag
+def sample_notifications() -> dict[str, Any]:
+    """Sample rows and count cards for the component gallery (ui/gallery/sections/notifications.html): never saved."""
+    from datetime import timedelta  # noqa: PLC0415
+
+    from django.utils import timezone  # noqa: PLC0415
+    from django.utils.translation import gettext as _  # noqa: PLC0415
+
+    from ..notifications.models import Kind, Level, Notification  # noqa: PLC0415
+    from ..notifications.views import count_cards  # noqa: PLC0415
+
+    now = timezone.now()
+    here = reverse("admin:ui_gallery") + "#g-notifications"
+    rows = [
+        Notification(pk=1, kind=Kind.ACTION_REQUIRED, level=Level.CRITICAL, title=_("Payout failed"),
+                     body=_("The bank refused the payout of €1,240.00 EUR. Update the bank details to send it again."),
+                     link=here, created_at=now - timedelta(minutes=5)),
+        Notification(pk=2, title=_("Export ready"), body=_("Your export of 844 customers is ready to download."),
+                     link=here, created_at=now - timedelta(hours=2)),
+        Notification(pk=3, title=_("Import finished"), body=_("1,204 orders were imported, 3 were skipped."),
+                     created_at=now - timedelta(days=1), read_at=now),
+    ]  # fmt: skip
+    return {"rows": rows, "cards": count_cards({"all": 3, "action_required": 1, "update": 2}, "")}
