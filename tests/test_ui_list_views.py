@@ -295,6 +295,39 @@ class TickBoxTests(LogRows, TestCase):
 
 
 @override_settings(ROOT_URLCONF=URLS)
+class TableLookTests(LogRows, TestCase):
+    """Stripe's table: "‹ ›" and "1 – 4 of 4 results", ⇅ on sortable headers, amounts right-aligned, "—" when empty."""
+
+    def setUp(self):
+        self.make_rows()
+        self.boss = _user("looker2", is_staff=True, is_superuser=True)
+        self.client.force_login(self.boss)
+
+    def test_the_pagination(self):
+        body = self.client.get(self.url()).content.decode()
+        pager = body.split('class="el-dt-pager"')[1].split("</nav>")[0]
+        self.assertIn("1 – 4 of 4 results", pager)
+        self.assertEqual(pager.count("disabled"), 2)  # one page: ‹ and › are both disabled
+        self.assertNotIn("Viewing", pager)
+
+    def test_sortable_headers(self):
+        body = self.client.get(self.url("?o=1")).content.decode()
+        head = body.split("<thead>")[1].split("</thead>")[0]
+        self.assertIn('aria-sort="ascending"', head)
+        self.assertIn("el-dt-arrow is-idle", head)  # ⇅ on the others, shown on hover
+
+    def test_amounts_and_empty_cells(self):
+        request = RequestFactory().get("/")
+        request.user = self.boss
+        admin = filter_site._registry[LogEntry]
+        cl = admin.get_changelist_instance(request)
+        self.assertTrue(table.is_numeric(cl, "id", table.NUMBER))
+        self.assertFalse(table.is_numeric(cl, "id", table.KEY))  # an ID is no amount
+        self.assertFalse(table.is_numeric(cl, "object_repr", table.KEY))
+        self.assertEqual(str(admin.get_empty_value_display()), "—")
+
+
+@override_settings(ROOT_URLCONF=URLS)
 class RowEditTests(LogRows, TestCase):
     def setUp(self):
         self.make_rows()

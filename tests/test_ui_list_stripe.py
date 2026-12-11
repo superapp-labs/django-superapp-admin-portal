@@ -162,12 +162,12 @@ class ListPageTests(TestCase):
 
     def test_pagination_says_what_is_shown(self):
         self._groups(45)
-        self.assertContains(self._get(), "Viewing <b>1–20</b> of <b>45</b> results")
+        self.assertContains(self._get(), "1 – 20 of 45 results")
         last = self._get("?p=3")
-        self.assertContains(last, "Viewing <b>41–45</b> of <b>45</b> results")
+        self.assertContains(last, "41 – 45 of 45 results")
         self.assertContains(last, 'rel="prev"')
         self.assertNotContains(last, 'rel="next"')  # Next is disabled at the end
-        self.assertContains(self._get("?per=50"), "Viewing <b>1–45</b> of <b>45</b> results")
+        self.assertContains(self._get("?per=50"), "1 – 45 of 45 results")
         choices = self._get().context["ui_per_choices"]
         self.assertEqual([choice["n"] for choice in choices], [20, 50, 100])
 
@@ -292,7 +292,7 @@ class GalleryTests(TestCase):
         self.client.force_login(_user("galler", is_staff=True, is_superuser=True))
         response = self.client.get(reverse("admin:ui_gallery"))
         self.assertContains(response, 'id="g-data"')
-        self.assertContains(response, "Viewing <b>1–20</b> of <b>844</b> results")
+        self.assertContains(response, "1 – 20 of 844 results")
         self.assertContains(response, "No results")
         self.assertContains(response, "Try searching by name, email or ID.")
         self.assertNotContains(response, 'id="result_list"')  # its sample tables have their own IDs

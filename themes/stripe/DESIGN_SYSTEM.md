@@ -409,12 +409,12 @@ Where each one is (the gallery shows them with their arguments):
   spinner), the matching words are marked in the rows, ✕ clears it.
 - **Table settings** (the sliders icon): "Wrap cells", the columns as boxes that apply at once and drag into another
   order (the first stays first), rows per page (`ui_per_page_choices`, with the list's own), "Reset to default"; per person.
-- **Header**: 12/16 600 `--text-3`, sentence case, no background, 1 px divider below, sortable columns show an arrow
-  on hover and when active. Sticky under the top bar on long lists.
+- **Header**: 36 px, 12/16 600 `--text`, sentence case, no background, 1 px divider below; a sortable column shows a
+  small ⇅ on hover and ↑ / ↓ when it is the sorted one. Sticky under the top bar on long lists.
 - **Rows**: 40 px (32 compact), 14/20, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
   record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
-- **Columns**: key column first (amount or name, 600, `tabular-nums`, currency code after in `--text-3`
-  "€24.00 EUR"), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
+- **Columns**: key column first (amount or name, 600, `tabular-nums`; an amount right-aligned with its currency code
+  after it in `--text-3`, "€24.00 EUR", also in the header: `is-num`), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
   on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
@@ -422,14 +422,17 @@ Where each one is (the gallery shows them with their arguments):
 - **Selection**: a 48 px checkbox column, always there in the header (select all) and every row: a 16 px box, radius
   4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
   a dark bar floats at the bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
-- **Pagination**: "Viewing **1–20** of **844** results" left, "Previous" "Next" small secondary buttons right
-  (disabled at the ends). Cursor-like: no page numbers. Rows per page in Table settings.
+- **Empty cells** show "—" (`get_empty_value_display`, unless the admin or its site chose another).
+- **Pagination** (Stripe's): under the table on the left, "‹ ›" (ghost 28 px buttons, disabled where there is no
+  previous or next page), then "1 – 20 of 844 results" in `--text-2`. Cursor-like: no page numbers. Rows per page in
+  Table settings.
 - **Export** (a dialog, md): what it covers (the view's rows, with its search and filters) as the summary; the
   format; the date range as radios that say their dates ("Last 7 days · 5 Dec 2026 → 11 Dec 2026", All, Custom
   with the date range control); the columns: "Default (5)" (the visible ones), "All columns (12)" or "Custom"
   (boxes grouped by the record's sections, each with "Select all"). Date-time columns are in UTC and say so
   ("created (UTC)"); CSV streams.
-- **Horizontal overflow**: the table scrolls inside its card with inset edge shadows; the first column stays put.
+- **Horizontal overflow**: the table scrolls sideways inside its card, its scrollbar visible under the rows (before
+  the pagination), with inset edge shadows; the tick boxes and the first column stay put.
 - **States**: skeleton rows (8, bars of varied width) while loading; empty with no data → the empty state with the
   create action; empty because of a search, filters or a view → a grey panel (`--bg-sub`, radius 8) in the table's
   place: "No results" / "Try searching by ID, description or email." and "Clear all" (back to the view as saved),
@@ -458,7 +461,7 @@ Where each one is (the gallery shows them with their arguments):
 - Templates `ui/admin/change_list.html` (partials `ui-views`, `ui-tools`, `ui-pills`, `ui-results`: a search, a
   filter or a tab swaps only the results, the rest out of band), `ui/list/` (`views.html`, `filter.html`,
   `filter_row.html`, `filter_field.html`, `pills.html`, `table_settings.html`), `results.html` (`table.el-dt` in
-  `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`), `bulk_bar.html`
+  `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`, `.el-dt-pg`, `.el-dt-viewing`), `bulk_bar.html`
   (`.el-dt-bulk`), `list_empty.html` (`.el-dt-noresults`, `.el-dt-empty-state`), `list_notice.html`,
   `export_container.html` / `export_form.html` / `export_body.html`; `ui/components/row_menu.html`.
 - `frontend/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),

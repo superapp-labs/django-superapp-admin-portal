@@ -14,7 +14,7 @@
   .el-vtabs { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px; margin: -2px; }
   .el-vtabs::-webkit-scrollbar { display: none; }
   .el-vtab {
-    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px;
+    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 12px;
     border: 0; border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 1px var(--border);
     color: var(--text); font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap;
     text-decoration: none; cursor: pointer; transition: box-shadow var(--dur-2) var(--ease-ui), opacity var(--dur-2) var(--ease-ui);
@@ -25,16 +25,16 @@
   .el-vtab[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text), var(--focus); }
   .el-vtab.is-own[draggable="true"] { cursor: grab; }
   .el-vtab.is-dragging { opacity: .45; cursor: grabbing; }
-  .el-vmore-btn { width: 36px; padding: 0; color: var(--text-2); }
+  .el-vmore-btn { width: 38px; padding: 0; color: var(--text-2); }
   .el-vsave-btn {
-    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 10px; border: 0;
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 10px; border: 0;
     border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary-text);
     font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
   }
   .el-vsave-btn:hover { background: var(--primary-soft); }
   .el-vsave-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary), var(--focus); }
   .el-vsave {
-    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 10px; border-radius: var(--r-card);
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 38px; padding: 0 4px 0 10px; border-radius: var(--r-card);
     background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary);
   }
   .el-vsave-input { width: 150px; min-width: 0; height: 30px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
@@ -108,8 +108,8 @@
   /* The toolbar: the search across, then Filter and Table settings (36 px, as the tabs). */
   .el-dt-toolbar { display: flex; align-items: center; gap: 8px; min-height: 36px; }
   .el-dt-search { position: relative; flex: 1 1 auto; min-width: 0; }
-  .el-dt-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
-  .el-dt-search .el-input { height: 36px; padding-left: 34px; padding-right: 36px; border-radius: var(--r-card); }
+  .el-dt-search > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .el-dt-search .el-input { height: 36px; padding-left: 38px; padding-right: 36px; border-radius: var(--r-card); }
   .el-dt-search input::-webkit-search-cancel-button { display: none; }
   .el-dt-search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
   .el-dt-search-x {
@@ -156,18 +156,25 @@
 
   /* The table: no frame of its own; header 12/16 600 in --text-3, rows --row-h with a divider. */
   .el-dt-results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  /* A table wider than its card scrolls sideways inside it, its scrollbar visible under the rows (Stripe). */
   .el-dt-scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+  .el-dt-scroll::-webkit-scrollbar { height: 10px; }
+  .el-dt-scroll::-webkit-scrollbar-track { background: transparent; }
+  .el-dt-scroll::-webkit-scrollbar-thumb { border: 2px solid var(--bg); border-radius: 6px; background: var(--border-strong); }
+  .el-dt-scroll::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+  @supports not selector(::-webkit-scrollbar) { .el-dt-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
   .el-dt-scroll.is-fit { overflow: visible; }
   .el-dt { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--text-body); font-size: 14px; line-height: 20px; }
   .el-dt thead th {
-    height: 32px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-3);
+    height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text);
     font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; vertical-align: middle;
   }
   .el-dt-scroll.is-fit .el-dt thead th { position: sticky; top: var(--top-h); z-index: 2; }
+  /* A sortable header: ⇅ on hover, ↑ / ↓ on the sorted one. */
   .el-dt-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: inherit; text-decoration: none; }
-  .el-dt-sort:hover, .el-dt th.is-sorted { color: var(--text); }
-  .el-dt-arrow { opacity: 0; transition: opacity var(--dur-2) var(--ease-ui); }
-  .el-dt-sort:hover .el-dt-arrow, .el-dt-sort:focus-visible .el-dt-arrow, .el-dt th.is-sorted .el-dt-arrow { opacity: 1; }
+  .el-dt-arrow { flex: none; color: var(--text-2); }
+  .el-dt-arrow.is-idle { opacity: 0; color: var(--text-3); transition: opacity var(--dur-2) var(--ease-ui); }
+  .el-dt-sort:hover .el-dt-arrow.is-idle, .el-dt-sort:focus-visible .el-dt-arrow.is-idle { opacity: 1; }
   .el-dt-sort:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
   .el-dt tbody > tr > :is(td, th) {
     height: var(--row-h); padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg);
@@ -181,7 +188,9 @@
   .el-dt .el-dt-link { color: inherit; font-weight: inherit; text-decoration: none; }
   .el-dt .el-dt-link:focus-visible { outline: none; box-shadow: none; }
   .el-dt tbody .el-dt-key { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .el-dt .el-dt-number { text-align: right; font-variant-numeric: tabular-nums; }
+  .el-dt :is(.el-dt-number, .is-num) { text-align: right; font-variant-numeric: tabular-nums; }
+  /* An amount: the value right-aligned, its currency code after it in a fixed width ("€1,200.00 EUR"). */
+  .el-dt tbody .is-num .el-muted { display: inline-block; min-width: 2.25em; color: var(--text-3); text-align: left; }
   .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   .el-dt-empty { color: var(--text-3); }
@@ -244,11 +253,12 @@
   @media (prefers-reduced-motion: reduce) { .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th)::after { animation: none; background-image: none; } }
   html[data-motion="reduced"] .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th)::after { animation: none; background-image: none; }
 
-  /* Pagination: "Viewing 1–20 of 844 results", Previous / Next. */
-  .el-dt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  /* Pagination: "‹ ›" then "1 – 20 of 844 results", under the table on the left. */
+  .el-dt-pager { display: flex; align-items: center; gap: 16px; }
   .el-dt-viewing { color: var(--text-2); font-size: 14px; line-height: 20px; }
-  .el-dt-viewing b { color: var(--text); font-weight: 600; }
-  .el-dt-pages { display: flex; gap: 8px; }
+  .el-dt-pages { display: flex; gap: 0; }
+  .el-dt-pg { width: 28px; height: 28px; color: var(--text-2); }
+  .el-dt-pg:disabled { color: var(--text-3); opacity: .5; }
   .el-dt-foot { color: var(--text-3); font-size: 13px; }
 
   /* Nothing matches the search or filters: Stripe's grey panel in the table's place, "Clear all" on the right. */

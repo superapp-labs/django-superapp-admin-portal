@@ -75,6 +75,7 @@ class Column:
     ascending: bool = False
     url_sort: str = ""
     html: SafeString | str = ""  # the header's own HTML (the select-all box)
+    numeric: bool = False  # an amount or a count: right-aligned (also a key column such as "Amount")
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ class Cell:
     title: str = ""  # the whole text, for a cell cut with an ellipsis
     tag: str = "td"
     empty: bool = False
+    numeric: bool = False
 
 
 @dataclass
@@ -172,6 +174,26 @@ def column_kind(cl: ChangeList, name: Any, *, is_link: bool) -> str:
     if getattr(attr, "header", False) or getattr(attr, "dropdown", False):
         return TEXT
     return AUTO
+
+
+NUMERIC_FIELDS = (models.DecimalField, models.FloatField, models.IntegerField)
+
+
+def is_numeric(cl: ChangeList, name: Any, kind: str) -> bool:
+    """A column of amounts or counts (right-aligned): a number column, or a key column whose field, `@display(ordering=)`
+    field or `formatting="price"` is a number ("Amount" first, as Stripe's payments). An ID is no amount."""
+    if kind == NUMBER:
+        return True
+    if kind != KEY or not isinstance(name, str):
+        return False
+    attr = getattr(cl.model_admin, name, None)
+    if getattr(attr, "formatting", None) == "price":
+        return True
+    for field_name in (name, str(getattr(attr, "admin_order_field", "") or "").lstrip("-")):
+        found = _model_field(cl, field_name)
+        if isinstance(found, NUMERIC_FIELDS) and not isinstance(found, models.AutoField | models.BigAutoField | models.SmallAutoField):
+            return not found.is_relation and not getattr(found, "flatchoices", None)
+    return False
 
 
 def _value_kind(value: Any) -> str:
@@ -285,6 +307,7 @@ def _headers(cl: ChangeList, kinds: list[str], roles: list[str]) -> list[Column]
         name = cl.list_display[index]
         columns.append(
             Column(
+                numeric=is_numeric(cl, name, kinds[index]),
                 name=_coerce_field_name(name, index),
                 label="" if kinds[index] == CHECK else capfirst(str(header["text"])),
                 kind=kinds[index],
@@ -351,6 +374,7 @@ def build(cl: ChangeList) -> Table:
                     title=title,
                     tag="th" if links[index] else "td",
                     empty=empty,
+                    numeric=columns[index].numeric,
                 )
             )
         rows.append(

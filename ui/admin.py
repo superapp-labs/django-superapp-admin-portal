@@ -469,6 +469,13 @@ class UIChangeListMixin:
 
         return [upgrade(self.model, entry) for entry in found]
 
+    def get_empty_value_display(self) -> Any:
+        """An empty cell shows "—" (Stripe), unless the admin or its site chose otherwise than Django's "-"."""
+        from django.utils.safestring import mark_safe  # noqa: PLC0415
+
+        value = super().get_empty_value_display()  # type: ignore[misc]
+        return mark_safe("—") if str(value) == "-" else value
+
     def get_ui_export_date_field(self, request: HttpRequest) -> str:
         """The date the Export dialog's "Date range" filters by: `ui_export_date_field`, else the first date field in
         list_filter, else date_hierarchy; "" for none."""
