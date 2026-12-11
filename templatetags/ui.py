@@ -372,6 +372,19 @@ def ui_theme(context: Any) -> str:
 
 
 @register.filter
+def ui_without_drawer(path: str) -> str:
+    """A path with its query, without the open drawer (`?drawer=`, ui/containers.py): for a form's `next` or a
+    refresh of the page's own content, which must not reopen the drawer."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.containers import DRAWER_VAR  # noqa: PLC0415
+
+    parts = urlsplit(str(path))
+    query = [(name, value) for name, value in parse_qsl(parts.query, keep_blank_values=True) if name != DRAWER_VAR]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+@register.filter
 def ui_keep_params(query: Any, drop: str = "q,p,look") -> list[tuple[str, str]]:
     """The query's (name, value) pairs except `drop` (comma-separated): the
     hidden inputs that keep a list's state when its search changes. The open

@@ -9,10 +9,10 @@ ui_wrap, request.
 {% endcomment %}<div class="el-menu el-tset" x-data="elTableSettings" data-columns data-moved="{% trans 'Moved' %}">
     <button type="button" class="el-btn el-btn-icon el-tset-btn" x-ref="trigger" aria-haspopup="dialog" x-bind:aria-expanded="open" aria-controls="ui-tset-pop" x-on:click="toggle()" aria-label="{% trans 'Table settings' %}" data-tip="{% trans 'Table settings' %}">{% icon "sliders" size=16 %}</button>
     <div class="el-pop el-menu-pop el-tset-pop" id="ui-tset-pop" role="dialog" aria-labelledby="ui-tset-title" x-ref="pop" x-cloak x-show="open" x-anchor.bottom-end.offset.6="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)">
-        <form method="post" action="{{ request.get_full_path }}" hx-boost="false" x-ref="form" x-on:change="save($event)" x-on:submit="submitted($event)">
+        <form method="post" action="{{ request.get_full_path|ui_without_drawer }}" hx-boost="false" x-ref="form" x-on:change="save($event)" x-on:submit="submitted($event)">
             {% csrf_token %}
             <input type="hidden" name="{{ columns_field }}" value="1">
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path|ui_without_drawer }}">
             <h2 class="el-tset-title" id="ui-tset-title">{% trans "Table settings" %}</h2>
             <label class="el-tset-wrap"><span>{% trans "Wrap cells" %}</span>{% include "ui/components/_toggle_input.html" with name="wrap" value="1" checked=ui_wrap %}</label>
             <div class="el-tset-sep" role="separator"></div>
@@ -37,8 +37,8 @@ ui_wrap, request.
             </div>
         {% endif %}
         <div class="el-tset-sep" role="separator"></div>
-        <form method="post" action="{{ request.get_full_path }}" hx-boost="false" class="el-tset-reset" x-on:submit="reset($event)">
-            {% csrf_token %}<input type="hidden" name="{{ columns_field }}" value="1"><input type="hidden" name="reset" value="1"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <form method="post" action="{{ request.get_full_path|ui_without_drawer }}" hx-boost="false" class="el-tset-reset" x-on:submit="reset($event)">
+            {% csrf_token %}<input type="hidden" name="{{ columns_field }}" value="1"><input type="hidden" name="reset" value="1"><input type="hidden" name="next" value="{{ request.get_full_path|ui_without_drawer }}">
             <button type="submit" class="el-btn el-btn-link el-btn-sm">{% trans "Reset to default" %}</button>
         </form>
     </div>

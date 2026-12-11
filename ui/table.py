@@ -95,6 +95,7 @@ class Row:
     errors: Any = None  # list_editable: the row form's errors that belong to no field
     label: str = ""  # the record's name, for the "…" menu's label
     edit: str = ""  # its change view, for the hovered row's "Edit" (ui_row_edit), for whoever may change it
+    actions: list[Any] = field(default_factory=list)  # the record's object actions (ui/record_actions.py row_menu)
 
 
 @dataclass
@@ -355,13 +356,26 @@ def build(cl: ChangeList) -> Table:
                 pk=result.pk,
                 url=url,
                 cells=cells,
-                menu=row_menu(cl, request, result) if request is not None else [],
+                **row_menus(cl, request, result),
                 errors=form.non_field_errors() if form is not None else None,
                 label=str(result),
                 edit=row_edit(cl, request, result, url),
             )
         )
     return Table(columns=columns, rows=rows, hidden_fields=list(result_hidden_fields(cl)))
+
+
+def row_menus(cl: ChangeList, request: HttpRequest | None, instance: Any) -> dict[str, list[Any]]:
+    """A row's "…": the record's object actions, the same as its page's "More actions" (ui/record_actions.py
+    row_menu), for an admin that has them; else the list's own menu (row_menu below)."""
+    if request is None:
+        return {}
+    admin = cl.model_admin
+    if hasattr(admin, "get_object_actions"):
+        from superapp.apps.admin_portal.ui import record_actions  # noqa: PLC0415
+
+        return {"actions": record_actions.row_menu(admin, request, instance)}
+    return {"menu": row_menu(cl, request, instance)}
 
 
 def row_edit(cl: ChangeList, request: HttpRequest | None, instance: Any, url: str) -> str:

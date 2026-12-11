@@ -190,10 +190,15 @@ class ListPageTests(TestCase):
         self.assertEqual([column.role for column in built.columns], ["", "key", "status", "fact"])
         row = built.rows[0]
         self.assertEqual(row.url, reverse("list_test:auth_group_change", args=[group.pk]))
-        labels = [str(item.label) for item in row.menu if not item.separator]
-        self.assertEqual(labels, ["Open", "Copy ID", "History", "Delete"])
-        self.assertEqual(row.menu[-1].attrs["hx-get"], reverse("list_test:auth_group_delete", args=[group.pk]))
-        self.assertTrue(row.menu[-1].danger)
+        # The row's "…" is the record's object actions (ui/record_actions.py row_menu), as on its page.
+        actions = [action for section in row.actions for action in section.actions]
+        self.assertEqual(
+            [str(action.label) for action in actions], ["Open", "Edit group", "View history", "Copy ID", "Delete group"]
+        )
+        self.assertEqual(actions[1].container, "drawer")
+        delete = actions[-1]
+        self.assertEqual((delete.url, delete.container, delete.kind), (
+            reverse("list_test:auth_group_delete", args=[group.pk]), "dialog", "danger"))
         body = response.content.decode()
         self.assertIn(f'href="{row.url}" data-row-link', body)  # a real link: a middle click opens a tab
         self.assertIn(f'data-copy="{group.pk}"', body)

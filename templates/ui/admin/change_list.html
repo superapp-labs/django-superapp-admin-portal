@@ -39,8 +39,8 @@ shows skeleton rows after 150 ms (a search keeps the old rows), a failed one a b
                 <div id="ui-tools" class="el-dt-tool-btns"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
                     {% for name, value in request.GET|ui_keep_params %}<input type="hidden" name="{{ name }}" value="{{ value }}" form="changelist-search">{% endfor %}
                     {% if cl.has_filters %}{% include "ui/list/filter.html" %}{% endif %}
-                    {% if ui_live %}<span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="every {{ ui_live }}s" hx-target="#ui-results" hx-swap="outerHTML" data-ui-live></span>{% endif %}
-                    <span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="ui-added from:body" hx-target="#ui-results" hx-swap="outerHTML"></span>{# a record added in the dialog over the list #}
+                    {% if ui_live %}<span hidden aria-hidden="true" hx-get="{{ request.get_full_path|ui_without_drawer }}" hx-trigger="every {{ ui_live }}s" hx-target="#ui-results" hx-swap="outerHTML" data-ui-live></span>{% endif %}
+                    <span hidden aria-hidden="true" hx-get="{{ request.get_full_path|ui_without_drawer }}" hx-trigger="ui-added from:body" hx-target="#ui-results" hx-swap="outerHTML"></span>{# a record added in the dialog over the list #}
                 </div>
             {% endpartialdef %}
             {% if column_choice and not is_popup %}{% include "ui/list/table_settings.html" %}{% endif %}

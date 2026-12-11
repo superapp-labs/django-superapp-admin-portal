@@ -376,3 +376,13 @@ class GalleryContainerTests(TestCase):
         self.assertEqual(saved.status_code, 204)
         confirm = self.client.get(self.url + "?part=c-confirm", headers=DIALOG).content.decode()
         self.assertIn('data-ui-size="sm"', confirm)
+
+
+class WithoutDrawerFilterTests(SimpleTestCase):
+    def test_the_open_drawer_is_dropped_and_the_rest_kept(self):
+        from ..templatetags.ui import ui_without_drawer
+
+        self.assertEqual(
+            ui_without_drawer("/portal/x/?q=Ava&drawer=%2Fportal%2Fx%2Fadd%2F&p=2"), "/portal/x/?q=Ava&p=2"
+        )
+        self.assertEqual(ui_without_drawer("/portal/x/"), "/portal/x/")
