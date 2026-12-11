@@ -18,7 +18,7 @@ Audit trail sidebar link is added as shown under "Audit trail" below.
 **Widgets**: `secret_fields` stay masked (reveal and copy buttons while editing); `MarkdownEditorWidget` edits text with a preview.
 
 ![Settings](docs/screenshots/settings-saved.png)
-**Settings**: every app's settings groups on one page, changed by users with the permission and recorded in the audit trail.
+**Settings**: an index of cards, a page per app's settings group (changed by users with the permission and recorded in the audit trail), and everyone's personal settings.
 
 ![Error page](docs/screenshots/error-page.png)
 **Error pages**: 400 to 503 and CSRF failures in the admin's look, with a way back and no technical details.
@@ -40,6 +40,8 @@ such as `from superapp.apps.admin_portal.widgets import SecretInput` or the dott
 | `autocomplete/`, `middleware/`, `checks/`, `errors/` | relation autocomplete; the request cache; the system checks; the error pages |
 | `helpers/` | older import paths (`SuperAppModelAdmin`, `BaseModel`) kept for projects that use them |
 | `ui/` | the admin theme: its admin mixins, pages, views and shell |
+| `notifications/` | the bell, its panel and the Notifications page; `notify()` for other apps (see "Notifications") |
+| `settings_groups/` | the Settings pages: the index, a page per settings group, personal settings (see "Settings") |
 
 ### Getting Started
 1. Create the project with `django_superapp bootstrap-project` (run `django_superapp docs` to download the latest best practices).
@@ -61,7 +63,7 @@ Run `django_superapp docs` to download the latest best practices.
 
 Set `SUPERAPP_SITE_NAME = _("My Project")` in the project's `superapp/settings.py` (before
 `extend_superapp_settings` runs) to name the admin. It defaults to "SuperApp", so the component file stays unedited.
-A site name set on the Settings page (Settings > General, below) wins over it.
+A site name set in Settings > General (below) wins over it.
 
 ### Themes
 
@@ -189,7 +191,8 @@ font or image from another host (`admin_portal.E003`, `offline_assets.py`; links
 
 The account menu at the bottom of the sidebar saves the person's theme (Light, Dark, System) and language on the
 server (`admin_portal.UserPreference`, one row per person; blank means not chosen), so they follow the person to every
-browser. The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
+browser. Settings > Personal (`admin:settings_personal`, see "Settings") changes the same values, plus density and
+motion. The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
 know is refused (400) and nothing is saved.
 
 `LanguagePreferenceMiddleware` makes a signed-in person's saved language win over the browser's. admin_portal's
@@ -596,11 +599,64 @@ SUPERAPP_HEALTH_STORAGE_PROBE_KEY = None       # e.g. "health/probe.txt": an exi
 A project that doesn't want the check removes it with `unregister("storage")` (from `superapp.apps.health`) in its
 own app's `ready()`.
 
-### Settings groups
+### Notifications
 
-An app keeps its settings in a **settings group**: one model with exactly one row, in the app that uses it. The
-**Settings page** (Administration > Settings, `/portal/settings/`, `admin:settings`) lists every group the user may
-see, under its heading, each opened in place; a search finds groups by their name, description and fields' labels.
+A bell in the top bar tells each person about things that happened away from their screen: an accent dot while
+something is unread, a panel of the newest (All · Action required · Updates) and the Notifications page
+(`admin:notifications`, `/portal/notifications/`). Your code creates them; nothing else does:
+
+```python
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from superapp.apps.admin_portal.notifications import Kind, mark_read, notify, recent, unread_count
+
+notify(payout.owner, _("Payout failed"), body=_("The bank refused it. Update the bank details to send it again."),
+       kind=Kind.ACTION_REQUIRED, level="critical", link=reverse("admin:billing_payout_change", args=[payout.pk]))
+notify(User.objects.filter(groups__name="Finance"), _("Export ready"))   # a user, a queryset or a list of users
+```
+
+- **`notify(recipients, title, *, body="", kind="update", level="info", link="")`** returns the `Notification` rows it
+  made, one per person, in one insert. `kind` is `"action_required"` (something must be done: unread ones sort first)
+  or `"update"`; `level` is `"info"`, `"success"`, `"warning"` or `"critical"`. `link` is a path on this site; a link
+  to another site, a title over 140 characters or an unknown kind or level raises `ValidationError` before anything
+  is written. People who turned that kind off in the app (Settings > Personal > Notifications) get none.
+- **`mark_read(user, ids=None)`** (None: all; others' ids are passed over), **`unread_count(user)`** (kept per person
+  in the shell's cache, `SUPERAPP_UI_CACHE`, and forgotten on every change), **`recent(user, kind=None, limit=20)`**.
+- **Live without websockets.** While a tab is visible its bell asks every 30 seconds whether anything changed
+  (`admin:notifications_poll`, answered 304 from the cache while nothing did); something new swings the bell once and
+  shows a toast with its title. The poll doesn't keep an idle session alive.
+- **Each person's own.** Every notification view is the signed-in person's: another person's id answers 404, changes
+  are CSRF-checked POSTs, and a row's link is checked again when it is drawn. Opening a row marks it read.
+- **Email** is a recorded preference only (`admin_portal.NotificationPreference.email`, per person and kind; no
+  choice yet means in the app, not by email): admin-portal sends no notification mail. A project that mails them reads
+  `notifications.services.preferences_of(user)`.
+
+The table is `admin_portal.Notification`, with the preferences `admin_portal.NotificationPreference`: run
+`manage.py migrate` after updating.
+
+### Settings
+
+**Settings** (`admin:settings`, `/portal/settings/`, the top bar's gear and Administration > Settings) is an index of
+cards: the person's own settings under "Personal" (open to everyone the admin lets in), then every settings group they
+may see under its heading. A search filters the cards as you type (`?q=` without scripts). Each card opens a page:
+
+- **A group's page** (`admin:settings_group`, `/portal/settings/<key>/`; `admin:settings_save` is the same URL under
+  its older name, and `?open=<key>` links go to it): the breadcrumb "Settings", the group's sections (heading and
+  description on the left, fields on the right; `settings_fieldsets` below) and one Save at the bottom with "Saved",
+  "Couldn't save" or "Unsaved changes" beside it.
+- **Personal settings** (`admin:settings_personal`, `/portal/settings/personal/`): the first and last name (the
+  user model's own fields, when it has them; a change is audited as `account.profile_changed`), mode, density,
+  motion and language (the same preferences as the account menu), and per kind of notification: in the app and by
+  email. The sign-in name and the email address are only shown, never changed there: they are how people sign in,
+  so a stolen session must not change them. "Change in account settings" links to the first
+  `UNFOLD["ACCOUNT"]["navigation"]` page (the authentication component's), when there is one. The theme is the
+  project's (`SUPERAPP_THEME`) and only shown.
+
+#### Settings groups
+
+An app keeps its settings in a **settings group**: one model with exactly one row, in the app that uses it, with a
+card on the index and a page of its own.
 
 ![The Settings page](docs/screenshots/settings-page.png)
 
@@ -616,6 +672,10 @@ class BillingSettings(SettingsGroup):
     settings_description = _("Invoice numbers and payment terms")
     settings_section = _("Billing")       # the heading it is listed under (default "General")
     settings_icon = "receipt"             # a Material Symbols name
+    settings_fieldsets = (                # the page's sections (default: one with every field)
+        (_("Numbers"), {"fields": ("invoice_prefix", "payment_days"), "description": _("How invoices are numbered.")}),
+        (_("Payment provider"), {"fields": ("api_key",)}),
+    )
     secret_fields = ("api_key",)          # never shown: "set" or "not set", an empty input keeps it
     audit_values = ("invoice_prefix",)    # old and new values in the audit entry (others: only the field's name)
 
@@ -632,20 +692,23 @@ BillingSettings.load().payment_days
 - **One row.** Its `Meta` must inherit `SettingsGroup.Meta` (a database constraint keeps the primary key at 1), and
   every field needs a default: after `migrate` each group gets its row with its defaults, so `load()` answers the
   same before and after the first save. A group is never deleted. `manage.py check` names a group that breaks a rule
-  (`superapp_settings.E001`–`E004`).
+  (`superapp_settings.E001`–`E005`).
 - **Reading.** `load()` returns a copy of the row. Each process keeps the groups it read until a save moves the
   group's version (bumped in the same transaction), so every process (web, workers, commands) sees a change at its
   next read; within one web request the versions of all groups cost one query. No cache service is involved.
 - **Who may see and change it.** The model's Django permissions: `<app_label>.view_<model>` to see it read only,
   `change_<model>` to change it (groups have no add or delete permission); superusers have both. Set
-  `view_permission` / `change_permission` on the group to use other permissions. The sidebar item is shown to staff
-  users who may see at least one group.
+  `view_permission` / `change_permission` on the group to use other permissions. Without the view permission the
+  group has no card and its page answers 404; without the change permission its page is read only and a save 403.
+  The sidebar item is shown to staff users who may see at least one group.
 - **Audited.** Every saved change writes an audit entry `settings.changed` (Audit trail > Changes) with the changed
   fields' labels, and the old and new values of `audit_values`; a secret's value never.
-- **The form** is made from `settings_fields` (default: every field) with the admin's widgets and the model's own
-  checks (`clean()`, validators). `settings_form` takes a `ModelForm` of your own (subclass
-  `settings_groups.forms.SettingsGroupForm` to keep the secret fields' handling). `state()` returns a word shown next
-  to the title (e.g. "On"), `is_shown()` hides a group, `applied(request)` runs after a change was saved.
+- **The form** is made from the fields of `settings_fieldsets` (else `settings_fields`, else every field) with the
+  admin's widgets (yes/no fields as checkboxes: they apply with Save) and the model's own checks (`clean()`,
+  validators). `settings_form` takes a `ModelForm` of your own (subclass `settings_groups.forms.SettingsGroupForm` to
+  keep the secret fields' handling). `state()` returns a word shown next to the title (e.g. "On"), `is_shown()` hides
+  a group, `applied(request)` runs after a change was saved. A group can't be called `personal`, the personal page's
+  address.
 
 ![A saved change](docs/screenshots/settings-saved.png)
 
