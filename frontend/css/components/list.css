@@ -399,15 +399,24 @@
 
   /* The Export dialog (ui/admin/export_body.html): date range radios with their dates, the columns preset and its
    * grouped boxes. */
-  .el-xp { display: flex; flex-direction: column; gap: 20px; }
+  /* Stripe's export dialog (07): a white header and footer, each with a divider, the fields on --bg-sub. */
+  .el-cdialog .el-xp-c .el-c-head { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .el-xp-c .el-c-body { padding-top: 20px; padding-bottom: 24px; background: var(--bg-sub); }
+  .el-xp-c .el-c-foot { border-top-color: var(--border); }
+  .el-xp { display: flex; flex-direction: column; gap: 28px; }
   .el-xp-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
   .el-xp-legend { padding: 0 0 4px; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
   .el-xp-hint { margin-left: 4px; color: var(--text-3); font-weight: 400; }
+  .el-xp-zones { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .el-xp-zone { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-zone .el-radio { flex: none; }
   .el-xp-ranges { display: flex; flex-direction: column; gap: 0; }
-  .el-xp-radio { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding: 4px 0; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
-  .el-xp-radio .el-radio { flex: none; margin-top: 2px; }
-  .el-xp-radio-label { flex: none; min-width: 112px; }
-  .el-xp-dates { min-width: 0; color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-radio { display: grid; grid-template-columns: 16px minmax(0, 220px) minmax(0, 1fr); align-items: center; gap: 10px; min-height: 30px; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-radio .el-radio { flex: none; }
+  .el-xp-radio-label { min-width: 0; }
+  .el-xp-dates { min-width: 0; color: var(--text-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-names { color: var(--text); font-size: 14px; line-height: 21px; }
+  .el-xp-c .el-exchange-format .el-input, .el-xp-c .el-exchange-format select { background-color: var(--raised); }
   .el-xp-custom { padding: 4px 0 0 26px; }
   .el-xp-custom .el-drp-fields { flex-direction: row; gap: 8px; }
   .el-xp-preset { width: 240px; max-width: 100%; }
@@ -417,7 +426,7 @@
   .el-xp-colboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-left: 18px; }
   @media (max-width: 639.98px) {
     .el-xp-colboxes { grid-template-columns: minmax(0, 1fr); }
-    .el-xp-radio { min-height: 44px; align-items: center; }
-    .el-xp-radio .el-radio { margin-top: 0; }
+    .el-xp-radio { min-height: 44px; grid-template-columns: 16px minmax(0, 1fr) auto; }
+    .el-xp-zone { min-height: 44px; }
   }
 }

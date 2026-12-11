@@ -582,7 +582,8 @@ class UIChangeListMixin:
         found: list[MenuItem | None] = [None, None]
         if getattr(self, "has_import_permission", lambda r: False)(request):
             url = self._ui_url("import")
-            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=opens("dialog", "lg") if self.ui_exchange_dialogs else {})
+            attrs = opens("dialog", "lg") if self.ui_exchange_dialogs else {}
+            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=attrs)
         if getattr(self, "has_export_permission", lambda r: False)(request):
 
             params = request.GET.copy()

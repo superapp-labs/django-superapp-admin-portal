@@ -1,14 +1,15 @@
 """The list's Export dialog, Stripe's (README.md "Import and export"; DESIGN_SYSTEM.md §10 "Export"):
 
-- **Date range**: radios that say the dates they cover ("Last 7 days · 5 Dec 2026 → 11 Dec 2026"), and Custom with
+- **Time zone**: the project's ("Europe/Bucharest (UTC+02:00)", the default) or UTC; date-time columns are written in
+  it and say so in their names ("created (UTC)", "created (Europe/Bucharest)"). A project on UTC has no choice.
+- **Date range**: radios that say the dates they cover ("Last 7 days   5 Dec–11 Dec"), and Custom with
   the date range control, on the admin's `get_ui_export_date_field` (`ui_export_date_field`, else the first date
   field in list_filter, else `date_hierarchy`; none: no date range).
   The range is worked out on the server from the radio's key, on top of the list's search, filters and view.
 - **Columns**: "Default (N)" (the list's visible columns), "All columns (M)" or "Custom", whose boxes are grouped by
   the admin's fieldsets, each group with its own "Select all".
 - **CSV** is streamed (rows written as they are read, in chunks; no file held in memory), each cell guarded against
-  formulas (exchange_formats.neutralise). Every format writes date-time columns in UTC and says so in their names
-  ("Created (UTC)").
+  formulas (exchange_formats.neutralise).
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from import_export.widgets import DateTimeWidget
 from superapp.apps.admin_portal.components.inputs.date_range_picker import (
     date_range_picker,
     periods,
-    range_label,
     read_range,
 )
 from superapp.apps.admin_portal.ui.exchange_formats import neutralise
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
 
 RANGE_FIELD = "ui_range"
+ZONE_FIELD = "ui_tz"
 START_FIELD, END_FIELD = "ui_range_start", "ui_range_end"
 COLUMNS_FIELD = "ui_columns"
 # Stripe's export ranges, in its order (keys of components/inputs/date_range_picker.py RANGES).
@@ -48,7 +49,54 @@ RANGE_PRESETS = (
     ("last_4_weeks", gettext_lazy("Last 4 weeks")),
     ("last_month", gettext_lazy("Last month")),
 )
-UTC_SUFFIX = " (UTC)"
+
+
+@dataclass
+class ZoneChoice:
+    key: str  # "local" | "utc"
+    label: str
+    checked: bool = False
+
+
+def project_zone() -> Any:
+    return timezone.get_current_timezone()
+
+
+def zone_name(zone: Any) -> str:
+    return "UTC" if zone is dt.UTC else str(getattr(zone, "key", None) or zone)
+
+
+def zone_choices(request: HttpRequest) -> list[ZoneChoice]:
+    """The project's time zone ("Europe/Bucharest (UTC+02:00)", checked unless UTC was posted) and UTC; none when the
+    project's zone is UTC itself."""
+    zone = project_zone()
+    offset = timezone.now().astimezone(zone).utcoffset() or dt.timedelta(0)
+    if not offset and zone_name(zone) in ("UTC", "Etc/UTC", "GMT"):
+        return []
+    minutes = int(offset.total_seconds() // 60)
+    sign = "+" if minutes >= 0 else "-"
+    label = f"{zone_name(zone)} (UTC{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d})"
+    utc = request.POST.get(ZONE_FIELD) == "utc"
+    return [ZoneChoice("local", label, not utc), ZoneChoice("utc", "UTC", utc)]
+
+
+def posted_zone(request: HttpRequest) -> Any:
+    """The zone the export writes date-times in: UTC when asked for (or the project's is UTC), else the project's."""
+    return dt.UTC if request.POST.get(ZONE_FIELD) == "utc" or not zone_choices(request) else project_zone()
+
+
+def short_range(start: dt.date, end: dt.date, today: dt.date) -> str:
+    """Stripe's dates beside a range: "9 Dec", "1 Dec–9 Dec"; the year only when it isn't this one."""
+    from django.utils import formats  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.table import YEAR  # noqa: PLC0415
+
+    full = formats.get_format("DATE_FORMAT")
+
+    def day(value: dt.date) -> str:
+        return formats.date_format(value, YEAR.sub("", full) if value.year == today.year else full)
+
+    return day(start) if start == end else f"{day(start)}–{day(end)}"
 
 
 @dataclass
@@ -83,7 +131,7 @@ def range_choices(request: HttpRequest, today: dt.date | None = None) -> list[Ra
     """The date range radios, each with the dates it covers; the posted one (else "All") checked."""
     today = today or timezone.localdate()
     wanted = str(request.POST.get(RANGE_FIELD) or "all")
-    found = [RangeChoice(p.key, p.label, range_label(p.start, p.end)) for p in periods(RANGE_PRESETS, today)]
+    found = [RangeChoice(p.key, p.label, short_range(p.start, p.end, today)) for p in periods(RANGE_PRESETS, today)]
     found += [RangeChoice("all", _("All")), RangeChoice("custom", _("Custom"))]
     for choice in found:
         choice.checked = choice.key == wanted
@@ -148,23 +196,25 @@ def column_groups(admin: Any, request: HttpRequest, form: Any) -> list[ColumnGro
     return [group for group in groups.values() if group not in other] + other
 
 
-# ------------------------------------------------------------------------------------------------- dates in UTC
-def utc_columns(resource: Any, export_fields: Any) -> list[bool]:
-    """Which of the export's columns hold date-times (written in UTC)."""
+# ------------------------------------------------------------------------------------- date-times in one time zone
+def datetime_columns(resource: Any, export_fields: Any) -> list[bool]:
+    """Which of the export's columns hold date-times (written in the chosen time zone)."""
     columns = resource.get_export_fields(export_fields)
     return [isinstance(getattr(column, "widget", None), DateTimeWidget) for column in columns]
 
 
-def utc_headers(headers: list[str], marks: list[bool]) -> list[str]:
+def zoned_headers(headers: list[str], marks: list[bool], zone: Any) -> list[str]:
+    """A date-time column's name with its time zone: "created (UTC)"."""
+    suffix = f" ({zone_name(zone)})"
     pairs = zip(headers, marks, strict=False)
-    return [f"{name}{UTC_SUFFIX}" if utc and not name.endswith(UTC_SUFFIX) else name for name, utc in pairs]
+    return [f"{name}{suffix}" if marked and not name.endswith(suffix) else name for name, marked in pairs]
 
 
-def export_in_utc(resource: Any, queryset: Any, export_fields: Any, **kwargs: Any) -> Any:
-    """The library's export (a tablib Dataset), its date-times in UTC and named so."""
-    with timezone.override(dt.UTC):
+def export_in_zone(resource: Any, queryset: Any, export_fields: Any, zone: Any = dt.UTC, **kwargs: Any) -> Any:
+    """The library's export (a tablib Dataset), its date-times in `zone` and named so."""
+    with timezone.override(zone):
         dataset = resource.export(queryset=queryset, export_fields=export_fields, **kwargs)
-    dataset.headers = utc_headers(list(dataset.headers or []), utc_columns(resource, export_fields))
+    dataset.headers = zoned_headers(list(dataset.headers or []), datetime_columns(resource, export_fields), zone)
     return dataset
 
 
@@ -188,18 +238,21 @@ class _Echo:
         return value
 
 
-def csv_rows(resource: Any, queryset: Any, export_fields: Any, encoding: str = "utf-8", **kwargs: Any) -> Iterator[bytes]:
-    """A CSV file, row by row (StreamingHttpResponse): the headers, then each record, cells neutralised, in UTC and
+def csv_rows(  # noqa: PLR0913 - the export's parts
+    resource: Any, queryset: Any, export_fields: Any, encoding: str = "utf-8", zone: Any = dt.UTC, **kwargs: Any
+) -> Iterator[bytes]:
+    """A CSV file, row by row (StreamingHttpResponse): the headers, then each record, cells neutralised, in `zone` and
     the request's language (the generator runs after the view returned)."""
     language = translation.get_language()
     writer = csv.writer(_Echo())
 
     def rows() -> Iterator[bytes]:
-        with translation.override(language), timezone.override(dt.UTC):
+        with translation.override(language), timezone.override(zone):
             resource.before_export(queryset, **kwargs)
             rows_qs = resource.filter_export(queryset, **kwargs)
             headers = resource.get_export_headers(selected_fields=export_fields)
-            yield writer.writerow(utc_headers(headers, utc_columns(resource, export_fields))).encode(encoding)
+            names = zoned_headers(headers, datetime_columns(resource, export_fields), zone)
+            yield writer.writerow(names).encode(encoding)
             for obj in resource.iter_queryset(rows_qs):
                 cells = resource.export_resource(obj, selected_fields=export_fields, **kwargs)
                 yield writer.writerow([neutralise(cell) for cell in cells]).encode(encoding)

@@ -134,6 +134,9 @@ def respond(request: HttpRequest, part: str) -> HttpResponse:
                 ],
                 "default_count": len(boxes) - 1,
                 "all_count": len(boxes),
+                "zones": list_export.zone_choices(request),
+                "columns_default": ", ".join(str(b.label) for b in boxes if not b.name.endswith("_site")),
+                "columns_all": ", ".join(str(b.label) for b in boxes),
             },
         }
         if container_of(request):

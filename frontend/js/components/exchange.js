@@ -57,6 +57,9 @@ export function exportFields() {
     isCustom() {
       return this.columns === "custom";
     },
+    isColumns(name) {
+      return this.columns === name;
+    },
     // "Default (N)" ticks the list's visible columns again (the boxes' first state), "All columns" every one.
     preset() {
       this.columns = this.$refs.preset.value;

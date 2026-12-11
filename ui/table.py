@@ -177,11 +177,13 @@ def column_kind(cl: ChangeList, name: Any, *, is_link: bool) -> str:
 
 
 NUMERIC_FIELDS = (models.DecimalField, models.FloatField, models.IntegerField)
+AUTO_FIELDS = (models.AutoField, models.BigAutoField, models.SmallAutoField)
 
 
 def is_numeric(cl: ChangeList, name: Any, kind: str) -> bool:
-    """A column of amounts or counts (right-aligned): a number column, or a key column whose field, `@display(ordering=)`
-    field or `formatting="price"` is a number ("Amount" first, as Stripe's payments). An ID is no amount."""
+    """A column of amounts or counts (right-aligned): a number column, or a key column whose field,
+    `@display(ordering=)` field or `formatting="price"` is a number ("Amount" first, as Stripe's payments). An ID is no
+    amount."""
     if kind == NUMBER:
         return True
     if kind != KEY or not isinstance(name, str):
@@ -191,7 +193,7 @@ def is_numeric(cl: ChangeList, name: Any, kind: str) -> bool:
         return True
     for field_name in (name, str(getattr(attr, "admin_order_field", "") or "").lstrip("-")):
         found = _model_field(cl, field_name)
-        if isinstance(found, NUMERIC_FIELDS) and not isinstance(found, models.AutoField | models.BigAutoField | models.SmallAutoField):
+        if isinstance(found, NUMERIC_FIELDS) and not isinstance(found, AUTO_FIELDS):
             return not found.is_relation and not getattr(found, "flatchoices", None)
     return False
 

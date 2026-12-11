@@ -364,9 +364,13 @@ class ExportTests(LogRows, TestCase):
     def test_the_dialog(self):
         body = self.client.get(self.export, headers=CONTAINER).content.decode()
         self.assertIn("data-ui-frame", body)
-        for words in ("Date range", "Last 7 days", "Current month", "Custom", "All columns", "Who and when"):
+        for words in ("Time zone", "Date range", "Last 7 days", "Current month", "Custom", "All columns", "Who and when"):
             self.assertIn(words, body)
-        self.assertIn(list_export.range_label(timezone.localdate() - dt.timedelta(days=6), timezone.localdate()), body)
+        self.assertIn(f"{timezone.get_current_timezone().key} (UTC+", body)
+        self.assertIn("el-xp-c", body)  # Stripe's anatomy: white header and footer, grey body
+        self.assertIn('class="el-xp-names"', body)  # the columns listed as text under the preset
+        today = timezone.localdate()
+        self.assertIn(list_export.short_range(today - dt.timedelta(days=6), today, today), body)
 
     def test_a_date_range_on_top_of_the_view(self):
         week = self._csv(self._post(ui_range="last_7_days"))
@@ -381,15 +385,19 @@ class ExportTests(LogRows, TestCase):
         everything = self._csv(self._post(ui_range="all"))
         self.assertEqual(len(everything), 5)
 
-    def test_dates_in_utc_and_cells_guarded(self):
-        lines = self._csv(self._post(ui_range="all"))
-        self.assertIn("action_time (UTC)", lines[0])
+    def test_dates_in_the_chosen_time_zone_and_cells_guarded(self):
         newest = LogEntry.objects.order_by("-action_time").first()
-        self.assertIn(newest.action_time.astimezone(dt.UTC).strftime("%Y-%m-%d %H:%M"), "\n".join(lines))
-        self.assertIn("'=HYPERLINK(1)", "\n".join(lines))  # a formula is text in a spreadsheet
+        zone = timezone.get_current_timezone()
+        local = self._csv(self._post(ui_range="all"))  # the project's zone by default (Stripe)
+        self.assertIn(f"action_time ({zone.key})", local[0])
+        self.assertIn(newest.action_time.astimezone(zone).strftime("%Y-%m-%d %H:%M"), "\n".join(local))
+        utc = self._csv(self._post(ui_range="all", ui_tz="utc"))
+        self.assertIn("action_time (UTC)", utc[0])
+        self.assertIn(newest.action_time.astimezone(dt.UTC).strftime("%Y-%m-%d %H:%M"), "\n".join(utc))
+        self.assertIn("'=HYPERLINK(1)", "\n".join(utc))  # a formula is text in a spreadsheet
 
-    def test_other_formats_also_say_utc(self):
-        response = self._post(ui_range="all", format="2")  # JSON
+    def test_other_formats_also_say_their_zone(self):
+        response = self._post(ui_range="all", format="2", ui_tz="utc")  # JSON
         self.assertIn("(UTC)", response.content.decode())
 
     def test_the_export_is_recorded(self):
@@ -398,3 +406,4 @@ class ExportTests(LogRows, TestCase):
         self._csv(self._post(ui_range="today"))
         event = AuditEvent.objects.get(action="data.export")
         self.assertEqual((event.details["range"], event.details["rows"]), ("today", 1))
+        self.assertEqual(event.details["time_zone"], timezone.get_current_timezone().key)

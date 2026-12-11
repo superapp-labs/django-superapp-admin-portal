@@ -283,6 +283,15 @@ def _totals(result: Any) -> dict[str, int]:
 
 
 # ------------------------------------------------------------------------------------------------------------ admin
+def _in_dialog(request: HttpRequest) -> bool:
+    """Asked for from a container (X-UI-Container) or from Unfold's modal (htmx targeting #modal-content)."""
+    from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
+
+    htmx = getattr(request, "htmx", None)
+    unfold_modal = bool(getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content")
+    return unfold_modal or bool(container_of(request))
+
+
 class DataExchangeAdminMixin:
     """Import and export on an admin (see the module's docstring). Mixed in before the ModelAdmin classes
     (SuperAppModelAdmin does)."""
@@ -594,12 +603,12 @@ class DataExchangeAdminMixin:
         return list_export.within_range(self, request, queryset) if request.method == "POST" else queryset
 
     def get_data_for_export(self, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
-        """The library's table, its date-time columns in UTC and named so ("Created (UTC)")."""
+        """The library's table, its date-time columns in the export's time zone and named so ("created (UTC)")."""
         form = kwargs.get("export_form")
         resource_class = self.choose_export_resource_class(form, request)  # type: ignore[attr-defined]
         resource = resource_class(**self.get_export_resource_kwargs(request, **kwargs))  # type: ignore[attr-defined]
         fields = self.get_export_resource_fields_from_form(form)  # type: ignore[attr-defined]
-        return list_export.export_in_utc(resource, queryset, fields, **kwargs)
+        return list_export.export_in_zone(resource, queryset, fields, list_export.posted_zone(request), **kwargs)
 
     def get_export_data(self, file_format: Any, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
         data = super().get_export_data(file_format, request, queryset, **kwargs)  # type: ignore[misc]
@@ -618,7 +627,10 @@ class DataExchangeAdminMixin:
         if not self.has_export_permission(request):
             raise PermissionDenied
         fields = self.get_export_resource_fields_from_form(export_form)  # type: ignore[attr-defined]
-        rows = list_export.csv_rows(resource, queryset, fields, encoding=self.to_encoding or "utf-8", export_form=export_form)  # type: ignore[attr-defined]
+        rows = list_export.csv_rows(
+            resource, queryset, fields, encoding=self.to_encoding or "utf-8",  # type: ignore[attr-defined]
+            zone=list_export.posted_zone(request), export_form=export_form,
+        )  # fmt: skip
         response = StreamingHttpResponse(rows, content_type=file_format.get_content_type())
         response["Content-Disposition"] = f'attachment; filename="{self.get_export_filename(request, queryset, file_format)}"'
         self._record_export(request, file_format, queryset, export_form)
@@ -636,6 +648,7 @@ class DataExchangeAdminMixin:
             fields=list(fields or []),
             filters={key: value for key, value in request.GET.items() if key not in {"p", "look"}},
             range=str(request.POST.get(list_export.RANGE_FIELD) or "all"),
+            time_zone=list_export.zone_name(list_export.posted_zone(request)),
         )
 
     def get_export_filename(self, request: HttpRequest, queryset: Any, file_format: Any) -> str:
@@ -678,10 +691,7 @@ class DataExchangeAdminMixin:
 
     def _exchange_redirect(self, request: HttpRequest, url: str) -> HttpResponse:
         """A redirect; asked for from a dialog or a container, the page loads fully (its message shows there)."""
-        from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
-
-        htmx = getattr(request, "htmx", None)
-        if container_of(request) or (getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content"):
+        if _in_dialog(request):
             return HttpResponse(headers={"HX-Redirect": url})
         return HttpResponseRedirect(url)
 
@@ -692,9 +702,8 @@ class DataExchangeAdminMixin:
         from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
         from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
 
-        htmx = getattr(request, "htmx", None)
         container = container_of(request)
-        dialog = bool(getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content") or bool(container)
+        dialog = _in_dialog(request)
         if dialog and isinstance(response, HttpResponseRedirect):
             return HttpResponse(headers={"HX-Redirect": response["Location"]})
         if not getattr(self, "ui_exchange_dialogs", False):
@@ -756,6 +765,9 @@ class DataExchangeAdminMixin:
                 default_count=sum(1 for b in boxes if b.field.initial is not False),
                 groups=list_export.column_groups(self, request, form) if form is not None else [],
                 ranges=list_export.range_choices(request) if date_name else [],
+                zones=list_export.zone_choices(request),
+                columns_default=", ".join(str(b.label) for b in boxes if b.field.initial is not False),
+                columns_all=", ".join(str(b.label) for b in boxes),
                 date_label=capfirst(self.model._meta.get_field(date_name).verbose_name) if date_name else "",
                 picker=list_export.custom_picker(request) if date_name else None,
                 custom=request.POST.get(list_export.RANGE_FIELD) == "custom",

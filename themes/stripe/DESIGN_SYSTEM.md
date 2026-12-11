@@ -426,11 +426,16 @@ Where each one is (the gallery shows them with their arguments):
 - **Pagination** (Stripe's): under the table on the left, "‹ ›" (ghost 28 px buttons, disabled where there is no
   previous or next page), then "1 – 20 of 844 results" in `--text-2`. Cursor-like: no page numbers. Rows per page in
   Table settings.
-- **Export** (a dialog, md): what it covers (the view's rows, with its search and filters) as the summary; the
-  format; the date range as radios that say their dates ("Last 7 days · 5 Dec 2026 → 11 Dec 2026", All, Custom
-  with the date range control); the columns: "Default (5)" (the visible ones), "All columns (12)" or "Custom"
-  (boxes grouped by the record's sections, each with "Select all"). Date-time columns are in UTC and say so
-  ("created (UTC)"); CSV streams.
+- **Export** (a dialog, md; Stripe's 07): a white header with a divider (the title, what it covers as the summary:
+  the view's rows, with its search and filters), the fields on `--bg-sub`, a white footer with a divider (Cancel,
+  Export ⌘↵). The fields: "Time zone" (the project's, "Europe/Berlin (UTC+01:00)", the default, or UTC; absent on a
+  project in UTC); the format; the date range as radios with their dates in `--text-2` ("Last 7 days  5 Dec–11 Dec",
+  the year only when not this one; All, Custom with the date range control); "Columns": a select "Default (5)" (the
+  visible ones) or "All columns (12)" with the column names as plain text under it, or "Custom" (boxes grouped by
+  the record's sections, each with "Select all"). Date-time columns are in the chosen zone and say so ("created
+  (UTC)"); CSV streams.
+- **Import** (a dialog, lg): step 1 the file (drop zone, format, template files, what goes in each column), step 2
+  the preview with Back and "Confirm import" in the same dialog; the file's problems come back in it (422).
 - **Horizontal overflow**: the table scrolls sideways inside its card, its scrollbar visible under the rows (before
   the pagination), with inset edge shadows; the tick boxes and the first column stay put.
 - **States**: skeleton rows (8, bars of varied width) while loading; empty with no data → the empty state with the
@@ -453,8 +458,8 @@ Where each one is (the gallery shows them with their arguments):
 - `ui/list_views.py` (tabs, "+ Save as", rename / delete / order: POSTs to the list, the person's own views only),
   `ui/filters/` (`fields.py`: `DateFilter`, `NumberFilter`, `ChoicesFilter`, `BooleanFilter`, `TextFilter`,
   `RelatedFilter`, Django `FieldListFilter`s writing plain lookups; `popover.py`: what the popover and pills show),
-  `ui/columns.py` (Table settings: `ColumnChoice` hidden, order, wrap), `ui/list_export.py` (the export's range,
-  column groups, UTC, streamed CSV).
+  `ui/columns.py` (Table settings: `ColumnChoice` hidden, order, wrap), `ui/list_export.py` (the export's time
+  zone, range, column groups, streamed CSV).
 - `ui/table.py` `build(cl)`: `Table` of `Column` / `Row` / `Cell`, kinds `check`, `key`, `status`, `number`, `date`,
   `bool`, `text`; `short_date` (the language's DATETIME_FORMAT without this year), `row_menu` (Open, the admin's
   row actions, Copy ID, History, destructive last).
