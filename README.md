@@ -200,7 +200,19 @@ after a save the page loads its content again. Without JavaScript each is a page
   "Recent activity" and "Events" (the admin's history). `ui_activity_first = True` puts the activity first (a
   payment); `ui_activity = False` leaves both out.
 - **Rail**: the newest pinned note, "Insights" (`get_ui_insights`), "Details" (the ID, `get_ui_details`,
-  timestamps, related records), the fieldsets with `"classes": ("ui-aside",)`, and "Metadata".
+  timestamps, related records; `ui_details_shown` rows before "Show more"), more sections
+  (`get_ui_detail_sections`: a payment's "Customer"), the fieldsets with `"classes": ("ui-aside",)`, and
+  "Metadata". A `DetailRow` can carry a small `icon` and an `edit` link: `edit=self.ui_field_edit_url(request,
+  obj, "description")` puts "Edit ✎" after the value, that one field in a dialog (the admin's form for it; only
+  where the field is shown, not read-only, and the record theirs to change).
+- **The Stripe touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
+  `ui_eyebrow_icon`); header buttons without key chips (the shortcut is in the tooltip); `ui_edit_action = "menu"`
+  puts "Edit <name>" in "More actions" (False: nowhere) for records changed by their actions and one-field
+  dialogs; `ui_activity_title = _("Timeline")`; `ui_events = False` folds the edits into the timeline; a fieldset
+  with `"classes": ("ui-form-only",)` is in the edit form only; a breakdown module from `get_ui_cards`
+  (`ui.record.breakdown_card(title, [BreakdownRow(label, value, info=, children=, total=)])`).
+- **On a phone** the rail comes first, the key facts are a grey band of rows, and the actions sit in a bar at the
+  bottom of the screen (the first one wide, "…" for the rest).
 
 ```python
 class CustomerAdmin(SuperAppModelAdmin):
