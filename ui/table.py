@@ -365,12 +365,16 @@ def build(cl: ChangeList) -> Table:
 
 
 def row_edit(cl: ChangeList, request: HttpRequest | None, instance: Any, url: str) -> str:
-    """The hovered row's "Edit": the record's change view (R1's drawer opens it over the list), for whoever may
-    change the record; "" otherwise or with `ui_row_edit = False`."""
+    """The hovered row's "Edit": the record's edit form (`?_edit=1`, in the drawer over the list: ui/containers.py),
+    for whoever may change the record; "" otherwise or with `ui_row_edit = False`."""
+    from superapp.apps.admin_portal.ui.containers import EDIT_VAR  # noqa: PLC0415
+
     admin = cl.model_admin
     if not url or request is None or cl.is_popup or not getattr(admin, "ui_row_edit", True) or cl.list_editable:
         return ""
-    return url if admin.has_change_permission(request, instance) else ""
+    if not admin.has_change_permission(request, instance):
+        return ""
+    return f"{url}{'&' if '?' in url else '?'}{EDIT_VAR}=1"
 
 
 def row_menu(cl: ChangeList, request: HttpRequest | None, instance: Any) -> list[MenuItem]:

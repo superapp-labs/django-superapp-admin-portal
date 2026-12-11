@@ -209,11 +209,11 @@ def handle_post(request: HttpRequest, model_admin: Any) -> HttpResponse:
         return _answer(request, _back(request, here))
     if op == "delete":
         view = mine.filter(pk=_int(request.POST.get("pk"))).first()
-        if view is not None:
-            view.delete()
         back = _back(request, here)
-        if view is not None and f"{VIEW_VAR}=s{view.pk}" in back:
-            back = here  # the view shown is gone: "All"
+        if view is not None:
+            if f"{VIEW_VAR}=s{view.pk}" in back:
+                back = here  # the view shown is gone: "All"
+            view.delete()
         return _answer(request, back)
     if op == "order":
         wanted = [_int(pk) for pk in request.POST.getlist("pk")]

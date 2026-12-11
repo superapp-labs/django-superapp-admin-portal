@@ -276,7 +276,8 @@ class TextFilter(UIFieldFilter):
 class RelatedFilter(UIFieldFilter):
     """Records of a foreign key. The popover searches them with the related admin's own autocomplete view (its
     search_fields, its queryset, its view permission); without search fields it lists the first ones of that
-    queryset. Not offered when the related model has no admin on this site or the person may not view it."""
+    queryset. Not offered when the related model has no admin on this site or the person may not view it (applied
+    by a link, it still shows, its values as typed)."""
 
     ui_kind = "related"
     suffixes = ("in", "exact")
@@ -299,7 +300,8 @@ class RelatedFilter(UIFieldFilter):
         return [*super().expected_parameters(), f"{self.field_path}__isnull"]
 
     def has_output(self) -> bool:
-        return self.may_view
+        # Applied by a link, it stays visible (as typed: no names) so the person sees it and can remove it.
+        return self.may_view or self.is_active()
 
     def chosen(self) -> list[str]:
         return list(dict.fromkeys(self.values("in") + ([self.value("exact")] if self.value("exact") else [])))
