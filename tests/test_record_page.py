@@ -18,6 +18,7 @@ from django.utils import timezone
 from ..audit import record
 
 from ..ui.models import ColumnChoice
+from ..ui.pages import DetailRow
 from ..ui.notes import Note, render_note
 from ..ui.record import BreakdownRow, time_html
 from ..ui.record_actions import ObjectAction, header_actions, object_actions, row_menu
@@ -595,3 +596,39 @@ class PageBlocksTests(TestCase):
         bar = html.split('class="el-phone-bar"')[1].split("</div>\n")[0]
         self.assertIn("el-phone-primary", bar)
         self.assertIn("Edit group", bar)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class RailTests(TestCase):
+    """The rail says each thing once: the public ID, one "Details", nothing the key facts or main column show."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        self.group = Group.objects.create(name="Editors")
+        self.url = reverse("record_related_test:auth_group_change", args=[self.group.pk])
+        self.admin = related_site._registry[Group]
+
+    def _labels(self, response):
+        return [str(row.label) for row in response.context["ui_details_rows"]]
+
+    def test_the_public_id_not_the_primary_key(self):
+        with mock.patch.object(type(self.admin), "ui_id_field", "name", create=True):
+            response = self.client.get(self.url)
+        self.assertEqual(response.context["ui_details_rows"][0].value, "Editors")
+        self.assertContains(response, '<span class="el-mono">Editors</span>')  # the header's ID
+
+    def test_an_aside_details_fieldset_joins_the_rails_details(self):
+        fieldsets = (("Group", {"fields": ("name",)}), ("Details", {"fields": ("name", "permissions"),
+                                                                     "classes": ("ui-aside",)}))  # fmt: skip
+        with mock.patch.object(type(self.admin), "fieldsets", fieldsets, create=True):
+            response = self.client.get(self.url)
+        html = response.content.decode().split('aria-label="Summary"')[1]
+        self.assertEqual(html.count(">Details</h2>"), 1)
+        self.assertIn("Permissions", self._labels(response))
+        self.assertEqual([m.title for m in response.context["ui_rail_modules"]], [])
+
+    def test_what_the_key_facts_show_isnt_repeated(self):
+        facts = [DetailRow("ID", "grp_1")]
+        with mock.patch.object(type(self.admin), "get_ui_key_facts", return_value=facts, create=True):
+            response = self.client.get(self.url)
+        self.assertNotIn("ID", self._labels(response))

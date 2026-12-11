@@ -22,6 +22,7 @@ of five rows asks.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -163,7 +164,7 @@ def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], 
         if not isinstance(found, models.ForeignKey) or found.name not in shown:
             continue
         label = capfirst(str(found.verbose_name))
-        if site._registry.get(found.related_model) is None or label in labels:
+        if site._registry.get(found.related_model) is None or _key(label) in labels:
             continue
         if getattr(obj, found.attname, None) is None:
             continue
@@ -186,22 +187,66 @@ def own_id(rows: list[DetailRow]) -> Any:
     return next((row.value for row in rows if is_id(row) and row.value), None)
 
 
+def public_id(model_admin: Any, obj: Any) -> Any:
+    """The ID people see for the record: its admin's `ui_id_field`, else a `public_id` field ("po_t6fB…"), else
+    the primary key."""
+    name = getattr(model_admin, "ui_id_field", None) or "public_id"
+    found = _model_field(obj, name)
+    value = getattr(obj, found.attname, None) if found is not None and found.concrete else None
+    return value or obj.pk
+
+
 def record_id(model_admin: Any, request: HttpRequest, obj: Any) -> Any:
-    """The ID the page header shows: the admin's own (own_id), else the primary key."""
+    """The ID the page header shows: the admin's own (own_id), else the record's public ID (public_id)."""
     found = own_id(list(model_admin.get_ui_details(request, obj)))
-    return obj.pk if found is None else found
+    return public_id(model_admin, obj) if found is None else found
 
 
-def rail_rows(model_admin: Any, request: HttpRequest, obj: Any) -> list[DetailRow]:
-    """The summary rail's "Details": ID (unless the admin's rows name one), the admin's own rows, timestamps, then
-    related records (only what the page shows this person, and records they may view)."""
+def rail_rows(
+    model_admin: Any, request: HttpRequest, obj: Any, skip: set[str] | None = None, merged: list[Any] | None = None
+) -> list[DetailRow]:
+    """The summary rail's "Details": the ID (the admin's, else the public ID), the admin's own rows, the rows of an
+    aside fieldset called "Details" (`merged`: one "Details", never two), timestamps, then related records (only what
+    the page shows this person, and records they may view). Related records the main column already shows (`skip`:
+    their field names) and a label that is already there aren't repeated."""
     own = list(model_admin.get_ui_details(request, obj))
-    labels = {str(row.label) for row in own}
     shown = shown_fields(model_admin, request, obj)
-    rows = own if own_id(own) is not None else [DetailRow(_("ID"), str(obj.pk), mono=True, copy=True), *own]
-    rows += [row for row in _timestamps(obj, shown) if str(row.label) not in labels]
-    rows += _related(model_admin, request, obj, shown, labels | {str(row.label) for row in rows})
+    if own_id(own) is None:
+        own.insert(0, DetailRow(_("ID"), str(public_id(model_admin, obj)), mono=True, copy=True))
+    rows = _unique([*own, *(DetailRow(row.label, row.value) for row in merged or ()), *_timestamps(obj, shown)])
+    rows += _related(model_admin, request, obj, shown - (skip or set()), {_key(row.label) for row in rows})
     return rows
+
+
+def is_details(module: Any) -> bool:
+    """A module whose title is "Details": the rail's own name, so its rows join the rail's "Details"."""
+    return _key(module.title) == _key(_("Details"))
+
+
+def module_fields(modules: list[Any]) -> set[str]:
+    """The field names the modules show."""
+    return {name for module in modules for name in flatten_fieldsets([(None, {"fields": module.fieldset.fields})])}
+
+
+def without_labels(rows: list[DetailRow], others: list[Any]) -> list[DetailRow]:
+    """`rows` without those whose label is among `others`' (the key facts strip's: ID, Created)."""
+    taken = {_key(row.label) for row in others}
+    return [row for row in rows if _key(row.label) not in taken]
+
+
+def _key(label: Any) -> str:
+    return str(label).casefold()
+
+
+def _unique(rows: list[DetailRow]) -> list[DetailRow]:
+    """Rows without a second of the same label (the first stays): an aside "ID" or "Created" the rail has already."""
+    seen: set[str] = set()
+    kept = []
+    for row in rows:
+        if _key(row.label) not in seen:
+            seen.add(_key(row.label))
+            kept.append(row)
+    return kept
 
 
 # --- Fieldsets as read-only modules -------------------------------------------------------------------------------
@@ -274,11 +319,50 @@ def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: A
         return _copyable(raw)
     if isinstance(found, models.ManyToManyField) and not _masked(admin_field):
         return _many(getattr(obj, found.name).all())
+    if (shaped := _shaped(obj, found, raw)) is not None:
+        return shaped
     value = admin_field.contents() if admin_field.is_readonly else ui_value(admin_field.field)
     return EMPTY if value is None or strip_tags(str(value)).strip() in ("", "-") else value
 
 
 EMPTY = "—"
+HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def money_text(amount: Any, currency: str) -> str:
+    """An amount in its currency as the project writes money (`SUPERAPP_MONEY_FORMAT`: a dotted path to a function
+    of (amount, currency), e.g. "€13,672.76 EUR"), else "13,672.76 EUR"."""
+    from django.conf import settings  # noqa: PLC0415
+    from django.utils.module_loading import import_string  # noqa: PLC0415
+
+    path = getattr(settings, "SUPERAPP_MONEY_FORMAT", "")
+    if path:
+        return str(import_string(path)(amount, currency))
+    return f"{formats.number_format(amount, 2, force_grouping=True)} {currency}".strip()
+
+
+def currency_of(obj: Any, found: Any) -> str:
+    """The currency of a money field: a two-decimal DecimalField on a record with a `currency` field ("" otherwise)."""
+    if not isinstance(found, models.DecimalField) or found.decimal_places != 2:  # noqa: PLR2004
+        return ""
+    if _model_field(obj, "currency") is None:
+        return ""
+    return str(getattr(obj, "currency", "") or "")
+
+
+def _shaped(obj: Any, found: Any, raw: Any) -> Any:
+    """A value whose kind says how to show it: money with its currency, a list as words, a colour with a swatch."""
+    if raw is None or found is None:
+        return None
+    if currency := currency_of(obj, found):
+        return money_text(raw, currency)
+    if isinstance(found, models.JSONField) and isinstance(raw, list) and all(isinstance(i, str | int | float) for i in raw):
+        return ", ".join(str(item) for item in raw) or EMPTY
+    if isinstance(found, models.CharField) and isinstance(raw, str) and HEX_COLOUR.fullmatch(raw):
+        return format_html('<span class="el-swatch" style="background:{}" aria-hidden="true"></span>{}', raw, raw.upper())
+    return None
+
+
 # A fieldset class: the fieldset is in the edit form, not a module of the page.
 FORM_ONLY = "ui-form-only"
 # Related records a many-to-many value names before "and 3 more".
@@ -555,11 +639,18 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
         return time_html(value), False
     numeric = isinstance(value, int | float) and not isinstance(value, bool)
     if found is not None:
+        if value is not None and (currency := currency_of(row, found)):
+            return money_text(value, currency), True
         if isinstance(found, models.DecimalField | models.IntegerField | models.FloatField):
             numeric = True
-        return display_for_field(value, found, EMPTY), numeric
+        return _or_empty(display_for_field(value, found, EMPTY)), numeric
     boolean = getattr(attr, "boolean", False)
-    return display_for_value(value, EMPTY, boolean), numeric
+    return _or_empty(display_for_value(value, EMPTY, boolean)), numeric
+
+
+def _or_empty(shown: Any) -> Any:
+    """"—" for a cell with nothing in it (Django's "-" and "" alike)."""
+    return EMPTY if strip_tags(str(shown)).strip() in ("", "-") else shown
 
 
 def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:

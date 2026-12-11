@@ -894,6 +894,14 @@ class UIDetailMixin:
         metadata = record.metadata_field(self, request, obj)
         modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata})
         can_change = self.has_change_permission(request, obj)  # type: ignore[attr-defined]
+        # An aside fieldset called "Details" joins the rail's "Details" (one, never two).
+        merged = [module for module in modules if module.aside and record.is_details(module)]
+        modules = [module for module in modules if module not in merged]
+        main = [module for module in modules if not module.aside]
+        key_facts = list(self.get_ui_key_facts(request, obj))
+        details = record.rail_rows(
+            self, request, obj, skip=record.module_fields(main), merged=[row for m in merged for row in m.rows]
+        )
         found = {
             "ui_record": obj,
             "ui_page": PageHeader(
@@ -903,13 +911,14 @@ class UIDetailMixin:
                 crumbs=list(self.get_ui_detail_crumbs(request, obj)),
             ),
             "ui_facts": list(self.get_ui_detail_facts(request, obj)),
-            "ui_key_facts": list(self.get_ui_key_facts(request, obj)),
+            "ui_key_facts": key_facts,
             "ui_insights": list(self.get_ui_insights(request, obj)),
             "ui_detail_sections": list(self.get_ui_detail_sections(request, obj)),
             "ui_cards": self._ui_cards_by_place(request, obj, adminform),
-            "ui_main_modules": [module for module in modules if not module.aside],
+            "ui_main_modules": main,
             "ui_rail_modules": [module for module in modules if module.aside],
-            "ui_details_rows": record.rail_rows(self, request, obj),
+            # What the key facts strip shows already isn't repeated in the rail.
+            "ui_details_rows": record.without_labels(details, key_facts),
             "ui_details_shown": self.ui_details_shown,
             "ui_details_edit": (
                 record_actions.edit_url(self, obj)
