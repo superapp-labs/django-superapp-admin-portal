@@ -7,6 +7,7 @@ Every view is the signed-in person's own: the admin's sign-in check first (``adm
     notifications/panel/        the bell's popover body (htmx, loaded when it first opens)
     notifications/poll/         the bell's state; 304 while nothing changed (ETag: unread and the newest id)
     notifications/<id>/read/    POST: mark one read (a row opened)
+    notifications/<id>/dismiss/ POST: remove one (the × on a row; the panel or the page again, without it)
     notifications/read/         POST: mark all read
 """
 
@@ -165,6 +166,18 @@ def read_view(request: HttpRequest, pk: int) -> HttpResponse:
     services.mark_read(request.user, ids=[notification.pk])
     notification.refresh_from_db(fields=["read_at"])
     return _answer(request, notification)
+
+
+@require_POST
+def dismiss_view(request: HttpRequest, pk: int) -> HttpResponse:
+    """POST: remove one of the person's notifications (another person's: 404). From the panel (htmx, panel=1) the
+    panel again, with the bell's new state; from the page (htmx follows the redirect) or a form, the page again."""
+    notification = get_object_or_404(_mine(request), pk=pk)
+    services.dismiss(request.user, [notification.pk])
+    if is_htmx(request) and request.POST.get("panel"):
+        return _panel(request, state=services.fresh_bell_state(request.user))
+    kind = kind_of(request)
+    return HttpResponseRedirect(reverse("admin:notifications") + (f"?kind={kind}" if kind else ""))
 
 
 @require_POST
