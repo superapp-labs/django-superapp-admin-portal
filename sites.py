@@ -37,7 +37,7 @@ class SuperAppAdminSite(UnfoldAdminSite):
         """The admin's URLs, after every mini app's ``extend_superapp_admin_urlpatterns(main_admin_urlpatterns)``
         (its urls.py). An app adds either ready-made ``URLPattern`` objects, used as they are (``ui_page`` in
         ui/views.py makes one with the sign-in and the page's permission checked: the way for a new page), or
-        ``{"path", "view", "name"}`` dicts, wrapped by ``custom_admin_page``."""
+        ``{"path", "view", "name"}`` dicts, wrapped by ``custom_admin_page`` (signed in, staff)."""
         logger.debug("Building admin URL patterns")
         main_admin_urlpatterns = []
         from ... import apps as superapp_apps
@@ -63,8 +63,9 @@ class SuperAppAdminSite(UnfoldAdminSite):
 
     def custom_admin_page(self, view):
         """A dict entry's class-based ``view`` as an admin page: called as ``view.as_view()(request, context)``, the
-        context (the admin's ``each_context``, ``app_list``, ``title``) its first argument after the request. It is
-        not behind ``admin_view``: the view checks who may open it itself."""
+        context (the admin's ``each_context``, ``app_list``, ``title``) its first argument after the request. Behind
+        ``admin_view`` like every admin page: only signed-in staff reach it, the rest go to the sign-in page. A view
+        that needs a narrower permission still checks it itself; a page for everyone doesn't belong in the admin."""
 
         def generator(request: HttpRequest, extra_context: dict[str, Any] | None = None, **kwargs) -> TemplateResponse:
             app_list = self.get_app_list(request)
@@ -83,7 +84,7 @@ class SuperAppAdminSite(UnfoldAdminSite):
             view_instance = view.as_view()
             return view_instance(request, context, **kwargs)
 
-        return generator
+        return self.admin_view(generator)
 
     def get_sidebar_list(self, request: HttpRequest) -> list[dict[str, Any]]:
         """The sidebar, built once per request and site: the page's shell and the search palette both read it, and
