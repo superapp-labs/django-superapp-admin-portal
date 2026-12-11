@@ -38,7 +38,11 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   under the field.
 - Loading: the page's skeleton (same shape as the result) immediately; spinners only inside a section, after 200 ms.
   Slow parts load as fragments with their own skeleton (`hx-get` + `hx-trigger="load"` or `revealed`).
-- Keyboard: `/` or `⌘K` search, `N` the page's create action, `[` collapses the sidebar, Esc closes the top layer.
+- Keyboard: `/` or `⌘K` search, `N` the page's create action (give its button `data-hotkey="n"`), `[` collapses the
+  sidebar, `?` lists the keys, Esc closes the top layer.
+- Page header: `ui/components/page_header.html` with crumbs of the page's ancestors only (never the page itself);
+  `divider=True` where a line belongs under it. A setup to finish: `setup_guide` in the context (§9 "Setup guide").
+- A link to a page that loads into the content (boosted) may say what it opens: `data-skeleton="table|detail|overview"`.
 
 ## Copy (DESIGN_SYSTEM.md §16)
 
