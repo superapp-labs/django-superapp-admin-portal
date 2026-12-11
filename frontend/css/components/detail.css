@@ -9,6 +9,15 @@
   .el-record { gap: 32px; }
   /* A unit after the title's number ("€1,200.00 EUR"): lighter. */
   .el-title-unit { color: var(--text-3); font-weight: 400; }
+  .el-record-head .el-ph { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "facts facts" "desc desc"; align-items: center; gap: 4px 16px; }
+  .el-record-head .el-ph-title { grid-area: title; }
+  .el-record-head .el-ph-actions { grid-area: actions; justify-content: flex-end; }
+  .el-record-head .el-facts { grid-area: facts; }
+  .el-record-head .el-ph-desc { grid-area: desc; margin: 0; }
+  @media (max-width: 899.98px) {
+    .el-record-head .el-ph { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "facts" "desc" "actions"; }
+    .el-record-head .el-ph-actions { justify-content: flex-start; margin-top: 12px; }
+  }
   .el-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 0; color: var(--text-2); font-size: 14px; line-height: 20px; }
   .el-fact { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   .el-fact + .el-fact::before { content: "·"; margin: 0 8px; color: var(--text-3); }
