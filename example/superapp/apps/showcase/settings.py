@@ -25,7 +25,7 @@ def _sidebar(main_settings):
     }, order=10)  # fmt: skip
     add_sidebar_item(main_settings, "showcase", {
         "title": _("Payments"),
-        "icon": "arrow_range",
+        "icon": "transfer",
         "link": reverse_lazy("admin:showcase_payment_changelist"),
         "permission": allowed("showcase.view_payment"),
         "count": "superapp.apps.showcase.sidebar.payments_needing_attention",

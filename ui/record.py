@@ -254,7 +254,7 @@ def _copyable(value: Any) -> SafeString:
 def _copy_icon() -> SafeString:
     from superapp.apps.admin_portal.templatetags.ui import icon  # noqa: PLC0415
 
-    return icon("copy", size=13)
+    return icon("clipboard", size=13)
 
 
 def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: Any) -> Any:
