@@ -202,19 +202,30 @@ def record_id(model_admin: Any, request: HttpRequest, obj: Any) -> Any:
     return public_id(model_admin, obj) if found is None else found
 
 
-def rail_rows(
-    model_admin: Any, request: HttpRequest, obj: Any, skip: set[str] | None = None, merged: list[Any] | None = None
+def rail_rows(  # noqa: PLR0913 - what the rail leaves out
+    model_admin: Any,
+    request: HttpRequest,
+    obj: Any,
+    skip: set[str] | None = None,
+    merged: list[Any] | None = None,
+    taken: list[Any] | None = None,
 ) -> list[DetailRow]:
     """The summary rail's "Details": the ID (the admin's, else the public ID), the admin's own rows, the rows of an
     aside fieldset called "Details" (`merged`: one "Details", never two), timestamps, then related records (only what
-    the page shows this person, and records they may view). Related records the main column already shows (`skip`:
-    their field names) and a label that is already there aren't repeated."""
+    the page shows this person, and records they may view). What the page adds by itself isn't repeated: a label
+    already there or in `taken` (the key facts strip's rows), related records the main column shows (`skip`: their
+    field names). The admin's own rows stay as it gave them."""
     own = list(model_admin.get_ui_details(request, obj))
     shown = shown_fields(model_admin, request, obj)
+    # An aside "Details" row with nothing in it (an active subscription's "Canceled") says nothing.
+    added = [DetailRow(row.label, row.value) for row in merged or () if strip_tags(str(row.value)) != EMPTY]
+    added += _timestamps(obj, shown)
     if own_id(own) is None:
-        own.insert(0, DetailRow(_("ID"), str(public_id(model_admin, obj)), mono=True, copy=True))
-    rows = _unique([*own, *(DetailRow(row.label, row.value) for row in merged or ()), *_timestamps(obj, shown)])
-    rows += _related(model_admin, request, obj, shown - (skip or set()), {_key(row.label) for row in rows})
+        added.insert(0, DetailRow(_("ID"), str(public_id(model_admin, obj)), mono=True, copy=True))
+    added = without_labels(added, [*own, *(taken or ())])
+    rows = _unique([*own, *added])
+    labels = {_key(row.label) for row in [*rows, *(taken or ())]}
+    rows += _related(model_admin, request, obj, shown - (skip or set()), labels)
     return rows
 
 
@@ -512,17 +523,23 @@ def _read_row(inline_form: Any) -> tuple[list[str], list[Any]]:
     """An inline form's labels and values as read mode shows them (ui_value: choices' labels, related names)."""
     from superapp.apps.admin_portal.templatetags.ui import ui_value  # noqa: PLC0415
 
+    instance = getattr(inline_form.form, "instance", None)
     labels, values = [], []
     for fieldset in inline_form:
         for line in fieldset:
             for admin_field in line:
                 if admin_field.is_readonly:
                     labels.append(capfirst(str(admin_field.field["label"])))
-                    values.append(admin_field.contents())
+                    values.append(_or_empty(admin_field.contents()))
                 elif not admin_field.field.is_hidden:
                     labels.append(capfirst(str(admin_field.field.label)))
+                    found = _model_field(instance, admin_field.field.name) if instance is not None else None
+                    raw = getattr(instance, found.attname, None) if found is not None and found.concrete else None
+                    if (shaped := _shaped(instance, found, raw)) is not None:
+                        values.append(shaped)
+                        continue
                     value = ui_value(admin_field.field)
-                    values.append(time_html(value) if isinstance(value, dt.date) else value)
+                    values.append(time_html(value) if isinstance(value, dt.date) else _or_empty(value))
     return labels, values
 
 
@@ -655,7 +672,7 @@ def _or_empty(shown: Any) -> Any:
 
 def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:
     """The admin's `ui_related` as tables: each entry a reverse relation's accessor ("payments"), or (accessor,
-    {"columns": [...], "title": ...}). The rows and their count come from the related admin's own queryset
+    {"columns": [...], "title": ..., "add": False (no "+": records that never start from here)}). The rows and their count come from the related admin's own queryset
     (`get_queryset(request)`: its scoping, soft deletes, per-person filters) filtered to this record, never from the
     relation's manager; a row its admin doesn't let this person view (object permissions) is left out. One with no
     admin on the site, or whose admin doesn't let this person view its records, isn't shown."""
@@ -692,7 +709,7 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
                 rows=rows,
                 count=count,
                 more=_filtered_list(model_admin, model, fk, obj),
-                add=_add_with(model_admin, request, model, fk, obj),
+                add=_add_with(model_admin, request, model, fk, obj) if options.get("add", True) else "",
                 add_label=_("Add %(name)s") % {"name": model._meta.verbose_name},
                 add_container="page" if getattr(related_admin, "ui_editor", "") == "document" else "drawer",
                 empty=_("No %(names)s") % {"names": plural},

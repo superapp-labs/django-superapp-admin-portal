@@ -620,6 +620,7 @@ class RailTests(TestCase):
     def test_an_aside_details_fieldset_joins_the_rails_details(self):
         fieldsets = (("Group", {"fields": ("name",)}), ("Details", {"fields": ("name", "permissions"),
                                                                      "classes": ("ui-aside",)}))  # fmt: skip
+        self.group.permissions.add(Permission.objects.get(codename="view_group"))
         with mock.patch.object(type(self.admin), "fieldsets", fieldsets, create=True):
             response = self.client.get(self.url)
         html = response.content.decode().split('aria-label="Summary"')[1]

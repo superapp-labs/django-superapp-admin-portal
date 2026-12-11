@@ -899,8 +899,9 @@ class UIDetailMixin:
         modules = [module for module in modules if module not in merged]
         main = [module for module in modules if not module.aside]
         key_facts = list(self.get_ui_key_facts(request, obj))
+        merged_rows = [row for module in merged for row in module.rows]
         details = record.rail_rows(
-            self, request, obj, skip=record.module_fields(main), merged=[row for m in merged for row in m.rows]
+            self, request, obj, skip=record.module_fields(main), merged=merged_rows, taken=key_facts
         )
         found = {
             "ui_record": obj,
@@ -917,8 +918,7 @@ class UIDetailMixin:
             "ui_cards": self._ui_cards_by_place(request, obj, adminform),
             "ui_main_modules": main,
             "ui_rail_modules": [module for module in modules if module.aside],
-            # What the key facts strip shows already isn't repeated in the rail.
-            "ui_details_rows": record.without_labels(details, key_facts),
+            "ui_details_rows": details,
             "ui_details_shown": self.ui_details_shown,
             "ui_details_edit": (
                 record_actions.edit_url(self, obj)
