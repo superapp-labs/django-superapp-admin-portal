@@ -6,7 +6,8 @@ events and the admin's own log of edits, merged into one list.
 Each entry has a `kind`:
 - "note"     a note the team wrote on the record (ui/notes.py), with its text;
 - "event"    something that happened to it: an audit event a service or an admin action recorded ("Payment refunded",
-             "Invoice marked as paid"; README.md "Audit trail": a registered label names it);
+             "Invoice marked as paid"; README.md "Audit trail": a registered label names it), with its
+             `details["summary"]` under it when it has one ("€50.00 · Requested by customer");
 - "created"  its creation (an admin add, else its own created timestamp);
 - "change"   an edit made in the admin ("Changed amount and description."): Django's LogEntry. The audit trail writes
              an entry for the same save; the two are one entry here.
@@ -89,8 +90,9 @@ def _audit(request: HttpRequest, obj: Any, limit: int) -> list[tuple[TimelineEnt
             title = _("%(name)s updated") % {"name": name}
         else:
             title = describe(event)
-        fields = (event.details or {}).get("fields") if changed else None
-        body = _changed(fields) if fields else ""
+        details = event.details if isinstance(event.details, dict) else {}
+        fields = details.get("fields") if changed else None
+        body = _changed(fields) if fields else str(details.get("summary") or "")
         by = (event.actor_label if names else _("A person")) if event.actor_label else _("System")
         tone = "bad" if event.result != Result.SUCCESS else "ok" if kind == "event" else "neutral"
         href = _admin_url(AuditEvent._meta, "change", event.pk) if names else ""

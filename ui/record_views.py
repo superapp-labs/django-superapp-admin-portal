@@ -52,12 +52,29 @@ def back_to(model_admin: Any, obj: Any, anchor: str = "") -> HttpResponseRedirec
     return HttpResponseRedirect(admin_url(model_admin, "change", obj.pk) + (f"#{anchor}" if anchor else ""))
 
 
-def saved_response(model_admin: Any, request: HttpRequest, obj: Any) -> HttpResponse:
+def saved_response(model_admin: Any, request: HttpRequest, obj: Any, toast: str = "") -> HttpResponse:
     """A dialog's form saved: 204 with `HX-Trigger: ui:saved` (the container closes and the page re-renders its
-    content), or back to the record page without JavaScript."""
-    if is_htmx(request):
-        return HttpResponse(status=204, headers={"HX-Trigger": "ui:saved"})
-    return back_to(model_admin, obj)
+    content), or back to the record page without JavaScript. `toast` ("Payment refunded", under 30 characters) is
+    shown only when the dialog was opened away from the record's page (from a list row), where the result can't be
+    seen: then the answer is 200 with the toast out of band and nothing else swapped."""
+    from django.contrib.messages import SUCCESS  # noqa: PLC0415
+    from django.contrib.messages.storage.base import Message  # noqa: PLC0415
+    from django.template.loader import render_to_string  # noqa: PLC0415
+
+    if not is_htmx(request):
+        return back_to(model_admin, obj)
+    headers = {"HX-Trigger": "ui:saved"}
+    if toast and not _on_record_page(model_admin, request, obj):
+        html = render_to_string("ui/shell/toasts_oob.html", {"messages": [Message(SUCCESS, toast)]}, request=request)
+        return HttpResponse(html, headers={**headers, "HX-Reswap": "none"})
+    return HttpResponse(status=204, headers=headers)
+
+
+def _on_record_page(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    current = urlsplit(request.headers.get("HX-Current-URL", "")).path
+    return current == admin_url(model_admin, "change", obj.pk)
 
 
 def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateResponse:
