@@ -57,7 +57,7 @@ AUTO = "auto"
 # Facts shown under the key on a phone card.
 PHONE_FACTS = 2
 FACT_KINDS = (TEXT, DATE, NUMBER, BOOL)
-YEAR = re.compile(r"[\s,]*(?<!\\)[Yy]\b|^[Yy][-/.\s]*")
+YEAR = re.compile(r"^[Yy][-/.\s]*|[\s,]*(?<!\\)[Yy]\b")
 
 
 @dataclass(frozen=True)
@@ -113,17 +113,18 @@ class Table:
 
 
 def short_date(value: dt.date | dt.datetime | None) -> SafeString | str:
-    """A date as the list shows it (DESIGN_SYSTEM.md §16): the theme's short format (FORMAT_MODULE_PATH) without
-    the year when it is this year's, in a <time> with the full date and time on hover."""
+    """A date as table cells and the summary rail show it (DESIGN_SYSTEM.md §16): the active language's
+    DATETIME_FORMAT / DATE_FORMAT (ui/formats: "10 Dec 2026, 23:59", German "10.12.2026, 23:59") without the year
+    when it is this year in the active time zone ("10 Dec, 23:59", "10.12., 23:59"), in a <time> with the full
+    date on hover."""
     if value is None:
         return ""
     is_time = isinstance(value, dt.datetime)
     local = timezone.template_localtime(value) if is_time else value
-    fmt = formats.get_format("SHORT_DATETIME_FORMAT" if is_time else "SHORT_DATE_FORMAT")
-    if local.year == timezone.localdate().year:
-        fmt = YEAR.sub("", fmt)
-    full = formats.date_format(local, "DATETIME_FORMAT" if is_time else "DATE_FORMAT")
-    return format_html('<time datetime="{}" title="{}">{}</time>', value.isoformat(), full, formats.date_format(local, fmt))
+    full_format = formats.get_format("DATETIME_FORMAT" if is_time else "DATE_FORMAT")
+    shown = YEAR.sub("", full_format) if local.year == timezone.localdate().year else full_format
+    full = formats.date_format(local, full_format)
+    return format_html('<time datetime="{}" title="{}">{}</time>', value.isoformat(), full, formats.date_format(local, shown))
 
 
 def _model_field(cl: ChangeList, name: Any) -> models.Field[Any, Any] | None:

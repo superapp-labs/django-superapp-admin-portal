@@ -14,7 +14,7 @@ from django.db import connection
 from django.test import RequestFactory, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from ..ui import admin as ui_admin
 from ..ui import record, table
@@ -215,19 +215,36 @@ class ListPageTests(TestCase):
         self.assertEqual(few, many, [query["sql"][:160] for query in self._last])
 
 
+@override_settings(FORMAT_MODULE_PATH="superapp.apps.admin_portal.ui.formats", USE_TZ=True, TIME_ZONE="UTC")
 class ShortDateTests(TestCase):
-    def test_the_year_only_when_it_is_not_this_one(self):
-        now = timezone.now()
-        this_year = str(table.short_date(now))
-        self.assertIn(f'datetime="{now.isoformat()}"', this_year)
-        self.assertNotIn(f">{timezone.localtime(now).year}", this_year.split("title=")[0])
-        shown = this_year.split(">")[1].split("<")[0]
-        self.assertNotIn(str(now.year), shown)
-        old = timezone.make_aware(dt.datetime(2001, 2, 24, 10, 44))
-        self.assertIn("2001", str(table.short_date(old)).split(">")[1])
+    """Dates in cells and the rail: the language's own format, without the year when it is this year."""
+
+    def _shown(self, value, language):
+        with translation.override(language):
+            return str(table.short_date(value)).split(">")[1].split("<")[0]
+
+    def test_this_year_leaves_the_year_out_in_each_language(self):
+        this_year = timezone.localdate().year
+        moment = timezone.make_aware(dt.datetime(this_year, 12, 10, 23, 59))
+        self.assertEqual(self._shown(moment, "en"), "10 Dec, 23:59")
+        self.assertEqual(self._shown(moment, "de"), "10.12., 23:59")
+        self.assertEqual(self._shown(dt.date(this_year, 12, 10), "en"), "10 Dec")
+        self.assertEqual(self._shown(dt.date(this_year, 12, 10), "de"), "10.12.")
+
+    def test_another_year_keeps_it(self):
+        moment = timezone.make_aware(dt.datetime(2001, 2, 24, 10, 44))
+        self.assertEqual(self._shown(moment, "en"), "24 Feb 2001, 10:44")
+        self.assertEqual(self._shown(moment, "de"), "24.02.2001, 10:44")
+        with translation.override("en"):
+            html = str(table.short_date(moment))
+        self.assertIn('datetime="2001-02-24T10:44:00+00:00"', html)
+        self.assertIn('title="24 Feb 2001, 10:44"', html)
+
+    def test_the_year_part_comes_out_of_any_format(self):
         self.assertEqual(table.YEAR.sub("", "j M Y, H:i"), "j M, H:i")
         self.assertEqual(table.YEAR.sub("", "d.m.Y, H:i"), "d.m., H:i")
         self.assertEqual(table.YEAR.sub("", "N j, Y, P"), "N j, P")
+        self.assertEqual(table.YEAR.sub("", "Y-m-d H:i"), "m-d H:i")
 
 
 @override_settings(ROOT_URLCONF=URLS)
