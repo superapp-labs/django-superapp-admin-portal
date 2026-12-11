@@ -149,34 +149,44 @@ class UIChangeList(ChangeList):
     ui_views = ui_tabs
 
     def _counts(self, quick: Sequence[QuickFilter]) -> dict[str, int]:
-        """Every saved view's count in one query (conditional aggregation), over the rows the filters and the
-        search leave. Kept in the cache for `ui_count_cache` seconds, per admin, person and filters, when counting
-        took longer than SLOW_COUNT_SECONDS (a big table: paging through it doesn't count it again)."""
-        key = self._counts_key()
-        timeout = int(getattr(self.model_admin, "ui_count_cache", 0) or 0)
-        store = _ui_cache()
-        if timeout:
-            cached = store.get(key)
-            if cached is not None:
-                return cached
-        base = self.ui_base_queryset if self.ui_base_queryset is not None else self.queryset
+        """Every saved view's count in one query (conditional aggregation), over the rows the admin's queryset, the
+        filters and the search leave. Kept in the cache for `ui_count_cache` seconds when counting took longer
+        than SLOW_COUNT_SECONDS (a big table: paging through it doesn't count it again), under a key made from
+        that scoped query itself (`_counts_key`)."""
+        base = (self.ui_base_queryset if self.ui_base_queryset is not None else self.queryset).order_by()
         apart = getattr(self.model_admin, "ui_apart_q", None)
         kept = ~apart if apart is not None else Q()
-        per_tab = {
+        aggregates = {"ui_all": Count("pk", filter=kept)} | {
             f"ui_{index}": Count("pk", filter=_q(f) if f.apart else kept & (_q(f) or Q()))
             for index, f in enumerate(quick)
         }
+        timeout = int(getattr(self.model_admin, "ui_count_cache", 0) or 0)
+        key = self._counts_key(base, aggregates) if timeout else None
+        store = _ui_cache()
+        if key is not None:
+            cached = store.get(key)
+            if cached is not None:
+                return cached
         started = time.monotonic()
-        counts: dict[str, int] = base.order_by().aggregate(ui_all=Count("pk", filter=kept), **per_tab)
-        if timeout and time.monotonic() - started >= SLOW_COUNT_SECONDS:
+        counts: dict[str, int] = base.aggregate(**aggregates)
+        if key is not None and time.monotonic() - started >= SLOW_COUNT_SECONDS:
             store.set(key, counts, timeout)
         return counts
 
-    def _counts_key(self) -> str:
-        """The counts' cache key: the admin, the person, the filters and the search."""
+    def _counts_key(self, base: QuerySet[Any], aggregates: dict[str, Any]) -> str | None:
+        """The counts' cache key: the site, the model and the person for reading, and a digest of the scoped
+        query's SQL and parameters with the views' conditions, so whatever scopes the rows (the admin's
+        get_queryset per tenant or permission, the filters, the search) makes another key. None (no caching)
+        when the query has no SQL (an empty result)."""
+        from django.core.exceptions import EmptyResultSet  # noqa: PLC0415
+
+        try:
+            sql, params = base.query.sql_with_params()
+        except EmptyResultSet:
+            return None
+        scope = repr((sql, [repr(param) for param in params], sorted((k, repr(v)) for k, v in aggregates.items())))
+        digest = hashlib.sha256(scope.encode()).hexdigest()
         user = getattr(getattr(self, "request", None), "user", None)
-        state = repr((sorted((str(k), str(v)) for k, v in self.get_filters_params().items()), self.query))
-        digest = hashlib.sha256(state.encode()).hexdigest()[:24]
         site = getattr(getattr(self.model_admin, "admin_site", None), "name", "admin")
         return f"ui-counts:{site}:{self.opts.label_lower}:{getattr(user, 'pk', '')}:{digest}"
 
