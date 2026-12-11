@@ -5,8 +5,10 @@ pagination, the table's column kinds and dates, and a query count that doesn't g
 import datetime as dt
 from unittest import mock
 
+from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.db import connection
 from django.test import RequestFactory, TestCase, override_settings
@@ -15,8 +17,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..ui import admin as ui_admin
-from ..ui import table
-from .urls_list import tenant_site
+from ..ui import record, table
+from .urls_list import hidden_rail_site, rail_site, tenant_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_list"
 
@@ -69,3 +71,38 @@ class CountCardTests(TestCase):
         self._changelist().ui_views()
         Group.objects.create(name="Editor C")
         self.assertEqual(self._changelist().ui_views()[1]["count"], 3)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class RailTests(TestCase):
+    """The summary rail names only what the page shows this person and records they may view (ui/record.py)."""
+
+    def setUp(self):
+        self.owner = _user("owner")
+        self.entry = LogEntry.objects.create(
+            user=self.owner, content_type=ContentType.objects.get_for_model(Group), object_id="1",
+            object_repr="Editors", action_flag=ADDITION, change_message="",
+        )  # fmt: skip
+
+    def _rows(self, site, user):
+        request = RequestFactory().get("/")
+        request.user = user
+        return {str(row.label): row for row in record.rail_rows(site._registry[LogEntry], request, self.entry)}
+
+    def test_a_related_record_the_person_may_view_is_linked(self):
+        rows = self._rows(rail_site, _user("boss", is_staff=True, is_superuser=True))
+        self.assertEqual(rows["User"].value, str(self.owner))
+        self.assertEqual(rows["User"].href, reverse("rail_test:auth_user_change", args=[self.owner.pk]))
+
+    def test_a_related_record_the_person_may_not_view_has_no_row(self):
+        reader = _user("reader", is_staff=True)
+        reader.user_permissions.add(Permission.objects.get(codename="view_logentry"))
+        rows = self._rows(rail_site, get_user_model().objects.get(pk=reader.pk))
+        self.assertNotIn("User", rows)
+        self.assertNotIn(str(self.owner), [str(row.value) for row in rows.values()])
+
+    def test_a_field_the_page_leaves_out_never_appears(self):
+        rows = self._rows(hidden_rail_site, _user("chief", is_staff=True, is_superuser=True))
+        self.assertNotIn("User", rows)
+        self.assertNotIn(str(self.owner), [str(row.value) for row in rows.values()])
+        self.assertIn("ID", rows)

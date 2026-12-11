@@ -5,7 +5,8 @@ form besides its cards.
   `@display(label=...)` column), next to the title;
 - `rail_rows`: the summary rail's "Details": the record's ID (mono, with copy), the admin's own rows
   (`ui_details` / get_ui_details), its timestamps (created / updated fields) and links to the records it belongs
-  to (foreign keys whose admin is on the same site);
+  to (foreign keys whose admin is on the same site). Only fields the page shows this person (its fieldsets for
+  the request), and only related records their admin lets this person view: nothing else is named;
 - `inline_modules`: each inline as a module: a mini table of its saved rows in read mode, "View all" to its own
   list filtered to this record, and the inline's own form behind Edit.
 
@@ -18,7 +19,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from django.contrib.admin.utils import lookup_field
+from django.contrib.admin.utils import flatten_fieldsets, lookup_field
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from django.urls import NoReverseMatch, reverse
@@ -64,10 +65,16 @@ def _admin_url(site_name: str, opts: Any, name: str, *args: Any) -> str:
         return ""
 
 
-def _timestamps(obj: Any) -> list[DetailRow]:
+def shown_fields(model_admin: Any, request: HttpRequest, obj: Any) -> set[str]:
+    """The fields the record's page shows this person: its fieldsets for this request (readonly fields included
+    where the page draws them). A field the admin leaves out (`exclude`, not in fields or fieldsets) is none."""
+    return set(flatten_fieldsets(model_admin.get_fieldsets(request, obj)))
+
+
+def _timestamps(obj: Any, shown: set[str]) -> list[DetailRow]:
     rows = []
     for found in obj._meta.concrete_fields:
-        if not isinstance(found, models.DateTimeField):
+        if not isinstance(found, models.DateTimeField) or found.name not in shown:
             continue
         automatic = getattr(found, "auto_now", False) or getattr(found, "auto_now_add", False)
         if not automatic and found.name not in TIMESTAMPS:
@@ -78,29 +85,35 @@ def _timestamps(obj: Any) -> list[DetailRow]:
     return rows
 
 
-def _related(model_admin: Any, obj: Any, shown: set[str]) -> list[DetailRow]:
-    """Links to the records this one belongs to (foreign keys registered on the same admin site)."""
+def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], labels: set[str]) -> list[DetailRow]:
+    """Links to the records this one belongs to: foreign keys the page shows, whose admin is on the same site and
+    lets this person view that record. Any other one has no row (its name would tell what they may not see)."""
     site = model_admin.admin_site
     rows = []
     for found in obj._meta.concrete_fields:
-        if not isinstance(found, models.ForeignKey) or found.related_model not in site._registry:
+        if not isinstance(found, models.ForeignKey) or found.name not in shown:
             continue
+        related_admin = site._registry.get(found.related_model)
         label = capfirst(str(found.verbose_name))
-        if label in shown or getattr(obj, found.attname, None) is None:
+        if related_admin is None or label in labels or getattr(obj, found.attname, None) is None:
             continue
         related = getattr(obj, found.name)
+        if not related_admin.has_view_permission(request, related):
+            continue
         href = _admin_url(site.name, found.related_model._meta, "change", related.pk)
         rows.append(DetailRow(label, str(related), href=href))
     return rows
 
 
 def rail_rows(model_admin: Any, request: HttpRequest, obj: Any) -> list[DetailRow]:
-    """The summary rail's "Details": ID, the admin's own rows, timestamps, then related records."""
+    """The summary rail's "Details": ID, the admin's own rows, timestamps, then related records (only what the
+    page shows this person, and records they may view)."""
     own = list(model_admin.get_ui_details(request, obj))
-    shown = {str(row.label) for row in own}
+    labels = {str(row.label) for row in own}
+    shown = shown_fields(model_admin, request, obj)
     rows = [DetailRow(_("ID"), str(obj.pk), mono=True, copy=True), *own]
-    rows += [row for row in _timestamps(obj) if str(row.label) not in shown]
-    rows += _related(model_admin, obj, shown | {str(row.label) for row in rows})
+    rows += [row for row in _timestamps(obj, shown) if str(row.label) not in labels]
+    rows += _related(model_admin, request, obj, shown, labels | {str(row.label) for row in rows})
     return rows
 
 

@@ -1,5 +1,7 @@
 """The project's URLs plus throwaway admin sites for the theme's list, record and add pages (test_ui_list_stripe)."""
 
+from django.contrib.admin.models import LogEntry
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db.models import Q
 from django.urls import path
@@ -43,6 +45,18 @@ class UnfoldListGroupAdmin(ListGroupAdmin):
     ui_list = False
 
 
+class RailLogEntryAdmin(SuperAppModelAdmin):
+    """Admin log entries: their user is a foreign key to a model on the same site (the summary rail links it)."""
+
+    fields = ("action_time", "user", "content_type", "object_repr", "change_message")
+
+
+class HiddenUserLogEntryAdmin(RailLogEntryAdmin):
+    """The same, without the user field on the page."""
+
+    fields = ("action_time", "content_type", "object_repr", "change_message")
+
+
 list_site = UnfoldAdminSite(name="list_test")
 list_site.register(Group, ListGroupAdmin)
 tenant_site = UnfoldAdminSite(name="tenant_list_test")
@@ -50,9 +64,18 @@ tenant_site.register(Group, TenantGroupAdmin)
 unfold_list_site = UnfoldAdminSite(name="unfold_list_test")
 unfold_list_site.register(Group, UnfoldListGroupAdmin)
 
+rail_site = UnfoldAdminSite(name="rail_test")
+rail_site.register(LogEntry, RailLogEntryAdmin)
+rail_site.register(get_user_model(), SuperAppModelAdmin)
+hidden_rail_site = UnfoldAdminSite(name="hidden_rail_test")
+hidden_rail_site.register(LogEntry, HiddenUserLogEntryAdmin)
+hidden_rail_site.register(get_user_model(), SuperAppModelAdmin)
+
 urlpatterns = [
     path("list-test/", list_site.urls),
     path("tenant-list-test/", tenant_site.urls),
     path("unfold-list-test/", unfold_list_site.urls),
+    path("rail-test/", rail_site.urls),
+    path("hidden-rail-test/", hidden_rail_site.urls),
     *project_urlpatterns,
 ]
