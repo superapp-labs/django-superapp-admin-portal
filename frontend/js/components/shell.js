@@ -10,7 +10,8 @@
  *                  (localStorage), the current page's always open.
  *   elCreateMenu   the top bar's Create menu: marks the entry of the page's own create action (N) on opening.
  *   elSetupGuide   the floating setup guide: expanded, collapsed or closed, kept per guide (localStorage).
- *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, never while typing),
+ *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, "?" the shortcuts
+ *                  dialog; never while typing or under a dialog),
  *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac.
  */
 import { lockScroll, unlockScroll } from "./drawer.js";
@@ -22,6 +23,8 @@ const GUIDE_KEY = "ui-guide:";
 const RAIL_COOKIE = "ui_sidebar";
 const PHONE = "(max-width: 899.98px)";
 const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
+// The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
+const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
 
 function stored(storage, key, fallback) {
   try {
@@ -187,9 +190,9 @@ export function createMenu(base) {
       this.markHotkey();
       base.openAndFocus.call(this);
     },
-    // The entry that is this page's create action (data-hotkey="n") shows the key.
+    // The entry that is this page's create action (CREATE_ACTION) shows the key.
     markHotkey() {
-      const action = document.querySelector('[data-hotkey="n"][href]');
+      const action = [...document.querySelectorAll(CREATE_ACTION)].find((el) => el.hasAttribute("href"));
       const path = action ? new URL(action.href, window.location.href).pathname : "";
       this.$refs.pop?.querySelectorAll("a.el-pop-opt").forEach((link) => {
         link.classList.toggle("has-hotkey", Boolean(path) && new URL(link.href).pathname === path);
@@ -259,10 +262,10 @@ function onKey(event) {
     const root = window.Alpine?.$data(document.documentElement);
     if (!root || !("shortcutsOpen" in root)) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     root.shortcutsOpen = true;
   } else if (event.key === "n" || event.key === "N") {
-    const action = [...document.querySelectorAll('[data-hotkey="n"]')].find(visible);
+    const action = [...document.querySelectorAll(CREATE_ACTION)].find(visible);
     if (!action) return;
     event.preventDefault();
     action.click();
@@ -284,7 +287,9 @@ function watchScroll() {
 }
 
 export function initShell() {
-  document.addEventListener("keydown", onKey);
+  // On window, after the document's listeners: a key a page's own script took (list.js: "/" and "N" on a
+  // list) is left to it (defaultPrevented); this runs before Unfold's own key bindings on <html>.
+  window.addEventListener("keydown", onKey);
   document.addEventListener("click", onTreeToggle);
   document.addEventListener("DOMContentLoaded", () => {
     watchScroll();

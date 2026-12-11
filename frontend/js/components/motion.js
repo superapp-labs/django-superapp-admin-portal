@@ -30,14 +30,17 @@ import { setTree } from "./shell.js";
 const SKELETON_DELAY_MS = 120;
 let boosting = false;
 let latest = null; // the newest boosted request: older answers are dropped
-function markCurrent() {
+// The sidebar marks the page shown (or `chosen`, the link just clicked: at once, before its page arrives).
+function markCurrent(chosen = null) {
   const here = window.location.pathname;
-  let best = null;
-  document.querySelectorAll("#nav-sidebar a.el-nav-item[href]").forEach((link) => {
-    const path = new URL(link.href, window.location.href).pathname;
-    const matches = path === "/portal/" ? here === path : here.startsWith(path);
-    if (matches && (!best || path.length > best.path.length)) best = { link, path };
-  });
+  let best = chosen ? { link: chosen } : null;
+  if (!chosen) {
+    document.querySelectorAll("#nav-sidebar a.el-nav-item[href]").forEach((link) => {
+      const path = new URL(link.href, window.location.href).pathname;
+      const matches = path === "/portal/" ? here === path : here.startsWith(path);
+      if (matches && (!best || path.length > best.path.length)) best = { link, path };
+    });
+  }
   document.querySelectorAll("#nav-sidebar a.el-nav-item").forEach((link) => {
     const on = best && link === best.link;
     link.classList.toggle("active", Boolean(on));
@@ -95,6 +98,7 @@ export function initMotion() {
     boosting = true;
     const { xhr, target } = event.detail;
     latest = xhr;
+    if (event.detail.elt?.matches?.("#nav-sidebar a.el-nav-item")) markCurrent(event.detail.elt);
     skeletonSoon(event.detail);
     const older = (swap) => {
       if (swap.detail.xhr !== xhr) return;

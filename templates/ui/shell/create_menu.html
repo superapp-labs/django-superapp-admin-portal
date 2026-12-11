@@ -1,8 +1,8 @@
 {% load i18n ui %}{% comment %}
 The top bar's create button and its "Create" menu (themes/stripe/DESIGN_SYSTEM.md §7): a 28 px accent circle with
 "+", opening "New <model>" for the models the person may add (`entries`: ui_create_entries, the sidebar's models
-first). The entry for the page's own create action (the element with data-hotkey="n") shows the N key (shell.js
-marks it when the menu opens). The palette finds the rest ("Search all").
+first). The entry for the page's own create action (data-hotkey="n" or data-ui-primary: what "N" runs) shows the
+N key (shell.js marks it when the menu opens). The palette finds the rest ("Search all").
 {% endcomment %}
 <div class="el-create" x-data="elCreateMenu">
     <button type="button" class="el-create-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()" aria-label="{% trans 'Create' %}" data-tip="{% trans 'Create' %}">{% icon "plus" size=16 stroke=2.2 %}</button>

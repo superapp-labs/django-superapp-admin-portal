@@ -32,9 +32,10 @@ numbers (nav_extras), and no link that could not say why (ui_not_while_held: e.g
                             <div class="el-nav-tree{% if item.ui_open %} open current{% endif %}" data-tree="{{ tree_id }}">
                                 <div class="el-nav-row">
                                     {% if item.link == "#" and not item.link_callback %}
-                                        <button type="button" class="el-nav-item" data-nav-toggle aria-expanded="{% if item.ui_open %}true{% else %}false{% endif %}" aria-controls="nav-sub-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" data-tip="{{ item.title|striptags }}" data-tip-rail>
+                                        {% nav_extras item as extra %}<button type="button" class="el-nav-item" data-nav-toggle aria-expanded="{% if item.ui_open %}true{% else %}false{% endif %}" aria-controls="nav-sub-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" data-tip="{{ item.title|striptags }}" data-tip-rail>
                                             {% icon item.icon|default:"info" size=16 %}
                                             <span class="el-nav-text">{{ item.title|safe }}</span>
+                                            {% partial nav-numbers %}
                                             {% icon "chevdown" size=14 css="el-nav-chev-ic" %}
                                         </button>
                                     {% else %}
