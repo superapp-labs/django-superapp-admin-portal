@@ -64,7 +64,7 @@ from django.utils import formats, timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
-from superapp.apps.admin_portal.ui.containers import EDIT_VAR, container_of, go, invalid
+from superapp.apps.admin_portal.ui.containers import EDIT_VAR, FIELDSET_VAR, container_of, go, invalid
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 
 if TYPE_CHECKING:
@@ -286,9 +286,9 @@ class UIEditorMixin:
     def change_view(
         self, request: HttpRequest, object_id: str, form_url: str = "", extra_context: Any = None
     ) -> HttpResponse:
-        """"Edit <name>" (`?_edit=1`, from any link that asks for the record's whole form) is the editor while the
-        record may be edited there."""
-        if self.ui_editor and request.method == "GET" and EDIT_VAR in request.GET:
+        """"Edit <name>" (`?_edit=1`) and a section's edit (`?_fieldset=`), from any link that asks for the record's
+        form, are the editor while the record may be edited there: a draft is edited in one place."""
+        if self.ui_editor and request.method == "GET" and (EDIT_VAR in request.GET or FIELDSET_VAR in request.GET):
             obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
             allowed = obj is not None and self.has_change_permission(request, obj)  # type: ignore[attr-defined]
             if allowed and self.get_editor_disabled_reason(request, obj) is None:

@@ -81,6 +81,8 @@ class EditLinkTests(TestCase):
         drawer = self.client.get(url, headers=DRAWER)
         self.assertEqual((drawer.status_code, drawer["HX-Redirect"]), (204, _url("editor", group.pk)))
         self.assertRedirects(self.client.get(url), _url("editor", group.pk), fetch_redirect_response=False)
+        section = self.client.get(_url("change", group.pk) + "?_fieldset=name", headers=DRAWER)
+        self.assertEqual(section["HX-Redirect"], _url("editor", group.pk))
 
     def test_a_record_the_editor_refuses_keeps_the_drawer_form(self):
         group = Group.objects.create(name="final group")
