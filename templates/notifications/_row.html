@@ -1,0 +1,13 @@
+{% load i18n ui %}{% comment %}
+One notification (the bell's panel, the Notifications page): its title, its body (two lines at most), when it came,
+"Action required" when it is that kind, and the accent dot while it is unread. With a link the whole row is that link,
+and opening it marks it read (js/components/notifications.js: a POST that outlives the page); without a link an unread
+row is a button that marks it read (htmx swaps the row). Argument: n (a Notification).
+{% endcomment %}{% url "admin:notifications_read" n.pk as read_url %}{% with link=n.safe_link %}{% if link %}<a class="el-notif-row" href="{{ link }}"{% if n.is_unread %} data-unread data-notification-read="{{ read_url }}"{% endif %} data-no-prefetch>{% elif n.is_unread %}<button type="button" class="el-notif-row" data-unread hx-post="{{ read_url }}" hx-target="this" hx-swap="outerHTML">{% else %}<div class="el-notif-row">{% endif %}
+    <span class="el-notif-main">
+        <span class="el-notif-title">{{ n.title }}</span>
+        {% if n.body %}<span class="el-notif-body">{{ n.body }}</span>{% endif %}
+        <span class="el-notif-meta">{% when n.created_at %}{% if n.kind == "action_required" %}{% if n.level == "critical" %}{% pill "bad" _("Action required") %}{% else %}{% pill "warn" _("Action required") %}{% endif %}{% endif %}</span>
+    </span>
+    {% if n.is_unread %}<span class="el-notif-dot" data-unread-dot><span class="el-sr">{% translate "Unread" %}</span></span>{% endif %}
+{% if link %}</a>{% elif n.is_unread %}</button>{% else %}</div>{% endif %}{% endwith %}
