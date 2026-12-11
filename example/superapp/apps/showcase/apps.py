@@ -19,6 +19,7 @@ class ShowcaseConfig(AppConfig):
             {
                 "showcase.payment_refunded": _("Payment refunded"),
                 "showcase.payment_captured": _("Payment captured"),
+                "showcase.payment_canceled": _("Payment canceled"),
                 "showcase.invoice_sent": _("Invoice sent"),
                 "showcase.invoice_voided": _("Invoice voided"),
                 "showcase.seeded": _("Sample data loaded"),
