@@ -6,7 +6,7 @@ and "Updated 3:28 PM" · "View more" at the foot.
                updated=timezone.now())
 
 The change is `delta` (percent) when given, else worked out from `previous`; it reads "+4.9%" in green or "−0.3%" in
-red, with its sign, so colour is never the only signal. `invert=True` for a metric where down is good (refunds,
+red, with its sign, so colour is never the only signal; from a previous value of zero it reads "+∞" (or "−∞"). `invert=True` for a metric where down is good (refunds,
 churn). `selected=True` draws the card's 2 px accent border (a chosen card of a set).
 """
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
 
 from django.utils import formats, timezone
 from django.utils.translation import gettext as _
@@ -42,6 +42,16 @@ def delta_tone(delta: float, *, invert: bool = False) -> Tone:
     if round(delta, 2) == 0:
         return "neutral"
     return "ok" if (delta > 0) != invert else "bad"
+
+
+INFINITE: Final = "∞"
+
+
+def from_nothing(value: Any, previous: Any) -> float | None:
+    """+1 or -1 when the previous value was zero and this one isn't (the change is infinite), else None."""
+    if not (is_number(value) and is_number(previous)) or float(previous) != 0 or float(value) == 0:
+        return None
+    return 1.0 if float(value) > 0 else -1.0
 
 
 def delta_text(delta: float) -> str:
@@ -78,12 +88,18 @@ class MetricCard(Chart):
 
     def get_context(self) -> dict[str, Any]:
         delta = float(self.delta) if is_number(self.delta) else change(self.value, self.previous)
+        infinite = from_nothing(self.value, self.previous) if delta is None else None
+        if infinite is not None:
+            text = f"+{INFINITE}" if infinite > 0 else f"−{INFINITE}"
+        else:
+            text = delta_text(delta) if delta is not None else ""
+        signed = delta if delta is not None else infinite
         return {
             "card": self,
             "value_text": self.value_format(self.value if is_number(self.value) else None),
             "delta": delta,
-            "delta_text": delta_text(delta) if delta is not None else "",
-            "delta_tone": delta_tone(delta, invert=self.invert) if delta is not None else "neutral",
+            "delta_text": text,
+            "delta_tone": delta_tone(signed, invert=self.invert) if signed is not None else "neutral",
             "previous_text": self.value_format(self.previous) if is_number(self.previous) else "",
             "updated_text": updated_text(self.updated) if self.updated else "",
         }

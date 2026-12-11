@@ -7,7 +7,7 @@ data table for screen readers.
 {% endcomment %}{% localize off %}<figure class="el-chart is-{{ chart.filled|yesno:'area,line' }}"{% if not empty %} x-data="elChart" data-chart="{{ data_json }}"{% endif %}>
     {% include "components/charts/_head.html" %}
     {% if empty %}{% include "components/charts/_empty.html" %}{% else %}
-    <div class="el-chart-body{% if chart.y_axis == 'left' %} is-left{% elif not chart.y_axis %} is-bare{% endif %}">
+    <div class="el-chart-body{% if chart.y_axis == 'left' %} is-left{% elif chart.y_axis == 'ends' %} is-ends{% elif not chart.y_axis %} is-bare{% endif %}">
         <div class="el-chart-plot" x-ref="plot" tabindex="0" role="group" aria-label="{{ summary }}" aria-describedby="{{ uid }}-keys" x-on:pointermove="move($event)" x-on:pointerleave="leave()" x-on:focus="enter()" x-on:blur="leave()" x-on:keydown="key($event)">
             <svg class="el-chart-svg" width="100%" height="{{ plot_h }}" viewBox="0 0 {{ view_w }} {{ plot_h }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <defs>
