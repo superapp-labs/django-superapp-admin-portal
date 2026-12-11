@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from django import template
 from django.conf import settings
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
 if TYPE_CHECKING:
@@ -207,41 +208,42 @@ def _reverse(name: str, *args: object) -> str:
         return ""
 
 
-def _list_parts(site: str, meta: Any) -> list[dict[str, Any]]:
-    """A model's app and its list, as crumbs."""
-    return [
-        {"link": _reverse(f"{site}:app_list", meta.app_label), "title": meta.app_config.verbose_name},
-        {"link": _reverse(f"{site}:{meta.app_label}_{meta.model_name}_changelist"), "title": meta.verbose_name_plural},
-    ]
-
-
 def _heading_parts(context: template.Context) -> list[dict[str, Any]]:
-    """The page's place, outermost first, its own name last (Unfold's header_title, plus the add page's title)."""
+    """The page's place, outermost first, its own name last. A model admin's page takes the admin's breadcrumbs
+    (ui/crumbs.py: its list's section or name, with the person's filters; never the app): its list has none (a
+    top-level page), its form the list's, a record's other pages (history, a password form) the record's too."""
     request = context.get("request")
-    site = getattr(request, "current_app", None) or "admin"
-    opts = context.get("opts")
     record = context.get("original") or context.get("object")
-    if opts is not None:
-        if record is not None and not isinstance(record, str):
-            meta = record._meta
-            change = _reverse(f"{site}:{meta.app_label}_{meta.model_name}_change", record.pk)
-            return [*_list_parts(site, meta), {"link": change, "title": record}]
-        parts = _list_parts(site, opts)
-        if context.get("add") and context.get("title"):
-            parts.append({"title": context["title"]})
-        return parts
-    model_admin = context.get("model_admin")
-    if model_admin is not None and hasattr(model_admin, "model"):
-        return _list_parts(site, model_admin.model._meta)
     title = context.get("content_title") or context.get("title") or context.get("site_title") or ""
-    return [{"title": title}]
+    model_admin = _model_admin(context)
+    if model_admin is None or request is None:
+        return [{"title": title}]
+    from superapp.apps.admin_portal.ui import crumbs as trails  # noqa: PLC0415
+
+    name = getattr(getattr(request, "resolver_match", None), "url_name", "") or ""
+    if record is not None and not isinstance(record, str):
+        if name.endswith("_change"):
+            return [*map(_part, trails.trail(model_admin, request, record)), {"title": record}]
+        return [*map(_part, trails.within(model_admin, request, record)), {"title": title}]
+    if name.endswith("_changelist"):
+        return [{"title": model_admin.model._meta.verbose_name_plural}]
+    return [*map(_part, trails.trail(model_admin, request)), {"title": title}]
+
+
+def _model_admin(context: template.Context) -> Any:
+    """The model admin whose page this is (the view's, else the context's), None on any other page."""
+    request = context.get("request")
+    match = getattr(request, "resolver_match", None)
+    found = getattr(getattr(match, "func", None), "model_admin", None) or context.get("model_admin")
+    return found if found is not None and hasattr(found, "model") else None
 
 
 def _part(crumb: Any) -> dict[str, Any]:
-    """A crumb (a dict with "title" and "link", or a ui.pages.Crumb) as Unfold's header part."""
+    """A crumb (a dict with "title" and "link", or a ui.pages.Crumb: its label as written) as Unfold's header part."""
     if isinstance(crumb, dict):
-        return {"title": crumb.get("title", ""), "link": crumb.get("link", "")}
-    return {"title": getattr(crumb, "label", ""), "link": getattr(crumb, "href", "")}
+        return {"title": crumb.get("title", ""), "link": crumb.get("link", ""), "plain": crumb.get("plain", False)}
+    return {"title": getattr(crumb, "label", ""), "link": getattr(crumb, "href", ""),
+            "plain": getattr(crumb, "plain", False), "as_entered": True}  # fmt: skip
 
 
 @register.simple_tag(takes_context=True)
@@ -277,13 +279,50 @@ def ui_unfold_tabs(context: template.Context) -> str:
     return tab_list(template.RequestContext(request, {"request": request, "tab_list": tabs}), page, model_admin.opts)
 
 
+def _crumb_href(crumb: Any) -> str:
+    return str((crumb.get("link") if isinstance(crumb, dict) else getattr(crumb, "href", "")) or "")
+
+
+def _crumb_plain(crumb: Any) -> bool:
+    return bool(crumb.get("plain") if isinstance(crumb, dict) else getattr(crumb, "plain", False))
+
+
 @register.filter
 def ui_ancestors(crumbs: Iterable[Any] | None) -> list[Any]:
-    """Breadcrumbs without the page itself: trailing crumbs without a link are where the reader already is."""
+    """Breadcrumbs without the page itself: trailing crumbs without a link are where the reader already is (a crumb
+    marked `plain` is an ancestor the person may not open: it stays)."""
     kept = list(crumbs or ())
-    while kept and not getattr(kept[-1], "href", ""):
+    while kept and not _crumb_href(kept[-1]) and not _crumb_plain(kept[-1]):
         kept.pop()
     return kept
+
+
+# The crumbs a trail shows in full; a longer one keeps its first and its last, the ones between behind "…".
+CRUMBS_SHOWN = 3
+
+
+def _crumb_item(crumb: Any) -> dict[str, Any]:
+    """A crumb (ui.pages.Crumb, or one of Unfold's header parts: "title", "link", "as_entered") as the template's
+    {"label", "href"}; a label gets a capital unless it is a record's name as entered."""
+    if isinstance(crumb, dict):
+        title = crumb.get("title", "")
+        return {"label": title if crumb.get("as_entered") else capfirst(str(title)), "href": _crumb_href(crumb)}
+    return {"label": getattr(crumb, "label", ""), "href": _crumb_href(crumb)}
+
+
+@register.inclusion_tag("ui/components/breadcrumbs.html")
+def ui_breadcrumbs(crumbs: Iterable[Any] | None, lead: bool = False) -> dict[str, Any]:
+    """A page's breadcrumbs (ui/components/breadcrumbs.html): its ancestors (ui_ancestors), the middle of a long
+    trail behind "…", and the one a phone shows: the nearest link back (`back`), else the nearest crumb."""
+    items = [_crumb_item(crumb) for crumb in ui_ancestors(crumbs)]
+    if len(items) > CRUMBS_SHOWN:
+        items = [items[0], {"more": items[1:-1]}, items[-1]]
+    shown = [item for item in items if "more" not in item]
+    back = next((item for item in reversed(shown) if item["href"]), None)
+    phone = back or (shown[-1] if shown else None)
+    if phone is not None:
+        phone.update(phone=True, back=back is not None)
+    return {"items": items, "lead": lead}
 
 
 @register.simple_tag

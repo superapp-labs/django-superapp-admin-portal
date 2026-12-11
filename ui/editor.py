@@ -398,6 +398,8 @@ class UIEditorMixin:
         return response
 
     def _editor_context(self, request: HttpRequest, context: dict[str, Any], obj: Any) -> dict[str, Any]:
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+
         adminform = context["adminform"]
         name = self.opts.verbose_name
         lines = self._editor_lines_context(request, obj, [f.formset for f in context.get("inline_admin_formsets", [])])
@@ -418,6 +420,8 @@ class UIEditorMixin:
                 "change_title": self.ui_editor_change_title or capfirst(_("Edit %(name)s") % {"name": name}),
                 "action": self.editor_url(obj) if obj is not None else self.ui_editor_url("add"),
                 "close": self.ui_editor_url("change", obj.pk) if obj is not None else self.ui_editor_url("changelist"),
+                # The top bar's trail before the title ("Invoices › ACME-0042 › Edit invoice").
+                "crumbs": crumbs.within(self, request, obj) if obj is not None else crumbs.trail(self, request),
                 "autosave": bool(self.ui_editor_autosave),
                 "key_field": key or "",
                 "keyed": keyed,
@@ -678,7 +682,8 @@ class UIEditorMixin:
             else:
                 done = self.ui_editor_url("change", obj.pk)
                 return go(done) if container_of(request) or is_htmx(request) else HttpResponseRedirect(done)
-        from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui.pages import PageHeader  # noqa: PLC0415
 
         mode = form["mode"].value() or options[0].value
         title = self.get_review_title(request, obj)
@@ -700,10 +705,7 @@ class UIEditorMixin:
                 "tabs": self.get_preview_tabs(request, obj),
                 "preview_url": self.ui_editor_url("preview", obj.pk, "tab").removesuffix("tab/"),
             },
-            "ui_page": PageHeader(title=title, crumbs=[
-                Crumb(capfirst(self.opts.verbose_name_plural), self.ui_editor_url("changelist")),
-                Crumb(str(obj), self.ui_editor_url("change", obj.pk)),
-            ]),
+            "ui_page": PageHeader(title=title, crumbs=crumbs.within(self, request, obj)),
         }  # fmt: skip
         template = "ui/editor/review_dialog.html" if container_of(request) else "ui/editor/review.html"
         response = TemplateResponse(request, template, context)

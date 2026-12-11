@@ -40,7 +40,7 @@ from superapp.apps.admin_portal.ui import list_views, policy
 from superapp.apps.admin_portal.ui.containers import ContainerChangeListMixin
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 from superapp.apps.admin_portal.ui.numbers import plain_number
-from superapp.apps.admin_portal.ui.pages import Action, Crumb, MenuItem, PageHeader
+from superapp.apps.admin_portal.ui.pages import Action, MenuItem, PageHeader
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -734,7 +734,11 @@ class UIDetailMixin:
     get_ui_detail_summary(request, obj)  one plain sentence under the facts
     get_ui_detail_badges(request, obj)   [(tone, text)]: the header's badges (none: the list's status column)
     get_ui_detail_status(request, obj)   HTML on the right of the header, before the actions (a record's health)
-    get_ui_detail_crumbs(request, obj)   [Crumb] above the title: the record's ancestors (default: the list)
+    get_ui_breadcrumbs(request, obj)     [Crumb] above the title: the record's ancestors (ui/crumbs.py: the list's
+                                         section or name, back to the list with the person's filters; obj None:
+                                         the add page). Its sub-pages (history, editor, wizards) add the record
+    ui_parent                            a foreign key's name: the record belongs to that one ("Products › Pro plan"
+                                         above a price), whose trail it takes
     get_ui_cards(request, obj)           [DetailCard]: cards of the admin's own HTML between the fieldsets'
                                          modules or in the rail
     ui_related                           reverse relations shown as tables: ("payments", ("invoices",
@@ -745,7 +749,8 @@ class UIDetailMixin:
     ui_activity_title                    the activity module's title ("Recent activity"; a payment: "Timeline")
     ui_events                            False: no "Events" module; the admin's edits join the timeline
     ui_details_shown                     rows of "Details" before "Show more" (6)
-    ui_eyebrow                           False: no "PAYMENT" (icon + the model's name) above the title
+    ui_eyebrow                           True: "PAYMENT" (icon + the model's name) above the title in place of a
+                                         lone list crumb (off by default: the breadcrumbs say it, as Stripe's)
     ui_eyebrow_icon                      its icon (default the sidebar item's of the model's list, else "file")
     ui_edit_action                       True: "Edit <name>" is a header button (and the Details pencil); "menu":
                                          an entry of "More actions"; False: none (a record changed only by its
@@ -774,7 +779,8 @@ class UIDetailMixin:
     ui_activity_title: ClassVar[Any] = None
     ui_events: ClassVar[bool] = True
     ui_details_shown: ClassVar[int] = 6
-    ui_eyebrow: ClassVar[bool] = True
+    ui_eyebrow: ClassVar[bool] = False
+    ui_parent: ClassVar[str | None] = None
     ui_eyebrow_icon: ClassVar[str | None] = None
     ui_edit_action: ClassVar[bool | str] = True
 
@@ -859,10 +865,11 @@ class UIDetailMixin:
         """HTML on the right of the header, before the actions ("" = none)."""
         return ""
 
-    def get_ui_detail_crumbs(self, request: HttpRequest, obj: Any) -> list[Any]:
-        from superapp.apps.admin_portal.ui.pages import Crumb  # noqa: PLC0415
+    def get_ui_breadcrumbs(self, request: HttpRequest, obj: Any = None) -> list[Any]:
+        """The ancestors of the record's page (`obj` None: the add page): ui/crumbs.py default_trail."""
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
 
-        return [Crumb(capfirst(self.opts.verbose_name_plural), self._ui_detail_url("changelist"))]
+        return crumbs.default_trail(self, request, obj)
 
     def get_ui_detail_sections(self, request: HttpRequest, obj: Any) -> list[Any]:
         """More sections of the rail after "Details" (ui.record.DetailSection: a title and DetailRows), e.g. a
@@ -919,7 +926,7 @@ class UIDetailMixin:
 
     def ui_record_context(self, request: HttpRequest, obj: Any, context: dict[str, Any]) -> dict[str, Any]:
         """What the read-only record page draws (detail_form.html)."""
-        from superapp.apps.admin_portal.ui import record, record_actions, record_views  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs, record, record_actions, record_views  # noqa: PLC0415
 
         adminform = context["adminform"]
         badges = list(self.get_ui_detail_badges(request, obj))
@@ -945,7 +952,7 @@ class UIDetailMixin:
                 title=self.get_ui_detail_title(request, obj),
                 summary=self.get_ui_detail_summary(request, obj),
                 badges=badges,  # type: ignore[arg-type]
-                crumbs=list(self.get_ui_detail_crumbs(request, obj)),
+                crumbs=crumbs.trail(self, request, obj),
             ),
             "ui_facts": list(self.get_ui_detail_facts(request, obj)),
             "ui_key_facts": key_facts,
@@ -1002,6 +1009,14 @@ class UIDetailMixin:
             name = singular if left == 1 else str(plural)
             goes.append(ngettext("%(n)d %(name)s", "%(n)d %(name)s", left) % {"n": left, "name": name})
         context["ui_goes"] = goes
+        obj = context.get("object")
+        if obj is not None:  # opened as a page: "Customers › Maple Mobility" above "Delete customer"
+            from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+
+            context["ui_delete_page"] = {
+                "title": capfirst(_("Delete %(name)s") % {"name": self.opts.verbose_name}),
+                "crumbs": crumbs.within(self, request, obj),
+            }
         response: HttpResponse = super().render_delete_form(request, context)  # type: ignore[misc]
         return response
 
@@ -1010,16 +1025,17 @@ class UIDetailMixin:
     ) -> HttpResponse:
         """What happened to the record, newest first (ui/admin/history.html):
         its audit events, and the admin's own log of edits."""
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
         events = history_events(self.get_ui_timeline(request, obj)) if obj is not None else []
         page = None
         if obj is not None:
-            back = self._ui_detail_url("change", obj.pk)
             page = PageHeader(
                 title=_("History"),
                 summary=_("Everything that happened to %(name)s, newest first.")
                 % {"name": obj},
-                crumbs=[*self.get_ui_detail_crumbs(request, obj), Crumb(str(obj), back)],
+                crumbs=crumbs.within(self, request, obj),
             )  # fmt: skip
         context = {**(extra_context or {}), "ui_page": page, "ui_events": events}
         response: HttpResponse = super().history_view(request, object_id, context)  # type: ignore[misc]
@@ -1121,7 +1137,7 @@ class UIAddDialogMixin:
     def _ui_add_context(
         self, request: HttpRequest, rows: list[dict[str, Any]], form: Any, extra_rows: int = 0
     ) -> dict[str, Any]:
-        from superapp.apps.admin_portal.ui.pages import Crumb  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
 
         name = self.opts.verbose_name
         label = getattr(self, "ui_add_label", None) or _("Add %(name)s") % {"name": name}
@@ -1140,11 +1156,7 @@ class UIAddDialogMixin:
                 "multipart": bool(form is not None and form.is_multipart()),
                 "dialog": getattr(request, "htmx", None) is not None and request.htmx.target == "modal-content",  # type: ignore[attr-defined]
             },
-            "ui_page": PageHeader(
-                title=label,
-                summary=self.ui_add_summary,
-                crumbs=[Crumb(capfirst(self.opts.verbose_name_plural), _admin_url(self.opts, "changelist"))],
-            ),
+            "ui_page": PageHeader(title=label, summary=self.ui_add_summary, crumbs=crumbs.trail(self, request)),
             "form": form,
         }
 

@@ -18,7 +18,7 @@ def crumbs(parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ("office-pcs", never "Office-pcs"): `as_entered`; labels get a capital."""
     kept: list[dict[str, Any]] = []
     for given in parts:
-        part = {**given, "as_entered": isinstance(given["title"], Model)}
+        part = {**given, "as_entered": bool(given.get("as_entered")) or isinstance(given["title"], Model)}
         if kept and str(kept[-1]["title"]).casefold() == str(part["title"]).casefold():
             kept[-1] = part  # the more specific link
         else:

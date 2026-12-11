@@ -1,13 +1,30 @@
-/* The page header (ui/components/page_header.html, ui/shell/page_title.html; themes/dashboard/DESIGN_SYSTEM.md §7,
- * §8): the breadcrumbs of the page's ancestors, the title (--title-* tokens) with its badge, the actions on the
+/* The page header (ui/components/page_header.html, ui/shell/page_title.html, the record's ui/admin/_detail_head.html;
+ * themes/dashboard/DESIGN_SYSTEM.md §7, §8): the breadcrumbs of the page's ancestors, the title (--title-* tokens) with its badge, the actions on the
  * right, one sentence under it, and a divider where the page asks for one. Then Unfold's tabs under it. */
 @layer components {
   .el-page-header { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .el-page-header.el-ph-divided { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-  .el-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--text-3); }
-  .el-crumbs a { color: var(--primary-text); font-weight: 500; text-decoration: none; }
+  /* Breadcrumbs (ui/components/breadcrumbs.html; Stripe's, measured at 1920): the ancestors at the content's left
+   * edge, links in the accent 14/20 600, a 12 px chevron between them, the title 4 px under the row. On a phone only
+   * the way back, "‹ Transactions", its link 44 px tall without moving the title. */
+  .el-crumbs { min-height: 20px; font-size: 14px; line-height: 20px; color: var(--text-3); }
+  .el-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; padding: 0; list-style: none; }
+  .el-crumb { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .el-crumbs a { color: var(--primary-text); font-weight: 600; text-decoration: none; border-radius: 4px; }
   .el-crumbs a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .el-crumb-plain { color: var(--text-2); font-weight: 600; }
   .el-crumb-sep { flex: none; color: var(--text-3); }
+  .el-crumb-back { display: none; }
+  .el-crumb-more {
+    display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 4px;
+    border-radius: 4px; color: var(--text-2); transition: background-color var(--dur-2) var(--ease-ui);
+  }
+  .el-crumb-more:hover, .el-crumb-more[aria-expanded="true"] { background: var(--bg-sub); color: var(--text); }
+  @media (max-width: 767.98px) {
+    .el-crumb:not(.is-phone), .el-crumb.is-phone .el-crumb-sep { display: none; }
+    .el-crumb.is-phone a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0; padding-right: 8px; }
+    .el-crumb-back { display: inline-block; flex: none; margin-left: -4px; }
+  }
   .el-ph { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 36px; }
   .el-ph-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
   .el-ph h1, .el-title { margin: 0; font-family: var(--font-head); font-size: var(--title-fs); line-height: var(--title-lh); font-weight: var(--title-fw); letter-spacing: var(--title-ls); color: var(--text); overflow-wrap: anywhere; }

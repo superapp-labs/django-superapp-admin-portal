@@ -27,6 +27,7 @@ class PriceAdmin(SuperAppModelAdmin):
     default_hidden_columns = ("public_id_cell",)
     list_filter = ("interval", "active", "currency")
     search_fields = ("product__name", "nickname", "public_id")
+    ui_parent = "product"  # a price's page sits under its product: "Products › Pro plan"
     list_select_related = ("product",)
 
     ui_summary = _("The amounts your products sell at, once or on a schedule.")

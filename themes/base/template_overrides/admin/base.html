@@ -4,7 +4,7 @@
 Our copy of Unfold's admin/base.html (pinned, ui/lint/unfold_pins.py): the
 theme's shell (themes/dashboard/DESIGN_SYSTEM.md §7). A popup has no top bar (as Unfold 0.111). A skip link; the
 sidebar (admin/nav_sidebar.html) and the column with the top bar (unfold/helpers/header.html) and the page. Same
-blocks as Unfold's. Pages that draw their own header (ui_page) skip the title row; every other page gets the
+blocks as Unfold's. Pages that draw their own header (ui_page, or an empty `page_title` block) skip the title row; every other page gets the
 theme's title row there (ui/shell/page_title.html: crumbs, title, actions) and Unfold's tabs under it (a page
 that draws its own header gets them under that: ui/components/page_header.html).
 - The sidebar's width: the rail (64 px of icons) when the person collapsed it, read from their `ui_sidebar`
@@ -33,9 +33,9 @@ browser's storage, and no full reload).
 
             <main id="main-content" class="el-main" tabindex="-1" hx-history-elt>
                 <div id="content" class="el-page {% block coltype %}colM{% endblock %} {% element_classes 'content' %}">
-                    {% if not ui_page and not is_popup %}
+                    {% block page_title %}{% if not ui_page and not is_popup %}
                         {% include "ui/shell/page_title.html" %}
-                    {% endif %}
+                    {% endif %}{% endblock %}
 
                     {% block messages %}
                         {% if messages %}

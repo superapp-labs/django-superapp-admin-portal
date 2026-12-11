@@ -21,8 +21,12 @@ ButtonVariant = Literal["default", "primary", "danger", "ghost"]
 
 @dataclass(frozen=True)
 class Crumb:
+    """A breadcrumb (ui/crumbs.py). Without `href` at the end of a trail it is the page itself and isn't drawn;
+    `plain`: an ancestor drawn as words alone (a page the person may not open)."""
+
     label: Text
     href: str = ""
+    plain: bool = False
 
 
 @dataclass(frozen=True)
