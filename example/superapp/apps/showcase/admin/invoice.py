@@ -23,6 +23,8 @@ from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.html import format_html
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _gettext
 from django.utils.translation import gettext_lazy as _
 from unfold.decorators import action, display
@@ -245,6 +247,22 @@ class InvoiceAdmin(SuperAppModelAdmin):
     def has_delete_permission(self, request: HttpRequest, obj: Invoice | None = None) -> bool:
         """Only a draft can be deleted; a finalised invoice is voided instead (it stays in the records)."""
         return (obj is None or obj.is_draft) and super().has_delete_permission(request, obj)
+
+    def get_deleted_objects(self, objs: Any, request: HttpRequest) -> tuple[Any, Any, Any, Any]:
+        """Django's delete confirmations (the record's and the list's "Delete selected") list a finalised invoice as
+        protected and delete nothing: only drafts are deleted. (Without this they would say the person may not
+        delete invoices, which isn't the reason.)"""
+        deleted, counts, perms_needed, protected = super().get_deleted_objects(objs, request)
+        finalised = [obj for obj in objs if not obj.is_draft]
+        if finalised and self.has_delete_permission(request):
+            perms_needed.discard(self.opts.verbose_name)
+            protected = [*protected, *(self._protected_words(obj) for obj in finalised)]
+        return deleted, counts, perms_needed, protected
+
+    def _protected_words(self, invoice: Invoice) -> str:
+        url = reverse(f"{self.admin_site.name}:showcase_invoice_change", args=(invoice.pk,))
+        return format_html('{}: <a href="{}">{}</a> ({})', capfirst(self.opts.verbose_name), url, invoice,
+                           _gettext("finalised: void it instead"))  # fmt: skip
 
     def get_formset_kwargs(self, request: HttpRequest, obj: Any, inline: Any, prefix: str) -> dict[str, Any]:
         kwargs: dict[str, Any] = super().get_formset_kwargs(request, obj, inline, prefix)

@@ -63,6 +63,8 @@ class EditorGroupAdmin(SuperAppModelAdmin):
         return [PreviewTab("doc", "Document", "ui/editor/document.html")]
 
     def get_review_options(self, request, obj):
+        if obj is not None and obj.name.startswith("final"):
+            return []
         return [ReviewOption("plain", "Save only", "Save"), ReviewOption("loud", "Save loud", "Save loud")]
 
     def review_document(self, request, obj, mode, data):

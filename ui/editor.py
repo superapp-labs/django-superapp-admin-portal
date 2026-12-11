@@ -66,6 +66,7 @@ from django.utils.translation import gettext as _
 
 from superapp.apps.admin_portal.ui.containers import EDIT_VAR, FIELDSET_VAR, container_of, go, invalid
 from superapp.apps.admin_portal.ui.htmx import is_htmx
+from superapp.apps.admin_portal.ui.seen import lock_row
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -315,7 +316,27 @@ class UIEditorMixin:
         request._ui_editor = True  # type: ignore[attr-defined]
         if request.method == "POST" and request.POST.get(EDITOR_VAR) == LINES:
             return self._editor_lines(request, obj)
-        return self.changeform_view(request, object_id)  # type: ignore[attr-defined, no-any-return]
+        try:
+            return self.changeform_view(request, object_id)  # type: ignore[attr-defined, no-any-return]
+        except _Refused as refused:  # it changed since the page was loaded (see get_object): nothing was saved
+            if wants_json(request):
+                return JsonResponse({"ok": False, "error": refused.reason}, status=409)
+            messages.info(request, refused.reason)
+            return HttpResponseRedirect(self.ui_editor_url("change", obj.pk))
+
+    def get_object(self, request: HttpRequest, object_id: str, from_field: Any = None) -> Any:
+        """An editor's save (inside the change form's transaction) locks the record and asks again whether the
+        editor may change it: the first read decided the page, the locked record decides the save (a draft
+        finalised meanwhile isn't written)."""
+        saving = request.method == "POST" and is_editor(request) and from_field is None
+        if saving:
+            lock_row(self.model, object_id)  # type: ignore[attr-defined]
+        obj = super().get_object(request, object_id, from_field)  # type: ignore[misc]
+        if saving and obj is not None:
+            reason = self.get_editor_disabled_reason(request, obj)
+            if reason:
+                raise _Refused(str(reason))
+        return obj
 
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         """On the editor a related field is its picker alone (no add / change links beside it), and one the address
@@ -650,6 +671,7 @@ class UIEditorMixin:
         if posted and form.is_valid():
             try:
                 with transaction.atomic():
+                    obj = self._locked_for_review(request, obj)
                     self.review_document(request, obj, form.cleaned_data["mode"], form.cleaned_data)
             except ValidationError as error:
                 problem = " ".join(error.messages)
@@ -687,6 +709,18 @@ class UIEditorMixin:
         response = TemplateResponse(request, template, context)
         return invalid(response) if posted else response
 
+    def _locked_for_review(self, request: HttpRequest, obj: Any) -> Any:
+        """The record locked and read again for `review_document`: whoever may still change it, while it still has
+        review options (a draft finalised meanwhile is refused with the reason, nothing done)."""
+        lock_row(self.model, obj.pk)  # type: ignore[attr-defined]
+        locked = self.get_object(request, str(obj.pk))  # type: ignore[attr-defined]
+        if locked is None or not self.has_change_permission(request, locked):  # type: ignore[attr-defined]
+            raise PermissionDenied
+        if not self.get_review_options(request, locked):
+            raise ValidationError(_("This %(name)s changed meanwhile and can't be reviewed now.")
+                                  % {"name": self.opts.verbose_name})  # type: ignore[attr-defined]  # fmt: skip
+        return locked
+
     # ------------------------------------------------------------------------------------------------ duplicate
     def duplicate_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
         """POST: a copy of the record (`duplicate_object`), then the copy's editor (or its page)."""
@@ -702,6 +736,14 @@ class UIEditorMixin:
             self.log_addition(request, copy, [{"added": {}}])  # type: ignore[attr-defined]
         target = self.editor_url(copy) if self.ui_editor else self.ui_editor_url("change", copy.pk)
         return go(target) if is_htmx(request) else HttpResponseRedirect(target)
+
+
+class _Refused(Exception):
+    """The locked record may no longer be changed on the editor (UIEditorMixin.get_object)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 def _mode_form(options: list[ReviewOption]) -> type[forms.Form]:

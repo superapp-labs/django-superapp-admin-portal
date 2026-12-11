@@ -3,6 +3,8 @@ wizards"): the editor's pages, autosave and its answers, the preview, the review
 in the drawer and as a page, and who may use them."""
 
 import json
+from contextlib import contextmanager
+from unittest import mock
 
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import get_user_model
@@ -308,3 +310,77 @@ class WizardTests(TestCase):
         self.client.force_login(_user("viewer", "view_group"))
         self.assertEqual(self.client.get(self.url, headers=DRAWER).status_code, 403)
         self.assertEqual(self.client.get(_url("wizard", self.group.pk, "nope")).status_code, 404)
+
+
+@contextmanager
+def first_read_is(stale):
+    """The admin's first read of the record gives `stale` (what the page showed); the reads after it, the database:
+    the record changed between the page and its save."""
+    from .urls_editor import EditorGroupAdmin
+
+    real = EditorGroupAdmin.get_object
+    reads = []
+
+    def get_object(admin, request, object_id, from_field=None):
+        reads.append(object_id)
+        return stale if len(reads) == 1 else real(admin, request, object_id, from_field)
+
+    with mock.patch.object(EditorGroupAdmin, "get_object", get_object):
+        yield reads
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class LockedRecordDecidesTests(TestCase):
+    """Each save of the editor, the review and the wizard reads the record again, locked, inside its transaction,
+    and asks again: what the first read allowed doesn't decide the write (a draft finalised meanwhile)."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        self.group = Group.objects.create(name="Draft")
+        self.stale = Group.objects.get(pk=self.group.pk)
+        self.group.name = "final group"  # someone else finalised it after the page was loaded
+        self.group.save()
+
+    def test_the_editor_s_save(self):
+        with first_read_is(self.stale) as reads:
+            answer = self.client.post(_url("editor", self.group.pk), {"name": "Changed", "_ui_editor": "autosave"},
+                                      headers=EDITOR)  # fmt: skip
+        self.assertGreaterEqual(len(reads), 2)
+        self.assertEqual(answer.status_code, 409)
+        self.assertEqual(answer.json(), {"ok": False, "error": "A final group stays as it is."})
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "final group")
+
+    def test_the_review(self):
+        with first_read_is(self.stale):
+            answer = self.client.post(_url("review", self.group.pk), {"mode": "plain"}, headers=DIALOG)
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "This group changed meanwhile and can&#x27;t be reviewed now.", status_code=422)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "final group")  # review_document didn't run
+
+    def test_the_wizard_s_confirm(self):
+        self.group.name = "locked group"
+        self.group.save()
+        with first_read_is(self.stale):
+            answer = self.client.post(_url("wizard", self.group.pk, "rename"), {
+                "_wizard_step": "confirm", "_wizard_go": "confirm", "name-name": "New",
+            }, headers=DRAWER)  # fmt: skip
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "Locked groups keep their name.", status_code=422)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "locked group")
+
+    def test_permission_is_asked_again_on_the_locked_record(self):
+        from .urls_editor import EditorGroupAdmin
+
+        allowed = iter([True, False])  # the first read may, the locked record may not (an object permission)
+        with mock.patch.object(EditorGroupAdmin, "has_change_permission", lambda *args, **kwargs: next(allowed, False)):
+            self.group.name = "Old"
+            self.group.save()
+            answer = self.client.post(_url("wizard", self.group.pk, "rename"), {
+                "_wizard_step": "confirm", "_wizard_go": "confirm", "name-name": "New",
+            }, headers=DRAWER)  # fmt: skip
+        self.assertEqual(answer.status_code, 403)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "Old")

@@ -25,7 +25,8 @@ ObjectAction with container "drawer": `wizard_action`; ui/containers.py); opened
 answers a container frame (ui/containers/frame.html) of 385 px ("sm"), 730 px ("md") on a step with the summary
 column; the drawer follows. The header says "Change invoice status · Step 2 of 3"; the footer Back (Cancel on
 the first step), Next, and Confirm on the last. Earlier answers travel as hidden fields and are checked again on
-Confirm, so nothing is kept between requests. `?<step>-<field>=value` answers a step in advance: the wizard opens at
+Confirm, so nothing is kept between requests; Confirm locks the record and asks `disabled_reason()` again on it.
+`?<step>-<field>=value` answers a step in advance: the wizard opens at
 the first step left (the record's "Void invoice" opens at the void step; Back still goes to the first).
 
 A step with errors comes back with them under their fields, the focus on the first (422, `containers.invalid`).
@@ -49,6 +50,7 @@ from django.utils.http import urlencode
 from django.utils.translation import gettext, gettext_lazy
 
 from superapp.apps.admin_portal.ui.containers import container_of, invalid, saved
+from superapp.apps.admin_portal.ui.seen import lock_row
 
 if TYPE_CHECKING:
     from django import forms
@@ -236,12 +238,27 @@ class _Run:
             return self.render(path_now, answers, min(index + 1, len(path_now) - 1), show_errors=False)
         try:
             with transaction.atomic():
+                self.lock_again()
                 self.wizard.done(answers)
         except ValidationError as error:
             return invalid(self.render(path_now, answers, index, current_form=form, problem=" ".join(error.messages)))
         if container_of(self.request):
             return saved()
         return HttpResponseRedirect(self.record_url)
+
+    def lock_again(self) -> None:
+        """Inside Confirm's transaction: the record locked and read again, and asked again (whoever may change it,
+        `disabled_reason()`): the first read showed the steps, the locked record decides the change (an invoice
+        paid meanwhile isn't voided)."""
+        admin = self.model_admin
+        lock_row(admin.model, self.obj.pk)
+        locked = admin.get_object(self.request, str(self.obj.pk))
+        if locked is None or not admin.has_change_permission(self.request, locked):
+            raise PermissionDenied
+        self.obj = self.wizard.obj = locked
+        reason = self.wizard.disabled_reason()
+        if reason:
+            raise ValidationError(str(reason))
 
     def render(  # noqa: PLR0913 - one call per way a step is shown
         self, path_now: list[Step], answers: dict[str, dict[str, Any]], index: int, *, current_form: Any = None,

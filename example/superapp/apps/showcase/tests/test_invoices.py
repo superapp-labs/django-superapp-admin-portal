@@ -395,3 +395,90 @@ class RecordPageTests(fixtures.FreshCache, TestCase):
         self.assertTemplateUsed(editor, "ui/editor/editor.html")
         self.assertContains(editor, f'<option value="{owner.pk}" selected>')
         self.assertFalse(editor.context["adminform"].form.fields["customer"].disabled)  # still a choice: saves post it
+
+
+class DeleteTests(fixtures.FreshCache, TestCase):
+    """Only drafts are deleted, through Django's own confirmations: a finalised invoice is listed as protected."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.changelist = reverse("admin:showcase_invoice_changelist")
+
+    def bulk(self, *invoices_, confirm=False):
+        data = {"action": "delete_selected", "_selected_action": [i.pk for i in invoices_]}
+        return self.client.post(self.changelist, {**data, "post": "yes"} if confirm else {**data, "index": 0})
+
+    def test_a_mixed_selection_deletes_nothing_and_names_the_finalised_one(self):
+        first, second = draft("10.00"), invoices.finalize(draft("20.00").pk)
+        asked = self.bulk(first, second)
+        self.assertContains(asked, "ACME-0001")
+        self.assertContains(asked, "finalised: void it instead")
+        self.assertNotContains(asked, "doesn&#x27;t have permission")  # the reason is the rule, not a permission
+        self.bulk(first, second, confirm=True)
+        self.assertEqual(Invoice.objects.count(), 2)
+
+    def test_drafts_only_are_deleted(self):
+        first, second = draft("10.00"), draft("20.00")
+        answer = self.bulk(first, second, confirm=True)
+        self.assertEqual(answer.status_code, 302)
+        self.assertFalse(Invoice.objects.exists())
+
+    def test_the_record_s_delete_view(self):
+        opened = invoices.finalize(draft("10.00").pk)
+        url = reverse("admin:showcase_invoice_delete", args=(opened.pk,))
+        self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+        admin = InvoiceAdmin(Invoice, superapp_admin_site)
+        request = self.client.get(self.changelist).wsgi_request
+        _deleted, _counts, perms_needed, protected = admin.get_deleted_objects([opened], request)
+        self.assertEqual((len(protected), set(perms_needed)), (1, set()))  # the same rule, should the view get there
+        self.assertTrue(Invoice.objects.filter(pk=opened.pk).exists())
+        drafted = draft("10.00")
+        self.client.post(reverse("admin:showcase_invoice_delete", args=(drafted.pk,)), {"post": "yes"})
+        self.assertFalse(Invoice.objects.filter(pk=drafted.pk).exists())
+
+
+class ChangedMeanwhileTests(fixtures.FreshCache, TestCase):
+    """The page read the invoice in one status; someone changed it before the save: the locked record decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+
+    def stale_first(self, stale):
+        from unittest import mock
+
+        real = InvoiceAdmin.get_object
+        reads = []
+
+        def get_object(admin, request, object_id, from_field=None):
+            reads.append(object_id)
+            return stale if len(reads) == 1 else real(admin, request, object_id, from_field)
+
+        return mock.patch.object(InvoiceAdmin, "get_object", get_object)
+
+    def test_a_draft_finalised_meanwhile_isn_t_saved_from_the_editor(self):
+        invoice = draft("10.00")
+        stale = Invoice.objects.get(pk=invoice.pk)
+        invoices.finalize(invoice.pk)
+        url = reverse("admin:showcase_invoice_editor", args=(invoice.pk,))
+        form = {"customer": invoice.customer_id, "currency": "USD", "days_until_due": 7, "memo": "Changed",
+                "footer": "", "_ui_editor": "autosave", "lines-TOTAL_FORMS": 0, "lines-INITIAL_FORMS": 0}  # fmt: skip
+        with self.stale_first(stale):
+            answer = self.client.post(url, form, headers=EDITOR)
+        self.assertEqual(answer.status_code, 409)
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.currency, invoice.memo), ("EUR", ""))
+
+    def test_an_invoice_paid_meanwhile_isn_t_voided(self):
+        invoice = invoices.finalize(draft("10.00").pk)
+        stale = Invoice.objects.get(pk=invoice.pk)
+        invoices.pay(invoice.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        url = reverse("admin:showcase_invoice_wizard", args=(invoice.pk, "status"))
+        with self.stale_first(stale):
+            answer = self.client.post(url, {"_wizard_step": "void", "_wizard_go": "confirm", "mark-status": "void"},
+                                      headers=DRAWER)  # fmt: skip
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "Only open and uncollectible invoices can change status.", status_code=422)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, InvoiceStatus.PAID)
