@@ -1,0 +1,46 @@
+{% extends "ui/editor/document.html" %}
+{% load i18n %}
+{% comment %}
+The invoice as its PDF reads (InvoiceAdmin.get_preview_tabs; context from get_preview_context): the seller and the
+customer, the number ("Draft" until finalised), dates, what is due and when, the items, the totals, the memo and the
+footer. Before a customer is chosen: "Example customer" in grey.
+{% endcomment %}
+{% block title %}{% blocktrans %}Invoice {{ number }}{% endblocktrans %}{% endblock %}
+{% block doc %}
+<article class="el-doc-paper">
+    <header class="el-doc-head">
+        <div>
+            <h1 class="el-doc-title">{% trans "Invoice" %}</h1>
+            <dl class="el-doc-meta">
+                <dt>{% trans "Invoice number" %}</dt><dd>{{ number }}</dd>
+                <dt>{% trans "Date of issue" %}</dt><dd>{{ issued|date:"j F Y" }}</dd>
+                <dt>{% trans "Date due" %}</dt><dd>{{ due|date:"j F Y" }}</dd>
+            </dl>
+        </div>
+        <span class="el-doc-mark" aria-hidden="true">{{ seller|slice:":1" }}</span>
+    </header>
+    <div class="el-doc-parties">
+        <div><b>{{ seller }}</b><span class="el-doc-muted">{% trans "Billing address on file" %}</span></div>
+        <div>
+            <b>{% trans "Bill to" %}</b>
+            {% if customer %}<span>{{ customer.name }}</span><br><span>{{ customer.get_country_display }}</span><br><span>{{ customer.email }}</span>{% else %}<span class="el-doc-muted">{% trans "Example customer" %}</span>{% endif %}
+        </div>
+    </div>
+    <p class="el-doc-amount">{% blocktrans with amount=amount_due date=due|date:"j F Y" %}{{ amount }} due {{ date }}{% endblocktrans %}</p>
+    <table class="el-doc-table">
+        <thead><tr><th>{% trans "Description" %}</th><th class="is-num">{% trans "Qty" %}</th><th class="is-num">{% trans "Unit price" %}</th><th class="is-num">{% trans "Amount" %}</th></tr></thead>
+        <tbody>
+            {% for row in line_rows %}<tr><td>{{ row.description }}</td><td class="is-num">{{ row.quantity }}</td><td class="is-num">{{ row.unit }}</td><td class="is-num">{{ row.amount }}</td></tr>{% empty %}<tr class="is-empty"><td colspan="4">{% trans "No items yet." %}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    <dl class="el-doc-totals">
+        <dt>{% trans "Subtotal" %}</dt><dd>{{ subtotal }}</dd>
+        <dt>{% trans "Total" %}</dt><dd>{{ total }}</dd>
+        {% if credited %}<dt>{% trans "Credited" %}</dt><dd>−{{ credited }}</dd>{% endif %}
+        {% if paid %}<dt>{% trans "Amount paid" %}</dt><dd>−{{ paid }}</dd>{% endif %}
+        <dt class="is-strong">{% trans "Amount due" %}</dt><dd class="is-strong">{{ amount_due }}</dd>
+    </dl>
+    {% if obj.memo %}<p class="el-doc-memo">{{ obj.memo }}</p>{% endif %}
+    <footer class="el-doc-foot">{% if obj.footer %}{{ obj.footer }}{% else %}{% blocktrans with amount=amount_due date=due|date:"j F Y" %}{{ number }} · {{ amount }} due {{ date }}{% endblocktrans %}{% endif %}</footer>
+</article>
+{% endblock %}

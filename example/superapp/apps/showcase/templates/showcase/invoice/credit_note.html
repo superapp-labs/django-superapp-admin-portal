@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+Issue a credit note (views/credit_note.py; the theme's derived-document page, DESIGN_SYSTEM.md §8 Editor): a bordered
+card, a white head with the title and its purpose, a grey body in sections (the invoice it credits and the reason;
+the items to credit with live totals; the memo; the email box, unticked), a white foot with what is wrong and the
+buttons. js/components/editor.js elDerivedTotals keeps the totals and the error summary live.
+{% endcomment %}
+{% block content %}
+<div class="el-page-body">
+    {% component "ui/components/page_header.html" with title=title crumbs=ui_page.crumbs %}{% endcomponent %}
+    <form method="post" class="el-derived" novalidate data-dirty-guard x-data="elDirtyForm"{% if problems %} data-dirty-start{% endif %}>
+        <div class="contents" x-data="elDerivedTotals" data-currency="{{ invoice.currency }}" data-base="{{ invoice.amount_due }}">
+        {% csrf_token %}
+        {{ items.management_form }}
+        <div class="el-derived-head">
+            <h1>{{ title }}</h1>
+            <p>{% trans "Take back part or all of a finalised invoice: what the customer owes goes down by the credit note's total." %}</p>
+        </div>
+        <div class="el-derived-body">
+            <section class="el-derived-sec" aria-label="{% trans 'Invoice' %}">
+                <div class="el-derived-source">
+                    <b>{% blocktrans with number=invoice.number %}Invoice {{ number }}{% endblocktrans %} {% pill status_tone invoice.get_status_display %}</b>
+                    <span class="el-muted">{% blocktrans with customer=invoice.customer.name total=total %}Billed to {{ customer }} · {{ total }}{% endblocktrans %}</span>
+                </div>
+                <div class="el-derived-grid">
+                    {% include "ui/editor/input.html" with bound=form.reason %}
+                    {% include "ui/editor/input.html" with bound=form.internal_note optional=True %}
+                </div>
+            </section>
+            <section class="el-derived-sec" aria-labelledby="ui-credit-items">
+                <h2 id="ui-credit-items">{% trans "Items to credit" %}</h2>
+                <table class="el-derived-table">
+                    <thead><tr>
+                        <th class="is-pick"><input type="checkbox" class="el-check" data-derived-all aria-label="{% trans 'Credit all items' %}" checked></th>
+                        <th>{% trans "Description" %}</th>
+                        <th class="is-num">{% trans "Credit qty" %}</th>
+                        <th class="is-num">{% trans "Unit price" %}</th>
+                        <th class="is-num">{% trans "Credit amount" %}</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for line_form, line in rows %}
+                            <tr data-derived-row data-unit="{{ line.unit_amount }}">
+                                <td class="is-pick">{{ line_form.line }}<input type="checkbox" class="el-check" name="{{ line_form.pick.html_name }}" id="{{ line_form.pick.auto_id }}" data-derived-pick aria-label="{% blocktrans with item=line.description %}Credit {{ item }}{% endblocktrans %}"{% if line_form.pick.value %} checked{% endif %}></td>
+                                <td>{{ line.description }}{% for error in line_form.non_field_errors %}<p class="el-err">{{ error }}</p>{% endfor %}</td>
+                                <td class="is-num"><span data-derived-qty>{{ line_form.quantity }}</span>{% for error in line_form.quantity.errors %}<p class="el-err">{{ error }}</p>{% endfor %}</td>
+                                <td class="is-num">{{ line.unit_amount }}</td>
+                                <td class="is-num"><span data-derived-amount>{{ line_form.amount }}</span>{% for error in line_form.amount.errors %}<p class="el-err">{{ error }}</p>{% endfor %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <dl class="el-derived-totals" aria-live="polite">
+                    <dt class="is-strong">{% trans "Credit note total" %}</dt><dd class="is-strong" data-derived-total>—</dd>
+                    <dt class="is-group">{% trans "Invoice balance" %}</dt><dd class="is-group"></dd>
+                    <dt>{% trans "Amount due" %}</dt><dd>{{ amount_due }}</dd>
+                    <dt>{% trans "Credit note total" %}</dt><dd data-derived-minus>—</dd>
+                    <dt class="is-strong">{% trans "Amount due after credit note" %}</dt><dd class="is-strong" data-derived-after>—</dd>
+                </dl>
+            </section>
+            <section class="el-derived-sec" aria-label="{% trans 'Memo' %}">
+                {% include "ui/editor/input.html" with bound=form.memo optional=True %}
+            </section>
+            <section class="el-derived-sec" aria-label="{% trans 'Email' %}">
+                {% include "ui/editor/input.html" with bound=form.email %}
+            </section>
+        </div>
+        <div class="el-derived-foot">
+            {% if problems %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" css="el-derived-summary" extra_attrs="data-derived-summary" %}{% for problem in problems %}<span>{{ problem }}</span>{% endfor %}{% endcomponent %}{% endif %}
+            <div class="el-derived-foot-row">
+                <a class="el-btn" href="{{ back }}" data-dirty-skip>{% trans "Cancel" %}</a>
+                <button type="submit" class="el-btn el-btn-primary" data-derived-submit{% if problems %} disabled{% endif %}><span class="el-spinner" aria-hidden="true"></span>{% trans "Issue credit note" %}</button>
+            </div>
+        </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

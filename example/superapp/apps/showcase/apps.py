@@ -21,6 +21,13 @@ class ShowcaseConfig(AppConfig):
                 "showcase.payment_captured": _("Payment captured"),
                 "showcase.invoice_sent": _("Invoice sent"),
                 "showcase.invoice_voided": _("Invoice voided"),
+                "showcase.invoice_finalized": _("Invoice finalised"),
+                "showcase.invoice_payment_applied": _("Payment applied to invoice"),
+                "showcase.invoice_paid": _("Invoice paid"),
+                "showcase.invoice_uncollectible": _("Invoice marked uncollectible"),
+                "showcase.invoice_duplicated": _("Invoice duplicated"),
+                "showcase.credit_note_issued": _("Credit note issued"),
+                "showcase.credit_note_sent": _("Credit note sent"),
                 "showcase.seeded": _("Sample data loaded"),
             }
         )

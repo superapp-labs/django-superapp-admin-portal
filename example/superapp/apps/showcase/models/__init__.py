@@ -1,5 +1,6 @@
+from .credit_note import CreditNote, CreditNoteLine, CreditReason
 from .customer import Customer, CustomerQuerySet
-from .invoice import Invoice, InvoiceQuerySet, InvoiceStatus
+from .invoice import Invoice, InvoiceQuerySet, InvoiceStatus, PaymentTerms
 from .invoice_line import InvoiceLine
 from .money import CURRENCY_SYMBOLS, Country, Currency
 from .payment import CAPTURED, CardBrand, FailureReason, Payment, PaymentMethod, PaymentQuerySet, PaymentStatus
@@ -14,6 +15,9 @@ __all__ = [
     "CAPTURED",
     "CURRENCY_SYMBOLS",
     "CardBrand",
+    "CreditNote",
+    "CreditNoteLine",
+    "CreditReason",
     "Country",
     "Currency",
     "Customer",
@@ -29,6 +33,7 @@ __all__ = [
     "PaymentQuerySet",
     "PaymentSettings",
     "PaymentStatus",
+    "PaymentTerms",
     "Payout",
     "PayoutStatus",
     "Price",

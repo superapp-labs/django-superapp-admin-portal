@@ -22,6 +22,8 @@ from django.utils import timezone
 from ..models import (
     CardBrand,
     Country,
+    CreditNote,
+    CreditNoteLine,
     Currency,
     Customer,
     FailureReason,
@@ -115,6 +117,8 @@ def has_data() -> bool:
 @transaction.atomic
 def reset() -> None:
     """Remove every showcase record (payments and invoices first: they protect their customers)."""
+    CreditNoteLine.objects.all().delete()
+    CreditNote.objects.all().delete()
     InvoiceLine.objects.all().delete()
     Invoice.objects.all().delete()
     Payment.objects.all().delete()
@@ -387,8 +391,14 @@ class Seeder:
                 moment += step
         rows.sort(key=lambda row: row[0].created)
         invoices = []
-        for number, (invoice, _lines) in enumerate(rows, start=1):
-            invoice.number = f"ACME-{number:04d}"
+        number = 0
+        for invoice, _lines in rows:
+            if invoice.status != InvoiceStatus.DRAFT:  # a draft gets its number when it is finalised
+                number += 1
+                invoice.number = f"ACME-{number:04d}"
+                invoice.finalized_at = invoice.created
+            if invoice.status == InvoiceStatus.PAID:
+                invoice.amount_paid = invoice.total
             invoices.append(invoice)
         Invoice.objects.bulk_create(invoices, batch_size=BATCH)
         lines = []
