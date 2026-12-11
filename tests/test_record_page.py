@@ -218,6 +218,14 @@ class MetadataTests(TestCase):
         posted = self.client.post(self._url("record_readonly_meta_test", "metadata"), {**META_FORM, "meta-0-key": "x"})
         self.assertEqual(posted.status_code, 403)
 
+    def test_the_locked_record_is_checked_again_before_the_save(self):
+        data = {**META_FORM, "meta-0-key": "segment", "meta-0-value": "enterprise"}
+        with mock.patch("superapp.apps.admin_portal.ui.record.metadata_editable", side_effect=[True, False]):
+            response = self.client.post(self._url("record_meta_test", "metadata"), data)
+        self.assertEqual(response.status_code, 403)  # it became read-only between the first read and the lock
+        self.choice.refresh_from_db()
+        self.assertEqual(self.choice.hidden, {"segment": "vip"})
+
     def test_someone_who_may_only_view_gets_no_dialog(self):
         viewer = _user("viewer", "view_columnchoice")
         self.client.force_login(viewer)
