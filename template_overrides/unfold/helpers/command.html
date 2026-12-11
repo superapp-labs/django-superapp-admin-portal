@@ -46,7 +46,7 @@ record's row says what the search callback adds to it.
             <div class="el-pop-list el-palette-list" x-on:htmx:after-swap="handleContentLoaded($event)" x-effect="currentIndex = openCommandResults && totalItems && currentIndex === 0 ? 1 : currentIndex">
                 <div id="command-results" role="listbox" aria-label="{% trans 'Results' %}"></div>
                 <div id="command-history" x-show="!hasResponse">
-                    {% include "ui/shell/palette_list.html" with results=suggestions offset=0 %}
+                    {% include "ui/shell/palette_list.html" with results=suggestions offset=0 search_term="" %}
                 </div>
             </div>
 

@@ -324,22 +324,41 @@ def url_or_empty(name: str) -> str:
         return ""
 
 
+PATH_SEPARATOR = " › "  # a page's place in a "Go to" result's title: "Settings › Mail"
+
+
 @register.filter
 def ui_rows(results: Any) -> list[dict[str, Any]]:
-    """Palette results as rows numbered 1, 2, ... in the order shown (the
-    keyboard's position in Unfold's searchCommand)."""
-    return [
-        {
-            "title": item.title,
-            "description": item.description,
-            "link": item.link,
-            "icon": item.icon,
-            "sub": getattr(item, "sub", ""),
-            "tag": getattr(item, "tag", ""),
-            "ui_index": index,
-        }
-        for index, item in enumerate(results or (), start=1)
-    ]
+    """Palette results as rows grouped by kind (``description``), "Go to" first, the other kinds in the order they
+    first come, numbered 1, 2, ... in the order shown (the keyboard's position in Unfold's searchCommand). A title
+    written as a path ("Settings › Mail") is split into its ancestors (``crumbs``) and its ``name``."""
+    rows = []
+    for item in results or ():
+        title = str(item.title)
+        *crumbs, name = title.split(PATH_SEPARATOR)
+        rows.append({
+            "title": title, "name": name, "crumbs": crumbs, "description": item.description, "link": item.link,
+            "icon": item.icon, "sub": getattr(item, "sub", ""), "tag": getattr(item, "tag", ""),
+        })  # fmt: skip
+    go_to = str(_("Go to"))
+    first: dict[str, int] = {}
+    for row in rows:
+        first.setdefault(str(row["description"]), len(first))
+    rows.sort(key=lambda row: (str(row["description"]) != go_to, first[str(row["description"])]))
+    for index, row in enumerate(rows, start=1):
+        row["ui_index"] = index
+    return rows
+
+
+@register.filter
+def ui_highlight(text: Any, term: Any) -> SafeString:
+    """``text`` escaped, each match of ``term`` (any case) marked: the palette's results."""
+    text, term = str(text or ""), str(term or "").strip()
+    if not term:
+        return format_html("{}", text)
+    parts = re.split(f"({re.escape(term)})", text, flags=re.IGNORECASE)
+    marked = [format_html('<mark class="el-pal-mark">{}</mark>', part) if i % 2 else part for i, part in enumerate(parts)]
+    return format_html_join("", "{}", ((part,) for part in marked))
 
 
 @register.simple_tag(takes_context=True)
