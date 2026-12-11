@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -292,6 +292,40 @@ class TickBoxTests(LogRows, TestCase):
         self.assertNotIn("has-sel", table.split(">")[0])  # nothing ticked yet, and nothing waits for it
         css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text()
         self.assertNotIn(".has-check:not(.has-sel)", css)  # no rule hides them until hover or a tick
+
+
+class KeyHintTests(SimpleTestCase):
+    """No key hints in buttons where there is no keyboard (checked in the built CSS)."""
+
+    def test_button_key_hints_hide_without_a_keyboard(self):
+        from pathlib import Path  # noqa: PLC0415
+
+        css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text()
+        self.assertIn("@media (max-width:639.98px),(hover:none){.el-btn kbd{display:none}}", css)
+
+
+class PhoneHeaderTests(SimpleTestCase):
+    """The list's header at 390 px: Stripe's one-row header with a compact "+", tabs that fade where more are hidden,
+    a search placeholder that ends in "…" (checked in the built files)."""
+
+    def setUp(self):
+        from pathlib import Path  # noqa: PLC0415
+
+        theme = Path(__file__).resolve().parent.parent / "static/admin_portal/theme"
+        self.css = (theme / "ui.css").read_text()
+        self.js = (theme / "ui.js").read_text()
+
+    def test_the_header_keeps_title_and_actions_on_one_row(self):
+        self.assertIn(".el-dt-page .el-ph{flex-wrap:nowrap", self.css)
+        self.assertIn(".el-dt-page .el-ph-actions [data-ui-primary]{gap:0;width:32px;padding:0;font-size:0}", self.css)
+
+    def test_tabs_fade_where_more_are_hidden(self):
+        for side in ("end", "start", "start\\ end"):
+            self.assertIn(f".el-vtabs[data-fade={side}]", self.css)
+        self.assertIn("dataset.fade", self.js)
+
+    def test_the_search_placeholder_ends_in_an_ellipsis(self):
+        self.assertIn("text-overflow:ellipsis", self.css.split(".el-dt-search .el-input{", 1)[1].split("}", 1)[0])
 
 
 @override_settings(ROOT_URLCONF=URLS)
