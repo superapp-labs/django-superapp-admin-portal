@@ -61,6 +61,8 @@
 @import "./css/components/diff.css";
 @import "./css/components/combo.css";
 @import "./css/components/add.css";
+@import "./css/components/containers.css";
+@import "./css/components/forms.css";
 @import "./css/components/segmented.css";
 @import "./css/components/toasts.css";
 @import "./css/components/gallery.css";

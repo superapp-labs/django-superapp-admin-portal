@@ -47,13 +47,17 @@ body { background-color: var(--bg); }
 select.el-combo-src { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
 .el-combo-hide { display: none !important; }
 
-/* Unfold's widgets in the add dialog (ui/admin/add_body.html): the
- * theme's 32 px input, full width of its column. */
-.el-add .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
-.el-add .el-field textarea { field-sizing: content; min-height: 52px; max-height: 240px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; line-height: 20px; }
-.el-add .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
-.el-add .el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
-.el-add .el-field .el-cb { max-width: 100%; }
+/* Unfold's widgets in the containers' forms (ui/forms/field.html) and the import and export dialogs: the theme's
+ * 32 px input, full width of its column. */
+:is(.el-add, .el-c-form) .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
+:is(.el-add, .el-c-form) .el-field textarea { field-sizing: content; min-height: 52px; max-height: 240px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; line-height: 20px; }
+:is(.el-add, .el-c-form) .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
+:is(.el-add, .el-c-form) .el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
+:is(.el-add, .el-c-form) .el-field .el-cb { max-width: 100%; }
+/* A container's collapsed fieldset (ui/forms/section.html) is the theme's disclosure: none of Unfold's icon (an
+ * absolute ::after on every `fieldset details > summary`) and none of its gap under an open one. */
+.el-fsec-disc > summary.el-fdisc { display: inline-flex; margin-bottom: 0; }
+.el-fsec-disc > summary.el-fdisc::after { content: none; }
 
 /* A fieldset line of several fields (ui/admin/edit_card.html el-erow-parts):
  * small inputs side by side in one row, at most 104 px each (a combo 140),
