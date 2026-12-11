@@ -26,11 +26,11 @@
   --neutral-bg: #F4F4F5; --neutral-fg: #52525B; --neutral-border: #D4D4D8;
   --brand-bg: #E1ECFF; --brand-fg: #2260E7; --brand-border: #C5D8FC;
   --ok-dot: #16A34A; --bad-dot: #DC2626; --warn-dot: #D97706; --neutral-dot: #A1A1AA; --info-dot: #0284C7;
-  --code-bg: #F4F4F5; --code-fg: #18181B; --code-key: #2563EB; --code-str: #15803D; --code-com: #6E6E77; --code-tpl: #B45309; --code-num: #7C3AED;
+  --code-bg: #F4F4F5; --code-fg: #18181B; --code-key: var(--primary-text); --code-str: #15803D; --code-com: #6E6E77; --code-tpl: #B45309; --code-num: #7C3AED;
   /* Charts: the accent, then teal, orange, pink, violet, ochre (DESIGN_SYSTEM.md §2 "Charts"); the comparison is dashed grey. */
   --chart-1: #2563EB; --chart-2: #08A292; --chart-3: #B3510D; --chart-4: #D83388; --chart-5: #895AF4; --chart-6: #9F7A18;
   --chart-compare: #A1A1AA; --chart-grid: #E4E4E7; --chart-band: rgba(161, 161, 170, 0.18);
-  --term-bg: #F4F4F5; --term-fg: #18181B; --term-dim: #52525B; --term-src: #2563EB;
+  --term-bg: #F4F4F5; --term-fg: #18181B; --term-dim: #52525B; --term-src: var(--primary-text);
   --term-ok: #15803D; --term-bad: #B91C1C; --term-warn: #B45309; --term-info: #0369A1; --term-debug: #52525B;
   --term-hover: rgba(24, 24, 27, 0.05); --term-sel: rgba(37, 99, 235, 0.18); --term-focus: #2563EB;
   /* Elevation: a control's outline, the accent's, the focus ring, a popover, a dialog, the backdrop; the drop under a
@@ -86,10 +86,10 @@
   --neutral-bg: #27272A; --neutral-fg: #D4D4D8; --neutral-border: #3F3F46;
   --brand-bg: #172C55; --brand-fg: #74A2FD; --brand-border: #2A457D;
   --ok-dot: #22C55E; --bad-dot: #EF4444; --warn-dot: #F59E0B; --neutral-dot: #71717A; --info-dot: #0EA5E9;
-  --code-bg: #141416; --code-fg: #F4F4F5; --code-key: #74A2FD; --code-str: #4ADE80; --code-com: #A1A1AA; --code-tpl: #FBBF24; --code-num: #C4B5FD;
+  --code-bg: #141416; --code-fg: #F4F4F5; --code-key: var(--primary-text); --code-str: #4ADE80; --code-com: #A1A1AA; --code-tpl: #FBBF24; --code-num: #C4B5FD;
   --chart-1: #3575FE; --chart-2: #08A292; --chart-3: #DC640C; --chart-4: #D83388; --chart-5: #946CF9; --chart-6: #AE8515;
   --chart-compare: #52525B; --chart-grid: #27272A; --chart-band: rgba(113, 113, 122, 0.16);
-  --term-bg: #09090B; --term-fg: #F4F4F5; --term-dim: #D4D4D8; --term-src: #74A2FD;
+  --term-bg: #09090B; --term-fg: #F4F4F5; --term-dim: #D4D4D8; --term-src: var(--primary-text);
   --term-ok: #4ADE80; --term-bad: #F87171; --term-warn: #FBBF24; --term-info: #38BDF8; --term-debug: #D4D4D8;
   --term-hover: rgba(255, 255, 255, 0.05); --term-sel: rgba(116, 162, 253, 0.34); --term-focus: #74A2FD;
   --ring: 0 0 0 1px #3F3F46, 0 1px 1px rgba(0, 0, 0, 0.3);
