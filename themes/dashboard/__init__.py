@@ -3,7 +3,7 @@ Its tokens are in tokens.css, its look and copy rules in DESIGN_SYSTEM.md, the r
 
 from django.utils.translation import gettext_lazy as _
 
-from ..base import Theme
+from ..theme import Theme
 
 THEME = Theme(
     name="dashboard",

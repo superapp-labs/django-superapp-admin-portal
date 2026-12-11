@@ -1,4 +1,4 @@
-"""The field anatomy of the containers' forms (templates/ui/forms/; ui/containers.py; DESIGN_SYSTEM.md §11).
+"""The field anatomy of the containers' forms (themes/base/templates/ui/forms/; ui/containers.py; DESIGN_SYSTEM.md §11).
 
     {% load ui_forms %}
     {{ field|ui_widget }}       the widget, with aria-describedby (its help, its error) and aria-invalid

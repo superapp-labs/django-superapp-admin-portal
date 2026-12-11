@@ -92,7 +92,7 @@ Feedback (badge, banner, notice): background / text / border, Stripe's in both m
 Status dots, light / dark: `--ok-dot #3DA00B / #58BA27`, `--bad-dot #E61947 / #FA4A67`, `--warn-dot #E46602 /
 #F7870F`, `--info-dot #088EF9 / #3BABFD`, `--neutral-dot #95A4BA / #71717A`. A pinned note: `--note-bg #FDF8C9`,
 `--note-border #FBD992` (dark `#2A2410` / `#4D4115`). Shared by both themes
-([frontend/css/tokens.css](../../frontend/css/tokens.css)): the toast `#273951` with a `#7CD548` icon, the approve
+([themes/base/css/tokens.css](../base/css/tokens.css)): the toast `#273951` with a `#7CD548` icon, the approve
 button `#0A7D46`, and the label colours. Stripe's full hue scales (slate, blue, green, orange, red, magenta: steps 0,
 25, 33, 50, 66, 100-1100) and Tailwind's zinc are the sources of these values; pick from them, never a new colour.
 
@@ -278,24 +278,24 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   becomes an icon; the create button stays.
 
 **In this admin** (every measure a token, so the Unfold theme draws the same markup: 288 px, a border, the active
-item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `frontend/js/components/shell.js`):
+item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in `themes/base/js/components/shell.js`):
 
 | Part | Template | Classes and behaviour |
 |---|---|---|
-| Frame | `template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
-| Sidebar | `template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
+| Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
+| Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
-| Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
-| Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
+| Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
+| Account | `themes/base/templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
 | Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
-| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's box: `--page-cap`), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
-| Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
-| Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: as Stripe's page tabs, `--tab-gap` under the title (4 px), `--tab-h` tall (36), labels in `--tab-fw` (600), active in `--text` with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
-| Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
-| Search palette | `template_overrides/unfold/helpers/command.html`, `command_results.html`, `templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
+| Top bar | `themes/base/template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's box: `--page-cap`), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
+| Create menu | `themes/base/templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
+| Page header | `themes/base/templates/ui/components/page_header.html`, `themes/base/templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: as Stripe's page tabs, `--tab-gap` under the title (4 px), `--tab-h` tall (36), labels in `--tab-fw` (600), active in `--text` with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
+| Keys | `shell.js`, `themes/base/template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `themes/base/templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
+| Search palette | `themes/base/template_overrides/unfold/helpers/command.html`, `command_results.html`, `themes/base/templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
 | Favicon | `ui/favicon.py`, `SuperAppAdminSite.each_context` | without `SITE_FAVICONS`: `admin:ui_favicon`, the switcher's mark as an SVG (`SITE_SYMBOL` stroked in `--on-primary` on a radius 7 tile in `--primary`), cached a day |
-| Page change | `templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page answers within 120 ms, or the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`), then a 120 ms fade (view transition `page`) |
-| Sign-in, errors | `templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
+| Page change | `themes/base/templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page answers within 120 ms, or the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`), then a 120 ms fade (view transition `page`) |
+| Sign-in, errors | `themes/base/templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
 
 ## 8. Page templates
 
@@ -306,13 +306,13 @@ title + one primary action → optional banner (setup, an incident) → KPI stri
 Last 7 days ▾", "Daily ▾", "Compare | Previous period ▾") → modules in an offset frame (`--offset`, radius 8,
 8 px gap, white cards radius 8, padding 16) → a right rail (≈ 30 %) of supporting modules (balance, payouts,
 recommendations on `--bg-sub`).
-Built as a **dashboard** (`ui/dashboard/`, `templates/ui/dashboard/`, `frontend/{css,js}/components/dashboard.*`):
-"Your overview" at the page title's size (`--title-*`), a toolbar that sticks under the top bar (`.el-dash-bar`: the
-shared date range control, the interval and Compare chips, 24 px tall and 6 px apart, labels 500 and values 600 in
-the accent, then "+ Add" and "Edit" small buttons on the right; 12 px above and 16 px below them, a hairline), then
-the person's widgets in a
-6-column grid (`.el-dash-grid`, each cell `.el-span-2` or `.el-span-3`, 8 px gaps; 2 columns when the well is under
-760 px, 1 under 520: container queries) in an offset well (`.el-dash-well`, `--offset`, radius 12, padding 8).
+Built as a **dashboard** (`ui/dashboard/`, `themes/base/templates/ui/dashboard/`,
+`themes/base/{css,js}/components/dashboard.*`): "Your overview" at the page title's size (`--title-*`), a toolbar that
+sticks under the top bar (`.el-dash-bar`: the shared date range control, the interval and Compare chips, 24 px tall and
+6 px apart, labels 500 and values 600 in the accent, then "+ Add" and "Edit" small buttons on the right; 12 px above and
+16 px below them, a hairline), then the person's widgets in a 6-column grid (`.el-dash-grid`, each cell `.el-span-2` or
+`.el-span-3`, 8 px gaps; 2 columns when the well is under 760 px, 1 under 520: container queries) in an offset well
+(`.el-dash-well`, `--offset`, radius 12, padding 8).
 **Edit** → **Done**: the cards lift (`--sh-1`), each gets a 28 px × top right and becomes one sortable handle (`aria-roledescription="sortable"`): drag
 it (it follows the pointer with `--sh-3` and a slight tilt, a dashed `--bg-sub2` place shows where it lands, the
 others slide 160 ms), or Space, the arrows, Space (Esc puts it back), each step read out. Every change is kept at once,
@@ -361,7 +361,7 @@ Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:sav
 `actions_menu.html`, `dialog.html` on the container frame), `ui/record.py` (modules, tables, rail rows: only fields
 the page shows and records the person may view, related rows from the related admin's queryset),
 `ui/record_actions.py` (`ObjectAction`, `header_actions`, `row_menu`), `ui/timeline.py`, `ui/record_views.py`
-(notes, metadata, dialogs), `frontend/js/components/record.js` and `frontend/css/components/detail.css`.
+(notes, metadata, dialogs), `themes/base/js/components/record.js` and `themes/base/css/components/detail.css`.
 
 **Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, each section
 with its own Cancel and Save (or choices that apply at once).
@@ -424,7 +424,7 @@ floating setup guide (bottom right: title, progress bar in accent, "Next: <link>
 
 ## 9. Components
 
-Our templates are in `templates/ui/components/` and `templates/components/`; the gallery
+Our templates are in `themes/base/templates/ui/components/` and `themes/base/templates/components/`; the gallery
 (`/<admin>/ui/gallery/`) shows each with sample data. Names in brackets are the Stripe Apps equivalents.
 
 | Component | Anatomy and rules |
@@ -485,14 +485,14 @@ Where each one is (the gallery shows them with their arguments):
 | Spinner | `ui/components/spinner.html` `size="sm\|md\|lg"`; in a button, `aria-busy="true"` or htmx's request turns its icon into one. |
 | Avatar | `ui/components/avatar.html`: `name`, `size=24`, `account=1`. |
 | Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"` (hidden on phones and touch screens, `(hover: none)`: any kbd in a button); a chord `<span class="el-chord"><kbd>c</kbd><kbd>i</kbd></span>`. |
-| Widget card | `ui.dashboard.register_widget(...)` (README.md "Dashboards"); drawn by `templates/ui/dashboard/widget.html`, skeletons `templates/ui/dashboard/skeletons/{metric,chart,list}.html`, rows `.el-wlist`. |
+| Widget card | `ui.dashboard.register_widget(...)` (README.md "Dashboards"); drawn by `themes/base/templates/ui/dashboard/widget.html`, skeletons `themes/base/templates/ui/dashboard/skeletons/{metric,chart,list}.html`, rows `.el-wlist`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
 | Dialog / drawer | A link opens its href in one: `<a href="…" data-ui-drawer>` or `data-ui-dialog` (`data-ui-size="sm\|md\|lg"`; `ui.containers.opens(kind, size)` gives the attributes; a new tab or no JS gets the page). The view answers `X-UI-Container` requests with `{% component "ui/containers/frame.html" with title= summary= eyebrow= size= action= submit= danger= foot= guard= %}` (body as children) and a form post with the form again (422), `saved()` (close + re-render), `created(obj)` (a picker selects it) or `go(url)`. In JS: `openContainer(kind, url, {opener})` (`js/components/containers.js`). Unfold's modal (`#modal-content.el-dialog`) stays for import and export; `ui/components/drawer.html` for a static drawer. |
 | Editor | `ui_editor = "document"` on the admin (README.md "Document editor"): `ui/editor/editor.html`, `form.html`, `lines.html`, `line.html`, `preview_frame.html`, `review_dialog.html`; previews extend `ui/editor/document.html`. |
 | Wizard | `ui_wizards` + a `ui.wizard.Wizard` (README.md "Status wizards"): `ui/wizard/body.html` (a container frame), `_step.html`, `summary.html`; `wizard_action()` for the record's actions. |
 | Derived document | `.el-derived` form > `.el-derived-body` > `.el-derived-sec`s, `.el-derived-foot`; the items table `.el-derived-table` inside `x-data="elDerivedTotals"` (`data-currency`, `data-base`; rows `data-derived-row data-unit`, `[data-derived-pick]`, `[data-derived-qty]`, `[data-derived-amount]`; outputs `[data-derived-total]`, `[data-derived-minus]`, `[data-derived-after]`; `[data-derived-summary]`, `[data-derived-submit]`). |
 | Pending toast | `data-ui-pending="Duplicating…"` on a form or its submit button (`js/components/pending.js`). |
-| Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `frontend/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
+| Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `themes/base/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
 
 ## 10. Data tables
 
@@ -575,23 +575,23 @@ Where each one is (the gallery shows them with their arguments):
   `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`, `.el-dt-pg`, `.el-dt-viewing`), `bulk_bar.html`
   (`.el-dt-bulk`), `list_empty.html` (`.el-dt-noresults`, `.el-dt-empty-state`), `list_notice.html`,
   `export_container.html` / `export_form.html` / `export_body.html`; `ui/components/row_menu.html`.
-- `frontend/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),
+- `themes/base/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),
   `elListSearch`, `markMatches`, `elNotice`, `initTableEdges` (edge shadows); `filters.js` (`elFilterPop`,
   `elFilterField`), `list_views.js` (`elViews`, `sortable`), `table_settings.js` (`elTableSettings`),
-  `exchange.js` (`elExportFields`); CSS in `frontend/css/components/list.css` (`.el-dt*`, `.el-vtab*`, `.el-ccard`,
+  `exchange.js` (`elExportFields`); CSS in `themes/base/css/components/list.css` (`.el-dt*`, `.el-vtab*`, `.el-ccard`,
   `.el-xp*`), `filters.css` (`.el-filter*`, `.el-fpill*`), `columns.css` (`.el-tset*`) and `detail.css`.
 - Density: `html[data-density="compact"]` sets `--row-h` to 32 px. The header sticks under the top bar only while
   the table fits its width (a table that scrolls sideways keeps its header in place).
 - Unfold's own list (`ui_list = False`): the same header, rows, hover and selection from the tokens
-  (`frontend/css/unfold-skin.css`, `#result_list:not(.el-dt)`).
+  (`themes/base/css/unfold-skin.css`, `#result_list:not(.el-dt)`).
 
 ## 11. Forms and inputs
 
-- **Field anatomy** (`templates/ui/forms/field.html`, every admin form in a container): label above (14/20 600),
-  help between label and input (12/16 `--text-3`), the input, then the error under it: a 1 px red ring (`--ring-danger`),
-  ⚠ and a 12/16 message in `--danger-text`, the input `aria-invalid` and `aria-describedby` its message. The
-  first error gets focus and scrolls into view; editing a field clears its error; errors that belong to no field
-  are a banner at the top. "(required)" after the label only when a form mixes required and optional fields; on a
+- **Field anatomy** (`themes/base/templates/ui/forms/field.html`, every admin form in a container): label above (14/20
+  600), help between label and input (12/16 `--text-3`), the input, then the error under it: a 1 px red ring
+  (`--ring-danger`), ⚠ and a 12/16 message in `--danger-text`, the input `aria-invalid` and `aria-describedby` its
+  message. The first error gets focus and scrolls into view; editing a field clears its error; errors that belong to no
+  field are a banner at the top. "(required)" after the label only when a form mixes required and optional fields; on a
   phone the optional ones carry an "Optional" chip instead (12/16 500, `--bg-sub`, radius 4).
 - A fieldset with `classes=("collapse",)` is an accent "<Name> ▾" disclosure, closed until opened or one of its
   fields has an error. Fields that can't change (read-only on an edit, a parent's locked key) are a locked strip at
@@ -610,7 +610,7 @@ Where each one is (the gallery shows them with their arguments):
   `CheckboxInput`, `RadioCards` and `CheckboxCards` (title + description, an icon and an amount per choice), `SegmentedControl`, tags
   `TagsInput` / `TagsField`, colour `ColorInput` / `ColorField` (swatches + hex), one-time code `OTPInput` (6 boxes,
   paste fills all), `FileDropInput` (dashed zone, list with progress), `AutoTextarea` (grows, with a counter).
-  A field's label, "Optional", error and help: `templates/components/inputs/field.html`.
+  A field's label, "Optional", error and help: `themes/base/templates/components/inputs/field.html`.
 - **Date range** (Stripe's period picker; `DateRangePickerField`, or `date_range_picker()` + the template
   `components/inputs/date_range_picker.html` outside a form; Alpine `elDateRangePicker`, CSS
   `date_range_picker.css`): a 28 px pill chip "Date range | Last 7 days ▾" (label 13/16 600 `--text-2`, a 1 px
@@ -695,10 +695,10 @@ row each with an example: [components/README.md](../../components/README.md)). S
 - **Where it lives.** Apps create them only with `notify(recipients, title, *, body, kind, level, link)`
   (`notifications/services.py`); `kind` is `action_required` or `update`, `level` `info` / `success` / `warning` /
   `critical` (a critical "action required" shows its badge red, otherwise amber). The bell is
-  `templates/ui/shell/notifications.html` (Alpine `elBell`, `frontend/js/components/notifications.js`), its body
-  `notifications/panel.html` from `admin:notifications_panel`, rows `notifications/_row.html`, count cards
+  `themes/base/templates/ui/shell/notifications.html` (Alpine `elBell`, `themes/base/js/components/notifications.js`),
+  its body `notifications/panel.html` from `admin:notifications_panel`, rows `notifications/_row.html`, count cards
   `notifications/_cards.html` (`.el-ncard`), the page `admin:notifications` (`NotificationsPage`). Styles:
-  `frontend/css/components/notifications.css` (`.el-bell`, `.el-bell-dot`, `.el-bell-pop`, `.el-notif-row`).
+  `themes/base/css/components/notifications.css` (`.el-bell`, `.el-bell-dot`, `.el-bell-pop`, `.el-notif-row`).
 - **Live, without websockets.** Every 30 s while the tab is visible the bell asks `admin:notifications_poll` with
   the state it has as `If-None-Match` (ETag `<unread>-<newest id>`): 304 while nothing changed; otherwise the dot
   and the button's label out of band, a toast per new one (at most 3), and `ui-notified`, which swings the bell.
@@ -744,7 +744,7 @@ row each with an example: [components/README.md](../../components/README.md)). S
   Appearance `admin:settings_appearance`, Notifications `admin:settings_notifications` (`personal_pages.py`;
   `admin:settings_personal` goes to Profile); rows `_row.html` (label, control, hint or errors, `locked`) and
   `_field.html` (a bound field as a row; a checkbox with its help beside it), the buttons `_section_actions.html`
-  (`data-dirty-cancel`, `data-dirty-save`). Styles in `frontend/css/components/settings.css`: `.el-set-page`,
+  (`data-dirty-cancel`, `data-dirty-save`). Styles in `themes/base/css/components/settings.css`: `.el-set-page`,
   `.el-set-section`, `.el-set-head`, `.el-set-rows`, `.el-set-row` (`-label`, `-control`), `.el-set-actions`, the
   tiles `.el-set-tiles` / `.el-set-tile` with their pictures `.el-set-art-<value>` (Light, Dark, System half and
   half; Comfortable and Compact lines), the notification matrix `.el-set-table`. Yes/no fields of a group are

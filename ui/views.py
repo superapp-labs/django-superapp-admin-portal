@@ -78,7 +78,7 @@ class UIPageMixin:
     boost_safe: ClassVar[bool] = True
     # Load Chart.js (Unfold's charts) on this page.
     needs_charts: ClassVar[bool] = False
-    # Load Apache ECharts (report pages: ui/frontend/js/components/chart.js).
+    # Load Apache ECharts (report pages: themes/base/js/components/chart.js).
     needs_echarts: ClassVar[bool] = False
     # Seconds: the page's content (`{% partialdef ui-content %}`) refreshes itself.
     live: ClassVar[int | None] = None

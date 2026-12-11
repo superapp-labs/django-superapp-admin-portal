@@ -1,6 +1,6 @@
 """The theme's form inputs: Django widgets (and the fields some of them clean to), each drawn by its template in
-templates/components/inputs/, looking like DESIGN_SYSTEM.md §11 in every theme, working without JavaScript, inside
-htmx-swapped forms and under the strict CSP. components/README.md lists them with an example each.
+themes/base/templates/components/inputs/, looking like DESIGN_SYSTEM.md §11 in every theme, working without JavaScript,
+inside htmx-swapped forms and under the strict CSP. components/README.md lists them with an example each.
 
     from superapp.apps.admin_portal.components.inputs import CurrencyInput, DateRangeField, RadioCards, TagsField
 """

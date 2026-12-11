@@ -65,7 +65,7 @@ _REQUEST: ContextVar[HttpRequest | None] = ContextVar("admin_portal_import_reque
 # -------------------------------------------------------------------------------------------------------------- forms
 class FormatLabels:
     """The format list shows each format's `label` ("Excel (XLSX)"), not the library's lower-case title, and starts on
-    the first (an import's file name picks its own, frontend/js/components/exchange.js)."""
+    the first (an import's file name picks its own, themes/base/js/components/exchange.js)."""
 
     def _init_formats(self, formats: list[Any]) -> None:
         super()._init_formats(formats)  # type: ignore[misc]

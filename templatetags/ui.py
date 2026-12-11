@@ -658,7 +658,7 @@ def _children(item: dict[str, Any]) -> list[Any]:
 @register.simple_tag
 def ui_paginator_number(cl: Any, i: Any) -> str:
     """Unfold's paginator_number (unfold/helpers/pagination_default.html) without eval: a page link that keeps the
-    address's #tab through $goKeepingHash (frontend/js/csp.js), not an expression reading window.location."""
+    address's #tab through $goKeepingHash (themes/base/js/csp.js), not an expression reading window.location."""
     from django.contrib.admin.views.main import PAGE_VAR  # noqa: PLC0415
     from django.template.loader import render_to_string  # noqa: PLC0415
     from unfold.views import DatasetChangeList  # noqa: PLC0415
@@ -677,7 +677,7 @@ def ui_paginator_number(cl: Any, i: Any) -> str:
 @register.filter
 def ui_changeform_condition(field: Any) -> Any:
     """Unfold's changeform_condition (unfold/helpers/fieldset_row.html) without eval: a select2 or related-field
-    select writes its value into the form's conditional-fields data through x-select-model (frontend/js/csp.js),
+    select writes its value into the form's conditional-fields data through x-select-model (themes/base/js/csp.js),
     where Unfold writes jQuery statements into x-init."""
     from django.contrib.admin.widgets import RelatedFieldWidgetWrapper  # noqa: PLC0415
     from unfold.templatetags.unfold import changeform_condition  # noqa: PLC0415

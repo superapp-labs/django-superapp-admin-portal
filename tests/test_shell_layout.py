@@ -1,5 +1,6 @@
-"""The page's frame (frontend/css/components/shell.css, base.css; themes/dashboard/DESIGN_SYSTEM.md §7): a list as wide
-as the window, every other page in a capped box, the top bar in the same box, and nothing that opens moves the page.
+"""The page's frame (themes/base/css/components/shell.css, base.css; themes/dashboard/DESIGN_SYSTEM.md §7): a list as
+wide as the window, every other page in a capped box, the top bar in the same box, and nothing that opens moves the
+page.
 
 Read from the built files (static/admin_portal/theme/), so it holds for what ships.
 """

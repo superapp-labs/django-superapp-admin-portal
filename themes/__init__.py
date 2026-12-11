@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 
 from . import colors
-from .base import Theme
+from .theme import Theme
 from .dashboard import THEME as DASHBOARD
 from .unfold import THEME as UNFOLD
 

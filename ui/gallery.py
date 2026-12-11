@@ -2,7 +2,7 @@
 page, light and dark, English and German, as a review aid and a reference for
 whoever builds pages. Shows sample data only.
 
-The page is sections (templates/ui/gallery/sections/, one include each in
+The page is sections (themes/base/templates/ui/gallery/sections/, one include each in
 index.html) with a nav on the left: SECTIONS lists them. Foundations, charts and
 inputs take their samples from gallery_foundations.py, gallery_charts.py and
 gallery_inputs.py."""
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
 
 # The gallery's sections in page order: (anchor, name in the left nav). A section of your own: its template in
-# templates/ui/gallery/sections/, an include line in index.html, and its line here.
+# themes/base/templates/ui/gallery/sections/, an include line in index.html, and its line here.
 SECTIONS = [
     ("g-foundations", gettext_lazy("Foundations")),
     ("g-buttons", gettext_lazy("Buttons")),

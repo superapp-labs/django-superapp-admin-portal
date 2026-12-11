@@ -1,7 +1,7 @@
 """The showcase plugs itself into the project (django-superapp): INSTALLED_APPS and its sidebar, grouped like
 Stripe's: the everyday pages on top without a heading, then Billing and Reporting."""
 
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
 from superapp.apps.admin_portal.sidebar import add_sidebar_item, allowed, register_sidebar_group
@@ -23,6 +23,8 @@ def _sidebar(main_settings):
         "title": _("Overview"),
         "icon": "home",
         "link": reverse_lazy("admin:showcase_overview"),
+        # Its own page only: unfold marks a link active on every address it is part of (all of /showcase/...).
+        "active": lambda request: request.path == reverse("admin:showcase_overview"),
         "permission": allowed("showcase.view_payment"),
     }, order=10)  # fmt: skip
     add_sidebar_item(main_settings, "showcase", {
