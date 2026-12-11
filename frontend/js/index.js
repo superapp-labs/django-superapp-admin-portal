@@ -27,6 +27,8 @@ import { bell, initNotifications } from "./components/notifications.js";
 import { settingsForm, settingsSearch } from "./components/settings.js";
 import { chart } from "./components/charts/chart.js";
 import { registerCsp } from "./csp.js";
+import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
+import { propertyList } from "./components/property_list.js";
 
 initBoot();
 initHtmxEvents();
@@ -46,6 +48,7 @@ initFilterSearch();
 initKeepInPlace();
 initStructuredInput();
 initDiff();
+initTableEdges();
 initNotifications();
 
 document.addEventListener("alpine:init", () => {
@@ -64,6 +67,10 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elImportFile", importFile);
   Alpine.data("elRecordPicker", recordPicker);
   Alpine.data("elExportFields", exportFields);
+  Alpine.data("elDataList", dataList);
+  Alpine.data("elChipMenu", chipMenu);
+  Alpine.data("elNotice", notice);
+  Alpine.data("elPropertyList", propertyList);
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);
   Alpine.data("elSettingsForm", settingsForm);

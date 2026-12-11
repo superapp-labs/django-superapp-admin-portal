@@ -1,7 +1,6 @@
 /* List pages (ui/admin/change_list.html).
- * - elBulk (on the list's form, $root): the floating bulk bar counts ticked rows (also after htmx swapped
- *   the table), ticks all with the header box, tints ticked rows, Esc clears.
- * - Sorting links in the table header ask htmx for the results only.
+ * - elBulk: the older name of elDataList (data_table.js: the ticked rows, the bulk bar, loading, errors).
+ * - Sorting links in a list's table header ask htmx for the results only (the theme's table has them already).
  * - Rows open their record on a click anywhere in the row (every change
  *   list, .el-table tables, record pages too): the link in the first cell or
  *   one marked data-row-link; Ctrl/⌘/middle click opens a new tab; clicks
@@ -11,47 +10,8 @@
  *   its own list; over another page that page's URL stays).
  * - "N" runs the page's primary action ([data-ui-primary]); "/" focuses the
  *   page's search ([data-list-search]), else opens the search palette. */
-const ROW_BOX = "input.action-select";
-
-export function bulk() {
-  return {
-    count: 0,
-    get label() {
-      return (document.documentElement.lang || "en").startsWith("de")
-        ? `${this.count} ausgewählt`
-        : `${this.count} selected`;
-    },
-    init() {
-      this.$root.addEventListener("change", (event) => {
-        const box = event.target;
-        if (box.id === "action-toggle") {
-          this.$root.querySelectorAll(ROW_BOX).forEach((row) => {
-            row.checked = box.checked;
-          });
-        }
-        if (box.matches("#action-toggle, " + ROW_BOX)) this.update();
-      });
-      this.update();
-    },
-    update() {
-      const boxes = [...this.$root.querySelectorAll(ROW_BOX)];
-      this.count = boxes.filter((box) => box.checked).length;
-      boxes.forEach((box) => box.closest("tr")?.classList.toggle("sel", box.checked));
-      const toggle = this.$root.querySelector("#action-toggle");
-      if (toggle) {
-        toggle.checked = boxes.length > 0 && this.count === boxes.length;
-        toggle.indeterminate = this.count > 0 && this.count < boxes.length;
-      }
-    },
-    clear() {
-      if (!this.count) return;
-      this.$root.querySelectorAll(ROW_BOX + ", #action-toggle").forEach((box) => {
-        box.checked = false;
-      });
-      this.update();
-    },
-  };
-}
+// elBulk: the list page's older name for elDataList (data_table.js), which counts the ticked rows now.
+export { dataList as bulk } from "./data_table.js";
 
 export function look() {
   return {

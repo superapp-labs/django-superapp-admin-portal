@@ -1,100 +1,94 @@
 {% extends "admin/change_list.html" %}
 {% load i18n admin_list admin_urls unfold unfold_list ui %}
 {% comment %}
-The theme's list page (ui/admin.py, an admin with ui_list = True): the page
-header (the add button, then "…" with Import / Export on its right), the toolbar (search,
-Filters, status tabs with counts, columns), filter chips, the table with a
-floating bulk bar, the pager, the filter sheet, and a quick look. Search,
-tabs, sorting and paging ask htmx for the ui-results partial only (the
-toolbar's tabs come along out of band); the URL always carries the state.
+The theme's list page (ui/admin.py; themes/stripe/DESIGN_SYSTEM.md §8 List, §10): the page header (Import as an icon
+button, the header's "…" menu, the add button with its N key), an optional notice, saved views as count cards,
+filter chips, the toolbar (search, Filter, Edit columns, Export) that the bulk bar replaces while rows are ticked,
+the table (results.html) or an empty state, the pagination, the filter sheet and a quick look. Search, views,
+chips, sorting and paging ask htmx for the ui-results partial only (the cards, chips and toolbar come along out of
+band) and push the URL, which always carries the state; a slow answer shows skeleton rows after 150 ms, a failed
+one a banner with "Try again" (js/components/data_table.js).
 {% endcomment %}
 {% block nav-global-side %}{% endblock %}
 {% block content %}
-    {% capture as ui_actions silent %}{% for action in ui_page.actions %}{% component "ui/components/action.html" with action=action %}{% endcomponent %}{% endfor %}{% if ui_page.primary %}{% component "ui/components/action.html" with action=ui_page.primary %}{% endcomponent %}{% endif %}{% if ui_menu %}{% component "ui/components/menu.html" with items=ui_menu title=_("More: import and export") %}{% endcomponent %}{% endif %}{% endcapture %}
-    <div class="el-page-body" id="changelist" data-ui-list>
+    {% capture as ui_actions silent %}{% for action in ui_page.actions %}{% component "ui/components/action.html" with action=action %}{% endcomponent %}{% endfor %}{% if ui_import %}<a class="el-btn el-btn-icon el-btn-square" href="{{ ui_import.href }}"{% attrs ui_import.attrs %} title="{{ ui_import.label }}" aria-label="{{ ui_import.label }}">{% icon ui_import.icon size=16 %}</a>{% endif %}{% if ui_menu %}{% component "ui/components/menu.html" with items=ui_menu title=_("More actions") %}{% endcomponent %}{% endif %}{% if ui_page.primary %}{% component "ui/components/action.html" with action=ui_page.primary %}{% endcomponent %}{% endif %}{% endcapture %}
+    <div class="el-page-body el-dt-page" id="changelist" data-ui-list x-data="elDataList" data-selected="{% trans 'selected' %}" data-all-selected="{% blocktrans with total=cl.result_count|floatformat:'g' %}All {{ total }} selected{% endblocktrans %}">
         {% component "ui/components/page_header.html" with title=ui_page.title summary=ui_page.summary actions=ui_actions live=ui_page.live %}{% endcomponent %}
 
         {% if cl.formset and cl.formset.errors %}
             {% include "unfold/helpers/messages/errornote.html" with errors=cl.formset.errors %}
         {% endif %}
 
-        <div class="el-list-toolbar">
-            {% if cl.search_fields %}
-                <form id="changelist-search" class="el-ufsearch" method="get" role="search" hx-get="{{ request.path }}" hx-trigger="input changed delay:300ms from:#searchbar, search from:#searchbar" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
-                    <label class="el-sr" for="searchbar">{% trans "Search" %}</label>
-                    {% icon "search" size=15 %}
-                    <input class="el-input" type="search" id="searchbar" name="q" value="{{ cl.query }}" placeholder="{% trans 'Type to search' %}" autocomplete="off" data-list-search>
-                    <kbd aria-hidden="true">/</kbd>
-                </form>
-            {% endif %}
-            {% partialdef ui-tools inline %}
-                <div id="ui-tools" class="el-list-tools"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
-                    {% for name, value in request.GET|ui_keep_params %}<input type="hidden" name="{{ name }}" value="{{ value }}" form="changelist-search">{% endfor %}
-                    {% if cl.has_filters %}
-                        {% with chips=cl.ui_chips %}
-                            <button type="button" class="el-btn filter-open-button" x-on:click="filterOpen = true" aria-haspopup="dialog">{% icon "filter" size=15 stroke=2 %}{% trans "Filters" %}{% if chips %} <span class="el-nav-badge el-num">{{ chips|length }}</span>{% endif %}</button>
-                        {% endwith %}
-                    {% endif %}
-                    {% with tabs=cl.ui_tabs %}
-                        {% if tabs %}
-                            <nav class="el-useg" aria-label="{% trans 'Status' %}">
-                                {% for tab in tabs %}{% if not tab.more %}<a href="{{ tab.href }}"{% if tab.current %} aria-current="page"{% endif %} hx-get="{{ tab.href }}" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true">{{ tab.label }} <span class="el-num">({{ tab.count }})</span></a>{% endif %}{% endfor %}
-                                {% with more=cl.ui_more_tabs %}{% if more %}{% component "ui/components/menu.html" with items=more label=_("More") ghost=1 align="start" %}{% endcomponent %}{% endif %}{% endwith %}
-                            </nav>
+        {% if ui_callout %}{% include "ui/admin/list_notice.html" with notice=ui_callout %}{% endif %}
+
+        {% partialdef ui-views inline %}
+            <div id="ui-views" class="el-dt-views" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
+                {% with views=cl.ui_views %}{% if views and cl.ui_any_rows %}
+                    {% capture as more_views silent %}{% with more=cl.ui_more_tabs %}{% if more %}{% component "ui/components/menu.html" with items=more label=_("More") align="start" %}{% endcomponent %}{% endif %}{% endwith %}{% endcapture %}
+                    {% component "ui/components/count_cards.html" with items=views label=_("Saved views") swap=1 %}{{ more_views }}{% endcomponent %}
+                {% endif %}{% endwith %}
+            </div>
+        {% endpartialdef %}
+
+        {% partialdef ui-chips inline %}
+            <div id="ui-chips" class="el-dt-chips" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
+                {% with chips=cl.ui_filter_chips %}{% if chips and cl.ui_any_rows %}{% include "ui/components/filter_chips.html" with chips=chips active=cl.ui_chips clear=cl.ui_clear_filters swap=1 %}{% endif %}{% endwith %}
+            </div>
+        {% endpartialdef %}
+
+        <div class="el-dt-toolbar" role="toolbar" aria-label="{% trans 'Table tools' %}"{% if not cl.ui_any_rows %} hidden{% endif %}>
+            <div class="el-dt-tools" x-show="!count">
+                {% if cl.search_fields %}
+                    <form id="changelist-search" class="el-dt-search" method="get" role="search" hx-get="{{ request.path }}" hx-trigger="input changed delay:300ms from:#searchbar, search from:#searchbar" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+                        <label class="el-sr" for="searchbar">{% trans "Search" %}</label>
+                        {% icon "search" size=15 %}
+                        <input class="el-input" type="search" id="searchbar" name="q" value="{{ cl.query }}" placeholder="{{ ui_search_placeholder }}" autocomplete="off" data-list-search>
+                        <kbd aria-hidden="true">/</kbd>
+                    </form>
+                {% endif %}
+                {% partialdef ui-tools inline %}
+                    <div id="ui-tools" class="el-dt-tool-btns"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
+                        {% for name, value in request.GET|ui_keep_params %}<input type="hidden" name="{{ name }}" value="{{ value }}" form="changelist-search">{% endfor %}
+                        {% if cl.has_filters %}
+                            {% with active=cl.ui_sheet_chips %}
+                                <button type="button" class="el-btn el-btn-sm filter-open-button" x-on:click="filterOpen = true" aria-haspopup="dialog">{% icon "filter" size=14 stroke=2 %}<span class="el-dt-filter-label">{% trans "Filter" %}</span><span class="el-dt-filter-label-phone">{% trans "Filters" %}</span>{% if active %} <span class="el-nav-badge el-num">{{ active|length }}</span>{% endif %}</button>
+                            {% endwith %}
                         {% endif %}
-                    {% endwith %}
-                    <span class="el-grow"></span>
-                    {% if column_choice and not is_popup %}{% include "ui/portal/columns.html" %}{% endif %}
-                    {% if ui_live %}<span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="every {{ ui_live }}s" hx-target="#ui-results" hx-swap="outerHTML" data-ui-live></span>{% endif %}
-                    <span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="ui-added from:body" hx-target="#ui-results" hx-swap="outerHTML"></span>{# a record added in the dialog over the list #}
-                </div>
-            {% endpartialdef %}
+                        {% if column_choice and not is_popup %}{% include "ui/portal/columns.html" %}{% endif %}
+                        {% if ui_export %}<a class="el-btn el-btn-sm el-dt-export" href="{{ ui_export.href }}"{% attrs ui_export.attrs %}>{% icon ui_export.icon size=14 stroke=2 %}{{ ui_export.label }}</a>{% endif %}
+                        {% if ui_live %}<span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="every {{ ui_live }}s" hx-target="#ui-results" hx-swap="outerHTML" data-ui-live></span>{% endif %}
+                        <span hidden aria-hidden="true" hx-get="{{ request.get_full_path }}" hx-trigger="ui-added from:body" hx-target="#ui-results" hx-swap="outerHTML"></span>{# a record added in the dialog over the list #}
+                    </div>
+                {% endpartialdef %}
+            </div>
+            {% if ui_bulk_actions %}{% include "ui/admin/bulk_bar.html" %}{% endif %}
         </div>
 
-        {% if ui_callout %}
-            {% capture as callout_action silent %}{% if ui_callout.action %}{% component "ui/components/action.html" with action=ui_callout.action size="sm" %}{% endcomponent %}{% endif %}{% endcapture %}
-            <div class="mb-4" id="ui-callout">{% component "ui/components/callout.html" with tone=ui_callout.tone icon=ui_callout.icon text=ui_callout.text action=callout_action %}{% endcomponent %}</div>
-        {% endif %}
-        {% partialdef ui-results inline %}
-            <div id="ui-results" data-guide="list" class="el-list-results" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_live %} data-ui-live{% endif %}>
-                {% with chips=cl.ui_chips %}
-                    {% if chips %}
-                        <div class="el-filter-row">
-                            {% for chip in chips %}
-                                <span class="el-chip"><span class="el-chip-main">{{ chip.title }} <span class="el-chip-sep" aria-hidden="true"></span><b>{{ chip.values }}</b></span><a class="el-chip-x" href="{{ chip.remove }}" hx-get="{{ chip.remove }}" aria-label="{% blocktrans with title=chip.title %}Remove the {{ title }} filter{% endblocktrans %}">{% icon "x" size=12 stroke=2.2 %}</a></span>
-                            {% endfor %}
-                            <a class="el-btn el-btn-sm el-btn-ghost" href="{{ cl.ui_clear_filters }}" hx-get="{{ cl.ui_clear_filters }}">{% trans "Clear filters" %}</a>
-                        </div>
-                    {% endif %}
-                {% endwith %}
+        <div class="el-dt-failed" x-cloak x-show="failed" role="alert">
+            {% capture as retry silent %}<button type="button" class="el-btn el-btn-sm" x-on:click="retry()">{% icon "refresh" size=14 %}{% trans "Try again" %}</button>{% endcapture %}
+            {% component "ui/components/callout.html" with tone="bad" icon="error" heading=_("The list didn't load.") text=_("Check your connection, then try again.") action=retry %}{% endcomponent %}
+        </div>
 
+        {% partialdef ui-results inline %}
+            <div id="ui-results" data-guide="list" class="el-dt-results" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_live %} data-ui-live{% endif %}>
                 {% if cl.result_count == 0 %}
-                    <div class="el-card" id="empty-state">
-                        {% if cl.ui_filtered %}
-                            {% capture as clear silent %}<a class="el-btn el-btn-sm" href="{{ cl.ui_clear_filters }}">{% icon "x" size=14 stroke=2 %}{% trans "Clear filters" %}</a>{% endcapture %}
-                            {% component "ui/components/empty_state.html" with icon="search" title=_("Nothing matches") text=_("Try fewer filters, or another search.") action=clear %}{% endcomponent %}
-                        {% elif empty_open and empty_open.count %}
-                            {% capture as all silent %}<a class="el-btn el-btn-sm" href="{{ empty_open.url }}">{% icon "history" size=14 %}{% blocktrans with count=empty_open.count %}Show all ({{ count }}){% endblocktrans %}</a>{% endcapture %}
-                            {% component "ui/components/empty_state.html" with icon="check" title=empty_open.message action=all %}{% endcomponent %}
-                        {% else %}
-                            {% capture as first silent %}{% if ui_page.primary %}{% component "ui/components/action.html" with action=ui_page.primary %}{% endcomponent %}{% endif %}{% endcapture %}
-                            {% blocktrans asvar nothing with names=cl.opts.verbose_name_plural %}No {{ names }} yet.{% endblocktrans %}
-                            {% component "ui/components/empty_state.html" with icon="plus" title=empty_state|default:nothing action=first %}{% endcomponent %}
-                        {% endif %}
-                    </div>
+                    {% include "ui/admin/list_empty.html" %}
                 {% else %}
-                    <form id="changelist-form" method="post"{% if cl.formset and cl.formset.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate hx-boost="false" x-data="elBulk">
+                    <form id="changelist-form" method="post"{% if cl.formset and cl.formset.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate hx-boost="false">
                         {% csrf_token %}
                         {% if cl.formset %}{{ cl.formset.management_form }}{% endif %}
-                        <div class="el-table-wrap el-list-table"{% if not cl.model_admin.ui_row_link %} data-no-row-link{% endif %}>
-                            {% unfold_result_list cl %}
-                            {% include "ui/admin/pager.html" %}
-                        </div>
-                        {% if ui_bulk_actions %}{% include "ui/admin/bulk_bar.html" %}{% endif %}
+                        <input type="hidden" name="index" value="0">
+                        <input type="hidden" name="select_across" value="0" class="select-across" x-bind:value="across ? 1 : 0">
+                        {% if cl.model_admin.list_sections %}
+                            <div class="el-table-wrap el-list-table">{% unfold_result_list cl %}</div>
+                        {% else %}
+                            {% with table=cl.ui_table %}{% include "ui/admin/results.html" %}{% endwith %}
+                        {% endif %}
                     </form>
-                    <div class="el-table-foot el-num"><span>{% blocktrans count counter=cl.result_count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktrans %}{% if ui_live %} · {% trans "Updated just now" %}{% endif %}</span>{% if ui_footer %}<span class="el-grow"></span><span>{{ ui_footer }}</span>{% endif %}</div>
+                    {% include "ui/admin/pager.html" %}
+                    {% if ui_footer or ui_live %}<p class="el-dt-foot">{% if ui_live %}{% trans "Updated just now" %}{% endif %}{% if ui_footer and ui_live %} · {% endif %}{{ ui_footer }}</p>{% endif %}
                 {% endif %}
-                {% if request.htmx.partial %}{% with ui_oob=1 %}{% partial ui-tools %}{% endwith %}{% endif %}
+                {% if request.htmx.partial %}{% with ui_oob=1 %}{% partial ui-views %}{% partial ui-chips %}{% partial ui-tools %}{% endwith %}{% endif %}
             </div>
         {% endpartialdef %}
 

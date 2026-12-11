@@ -1,0 +1,37 @@
+{% load i18n ui ui_table unfold %}{% comment %}
+The gallery's "Data tables" section (themes/stripe/DESIGN_SYSTEM.md §10): the list page's parts with sample data
+(templatetags/ui_table.py ui_table_samples), drawn by the same templates: count cards, filter chips, the toolbar and
+the bulk bar, the table with each column kind and its row menu, the pagination, the loading, empty, filtered-empty
+and failed states, and the property list of a record's summary rail.
+{% endcomment %}{% ui_table_samples as samples %}
+<section class="el-gallery-sec el-dt-page" aria-labelledby="g-data">
+    <h2 id="g-data" class="el-sec-title">{% trans "Data tables" %}</h2>
+    <p class="el-hint">{% trans "Every admin list is built from these: saved views as count cards, filters as chips, the toolbar (a bulk bar takes its place while rows are ticked), the table, the pagination and its states." %}</p>
+    {% include "ui/components/count_cards.html" with items=samples.views label=_("Saved views") %}
+    {% include "ui/components/filter_chips.html" with chips=samples.chips active=True clear="#" %}
+    <div class="el-dt-toolbar">
+        <div class="el-dt-tools">
+            <div class="el-dt-search">{% icon "search" size=15 %}<input class="el-input" type="search" placeholder="{% trans 'Search by name, email, etc.' %}" aria-label="{% trans 'Search' %}"><kbd aria-hidden="true">/</kbd></div>
+            <div class="el-dt-tool-btns">
+                <button type="button" class="el-btn el-btn-sm">{% icon "filter" size=14 stroke=2 %}{% trans "Filter" %} <span class="el-nav-badge el-num">1</span></button>
+                <button type="button" class="el-btn el-btn-sm">{% icon "columns" size=14 %}{% trans "Edit columns" %}</button>
+                <button type="button" class="el-btn el-btn-sm">{% icon "download" size=14 stroke=2 %}{% trans "Export" %}</button>
+            </div>
+        </div>
+    </div>
+    <div class="el-dt-toolbar">
+        <div class="el-dt-bulk"><span class="el-dt-bulk-count el-num">{% blocktrans with n=3 %}{{ n }} selected{% endblocktrans %}</span><button type="button" class="el-linkish">{% trans "Select all 844" %}</button><span class="el-dt-bulk-sep" aria-hidden="true"></span><button type="button" class="el-btn el-btn-sm">{% trans "Export" %}</button><button type="button" class="el-btn el-btn-sm el-btn-dangerous">{% trans "Delete" %}</button><span class="el-grow"></span><button type="button" class="el-linkish">{% trans "Clear" %}</button></div>
+    </div>
+    <div class="el-dt-results">{% include "ui/admin/results.html" with table=samples.table cl=samples.cl table_id="g-data-table" %}{% include "ui/admin/pager.html" with cl=samples.cl %}</div>
+    <h3 class="el-label">{% trans "Loading (after 150 ms)" %}</h3>
+    <div class="el-dt-results is-loading" aria-busy="true">{% include "ui/admin/results.html" with table=samples.table cl=samples.cl table_id="g-data-loading" %}</div>
+    <div class="el-grid el-cols-2">
+        <div class="el-stack-sm"><h3 class="el-label">{% trans "Nothing yet" %}</h3>{% include "ui/admin/list_empty.html" with cl=samples.cl ui_page=samples.empty_page ui_empty_text=_("Payments appear here after the first charge.") empty_state="" %}</div>
+        <div class="el-stack-sm"><h3 class="el-label">{% trans "Nothing matches" %}</h3>{% include "ui/admin/list_empty.html" with cl=samples.filtered %}</div>
+    </div>
+    <h3 class="el-label">{% trans "Failed" %}</h3>
+    {% capture as retry silent %}<button type="button" class="el-btn el-btn-sm">{% icon "refresh" size=14 %}{% trans "Try again" %}</button>{% endcapture %}
+    {% component "ui/components/callout.html" with tone="bad" icon="error" heading=_("The list didn't load.") text=_("Check your connection, then try again.") action=retry %}{% endcomponent %}
+    <h3 class="el-label">{% trans "Property list (a record's summary rail)" %}</h3>
+    <div class="el-module el-rail-details">{% include "ui/components/property_list.html" with rows=samples.rail %}</div>
+</section>

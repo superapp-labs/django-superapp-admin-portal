@@ -1,0 +1,32 @@
+{% load i18n ui %}{% comment %}
+The theme's table of a list page (ui/table.py; themes/stripe/DESIGN_SYSTEM.md §10): real table semantics, a header
+of sortable columns (an arrow on hover and on the sorted one; htmx swaps only the results), rows of --row-h whose key
+cell is a real link (the whole row opens it: js/components/list.js), the tick box column (shown on hover and while
+rows are ticked), and the row's "…" menu last. The first column and the menu stay put while a wide table scrolls
+sideways, with a soft shadow on the side that has more (js/components/data_table.js). Context: table, cl.
+{% endcomment %}{% for hidden in table.hidden_fields %}{{ hidden }}{% endfor %}
+<div class="el-dt-scroll" data-dt-scroll{% if not cl.model_admin.ui_row_link %} data-no-row-link{% endif %}>
+    <table id="{{ table_id|default:"result_list" }}" class="el-dt{% if table.has_check %} has-check{% endif %}">
+        <thead>
+            <tr>
+                {% for column in table.columns %}
+                    <th scope="col" class="column-{{ column.name }} el-dt-{{ column.kind }}{% if forloop.counter0 == table.sticky %} is-sticky{% endif %}{% if column.sorted %} is-sorted{% endif %}"{% if column.role %} data-role="{{ column.role }}"{% endif %}{% if column.sorted %} aria-sort="{% if column.ascending %}ascending{% else %}descending{% endif %}"{% endif %}>
+                        {% if column.kind == "check" %}<label class="el-dt-box">{{ column.html }}</label>
+                        {% elif column.sortable %}<a class="el-dt-sort" href="{{ column.url_sort }}" hx-get="{{ column.url_sort }}">{{ column.label }}{% if column.sorted and not column.ascending %}{% icon "arrowdown" size=12 stroke=2.2 css="el-dt-arrow" %}{% else %}{% icon "arrowup" size=12 stroke=2.2 css="el-dt-arrow" %}{% endif %}</a>
+                        {% else %}{{ column.label }}{% endif %}
+                    </th>
+                {% endfor %}
+                <th scope="col" class="el-dt-menu"><span class="el-sr">{% trans "Actions" %}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in table.rows %}
+                {% if row.errors %}<tr class="el-dt-errors"><td colspan="{{ table.columns|length|add:1 }}">{{ row.errors }}</td></tr>{% endif %}
+                <tr data-pk="{{ row.pk }}">
+                    {% for cell in row.cells %}<{{ cell.tag }} class="field-{{ cell.name }} el-dt-{{ cell.kind }}{% if forloop.counter0 == table.sticky %} is-sticky{% endif %}"{% if cell.tag == "th" %} scope="row"{% endif %}{% if cell.role %} data-role="{{ cell.role }}"{% endif %}{% if cell.title %} title="{{ cell.title }}"{% endif %}>{% if cell.kind == "check" %}<span class="el-dt-box">{{ cell.html }}</span>{% else %}{{ cell.html }}{% endif %}</{{ cell.tag }}>{% endfor %}
+                    <td class="el-dt-menu">{% include "ui/components/row_menu.html" with items=row.menu name=row.label %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -47,6 +47,23 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   `divider=True` where a line belongs under it. A setup to finish: `setup_guide` in the context (§9 "Setup guide").
 - A link to a page that loads into the content (boosted) may say what it opens: `data-skeleton="table|detail|overview"`.
 
+## Lists and records (a model admin)
+
+Configure, don't template (`ui/admin.py` has the full list in each mixin's docstring; the built parts are in
+DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
+
+- Table: `list_display` (the first column is the key and the row's link; a `@display(label=...)` column is the
+  status badge, or name it with `ui_status_column`), `list_select_related` (without it every foreign key shown is
+  joined), `ui_row_menu` (the "…" menu, on), `actions_row` (its entries), `ui_per_page_choices` (20 / 50 / 100).
+- Above it: `ui_quick_filters` (saved views as count cards; `ui_count_cache` seconds when counting is slow),
+  `list_filter` (chips + the Filter sheet), `search_fields` (the placeholder names them, or
+  `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
+- Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
+- Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
+  `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one module each; class `ui-aside` puts one in the
+  rail), inlines (modules with a mini table and "View all").
+- A link to a list filtered by a parent (`?customer__id__exact=12`) shows as a chip by itself; no filter needed.
+
 ## Copy (DESIGN_SYSTEM.md §16)
 
 - Buttons: verb + noun, no punctuation ("Add customer", "Export payments"). Never "Submit", "Get started", "Click

@@ -1,14 +1,14 @@
 {% load i18n admin_list unfold unfold_list ui %}{% comment %}
 Our copy of Unfold's filter panel (pinned): the theme's sheet on the
 right ("Filters", ×, the filters one under the other, Reset / Apply at the
-bottom). The filters themselves are Unfold's (or unfold.contrib.filters' the
+bottom); on a phone a sheet from the bottom. The filters themselves are Unfold's (or unfold.contrib.filters' the
 admin chose); Esc, × or a click outside closes it. Same ids and Alpine state
 (filterOpen) as Unfold's. A section of more than six choices can be
 searched (js/components/filter_search.js, its words from data-search-label).
 {% endcomment %}
 {% with vertical_filters=cl|unfold_vertical_filters %}
     {% if cl.has_filters and vertical_filters|length > 0 %}
-        <div id="changelist-filter" class="el-sheet-layer" hx-preserve x-cloak x-show="filterOpen">
+        <div id="changelist-filter" class="el-sheet-layer" hx-preserve x-cloak x-show="filterOpen" x-bind:class="{ 'is-open': filterOpen }">
             <div id="changelist-filter-close" class="el-scrim" x-on:click="filterOpen = false"></div>
             <aside class="el-sheet el-fp" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title" x-trap.noautofocus.noscroll="filterOpen">
                 <div class="el-sheet-head">

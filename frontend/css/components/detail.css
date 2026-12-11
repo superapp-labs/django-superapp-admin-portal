@@ -1,5 +1,71 @@
-/* Record pages (ui/admin/detail_form.html, edit_card.html). */
+/* Record pages (ui/admin/detail_form.html, edit_card.html, inline_module.html; themes/stripe/DESIGN_SYSTEM.md §8
+ * Detail): two columns from 1200 px (main ≈ 2/3, the summary rail ≈ 1/3; the rail first on a phone), modules with a
+ * 16/24 title, accent links on the right and a divider, values as property rows (label above value), the ID chip,
+ * the property list and the inlines' mini tables. Tokens only. */
 @layer components {
+  .el-record-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+  .el-record-main, .el-record-rail { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+  @media (min-width: 1200px) {
+    .el-record-cols { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 48px; }
+    .el-record-rail { position: sticky; top: calc(var(--top-h) + 24px); }
+  }
+  @media (max-width: 1199.98px) {
+    .el-record-rail { order: -1; }
+  }
+
+  /* A module: title 16/24 700, links right (accent), a divider, then its content; no frame. */
+  .el-module { display: flex; flex-direction: column; min-width: 0; }
+  .el-module-head { display: flex; align-items: center; gap: 16px; min-height: 32px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .el-module-head h2 { flex: 1 1 auto; min-width: 0; color: var(--text); font-size: 16px; line-height: 24px; font-weight: 700; }
+  .el-module-count { margin-left: 4px; color: var(--text-3); font-weight: 500; }
+  .el-module-link { flex: none; padding: 0; border: 0; background: none; color: var(--primary-text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .el-module-link:hover { color: var(--primary-hover); }
+  .el-module-link:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
+  .el-module-body { padding-top: 12px; min-width: 0; }
+  .el-module-empty, .el-inline-more { color: var(--text-3); font-size: 13px; padding: 8px 0; }
+  .el-module.editing .el-module-head { border-bottom-color: var(--primary); }
+  .el-ecard.el-module.editing { box-shadow: none; }
+  .el-module .el-ecard-btns { margin-left: 0; }
+  /* Its fields as property rows: the label (13/16, --text-3) above the value; two columns on a wide page. */
+  .el-module .el-erows { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; }
+  .el-module .el-erow { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 0; padding: 10px 0; border-bottom: 0; }
+  .el-module .el-erow-l > label, .el-module .el-erow-l > span:first-child { color: var(--text-3); font-size: 13px; line-height: 16px; font-weight: 500; }
+  .el-module .el-erow-v { min-height: 32px; color: var(--text); font-size: 14px; line-height: 20px; }
+  .el-module .el-erow-wide, .el-module .el-erow:has(textarea, .structured-input, .el-erow-wide) { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    .el-record-main .el-module .el-erows:has(> .el-erow:nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* In the rail, rows as dense as the property list's (label above value, 16 px apart). */
+  .el-record-rail .el-module:not(.el-rail-details) .el-module-body { padding-top: 4px; }
+  .el-record-rail .el-module .el-erow { padding: 8px 0; }
+  .el-record-rail .el-module .el-erow-v { min-height: 20px; overflow-wrap: anywhere; }
+
+  /* The ID chip next to the title (_detail_head.html). */
+  .el-id-chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; border-radius: var(--r-control); background: var(--bg-sub); color: var(--text-2); }
+  .el-id-chip code { font-size: 12px; line-height: 16px; }
+
+  /* The property list (ui/components/property_list.html): label above value, "Show more" after six rows. */
+  .el-plist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; }
+  .el-plist-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .el-plist-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .el-plist dt { color: var(--text-3); font-size: 13px; line-height: 16px; font-weight: 500; }
+  .el-plist dd { margin: 0; min-width: 0; color: var(--text); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  .el-plist-wrap:not(.is-open) .el-plist-row.is-more { display: none; }
+  .el-plist-more { margin-top: 12px; font-weight: 600; }
+  .el-plist-more.is-phone-only { display: none; }
+  .el-rail-details .el-module-body, .el-rail-details .el-plist-wrap { padding-top: 12px; }
+  @media (max-width: 639.98px) {
+    .el-plist-2 { grid-template-columns: minmax(0, 1fr); }
+    .el-plist-wrap:not(.is-open) .el-plist-row.is-more-phone { display: none; }
+    .el-plist-more.is-phone-only { display: inline; }
+  }
+
+  /* An inline as a module: a mini table in read mode (the theme's table, no tick boxes, no row links). */
+  .el-dt-mini tbody > tr > td { height: 36px; color: var(--text-body); }
+  .el-dt-mini tbody > tr:hover > td { background: var(--bg); }
+  .el-dt-mini tbody > tr:last-child > td { border-bottom: 0; }
+  .el-dt-mini :is(th, td):first-child { padding-left: 0; }
+
   .el-detail { min-width: 0; }
   /* A record page without a right column: one column, at most 1040 px (the theme's site page). */
   .el-detail-full { min-width: 0; max-width: 1040px; }
@@ -28,3 +94,6 @@
    layout shift); notes keep the read box's size (.el-notes-box). */
 .el-erow-input textarea { padding-block: 5px; line-height: 20px; min-height: 32px; }
 .el-erow-input textarea.el-notes-box { min-height: 76px; padding-inline: 10px; }
+/* An inline's own form inside its module (inline_module.html): the module's head names it, so Unfold's heading
+   band goes (unlayered: it must beat Unfold's display utility). */
+.el-inline-edit .inline-related > fieldset > h2 { display: none; }

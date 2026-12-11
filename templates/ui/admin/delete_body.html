@@ -1,11 +1,15 @@
 {% load i18n ui unfold %}{% comment %}
-The delete confirmation (delete.html): what goes, then a red "Delete" (or
-why it can't). In the dialog Cancel closes it; on a page it goes back.
-{% endcomment %}<form class="el-add" method="post" novalidate>
+The delete confirmation (delete.html; themes/stripe/DESIGN_SYSTEM.md §13 Confirm): a question naming the thing
+("Delete customer Jane Diaz?"), what happens, what goes with it, then Cancel and a red button repeating the verb
+("Delete customer"), or why it can't. In the dialog Cancel closes it; on a page it goes back.
+{% endcomment %}<form class="el-add el-delete" method="post" novalidate>
     {% csrf_token %}<input type="hidden" name="post" value="yes">
-    <div class="el-dialog-head">
-        <h2>{% blocktrans with name=object %}Delete {{ name }}?{% endblocktrans %}</h2>
-        <p class="el-muted">{% trans "This can't be undone." %}</p>
+    <div class="el-dialog-head el-add-head">
+        <div class="el-add-title">
+            <h2>{% blocktrans with kind=object_name name=object %}Delete {{ kind }} {{ name }}?{% endblocktrans %}</h2>
+            <p class="el-muted">{% blocktrans with kind=object_name %}The {{ kind }} is removed for good. This can't be undone.{% endblocktrans %}</p>
+        </div>
+        {% if dialog %}<button type="button" class="el-btn el-btn-ghost el-btn-icon el-btn-sm" x-on:click="openModal = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 stroke=2 %}</button>{% endif %}
     </div>
     <div class="el-dialog-body el-stack-sm">
         {% if perms_lacking or protected %}
@@ -17,12 +21,12 @@ why it can't). In the dialog Cancel closes it; on a page it goes back.
             <p>{% trans "Nothing else goes with it." %}</p>
         {% endif %}
     </div>
-    <div class="el-dialog-foot">
+    <div class="el-dialog-foot el-add-foot">
         {% if dialog %}
             <button type="button" class="el-btn" x-on:click="openModal = false">{% trans "Cancel" %}</button>
         {% else %}
             <a class="el-btn" href="{{ back }}">{% trans "Cancel" %}</a>
         {% endif %}
-        {% if not perms_lacking and not protected %}<button type="submit" class="el-btn el-btn-danger"><span class="el-btn-ic">{% icon "trash" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Delete" %}</button>{% endif %}
+        {% if not perms_lacking and not protected %}<button type="submit" class="el-btn el-btn-danger"><span class="el-btn-ic">{% icon "trash" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% blocktrans with kind=object_name %}Delete {{ kind }}{% endblocktrans %}</button>{% endif %}
     </div>
 </form>

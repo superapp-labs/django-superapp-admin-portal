@@ -67,6 +67,21 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 #result_list thead .sortoptions a { color: var(--text-2); }
 #result_list thead .sortoptions a:hover { color: var(--text); }
 
+/* Unfold's own list (an admin with ui_list = False, or one that keeps Unfold's list: ui/policy.py) in the theme's
+ * table look (themes/stripe/DESIGN_SYSTEM.md §10): header 12/16 600 in --text-3, rows of --row-h with a --border
+ * divider and --row-hover, no stripes, ticked rows in --primary-soft. The theme's own table is .el-dt. */
+#result_list:not(.el-dt) thead th { height: 32px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-3); font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; }
+#result_list:not(.el-dt) thead th a { color: inherit; }
+#result_list:not(.el-dt) thead th:is(.sorted, :hover) { color: var(--text); }
+#result_list:not(.el-dt) > tbody { background-color: var(--bg); }
+#result_list:not(.el-dt) > tbody > tr > :is(td, th) { height: var(--row-h); padding-top: 0; padding-bottom: 0; border-color: var(--border); color: var(--text-body); font-size: 14px; line-height: 20px; transition: background-color var(--dur-2) var(--ease-ui); }
+html[data-density="compact"] #result_list:not(.el-dt) > tbody > tr > :is(td, th) { height: var(--row-h-compact); }
+#result_list:not(.el-dt) > tbody > tr > th, #result_list:not(.el-dt) > tbody > tr > td:first-of-type:not(.action-checkbox) { color: var(--text); font-weight: 600; }
+#result_list:not(.el-dt) > tbody:hover > tr > :is(td, th) { background-color: var(--row-hover); }
+#result_list:not(.el-dt) > tbody > tr.sel > :is(td, th) { background-color: var(--primary-soft); }
+#result_list:not(.el-dt) a.text-important { color: inherit; }
+#result_list:not(.el-dt) .tabular-nums { font-variant-numeric: tabular-nums; }
+
 /* Phones: a list's rows stack - the tick box and the
  * name on the first line, the other cells as short items under it, the "…"
  * at the end. Unlayered: it must beat Unfold's padding and border utilities. */
