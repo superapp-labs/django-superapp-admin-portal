@@ -18,6 +18,7 @@ from django.utils.translation import gettext_lazy
 
 from superapp.apps.admin_portal.ui import diffs, gallery_exchange
 from superapp.apps.admin_portal.ui.gallery_charts import chart_samples
+from superapp.apps.admin_portal.ui.gallery_inputs import WIDE, inputs_form
 from superapp.apps.admin_portal.ui.admin import confirm_dialog
 from superapp.apps.admin_portal.ui.columns import COLUMNS_FIELD
 from superapp.apps.admin_portal.ui.icons import PATHS
@@ -251,6 +252,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
             return _dialog(request)
         if request.GET.get("part") in gallery_exchange.PARTS:
             return gallery_exchange.respond(request, request.GET["part"])
+        if "_inputs" in request.POST:  # the inputs' sample form: checked, never stored
+            return self.render_to_response(self.get_context_data())
         if COLUMNS_FIELD in request.POST:  # the sample column chooser: kept in the session
             shown = set(request.POST.getlist("columns"))
             request.session["ui_gallery_columns"] = [n for n, _l in SAMPLE_COLUMNS[1:] if n not in shown]
@@ -268,6 +271,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
             for index, (name, label) in enumerate(SAMPLE_COLUMNS)
         ]
         context["columns_field"] = COLUMNS_FIELD
+        context["inputs_form"], context["inputs_cleaned"] = inputs_form(self.request)
+        context["inputs_wide"] = WIDE
         context["sample_columns"] = [
             (name, label) for index, (name, label) in enumerate(SAMPLE_COLUMNS) if index == 0 or name not in hidden
         ]

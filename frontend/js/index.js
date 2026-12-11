@@ -23,6 +23,7 @@ import { initHtmxEvents } from "./components/htmx_events.js";
 import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
 import { chart } from "./components/charts/chart.js";
+import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
 
 initBoot();
@@ -42,6 +43,7 @@ initFilterSearch();
 initKeepInPlace();
 initStructuredInput();
 initDiff();
+initInputs();
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
@@ -57,4 +59,5 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elRecordPicker", recordPicker);
   Alpine.data("elExportFields", exportFields);
   Alpine.data("elChart", chart);
+  registerInputs(Alpine);
 });

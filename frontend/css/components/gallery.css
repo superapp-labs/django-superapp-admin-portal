@@ -5,6 +5,9 @@
   .el-gallery-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 320px)); gap: 16px; }
   .el-gallery-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
   .el-gallery-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; padding: 8px; border-radius: var(--r-card); background: var(--offset); }
+  .el-gallery-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px 24px; align-items: start; }
+  .el-gallery-form > .is-wide { grid-column: 1 / -1; }
+  .el-gallery-form-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
   .el-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; }
   .el-icon-grid li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--text-2); }
   .el-icon-grid li:hover { background: var(--bg-sub); color: var(--text); }

@@ -117,42 +117,59 @@
   .el-btn[aria-busy="true"] .el-btn-ic { @apply hidden; }
   .el-spinner { @apply w-3.5 h-3.5 rounded-[50%]; border: 2px solid currentColor; @apply border-r-transparent animate-[spin_.7s_linear_infinite] flex-none opacity-80; }
   .el-btn-group { @apply inline-flex gap-2 flex-wrap; }
-  /* Inputs */
+  /* Inputs (DESIGN_SYSTEM.md §11; the components/inputs/ widgets are in components/inputs.css): 32 px, radius 6,
+     the control ring; hover the stronger ring, focus the accent ring and its halo, invalid red, disabled grey. */
   .el-field { @apply flex flex-col gap-1.5 min-w-0; }
-  .el-field > label, .el-label { @apply text-[13px] leading-4 font-semibold text-text; }
+  .el-field > label, .el-label { @apply text-[14px] leading-5 font-medium text-text; }
   .el-hint { @apply text-[12px] leading-4 text-text-3; }
   .el-err { @apply text-[12px] leading-4 text-danger-text font-medium flex gap-1 items-center; }
   .el-msg-slot { @apply min-h-4; }
-  .el-input, .el-textarea { @apply w-full h-8 py-1.5 px-2.5 rounded-md border-0 bg-raised text-text transition-[box-shadow] duration-120 ease-[ease]; box-shadow: var(--ring); }
-  .el-input::placeholder, .el-textarea::placeholder { @apply text-text-3 opacity-80; }
-  .el-input:focus, .el-textarea:focus { @apply outline-none; box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+  .el-input, .el-textarea { @apply w-full h-8 py-1.5 px-2.5 rounded-control border-0 bg-raised text-body transition-[box-shadow] duration-120 ease-ui; box-shadow: var(--ring); }
+  .el-input:hover, .el-textarea:hover { box-shadow: var(--ring-hover); }
+  .el-input::placeholder, .el-textarea::placeholder { color: var(--placeholder); opacity: 1; }
+  .el-input:focus, .el-textarea:focus { @apply outline-none; box-shadow: var(--ring-primary), var(--focus); }
+  .el-input:disabled, .el-textarea:disabled { @apply bg-bg-sub text-text-3 cursor-not-allowed; box-shadow: var(--ring); }
   .el-pop-search input:focus, .el-pop-search input:focus-visible, .el-palette input:focus, .el-palette input:focus-visible { @apply outline-none rounded-none; box-shadow: none; }
   .el-pop-search:focus-within { @apply bg-bg-sub2; }
-  .el-ufsearch .el-input:focus, .el-search-field .el-input:focus, .el-snav-search .el-input:focus { box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
-  .el-cb[aria-expanded="true"] { box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+  .el-ufsearch .el-input:focus, .el-search-field .el-input:focus, .el-snav-search .el-input:focus { box-shadow: var(--ring-primary), var(--focus); }
+  .el-cb[aria-expanded="true"] { box-shadow: var(--ring-primary), var(--focus); }
   input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { @apply outline-offset-2; box-shadow: none; outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent); }
-  .el-toggle:focus-visible { @apply outline-offset-2 shadow-none; outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent); }
-  .el-input[aria-invalid="true"], .el-textarea[aria-invalid="true"] { box-shadow: 0 0 0 1px var(--danger); }
+  .el-toggle:focus-visible { @apply outline-none; box-shadow: var(--focus); }
+  .el-input[aria-invalid="true"], .el-textarea[aria-invalid="true"] { box-shadow: var(--ring-danger); }
+  .el-input[aria-invalid="true"]:focus, .el-textarea[aria-invalid="true"]:focus { box-shadow: var(--ring-danger), var(--focus); }
   .el-textarea { @apply h-auto min-h-16 resize-y leading-5; }
   .el-input.el-mono, .el-textarea.el-mono { @apply font-mono text-[13px]; }
   .el-input-wrap { @apply relative flex items-center; }
   .el-input-wrap > svg { @apply absolute left-2.5 text-text-3 pointer-events-none; }
   .el-input-wrap > .el-input { @apply pl-8; }
-  .el-toggle { @apply relative w-8 h-4.5 flex-none appearance-none; -webkit-appearance: none; @apply rounded-[9px] bg-border-strong cursor-pointer transition-[background-color] duration-150 ease-[ease] m-0; }
-  .el-toggle::after { @apply content-[''] absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-[7px] bg-(--white) shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[transform] duration-150 ease-[ease]; }
+  /* The switch: 32 x 18, the accent when on, the knob slides 120 ms. */
+  .el-toggle { @apply relative w-8 h-4.5 flex-none appearance-none; -webkit-appearance: none; @apply rounded-full bg-border-strong cursor-pointer transition-[background-color,box-shadow] duration-120 ease-ui m-0; }
+  .el-toggle::after { @apply content-[''] absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-(--white) shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[transform] duration-120 ease-ui; }
+  .el-toggle:hover { @apply bg-border-hover; }
   .el-toggle:checked { @apply bg-primary; }
+  .el-toggle:checked:hover { @apply bg-primary-hover; }
   .el-toggle:checked::after { @apply transform-[translateX(14px)]; }
-  .el-check { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded cursor-pointer align-middle; background: var(--raised) center / 12px 12px no-repeat; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background-color,box-shadow] duration-120 ease-[ease]; }
-  .el-check:hover { box-shadow: inset 0 0 0 1.5px var(--text-3); }
+  .el-toggle:disabled { @apply opacity-50 cursor-not-allowed; }
+  /* Checkbox and radio: 16 px, a 1.5 px ring, the accent when chosen. */
+  .el-check { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded cursor-pointer align-middle; background: var(--raised) center / 12px 12px no-repeat; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background-color,box-shadow] duration-120 ease-ui; }
+  .el-check:hover { box-shadow: inset 0 0 0 1.5px var(--border-hover); }
   .el-check:checked { @apply bg-primary; box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
   .el-check:indeterminate { @apply bg-primary; box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
-  .el-check:focus-visible { @apply outline-2 outline-solid outline-primary outline-offset-2; }
-  .el-radio { @apply w-4 h-4 accent-primary cursor-pointer m-0 flex-none; }
+  .el-check:focus-visible, .el-radio:focus-visible { @apply outline-none; box-shadow: inset 0 0 0 1.5px var(--primary), var(--focus); }
+  .el-check:checked:focus-visible { box-shadow: var(--focus); }
+  .el-check[aria-invalid="true"]:not(:checked), .el-radio[aria-invalid="true"]:not(:checked) { box-shadow: inset 0 0 0 1.5px var(--danger); }
+  .el-check:disabled, .el-radio:disabled { @apply opacity-50 cursor-not-allowed; }
+  .el-radio { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded-full cursor-pointer bg-raised align-middle; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background,box-shadow] duration-120 ease-ui; }
+  .el-radio:hover { box-shadow: inset 0 0 0 1.5px var(--border-hover); }
+  .el-radio:checked { background: radial-gradient(circle, var(--on-primary) 0 3px, transparent 3.5px), var(--primary); box-shadow: none; }
+  .el-radio:checked:focus-visible { box-shadow: var(--focus); }
   /* Combobox (searchable select) */
-  .el-cb { @apply w-full h-8 flex items-center gap-2 py-0 pr-2 pl-2.5 border-0 rounded-md bg-raised text-text cursor-pointer text-left transition-[box-shadow] duration-120 ease-[ease]; box-shadow: var(--ring); }
-  .el-cb:hover { box-shadow: 0 0 0 1px var(--border-strong), 0 1px 1px rgba(0,0,0,0.06); }
+  .el-cb { @apply w-full h-8 flex items-center gap-2 py-0 pr-2 pl-2.5 border-0 rounded-control bg-raised text-body cursor-pointer text-left transition-[box-shadow] duration-120 ease-ui; box-shadow: var(--ring); }
+  .el-cb:hover { box-shadow: var(--ring-hover); }
+  .el-cb:focus-visible { @apply outline-none; box-shadow: var(--ring-primary), var(--focus); }
+  .el-cb[aria-invalid="true"] { box-shadow: var(--ring-danger); }
   .el-cb .el-cb-val { @apply flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis; }
-  .el-cb .el-cb-ph { @apply text-text-3; }
+  .el-cb .el-cb-ph { color: var(--placeholder); }
   .el-cb svg { @apply flex-none text-text-3; }
   .el-cb-sm { @apply h-7 text-[13px]; }
   .el-pop { @apply fixed z-85 min-w-[220px] max-w-[min(360px,calc(100vw_-_32px))] bg-raised rounded-lg shadow-pop animate-[fade_.1s_ease-out] overflow-hidden; }
