@@ -507,7 +507,7 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
     label = getattr(attr, "label", None)
     if label:
         return display_for_label(value, EMPTY, label), False
-    if isinstance(value, dt.datetime):
+    if isinstance(value, dt.date):
         return time_html(value), False
     numeric = isinstance(value, int | float) and not isinstance(value, bool)
     if found is not None:
@@ -534,10 +534,7 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
         if related_admin is None or not related_admin.has_view_permission(request):
             continue
         names = _related_columns(related_admin, request, fk, options.get("columns"))
-        queryset = related_admin.get_queryset(request).filter(**{fk.name: obj})
-        joined = [n for n in names if isinstance(_model_field_of(model, n), models.ForeignKey)]
-        if joined:
-            queryset = queryset.select_related(*joined)
+        queryset = _joined(related_admin, model, names, related_admin.get_queryset(request).filter(**{fk.name: obj}))
         found = list(queryset[:TABLE_ROWS])
         count = len(found) if len(found) < TABLE_ROWS else queryset.count()
         # The related admin's own scoping made the queryset; its object rules decide each row.
@@ -567,6 +564,18 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
             )
         )
     return modules
+
+
+def _joined(related_admin: Any, model: Any, names: list[Any], queryset: Any) -> Any:
+    """The related records with what their columns read joined, as their list joins it (`list_select_related`;
+    without it, every foreign key among the columns): no query per row."""
+    wanted = getattr(related_admin, "list_select_related", False)
+    if wanted is True:
+        return queryset.select_related()
+    if wanted:
+        return queryset.select_related(*wanted)
+    joined = [name for name in names if isinstance(_model_field_of(model, name), models.ForeignKey)]
+    return queryset.select_related(*joined) if joined else queryset
 
 
 def _model_field_of(model: Any, name: Any) -> Any:

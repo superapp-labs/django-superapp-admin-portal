@@ -1,9 +1,0 @@
-{% load i18n unfold %}{% comment %}A customer's record page: their latest payments (admin/customer.py get_ui_cards).{% endcomment %}
-{% capture as view_all silent %}{% if activity.payments %}<a class="el-link" href="{{ links.payments }}">{% trans "View all" %}</a>{% endif %}{% endcapture %}
-{% component "unfold/components/card.html" with title=_("Payments") action=view_all flush=1 %}
-    {% if activity.payments %}
-        {% include "showcase/includes/payments_table.html" with payments=activity.payments hide_customer=1 %}
-    {% else %}
-        <p class="el-card-body el-muted">{% trans "No payments yet." %} {% trans "Payments appear here after the customer's first charge." %}</p>
-    {% endif %}
-{% endcomponent %}

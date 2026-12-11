@@ -73,8 +73,8 @@ def saved_response(model_admin: Any, request: HttpRequest, obj: Any, toast: str 
 def _on_record_page(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
     from urllib.parse import urlsplit  # noqa: PLC0415
 
-    current = urlsplit(request.headers.get("HX-Current-URL", "")).path
-    return current == admin_url(model_admin, "change", obj.pk)
+    current = request.headers.get("HX-Current-URL")
+    return not current or urlsplit(current).path == admin_url(model_admin, "change", obj.pk)
 
 
 def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateResponse:
