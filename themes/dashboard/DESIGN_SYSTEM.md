@@ -254,8 +254,9 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 ```
 
 - **Sidebar** 240 px, `--bg`, no border (the content's own whitespace separates it), padding 20 px. Top: the
-  account switcher (24 px square mark, the site name 14/20 600, the environment 12/16 below, chevron). Then the
-  navigation, scrolling on its own with fading edges. Bottom: the person's account.
+  account switcher (24 px square mark, the site name 14/20 600, the environment 12/16 below; a chevron and its menu
+  only when there are other places to switch to: `SITE_DROPDOWN`). Then the navigation, scrolling on its own with
+  fading edges. Bottom: the person's account.
 - **Nav item**: 30 px tall, radius 6, 16 px icon + 12 px gap + 14/20 label in `--text`. Hover: `--bg-sub` pill,
   120 ms. **Active: accent text and icon, weight 600, no pill.** Counts right-aligned in caption grey; a badge for
   things waiting (accent pill, 11 px).
@@ -305,7 +306,7 @@ item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in
 | Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
 | Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; the groups open on screen in the `ui_nav_open` cookie (shell.js), which the server draws them from (`sites.py` `ui_open`, `ui_current`); the current page's group always open, opened at once in a page change |
-| Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
+| Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop` (only with `SITE_DROPDOWN` links: tenants, other admins): Overview, then those; without them a link to Overview |
 | Account | `themes/base/templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
 | Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `button.el-rail-handle` (after the sidebar: `aria-expanded`, `data-tip-right`, `.el-rail-handle-bars`) or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), group labels hidden (24 px between groups), "All applications" → `.el-nav-rail-ic` "…", badges → dots; desktop only |
 | Top bar | `themes/base/template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the window's width, the page's gutters), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
