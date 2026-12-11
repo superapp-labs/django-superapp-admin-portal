@@ -196,6 +196,24 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 - **Phone** (< 900 px): the sidebar becomes a drawer from the left over a scrim (hamburger in the top bar); search
   becomes an icon; the create button stays.
 
+**In this admin** (every measure a token, so the Unfold theme draws the same markup: 288 px, a border, the active
+item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `frontend/js/components/shell.js`):
+
+| Part | Template | Classes and behaviour |
+|---|---|---|
+| Frame | `template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col`, `#main-content.el-main`, `#content.el-page` (`--page-max`, `--page-px`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
+| Sidebar | `template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
+| Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
+| Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
+| Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
+| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; `.el-side-anim` only while toggling (240 ms); labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
+| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's width), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`admin:settings`), then the create button |
+| Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop`: "New <model>" for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), the page's own create action marked with `N`, "Search all" opens the palette |
+| Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: 14 500, active 600 with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
+| Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), `?` the shortcuts dialog (`.el-keys`); never while typing in a field or under a dialog |
+| Page change | `templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page answers within 120 ms, or the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`), then a 120 ms fade (view transition `page`) |
+| Sign-in, errors | `templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
+
 ## 8. Page templates
 
 Every page is one of these. Build new pages from them; never invent a new layout.
@@ -244,7 +262,8 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Tabs** [Tabs] | 14 500 labels, 16-24 px apart, active 600 with a 2 px underline in accent (moves 240 ms), a full-width 1 px divider below. In the URL. |
 | **Segmented control** | a pill track on `--bg-sub` with a white sliding thumb (`--sh-1`), 28 px. |
 | **Menu** [Menu] | `--raised`, `--pop`, radius 8, padding 4; items 32 px with 16 px icon, shortcut right in caption; groups divided; destructive items in red at the end. |
-| **Tooltip** [Tooltip] | dark (`--text` background) 12/16, radius 6, after 300 ms, never interactive. |
+| **Tooltip** [Tooltip] | dark (`--text` background) 12/16, radius 6, after 300 ms, never interactive. Any element with `data-tip="Words"` gets one below it (`data-tip-rail`: to its right, only in the rail); one shared `.el-tip` on `<body>` (`tooltip.js`). |
+| **Setup guide** | the floating card bottom right (`.el-guide`, `--sh-3`, radius 8): title, "1 of 4 done", a `<progress class="el-guide-bar">` in the accent, "Next: <link>", expand (the steps as a task list, `.el-guide-step` `.done` / `.next`) and close; the choice kept per guide (`localStorage["ui-guide:<id>"]`, `elSetupGuide`). Shown only while a step is left. `{% include "ui/components/setup_guide.html" with guide=guide %}`, or put `setup_guide` in a page's context (admin/base.html draws it). `guide = {"id": "billing", "title": _("Set up billing"), "steps": [{"title": _("Add a product"), "url": "...", "done": True, "description": _("optional")}, ...]}`. |
 | **Property list** [PropertyList] | label (12-13, `--text-3`) above value (14 `--text`), or side by side in a 2-column grid on wide cards; IDs mono with copy; "Show more" after 6. |
 | **Accordion** [Accordion] | chevron + 14 600 title rows separated by dividers; opens with height + fade. |
 | **Task list** [TaskList] | status circle (not started / in progress / blocked / complete ✓), title, sub-tasks indented. |

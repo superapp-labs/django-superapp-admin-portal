@@ -41,6 +41,7 @@ PINS: Final[dict[str, str]] = {
     "unfold/helpers/messages.html": ("8b9c5423166ee26bfa751e2e671ad210857fd09e49570bb877f7a383980e9089"),
     "unfold/helpers/modal.html": ("a0a942232d6d9b324820722ed7f07ebb0fda343a65771d1b56d31d069c0555ed"),
     "unfold/layouts/skeleton.html": ("8b95dbd81b6e26f18377d5a215617a6d369506bc9857c2161007616c4a04631f"),
+    "unfold/helpers/shortcuts.html": ("5521f8ee1660f08250634fa303c1b67904bedc05a15e84bb80daab82811d3d86"),
     # Without inline handlers or statements (Alpine's CSP build, the Content Security Policy's script-src).
     "unfold/helpers/change_list_filter_horizontal.html": (
         "3a731f80bb7d7fcf61001613deaa23e116ee6d779b6b25aa07dd897de96d982c"

@@ -1,26 +1,152 @@
-/* The shell's behaviour (admin/nav_sidebar.html, unfold/helpers/header.html).
- * elSideNav: the sidebar's links keep their scroll position from page to
- * page (sessionStorage), and fade at the edge where more links are hidden.
- * The search button says ⌘ K on a Mac. */
-const KEY = "ui-side-scroll";
+/* The shell's behaviour (admin/base.html, admin/nav_sidebar.html, unfold/helpers/header.html;
+ * themes/stripe/DESIGN_SYSTEM.md §7).
+ *
+ *   elShell        on #page: the phone's sidebar drawer (sideOpen: the scrim, Esc, focus kept in it, the page
+ *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), also the "["
+ *                  key; the choice is a cookie (ui_sidebar=rail) the server reads, so the next page paints at once
+ *                  in it. The width animates only while toggling (.el-side-anim): never on load or resize.
+ *   elSideNav      the sidebar's links: they keep their scroll position from page to page (sessionStorage) and
+ *                  fade at the edge where more are hidden; the accordions open as the person left them
+ *                  (localStorage), the current page's always open.
+ *   elCreateMenu   the top bar's Create menu: marks the entry of the page's own create action (N) on opening.
+ *   elSetupGuide   the floating setup guide: expanded, collapsed or closed, kept per guide (localStorage).
+ *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, "?" the shortcuts
+ *                  dialog; never while typing or under a dialog),
+ *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac.
+ */
+import { lockScroll, unlockScroll } from "./drawer.js";
+import { hideTip } from "./tooltip.js";
+
+const SCROLL_KEY = "ui-side-scroll";
+const TREES_KEY = "ui-nav-open";
+const GUIDE_KEY = "ui-guide:";
+const RAIL_COOKIE = "ui_sidebar";
+const PHONE = "(max-width: 899.98px)";
+const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
+// The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
+const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
+
+function stored(storage, key, fallback) {
+  try {
+    return storage.getItem(key) ?? fallback;
+  } catch (error) {
+    return fallback; // private mode: nothing kept
+  }
+}
+
+function store(storage, key, value) {
+  try {
+    storage.setItem(key, value);
+  } catch (error) {
+    /* not kept */
+  }
+}
+
+function phone() {
+  return window.matchMedia(PHONE).matches;
+}
+
+// --- The rail ---------------------------------------------------------------------------------------------------
+
+function writeRailCookie(rail) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const value = rail ? "rail; max-age=31536000" : "; max-age=0";
+  document.cookie = `${RAIL_COOKIE}=${value}; path=/; SameSite=Lax${secure}`;
+}
+
+export function setRail(rail) {
+  const page = document.getElementById("page");
+  if (!page || page.classList.contains("el-rail") === rail) return;
+  page.classList.add("el-side-anim");
+  page.classList.toggle("el-rail", rail);
+  window.setTimeout(() => page.classList.remove("el-side-anim"), SIDE_ANIMATION_MS);
+  writeRailCookie(rail);
+  const button = page.querySelector(".el-rail-btn");
+  if (button) {
+    const label = rail ? button.dataset.labelRail : button.dataset.labelFull;
+    button.setAttribute("aria-label", label);
+    button.dataset.tip = label;
+  }
+  hideTip();
+}
+
+function toggleRail() {
+  if (phone()) return;
+  setRail(!document.getElementById("page")?.classList.contains("el-rail"));
+}
+
+// --- The phone's drawer and the rail toggle (elShell) ------------------------------------------------------------
+
+export function shell() {
+  return {
+    sideOpen: false,
+    init() {
+      window.matchMedia(PHONE).addEventListener("change", () => this.closeSide());
+    },
+    openSide() {
+      if (this.sideOpen) return;
+      this.sideOpen = true;
+      lockScroll();
+      document.getElementById("main")?.setAttribute("inert", "");
+      this.$nextTick(() => {
+        const side = document.getElementById("nav-sidebar");
+        const target = side?.querySelector("[aria-current='page']") || side?.querySelector("a[href], button");
+        target?.focus({ preventScroll: true });
+      });
+    },
+    closeSide() {
+      if (!this.sideOpen) return;
+      this.sideOpen = false;
+      unlockScroll();
+      document.getElementById("main")?.removeAttribute("inert");
+      const side = document.getElementById("nav-sidebar");
+      if (!side?.contains(document.activeElement)) return;
+      document.querySelector(".el-menu-btn")?.focus({ preventScroll: true });
+    },
+    toggleRail() {
+      toggleRail();
+    },
+  };
+}
+
+// --- The sidebar's links and accordions (elSideNav) --------------------------------------------------------------
+
+function trees() {
+  try {
+    return JSON.parse(stored(localStorage, TREES_KEY, "{}")) || {};
+  } catch (error) {
+    return {};
+  }
+}
+
+export function setTree(tree, open) {
+  tree.classList.toggle("open", open);
+  tree.querySelector(".el-nav-sub")?.toggleAttribute("inert", !open);
+  tree.querySelectorAll("[data-nav-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(open)));
+}
+
+function rememberTree(tree) {
+  const kept = trees();
+  kept[tree.dataset.tree] = tree.classList.contains("open");
+  store(localStorage, TREES_KEY, JSON.stringify(kept));
+}
 
 export function sideNav() {
   return {
     init() {
-      try {
-        const top = Number(sessionStorage.getItem(KEY) || 0);
-        if (top) this.$el.scrollTop = top;
-      } catch (error) {
-        /* private mode: start at the top */
-      }
+      const top = Number(stored(sessionStorage, SCROLL_KEY, 0));
+      if (top) this.$el.scrollTop = top;
+      const kept = trees();
+      this.$el.classList.add("el-no-anim");
+      this.$el.querySelectorAll(".el-nav-tree[data-tree]").forEach((tree) => {
+        const id = tree.dataset.tree;
+        if (!tree.classList.contains("current") && id in kept) setTree(tree, Boolean(kept[id]));
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => this.$el.classList.remove("el-no-anim")));
       this.edges();
     },
     remember() {
-      try {
-        sessionStorage.setItem(KEY, String(this.$el.scrollTop));
-      } catch (error) {
-        /* not kept */
-      }
+      store(sessionStorage, SCROLL_KEY, String(this.$el.scrollTop));
       this.edges();
     },
     edges() {
@@ -31,11 +157,148 @@ export function sideNav() {
   };
 }
 
+// A chevron (or a parent without a page of its own) opens and closes its sub-items; in the rail, the sidebar
+// opens first so they can show.
+function onTreeToggle(event) {
+  const button = event.target.closest?.("#nav-sidebar [data-nav-toggle]");
+  if (!button) return;
+  const tree = button.closest(".el-nav-tree");
+  if (!tree) return;
+  event.preventDefault();
+  const page = document.getElementById("page");
+  if (page?.classList.contains("el-rail") && !phone()) {
+    setRail(false);
+    setTree(tree, true);
+  } else {
+    setTree(tree, !tree.classList.contains("open"));
+  }
+  rememberTree(tree);
+  const nav = tree.closest(".el-side-nav");
+  if (nav) window.setTimeout(() => window.Alpine?.$data(nav)?.edges?.(), 200);
+}
+
+// --- The Create menu (elCreateMenu) ------------------------------------------------------------------------------
+
+export function createMenu(base) {
+  return {
+    ...base,
+    toggle() {
+      this.markHotkey();
+      base.toggle.call(this);
+    },
+    openAndFocus() {
+      this.markHotkey();
+      base.openAndFocus.call(this);
+    },
+    // The entry that is this page's create action (CREATE_ACTION) shows the key.
+    markHotkey() {
+      const action = [...document.querySelectorAll(CREATE_ACTION)].find((el) => el.hasAttribute("href"));
+      const path = action ? new URL(action.href, window.location.href).pathname : "";
+      this.$refs.pop?.querySelectorAll("a.el-pop-opt").forEach((link) => {
+        link.classList.toggle("has-hotkey", Boolean(path) && new URL(link.href).pathname === path);
+      });
+    },
+    searchAll() {
+      this.close();
+      window.dispatchEvent(new CustomEvent("opencommand"));
+    },
+  };
+}
+
+// --- The setup guide (elSetupGuide) ------------------------------------------------------------------------------
+
+export function setupGuide() {
+  return {
+    expanded: false,
+    closed: false,
+    init() {
+      const state = stored(localStorage, this.key(), "");
+      this.closed = state === "closed";
+      this.expanded = state === "open";
+    },
+    key() {
+      return GUIDE_KEY + (this.$el.dataset.guide || "setup");
+    },
+    toggle() {
+      this.expanded = !this.expanded;
+      store(localStorage, this.key(), this.expanded ? "open" : "collapsed");
+    },
+    close() {
+      this.closed = true;
+      store(localStorage, this.key(), "closed");
+    },
+  };
+}
+
+// --- Keys --------------------------------------------------------------------------------------------------------
+
+function typing(element) {
+  return Boolean(element?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
+}
+
+function layerOpen() {
+  if (document.documentElement.classList.contains("el-overlay")) return true;
+  return [...document.querySelectorAll("[aria-modal='true'], dialog[open]")].some((el) => el.checkVisibility());
+}
+
+function visible(element) {
+  return element && !element.disabled && element.checkVisibility();
+}
+
+function onKey(event) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (typing(event.target) || typing(document.activeElement) || layerOpen()) return;
+  if (event.key === "[") {
+    event.preventDefault();
+    toggleRail();
+  } else if (event.key === "/") {
+    // A list's own search field takes "/" (Unfold focuses #searchbar); elsewhere it opens the palette.
+    if (visible(document.getElementById("searchbar"))) return;
+    event.preventDefault();
+    window.dispatchEvent(new CustomEvent("opencommand"));
+  } else if (event.key === "?") {
+    // The shortcuts dialog (Unfold's shortcutsOpen, on <html>); on every keyboard layout, so Unfold's own
+    // Shift+? handler doesn't see it too.
+    const root = window.Alpine?.$data(document.documentElement);
+    if (!root || !("shortcutsOpen" in root)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    root.shortcutsOpen = true;
+  } else if (event.key === "n" || event.key === "N") {
+    const action = [...document.querySelectorAll(CREATE_ACTION)].find(visible);
+    if (!action) return;
+    event.preventDefault();
+    action.click();
+  }
+}
+
+// --- The top bar's hairline ------------------------------------------------------------------------------------
+
+function watchScroll() {
+  let scrolled = null;
+  const update = () => {
+    const now = window.scrollY > 0;
+    if (now === scrolled) return;
+    scrolled = now;
+    document.getElementById("ui-top")?.classList.toggle("scrolled", now);
+  };
+  window.addEventListener("scroll", update, { passive: true });
+  update();
+}
+
 export function initShell() {
+  // On window, after the document's listeners: a key a page's own script took (list.js: "/" and "N" on a
+  // list) is left to it (defaultPrevented); this runs before Unfold's own key bindings on <html>.
+  window.addEventListener("keydown", onKey);
+  document.addEventListener("click", onTreeToggle);
   document.addEventListener("DOMContentLoaded", () => {
+    watchScroll();
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
       document.querySelectorAll(".js-mod-key").forEach((el) => {
         el.textContent = "⌘ K";
+      });
+      document.querySelectorAll(".js-mod").forEach((el) => {
+        el.textContent = "⌘";
       });
     }
   });

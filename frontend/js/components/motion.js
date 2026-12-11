@@ -1,12 +1,15 @@
 /* Page changes that feel fast (README.md "Navigation and motion").
- * - A sidebar item's sub-items open when it is clicked and follow the
- *   current page after a boosted swap.
- * - Boosted navigation (the sidebar's links to boost-safe pages): the page
- *   changes as designed (view transition of the content only:
- *   page-out 70 ms ease-in, page-in 130 ms ease-out; nothing else moves);
- *   afterwards the sidebar marks the new page, the phone
- *   drawer closes, focus moves to the page (screen readers hear it) and it
- *   starts at the top. Unfold's own filter-form set-up runs again.
+ * - A sidebar item's sub-items open when it is clicked, and the group of the
+ *   current page opens after a boosted swap (the others stay as the person
+ *   left them: shell.js).
+ * - Boosted navigation (the sidebar's links to boost-safe pages): when the
+ *   answer takes over 120 ms, the content shows the skeleton of the page that
+ *   comes (ui/shell/skeletons.html: the link's data-skeleton, else "page");
+ *   then the page changes as designed (view transition of the content only:
+ *   a short fade, motion.css; nothing else moves); afterwards the sidebar
+ *   marks the new page, the phone drawer closes, focus moves to the page
+ *   (screen readers hear it) and it starts at the top. Unfold's own
+ *   filter-form set-up runs again.
  * - Two quick clicks: both pages load, only the newest is swapped in. The
  *   check sits on the content the request was for (htmx asks there): once
  *   another page replaced that content its events no longer reach the
@@ -22,17 +25,22 @@
  * prerendered on hover (speculation rules in skeleton.html). Reduced motion
  * turns all of it into plain changes (base.css). */
 import { reducedMotion, refusalNote } from "./common.js";
+import { setTree } from "./shell.js";
 
+const SKELETON_DELAY_MS = 120;
 let boosting = false;
 let latest = null; // the newest boosted request: older answers are dropped
-function markCurrent() {
+// The sidebar marks the page shown (or `chosen`, the link just clicked: at once, before its page arrives).
+function markCurrent(chosen = null) {
   const here = window.location.pathname;
-  let best = null;
-  document.querySelectorAll("#nav-sidebar a.el-nav-item[href]").forEach((link) => {
-    const path = new URL(link.href, window.location.href).pathname;
-    const matches = path === "/portal/" ? here === path : here.startsWith(path);
-    if (matches && (!best || path.length > best.path.length)) best = { link, path };
-  });
+  let best = chosen ? { link: chosen } : null;
+  if (!chosen) {
+    document.querySelectorAll("#nav-sidebar a.el-nav-item[href]").forEach((link) => {
+      const path = new URL(link.href, window.location.href).pathname;
+      const matches = path === "/portal/" ? here === path : here.startsWith(path);
+      if (matches && (!best || path.length > best.path.length)) best = { link, path };
+    });
+  }
   document.querySelectorAll("#nav-sidebar a.el-nav-item").forEach((link) => {
     const on = best && link === best.link;
     link.classList.toggle("active", Boolean(on));
@@ -40,27 +48,43 @@ function markCurrent() {
     else link.removeAttribute("aria-current");
   });
   document.querySelectorAll("#nav-sidebar .el-nav-tree").forEach((tree) => {
-    openTree(tree, Boolean(tree.querySelector("a.el-nav-item[aria-current=page]")));
+    const current = Boolean(tree.querySelector("a.el-nav-item[aria-current=page]"));
+    tree.classList.toggle("current", current);
+    if (current) setTree(tree, true);
   });
-}
-
-// A sidebar item's sub-items: open (height and fade, CSS) or closed (inert).
-function openTree(tree, open) {
-  tree.classList.toggle("open", open);
-  tree.querySelector(".el-nav-sub")?.toggleAttribute("inert", !open);
 }
 
 // Clicking an item with sub-items opens them at once (the page follows).
 function openOnClick(event) {
-  const link = event.target.closest("#nav-sidebar .el-nav-tree > a.el-nav-item");
+  const link = event.target.closest("#nav-sidebar .el-nav-tree a.el-nav-item:not(.el-nav-subitem)");
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-  openTree(link.parentElement, true);
+  setTree(link.closest(".el-nav-tree"), true);
+}
+
+// The skeleton of the page a boosted link opens, in the content, while its answer is under way.
+function showSkeleton(kind) {
+  const template = document.getElementById(`ui-skel-${kind}`) || document.getElementById("ui-skel-page");
+  const main = document.getElementById("main-content");
+  if (!template || !main) return;
+  main.replaceChildren(template.content.cloneNode(true));
+  window.scrollTo({ top: 0 });
+}
+
+function skeletonSoon(detail) {
+  const link = detail.elt?.closest?.("a[href], [data-skeleton]");
+  if (!link || detail.target?.id !== "main-content") return;
+  const kind = link.closest("[data-skeleton]")?.dataset.skeleton || "page";
+  const { xhr } = detail;
+  const timer = window.setTimeout(() => {
+    if (latest === xhr) showSkeleton(kind);
+  }, SKELETON_DELAY_MS);
+  xhr.addEventListener("loadend", () => window.clearTimeout(timer));
 }
 
 function afterBoost() {
   markCurrent();
   const page = document.getElementById("page");
-  if (page && window.Alpine) window.Alpine.$data(page).sideOpen = false;
+  if (page && window.Alpine) window.Alpine.$data(page)?.closeSide?.();
   const main = document.getElementById("main-content");
   window.scrollTo({ top: 0 });
   main?.focus({ preventScroll: true });
@@ -74,6 +98,8 @@ export function initMotion() {
     boosting = true;
     const { xhr, target } = event.detail;
     latest = xhr;
+    if (event.detail.elt?.matches?.("#nav-sidebar a.el-nav-item")) markCurrent(event.detail.elt);
+    skeletonSoon(event.detail);
     const older = (swap) => {
       if (swap.detail.xhr !== xhr) return;
       target.removeEventListener("htmx:beforeSwap", older);

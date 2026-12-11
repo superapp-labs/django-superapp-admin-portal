@@ -52,7 +52,8 @@ BUSY_RETRY_SECONDS = 5
 
 
 def _theme() -> dict[str, Any]:
-    """The admin's name and colours from the UNFOLD settings. No request, no database: only settings."""
+    """The admin's name and colours from the UNFOLD settings, and the project's theme (SUPERAPP_THEME). No request,
+    no database: only settings."""
     unfold_settings = getattr(settings, "UNFOLD", None) or {}
     colors: dict[str, dict[str, str]] = {}
     try:
@@ -67,7 +68,13 @@ def _theme() -> dict[str, Any]:
         colors = {}
     title = unfold_settings.get("SITE_TITLE")
     title = getattr(title, "fallback", title)  # the settings groups' SiteName: the project's name, no database read
-    return {"colors": colors, "site_title": "" if title is None or callable(title) else title}
+    from ..themes import context as theme_context  # noqa: PLC0415 - the project's theme (settings only)
+
+    return {
+        "colors": colors,
+        "site_title": "" if title is None or callable(title) else title,
+        **theme_context(None),  # type: ignore[arg-type]
+    }
 
 
 def _page(request: HttpRequest | None, status: int, template: str | None = None, **context: Any) -> HttpResponse:

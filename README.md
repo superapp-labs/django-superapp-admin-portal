@@ -122,6 +122,7 @@ the gallery shows each one.
 | `IMPORT_FORMATS` / `EXPORT_FORMATS` / `IMPORT_EXPORT_FORMATS` | unset (CSV, Excel, JSON, YAML) | django-import-export's settings: the formats offered (bounded while read). |
 | `IMPORT_EXPORT_IMPORT_PERMISSION_CODE` / `_EXPORT_PERMISSION_CODE` | unset | django-import-export's settings: a model permission import or export needs on top of add and change, or view. |
 | `SUPERAPP_UI_CACHE` | `"default"` | The cache the shell keeps sidebar counts in. |
+| `SUPERAPP_HELP_URL` | unset | Where the top bar's help button goes (the project's docs); without it, an `admin:help` page if there is one, else no button. |
 | `SUPERAPP_SITE_URL` | unset | The address people open the project at (`https://admin.example.com`, no path), for `web_url()` (see "Absolute links"). Only needed once code builds such a link. |
 | `FORMAT_MODULE_PATH` | `["superapp.apps.admin_portal.ui.formats"]` | Django's own setting, set only when the project hasn't: the date formats below. `None` keeps Django's. |
 
@@ -746,8 +747,8 @@ The groups are a Django app of their own inside admin-portal (`superapp.apps.adm
 
 ### Error pages
 
-`errors/` renders 400, 403, 404, 413, 429, 500, 503 and a refused form (CSRF) in the admin's look (unfold's
-sign-in layout and the `UNFOLD` colours), each with a way back: the page the person came from (only when it is
+`errors/` renders 400, 403, 404, 413, 429, 500, 503 and a refused form (CSRF) in the admin's look (the sign-in
+page's card, `admin_portal/layouts/auth.html`, in the project's theme), each with a way back: the page the person came from (only when it is
 this site), the admin's start page, or the sign-in page with `next` when the session ended. The pages render
 without the request's context processors, the session or the database, so the 500 page also shows while the
 database is down; when even that fails the answer is the status in plain words. They never show a traceback, the
