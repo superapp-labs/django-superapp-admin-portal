@@ -362,15 +362,15 @@ class InvoiceAdmin(SuperAppModelAdmin):
         status_group = _("Change invoice status")
         if obj.status in invoices.PAYABLE:
             actions.append(self.wizard_action(request, obj, "status", _("Mark as paid"), group=status_group,
-                                              answers={"mark__status": "paid"}))  # fmt: skip
+                                              icon="check_circle", answers={"mark__status": "paid"}))  # fmt: skip
             actions.append(self.wizard_action(request, obj, "status", _("Void invoice"), group=status_group,
-                                              answers={"mark__status": "void"}))  # fmt: skip
+                                              icon="cancel", answers={"mark__status": "void"}))  # fmt: skip
             if obj.status == InvoiceStatus.OPEN:
                 actions.append(self.wizard_action(request, obj, "status", _("Mark uncollectible"), group=status_group,
-                                                  answers={"mark__status": "uncollectible"}))  # fmt: skip
+                                                  icon="report", answers={"mark__status": "uncollectible"}))  # fmt: skip
         if obj.status in invoices.CREDITABLE:
             url = reverse("admin:showcase_invoice_credit_note", args=(obj.pk,))
-            actions.append(ObjectAction(_("Issue a credit note"), url, group=_("Issue credit"), icon="receipt"))
+            actions.append(ObjectAction(_("Issue a credit note"), url, group=_("Issue credit"), icon="receipt_long"))
         return actions
 
     def get_urls(self) -> list[Any]:
