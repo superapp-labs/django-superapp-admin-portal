@@ -73,6 +73,33 @@ export function say(text) {
   if (region) region.textContent = text;
 }
 
+// A row that scrolls sideways (the view tabs): data-fade names the edges that hide more ("start", "end" or both),
+// which the CSS fades out; the current tab is scrolled into sight.
+export function edgeFade(scroller) {
+  const update = () => {
+    const hidden = scroller.scrollWidth - scroller.clientWidth;
+    const sides = [];
+    if (scroller.scrollLeft > 1) sides.push("start");
+    if (scroller.scrollLeft < hidden - 1) sides.push("end");
+    if (sides.length) scroller.dataset.fade = sides.join(" ");
+    else delete scroller.dataset.fade;
+  };
+  const current = scroller.querySelector('[aria-current="page"]');
+  if (current) {
+    const box = scroller.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    if (tab.right > box.right) scroller.scrollLeft += tab.right - box.right + 40;
+  }
+  scroller.addEventListener("scroll", update, { passive: true });
+  const observer = new ResizeObserver(update);
+  observer.observe(scroller);
+  for (const tab of scroller.children) observer.observe(tab);
+  update();
+  return observer;
+}
+
+const fades = new WeakMap(); // root → its edgeFade observer (kept out of Alpine's reactive state)
+
 export function views() {
   return {
     naming: false,
@@ -82,6 +109,7 @@ export function views() {
     init() {
       const tabs = this.$refs.tabs;
       if (!tabs) return;
+      fades.set(this.$root, edgeFade(tabs));
       tabs.addEventListener("click", (event) => {
         // A drag that ends on its own tab is no click.
         if (event.target.closest(".is-dragging")) event.preventDefault();
@@ -96,6 +124,10 @@ export function views() {
           postOrder(this.$root, window.location.pathname + window.location.search, "_ui_view", own);
         },
       });
+    },
+    destroy() {
+      fades.get(this.$root)?.disconnect();
+      fades.delete(this.$root);
     },
     startNaming() {
       this.naming = true;
