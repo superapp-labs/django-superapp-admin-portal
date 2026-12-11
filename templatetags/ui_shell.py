@@ -48,16 +48,24 @@ def _sidebar_links(groups: Iterable[Mapping[str, Any]] | None) -> list[str]:
 
 
 def chord_keys(names: Iterable[str], taken: Iterable[str] = ()) -> list[str]:
-    """A key for each name, each key once: the first letter of one of its words, else another of its letters, else
-    "" (no chord). "Payments", "Payouts", "Customers" -> "p", "a", "c"."""
+    """A key for each name, each key once: first the first letter of one of its words, for every name in order (so
+    "Invoices" keeps its "i" even after "Prices"), then another of its letters for the names left, else "" (no
+    chord). "Payments", "Payouts", "Customers" -> "p", "a", "c"."""
+    words = [str(name).lower().split() for name in names]
     used = set(taken)
-    keys = []
-    for name in names:
-        words = [word for word in str(name).lower().split() if word]
-        candidates = [word[0] for word in words] + [char for word in words for char in word[1:]]
-        key = next((char for char in candidates if char.isalnum() and char.isascii() and char not in used), "")
-        used.add(key)
-        keys.append(key)
+    keys = [""] * len(words)
+
+    def claim(index: int, candidates: Iterable[str]) -> None:
+        key = next((char for char in candidates if char.isascii() and char.isalnum() and char not in used), "")
+        if key:
+            used.add(key)
+            keys[index] = key
+
+    for index, parts in enumerate(words):
+        claim(index, [word[0] for word in parts])
+    for index, parts in enumerate(words):
+        if not keys[index]:
+            claim(index, [char for word in parts for char in word[1:]])
     return keys
 
 

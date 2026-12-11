@@ -131,6 +131,7 @@
   /* A chord's keys in a menu ("c" "i"), quiet beside the label. */
   .el-chord { display: inline-flex; flex: none; gap: 3px; margin-left: auto; }
   .el-chord kbd { min-width: 18px; text-align: center; }
+  @media (hover: none) { .el-chord, .el-create-pop .has-hotkey .el-create-kbd { display: none; } } /* no keyboard */
   /* The settings gear in the accent on every settings page. */
   .el-icon-btn.el-top-settings[aria-current="page"] { color: var(--primary-text); }
 

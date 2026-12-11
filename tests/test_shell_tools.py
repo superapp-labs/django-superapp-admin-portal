@@ -41,6 +41,7 @@ class ChordKeyTests(SimpleTestCase):
         self.assertEqual(ui_shell.chord_keys(["Payments", "Payouts", "Customers"]), ["p", "a", "c"])
         self.assertEqual(ui_shell.chord_keys(["Tax rates", "Taxes"], taken={"t"}), ["r", "a"])
         self.assertEqual(ui_shell.chord_keys(["ab", "ab", "ab"]), ["a", "b", ""])
+        self.assertEqual(ui_shell.chord_keys(["Product", "Price", "Invoice"]), ["p", "r", "i"])
 
     def test_ui_within(self):
         self.assertTrue(ui_shell.ui_within("/portal/settings/mail/", "/portal/settings/"))

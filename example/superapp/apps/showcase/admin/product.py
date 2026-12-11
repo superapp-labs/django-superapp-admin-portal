@@ -33,6 +33,7 @@ class PriceInline(SuperAppTabularInline):
 
 @admin.register(Product, site=superapp_admin_site)
 class ProductAdmin(SuperAppModelAdmin):
+    ui_create_description = _("Something you sell, with its prices")  # the Create menu's line
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
     list_display = ("name", "active_badge", "price_count", "unit_label", "created", "public_id_cell")
     list_filter = ("active",)

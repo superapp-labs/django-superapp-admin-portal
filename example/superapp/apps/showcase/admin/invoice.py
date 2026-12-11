@@ -50,6 +50,7 @@ class InvoiceLineInline(SuperAppTabularInline):
 
 @admin.register(Invoice, site=superapp_admin_site)
 class InvoiceAdmin(SuperAppModelAdmin):
+    ui_create_description = _("Bill a customer for one-off items")  # the Create menu's line
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
     list_display = (
         "total_cell",
