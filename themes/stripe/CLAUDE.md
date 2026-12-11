@@ -7,8 +7,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 ## Before you write anything
 
 1. Pick the page template: **Overview**, **List**, **Detail**, **Settings** or **Form** (DESIGN_SYSTEM.md §8). A
-   model admin already gets List, Detail and the add dialog from `SuperAppModelAdmin`; configure it rather than
-   writing templates (`list_display`, `ui_quick_filters`, `ui_summary`, `ui_card_templates`, ... in `ui/admin.py`).
+   model admin already gets List, Detail and adding and editing in a drawer from `SuperAppModelAdmin`; configure it
+   rather than writing templates (`list_display`, `ui_quick_filters`, `ui_summary`, `ui_card_templates`, ... in
+   `ui/admin.py`; `ui_add_container`, `ui_archive_field`, ... in `ui/containers.py`).
 2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/` (names: DESIGN_SYSTEM.md
    §9), the form inputs and charts in `components/` (one row each with an example: `components/README.md`;
    DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
@@ -34,9 +35,14 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Every list row opens its record (a real link in the first cell); every row has a "…" menu.
 - Filters are chips above the table, saved views are count cards, both kept in the URL; "Clear filters" appears
   only while a filter is active. Filters that hide everything say so; they never offer "Add …".
-- Create and edit open in a drawer or dialog over the page; destructive actions confirm, naming the thing.
-- Results of a person's action are toasts ("Customer updated"); lasting conditions are banners; field errors sit
-  under the field.
+- Create and edit open in a container over the page (DESIGN_SYSTEM.md §8 Form): the whole form in the right drawer
+  (`<a href="<change url>?_edit=1" data-ui-drawer>`), one section in a dialog (`?_fieldset=<slug of its title>`
+  with `data-ui-dialog`), confirmations in a small dialog (`data-ui-size="sm"`) naming the thing. A view of your own
+  answers the `X-UI-Container` request with `ui/containers/frame.html` and its form post with `saved()`,
+  `created(obj)`, `go(url)` or the form again (422) (`ui/containers.py`). Never a second layer but a dialog over a
+  drawer; record pages never edit in place.
+- After adding, the new record's page opens; after editing, the page shows the change. Toasts only for results
+  people can't see ("Customer deleted"); lasting conditions are banners; field errors sit under the field.
 - Settings save per section (Cancel + Save, disabled until that section changes) or at once (tiles, boxes); a form
   whose changes leaving would lose gets the leave guard: `data-dirty-guard x-data="elDirtyForm"` and
   `{% include "ui/components/leave_guard.html" %}` (DESIGN_SYSTEM.md §9 "Dirty form", §15).
@@ -64,8 +70,13 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
 - Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
-  `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one module each; class `ui-aside` puts one in the
-  rail), inlines (modules with a mini table and "View all").
+  `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one read-only module each, its pencil edits it in a
+  dialog; class `ui-aside` puts one in the rail), inlines (modules with a mini table and "View all").
+- The drawer's form: fieldsets are its sections (`classes=("collapse",)` for the rarely needed ones), `readonly_fields`
+  a locked strip, an inline's rows summary rows (`ui_summary_fields` on the inline: `(("amount", "currency"),
+  "interval")`; `ui_inline_table = True` keeps an editable table). `ui_archive_field = "active"` (and
+  `ui_archive_text`) adds Archive, and a record in use can then only be archived. A picker offers "+ Add “<typed>”"
+  by itself when the related admin lets the person add.
 - A link to a list filtered by a parent (`?customer__id__exact=12`) shows as a chip by itself; no filter needed.
 
 ## Copy (DESIGN_SYSTEM.md §16)

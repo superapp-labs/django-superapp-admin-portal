@@ -24,7 +24,7 @@ def ui_table_row_menu(context: Any, cl: Any, instance: Any) -> list[Any]:
 
 @register.filter
 def ui_rail_value(field: Any) -> Any:
-    """A field's value in read mode in the summary rail (ui/admin/edit_card.html with `rail`): dates as table cells
+    """A field's value in the summary rail (ui/admin/fieldset_module.html with `rail`): dates as table cells
     show them (ui.table.short_date: "10 Dec, 23:59"), anything else as the main column shows it."""
     import datetime as dt  # noqa: PLC0415
 
