@@ -697,6 +697,13 @@ class UIDetailMixin:
         goes before ("" = after the last one); `aside` puts it on the right."""
         return []
 
+    def get_object_actions(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """The record's actions (ui/record_actions.py ObjectAction): its header buttons, "More actions" and its list
+        row's "…" menu. Default: the Unfold detail actions, Edit, Duplicate, Archive, View history, Delete."""
+        from superapp.apps.admin_portal.ui.record_actions import default_object_actions  # noqa: PLC0415
+
+        return default_object_actions(self, request, obj)
+
     def get_ui_details(self, request: HttpRequest, obj: Any) -> list[Any]:
         from django.contrib.admin.utils import display_for_field, label_for_field, lookup_field  # noqa: PLC0415
 
@@ -717,7 +724,7 @@ class UIDetailMixin:
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], *args: Any, **kwargs: Any
     ) -> HttpResponse:
-        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import record, record_actions  # noqa: PLC0415
 
         obj = context.get("original")
         if self.ui_detail and obj is not None:
@@ -744,7 +751,7 @@ class UIDetailMixin:
                 ui_open_card=self._ui_open_card(request, context["adminform"], modules),
                 ui_first_card=self._ui_first_editable_card(context["adminform"]),
                 ui_card_swap=self.ui_card_swap and not policy.form_scripts(form),
-                ui_detail_actions=self._ui_detail_actions(request, obj),
+                ui_header_actions=record_actions.header_actions(record_actions.object_actions(self, request, obj)),
                 ui_detail_status=self.get_ui_detail_status(request, obj),
             )
         return super().render_change_form(request, context, *args, **kwargs)  # type: ignore[misc, no-any-return]
@@ -766,21 +773,6 @@ class UIDetailMixin:
             if any(not field.is_readonly for line in fieldset for field in line):
                 return str(index)
         return ""
-
-    def _ui_detail_actions(self, request: HttpRequest, obj: Any) -> tuple[list[Any], list[Any]]:
-        """The record's actions, and "Delete" (red, in a dialog) last in its
-        "…" menu for whoever may delete it."""
-        buttons, menu = action_nav(self, request, getattr(self, "actions_detail", ()), obj.pk)
-        delete = self._ui_detail_url("delete", obj.pk)
-        has_delete: Any = getattr(self, "has_delete_permission", None)
-        if delete and has_delete is not None and has_delete(request, obj):
-            if menu:
-                menu.append(MenuItem(separator=True))
-            menu.append(
-                MenuItem(_("Delete"), href=delete, icon="trash", danger=True,
-                         attrs=dialog_attrs(delete))
-            )  # fmt: skip
-        return buttons, menu
 
     def render_delete_form(self, request: HttpRequest, context: dict[str, Any]) -> HttpResponse:
         """What goes with the record, in words ("3 orders", "1 site"),
