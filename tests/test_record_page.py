@@ -597,6 +597,12 @@ class PageBlocksTests(TestCase):
         self.assertIn("el-phone-primary", bar)
         self.assertIn("Edit group", bar)
 
+    def test_only_a_menu_stays_in_the_header_without_a_phone_bar(self):
+        with mock.patch.object(type(related_site._registry[Group]), "ui_edit_action", "menu", create=True):
+            html = self.client.get(self.url).content.decode()
+        self.assertNotIn('class="el-phone-bar"', html)
+        self.assertIn("el-record-head is-menu-only", html)
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class RailTests(TestCase):
