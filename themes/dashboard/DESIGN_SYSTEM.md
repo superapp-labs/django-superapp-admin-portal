@@ -223,9 +223,11 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   - charts: lines draw in left to right (a clip-path reveal, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
   - numbers that change count to the new value (300 ms) rather than jump.
   - a horizontally scrolling table shows soft inset shadows at the edge that has more columns.
-- **Page change**: none. A page shows the moment it arrives, already at its top, as a full page load would (Back
-  and Forward: where it was left); no fade, no scroll anyone sees. Only an answer slower than 300 ms shows the
-  page's skeleton first. Popovers are placed (x-anchor) only once they open, so a page of closed menus costs nothing
+- **Page change** (Stripe's): a page shows the moment it arrives, already at its top, as a full page load would
+  (Back and Forward: where it was left), fading in over 120 ms (`cubic-bezier(0, 0, .4, 1)`; none with reduced
+  motion). When the page's box changes (a list's full width, a record's centred box), the top bar's row fades in
+  with it, so the search never slides or jumps in sight. No scroll anyone sees; nothing waits for the fade. Only an
+  answer slower than 300 ms shows the page's skeleton first. Popovers are placed (x-anchor) only once they open, so a page of closed menus costs nothing
   to show (`themes/base/js/components/anchor.js`).
 - **Don't** animate layout on page load, loop anything but a spinner or shimmer, or delay a click's result.
 
@@ -265,19 +267,21 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   gutter, vertically centred; its mark is a 2 × 14 bar (`--control-edge`) 7 px off the edge that bends into a
   chevron (`--text-3`, 100 ms) on hover and keyboard focus: ‹ to collapse, › (12 px out) to expand, with the
   tooltip "Collapse" / "Expand" to its right; `aria-expanded` is the full sidebar. Phones keep the sheet.
-- **Page width** (Stripe at 1920 px): 40 px gutters (16 on a phone), and **every page starts at the same left edge**,
-  the sidebar + 40, so nothing jumps sideways from page to page (Stripe centres its capped pages; we don't). A
-  **list** (a change list, a history) fills the window, no cap (`--list-max: none`): 1,585 px of content beside the
-  240 px sidebar. **Every other page** (a record, the overview, settings) stops at a 1280 px content box
-  (`--page-max: 1360px` counts the gutters), left-aligned; the settings index's cards stop at 1200. The title sits
+- **Page width** (Stripe's, measured at 1920 px): 40 px gutters (16 on a phone). A **list** (a change list, a
+  history) fills the window, no cap (`--list-max: none`): 1,585 px of content beside the 240 px sidebar. **Every
+  other page** (a record, the overview, settings) is a 1280 px content box (`--page-max: 1360px` counts the
+  gutters), **centred** in the space beside the sidebar (x 433–1713 at 1920, as Stripe's), so a record reads in the
+  middle of the screen instead of leaving a wide empty strip on the right; below 1600 px wide the box fills the
+  space and every page starts at the same edge. The settings index's cards stop at 1200. The scrollbar's gutter is
+  always kept, so a short page and a long one sit on the same line. The title sits
   16 px under the top bar on a list (`--list-pt`), 24 elsewhere (`--page-pt`: the record's breadcrumbs, the overview's
   title).
 - **Nothing that opens moves the page**: drawers, dialogs, menus, the palette and the phone's sidebar lock the
   page's scroll with the scrollbar's gutter kept (`html { scrollbar-gutter: stable }`; no padding on top of it), so
   the content stays where it was to the pixel (`tests/test_shell_layout.py`).
-- **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it, across the window with the
-  page's gutters: the search starts at the content's left edge on every page and the buttons end 40 px from the
-  window's right edge, so neither moves when the page changes. Search: 360 px, 36 px tall,
+- **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it, in the page's own box (Stripe's):
+  the search starts at the content's left edge and the buttons end at its right one, on a list and on a centred
+  page alike; when the box changes, the row fades in with the page (§6 "Page change"). Search: 360 px, 36 px tall,
   `--bg-sub`, radius 8, no border, icon at 12 px, `⌘K` hint; it opens the palette. Right: help, notifications,
   settings as 32 px icon buttons (20 px icons; the gear in the accent on every settings page), then the **create
   button**: a 28 px accent circle with "+" opening the "Create" menu (New customer, New invoice, …, each with a
@@ -305,7 +309,7 @@ item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in
 | Keys | `shell.js`, `themes/base/template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `themes/base/templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
 | Search palette | `themes/base/template_overrides/unfold/helpers/command.html`, `command_results.html`, `themes/base/templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
 | Favicon | `ui/favicon.py`, `SuperAppAdminSite.each_context` | without `SITE_FAVICONS`: `admin:ui_favicon`, the switcher's mark as an SVG (`SITE_SYMBOL` stroked in `--on-primary` on a radius 7 tile in `--primary`), cached a day |
-| Page change | `themes/base/templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page shows the moment it arrives, scrolled to the top before it paints (Back and Forward: to where it was left); after 300 ms without an answer the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`); no fade |
+| Page change | `themes/base/templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page shows the moment it arrives, scrolled to the top before it paints (Back and Forward: to where it was left) and fading in over 120 ms, the top bar's row with it when the page's box changed; after 300 ms without an answer the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`) |
 | Sign-in, errors | `themes/base/templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
 
 ## 8. Page templates

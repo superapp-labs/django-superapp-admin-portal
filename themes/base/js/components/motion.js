@@ -5,9 +5,13 @@
  * - Boosted navigation (the sidebar's links to boost-safe pages) looks like a
  *   page load, only faster: the sidebar marks the page at the click; the new
  *   content shows the moment it arrives, already at the top (the scroll is
- *   set before it paints, never animated), with no fade; in the same frame
- *   the phone drawer closes and focus moves to the page (screen readers hear
- *   it). Unfold's own filter-form set-up runs again. Only an answer that
+ *   set before it paints, never animated), fading in over 120 ms as
+ *   Stripe's does; when the page's box changed (a list's full width, a
+ *   record's centred box: shell.css), the top bar's row fades in with it, so
+ *   the search never jumps sideways in sight. Nothing waits for the fade, and
+ *   with reduced motion there is none. In the same frame the phone drawer
+ *   closes and focus moves to the page (screen readers hear it). Unfold's own
+ *   filter-form set-up runs again. Only an answer that
  *   keeps the person waiting over 300 ms shows the skeleton of the page that
  *   comes first (ui/shell/skeletons.html: the link's data-skeleton, else
  *   "page"): a quicker one would only flash it.
@@ -31,6 +35,9 @@ import { setTree } from "./shell.js";
 
 const SKELETON_DELAY_MS = 300;
 const INSTANT = { top: 0, left: 0, behavior: "instant" };
+const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+const ARRIVING = { duration: 120, easing: "cubic-bezier(0, 0, 0.4, 1)" }; // Stripe's page fade: quick, easing out
+let shownBox = null; // "list" or "page": the box of the page on screen (shell.css --page-cap)
 let latest = null; // the newest boosted request under way: older answers are dropped
 const scrolled = new Map(); // where each page was scrolled to when it was left, by path: Back and Forward return there
 const currentPath = () => window.location.pathname + window.location.search;
@@ -69,6 +76,23 @@ function openOnClick(event) {
   setTree(link.closest(".el-nav-tree"), true);
 }
 
+// A list fills the window; every other page sits in a centred box (shell.css reads the same markup).
+function boxOf(main) {
+  return main?.querySelector(":scope > .el-page > :is(.el-dt-page, .el-skel-toolbar)") ? "list" : "page";
+}
+
+// What just came into the content fades in; the top bar's row too when the page's box changed under it.
+function arrive() {
+  const main = document.getElementById("main-content");
+  if (!main) return;
+  const box = boxOf(main);
+  const moved = shownBox !== null && box !== shownBox;
+  shownBox = box;
+  if (reducedMotion()) return;
+  main.animate(FADE_IN, ARRIVING);
+  if (moved) document.querySelector(".el-top-in")?.animate(FADE_IN, ARRIVING);
+}
+
 // The skeleton of the page a boosted link opens, in the content, while its answer is under way.
 function showSkeleton(kind) {
   const template = document.getElementById(`ui-skel-${kind}`) || document.getElementById("ui-skel-page");
@@ -76,6 +100,7 @@ function showSkeleton(kind) {
   if (!template || !main) return;
   window.scrollTo(INSTANT); // while the old content still lays out: no extra layout
   main.replaceChildren(template.content.cloneNode(true));
+  arrive();
 }
 
 function skeletonSoon(detail) {
@@ -94,6 +119,7 @@ function shown() {
   latest = null;
   shownPath = currentPath();
   markCurrent();
+  arrive();
   const page = document.getElementById("page");
   if (page && window.Alpine) window.Alpine.$data(page)?.closeSide?.();
   document.getElementById("main-content")?.focus({ preventScroll: true });
@@ -101,6 +127,7 @@ function shown() {
 }
 
 export function initMotion() {
+  shownBox = boxOf(document.getElementById("main-content"));
   // The browser's own scroll restoring would run at Back, before the content arrives; we restore after it, and
   // hand full page loads (a reload, another site's Back) back to the browser.
   window.history.scrollRestoration = "manual";

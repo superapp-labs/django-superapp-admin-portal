@@ -29,15 +29,15 @@ class PageWidthTests(SimpleTestCase):
         super().setUpClass()
         cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
 
-    def test_every_page_starts_at_the_same_left_edge(self):
-        # A capped page is left-aligned, never centred, and the top bar spans the window with the page's gutters:
-        # the search sits at the content's left edge on every page and nothing moves sideways between pages.
+    def test_a_capped_page_and_the_top_bar_share_one_centred_box(self):
+        # Stripe's: a record, the overview or settings is centred beside the sidebar, and the top bar takes the same
+        # box, so the search starts at the content's left edge and the buttons end at its right one.
         page = "".join(rules(self.css, ".el-page"))
         self.assertIn("max-width:var(--page-cap)", page)
-        self.assertNotIn("margin:0 auto", page)
+        self.assertIn("margin:0 auto", page)
         top = "".join(rules(self.css, ".el-top-in"))
-        self.assertNotIn("max-width", top)
-        self.assertNotIn("margin:0 auto", top)
+        self.assertIn("max-width:var(--page-cap)", top)
+        self.assertIn("margin:0 auto", top)
         self.assertIn("var(--page-px)", top)
 
     def test_a_list_fills_the_window(self):
@@ -79,8 +79,13 @@ class NothingMovesThePageTests(SimpleTestCase):
 
 
 class PageChangeTests(SimpleTestCase):
-    """A boosted page change looks like a page load, only faster: no fade, no settle wait, and closed popovers cost
-    nothing to show (motion.js, anchor.js; themes/dashboard/DESIGN_SYSTEM.md §6 "Page change")."""
+    """A boosted page change looks like a page load, only faster: a short fade as Stripe's, no settle wait, and
+    closed popovers cost nothing to show (motion.js, anchor.js; themes/dashboard/DESIGN_SYSTEM.md §6 "Page change")."""
+
+    def test_the_page_fades_in_as_stripes(self):
+        js = (THEME / "ui.js").read_text(encoding="utf-8")
+        self.assertIn('duration:120,easing:"cubic-bezier(0, 0, 0.4, 1)"', js)
+        self.assertIn('querySelector(".el-top-in")', js)  # the top bar's row, when the page's box changed
 
     def test_no_view_transition(self):
         sidebar = (OVERRIDES / "admin" / "nav_sidebar.html").read_text(encoding="utf-8")
