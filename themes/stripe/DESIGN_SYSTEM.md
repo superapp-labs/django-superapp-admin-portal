@@ -250,6 +250,36 @@ with its own Cancel and Save (or choices that apply at once).
 header (title, close), body (sections), sticky footer (Cancel · primary). Multi-step: steps in the footer, the last
 step's button primary.
 
+**Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, README.md "Document
+editor"): the whole window, no shell. A 68 px top bar (white, 1 px bottom border): ✕ (to the record's page, or the
+list), a divider, the title 14/20 500 ("Create invoice" → "Edit invoice"), then on the right the autosave status
+in `--text-3` ("Draft saved at 14:20"), "Hide preview" (secondary) and the primary "Review invoice" (⌘↵). Two panes
+that scroll on their own: the form (sections 20/28 700 with a 14/20 `--text-2` line, fields as §11, a column of at
+most 608 px centred) and the preview on `--bg-sub` (tabs, then the document on white paper with `--sh-2` in an
+iframe; "Loading preview…" after 200 ms). Fields after the key field are dimmed (.5) and inert until it is set.
+Line items: summary rows ("Design retainer × 1 …… €1,200.00 ✎"), then the "Find or add an item" combobox (first
+option "+ Add “<typed>” as a new line item", then catalogue matches with their price); a line opens in place as
+"Item details" with the live sum on the right ("€1,200.00 × 1 = €1,200.00"), Remove item (red link) left, Cancel ·
+"Add and add another" · "Add item" right, while every other section fades behind an 80 % overlay (300 ms). The
+primary waits (disabled) until the key field is set and while a line is open. On a phone the preview is a pane of
+its own behind "Show preview"; under 480 px the title leaves the bar. Built as `ui/editor/editor.html` (`.el-ed`,
+`.el-ed-top`, `.el-ed-panes`, `.el-ed-section`, `.el-ed-line`, `.el-ed-finder`) with `js/components/editor.js`
+`elEditor` / `elPreview`. **Review** (before it goes out): a 944 px dialog, the options on the left (300 px) as a
+segmented control over the chosen one's description in a bordered panel, the preview on the right on `--bg-sub`;
+Cancel and the primary, whose words follow the choice ("Finalise" / "Finalise and send"); sending is never the
+default. **Preview documents** extend `ui/editor/document.html` and use only `.el-doc-*` (`el-doc-paper`, `-head`,
+`-title`, `-meta`, `-mark`, `-parties`, `-amount`, `-table`, `-totals`, `-memo`, `-foot`; an email: `el-doc-mail`,
+`-mail-card`, `-mail-amount`, `-button`).
+
+**Derived document** (made from another: a credit note from an invoice): a page in the shell, the page header
+(crumbs to the source, the title, one line of purpose), then one card of at most 880 px: a grey body in sections
+divided by 1 px lines (the source: "Invoice ACME-0042 [Open]" + "Billed to Orbit Labs · €1,500.00"; the reason,
+required; the items as a table with a box per row and the header box for all, quantity and amount inputs, live
+totals right-aligned: "Credit note total", then "Invoice balance" with "Amount due", "−total", "Amount due after
+credit note" bold; the memo; email, unticked), and a white footer: what is wrong (the same errors as under the
+fields, in a critical banner), Cancel · the primary (disabled while errors stand). After it, the source's page.
+On a phone the unit price and the currency code leave the table. `.el-derived*`, `elDerivedTotals`.
+
 **First run**: a hero (40/48 title, 20/28 lead, primary "Continue setup") plus 3 cards of ways to start, and the
 floating setup guide (bottom right: title, progress bar in accent, "Next: <link>", expand/close).
 
@@ -283,6 +313,8 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
 | **Toast** (§13) | dark, bottom centre. |
 | **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. The add dialog (`ui/admin/add_body.html`: `.el-add-head`, sticky `.el-add-foot`, a bottom sheet on a phone) and the delete confirmation (`delete_body.html`: "Delete customer Jane Diaz?", red "Delete customer"). |
+| **Wizard** (status change) | A change with consequences, step by step in the right drawer: 385 px, 730 px on the last step with the summary column (345 px on `--bg-sub`, full height: the record, what it adds "✓ €1,200.00 payment applied", "Status: [Open] to [Paid]", rows "Unpaid balance €0.00"). Header: the eyebrow 12/16 `--text-3` "Change invoice status · Step 2 of 3", the step's title 20/28 700, ×. Choices as radio cards with a line each; a caution (warn banner) above the footer where it can't be undone ("Voiding is permanent."). Footer right: Cancel on the first step, then Back; Next, and Confirm on the last (⌘↵). After Confirm the drawer closes and the record page shows the change and its timeline event; no toast. On a phone the whole screen, the summary under the fields. |
+| **Pending toast** | A dark toast with a spinner for a request whose result opens elsewhere ("Duplicating…", under 30 characters); it stays until the next page. |
 | **Dirty form** (unsaved changes) | A form that knows it was changed: its Save and Cancel are disabled until then, Cancel puts the starting values back. While one on the page has changes, leaving (a link, the sidebar, a boosted page change, Back or Forward, another form that loads a page) asks in a small centred dialog (400 px, radius 12, the scrim): "Leave without saving changes?" / "If you leave this page now, you will lose your changes." / "Resume editing" (secondary, focused; also Esc and a click beside it) and "Leave page" (destructive; "Leave settings" on settings pages). A reload or closing the tab gets the browser's own question. A form that comes back with errors starts as changed, and Cancel still returns to what was saved. |
 
 Where each one is (the gallery shows them with their arguments):
@@ -306,6 +338,10 @@ Where each one is (the gallery shows them with their arguments):
 | Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
 | Dialog / drawer | `#modal-content.el-dialog` (Unfold's modal), `ui/components/drawer.html`. |
+| Editor | `ui_editor = "document"` on the admin (README.md "Document editor"): `ui/editor/editor.html`, `form.html`, `lines.html`, `line.html`, `preview_frame.html`, `review_dialog.html`; previews extend `ui/editor/document.html`. |
+| Wizard | `ui_wizards` + a `ui.wizard.Wizard` (README.md "Status wizards"): `ui/wizard/body.html` (a container frame), `_step.html`, `summary.html`; `wizard_action()` for the record's actions. |
+| Derived document | `.el-derived` form > `.el-derived-body` > `.el-derived-sec`s, `.el-derived-foot`; the items table `.el-derived-table` inside `x-data="elDerivedTotals"` (`data-currency`, `data-base`; rows `data-derived-row data-unit`, `[data-derived-pick]`, `[data-derived-qty]`, `[data-derived-amount]`; outputs `[data-derived-total]`, `[data-derived-minus]`, `[data-derived-after]`; `[data-derived-summary]`, `[data-derived-submit]`). |
+| Pending toast | `data-ui-pending="Duplicating…"` on a form or its submit button (`js/components/pending.js`). |
 | Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `frontend/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
 
 ## 10. Data tables
@@ -418,6 +454,12 @@ row each with an example: [components/README.md](../../components/README.md)). S
 - **Confirm** before anything costly or irreversible: a dialog naming the thing ("Delete customer Jane Diaz?"), what
   happens, Cancel + a destructive button repeating the verb ("Delete customer").
 - **Errors** say what failed and what to do ("The payment provider didn't answer. Try again in a minute.").
+- **Saving as you go** (an editor with autosave): the top bar says "Saving…", then "Draft saved at 14:20", or "Couldn't
+  save. Check the highlighted fields." with the fields marked; never a toast. Leaving needs no question.
+- **Pending** (a request whose result opens elsewhere: Duplicate): a pending toast with a spinner ("Duplicating…")
+  until the next page.
+- **A step that can't run** (a wizard on a record in the wrong status): the drawer says why in a critical banner and
+  offers no Next; the record's action shows disabled with that reason as its tooltip.
 
 ## 14. Notifications
 

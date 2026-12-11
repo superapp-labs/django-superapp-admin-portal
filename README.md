@@ -281,6 +281,109 @@ over `MAX_FILE_BYTES` (256 KB) or `MAX_FILE_LINES` (4000), or past the page's `P
 as "too large to compare here". The script (folding, the side-by-side switch) is in the theme's bundle; without it
 everything is shown.
 
+### Document editor
+
+Records that are documents with an output (an invoice and its PDF and email) are created and edited on a
+full-page focus editor with a live preview, then reviewed in a dialog before they go out, as Stripe's invoice editor
+(`ui/editor.py`; the showcase's invoices use every part):
+
+```python
+class InvoiceAdmin(SuperAppModelAdmin):
+    ui_editor = "document"
+    ui_editor_key_field = "customer"   # the rest waits for it
+    ui_editor_autosave = True          # the key field creates a draft; each change saves it
+    ui_editor_fieldsets = (
+        (_("Customer"), {"fields": ("customer",)}),
+        (_("Items"), {"fields": (), "classes": ("ui-lines",)}),   # where the line items go
+        (_("Additional options"), {"fields": ("memo", "footer")}),
+    )
+    ui_duplicate = True
+    inlines = [InvoiceLineInline]      # ui_line_fields = ("description", "quantity", "unit_amount")
+
+    def get_preview_tabs(self, request, obj):
+        return [PreviewTab("pdf", _("PDF"), "showcase/invoice/preview_pdf.html")]
+
+    def get_review_options(self, request, obj):
+        return [ReviewOption("finalize", _("Finalise only"), _("Finalise")),
+                ReviewOption("send", _("Finalise and send"), _("Finalise and send"))]
+
+    def review_document(self, request, obj, mode, data):
+        invoices.finalize(obj.pk, send=mode == "send", request=request)
+```
+
+- "Add" (`add/`) and `<pk>/edit/` are the editor: a 68 px top bar (✕, the title, "Draft saved at 14:20", "Hide
+  preview", the primary "Review invoice"), the form in a centred column and the preview (one server template per
+  tab, in an iframe, drawn again from the form ~500 ms after each change, nothing saved). The change URL stays the
+  record's page; ✕ goes there. It is the admin's own change form underneath: validation, permissions, `save_model`
+  / `save_related`, the history, the audit trail and `ui_seen` work as on every page.
+- Without autosave the editor asks before leaving with changes (the unsaved-changes guard).
+- An inline with `ui_line_fields = (title, quantity, price)` becomes line items: summary rows, "Find or add an item"
+  (`get_editor_catalogue(request, query)` → `CatalogueItem(label, hint, values)`), a sub-form in place with the live
+  sum ("€1,200.00 × 1 = €1,200.00") while the rest fades.
+- Review (`<pk>/review/`): a 944 px dialog, the options as a segmented choice, the preview beside it; the primary's
+  words follow the choice; `review_document` does the work, then the record's page. Sending is a choice, never the
+  default.
+- Duplicate (`<pk>/duplicate/`, POST): `duplicate_object` (default: the fields and the line items), then the copy's
+  editor; the record's "Duplicate" action says "Duplicating…" meanwhile.
+
+| Option | Default | What it does |
+|---|---|---|
+| `ui_editor` | `None` | `"document"`: add and edit on the editor. |
+| `ui_editor_key_field` | `None` | The field everything after waits for (dimmed, inert) until it has a value. |
+| `ui_editor_autosave` | `False` | The key field creates the record as a draft and every committed change saves it. |
+| `ui_editor_fieldsets` | the admin's fieldsets without `ui-aside` ones | The editor's sections; a `ui-lines` fieldset with no fields holds the line items. |
+| `ui_editor_add_title` / `ui_editor_change_title` | "Create <name>" / "Edit <name>" | The top bar's title. |
+| `ui_editor_submit_label` | "Review <name>" ("Save <name>" without review options) | The primary's words. |
+| `ui_editor_edit_label` | the record's "Edit <name>" | The record action that opens the editor while `get_editor_disabled_reason` allows. |
+| `ui_editor_currency_field` | `"currency"` | The field the line items' sums take their currency from. |
+| `ui_editor_template` | `"ui/editor/editor.html"` | The editor's page. |
+| `ui_review_form` | a `mode` choice of the options | The review dialog's form (a `mode` field and the options' own fields). |
+| `ui_duplicate` | `False` | Offers "Duplicate <name>" (`<app>_<model>_duplicate`). |
+
+Hooks: `get_preview_tabs`, `get_preview_context(request, obj, lines)`, `get_editor_catalogue`,
+`get_editor_disabled_reason(request, obj)` (why a record stays off the editor, e.g. a finalised invoice),
+`format_line_amount`, `get_review_options`, `get_review_title`, `review_document`, `duplicate_object`. A preview
+template extends `ui/editor/document.html` and draws with the `el-doc-*` classes (DESIGN_SYSTEM.md §8).
+
+### Status wizards
+
+A change of status with consequences (mark an invoice paid, void it) is asked step by step in the drawer, each step
+one Django form, a summary column on the last ("Status: Open → Paid", "Unpaid balance €0.00") (`ui/wizard.py`):
+
+```python
+class InvoiceStatusWizard(Wizard):
+    eyebrow = _("Change invoice status")
+
+    def steps(self, answers):            # the path so far; it may branch on earlier answers
+        path = [Step("mark", _("Mark invoice as"), MarkStatusForm)]
+        if answered(answers, "mark", "status") == "void":
+            path.append(Step("void", _("Mark invoice as void"), NoteForm, summary=True,
+                             notice=_("Voiding is permanent.")))
+        return path
+
+    def summary(self, answers): ...      # {"title", "from", "to", "rows", "events"}
+    def done(self, answers): ...         # the change itself, in one transaction
+
+class InvoiceAdmin(SuperAppModelAdmin):
+    ui_wizards = {"status": InvoiceStatusWizard}
+
+    def get_object_actions(self, request, obj):
+        actions = super().get_object_actions(request, obj)
+        return [*actions, self.wizard_action(request, obj, "status", _("Void invoice"),
+                                             group=_("Change invoice status"), answers={"mark__status": "void"})]
+```
+
+`<pk>/wizard/<name>/` answers a container frame: 385 px, 730 px with the summary; "Change invoice status · Step 2
+of 3"; Cancel on the first step, then Back, Next, and Confirm on the last. Earlier answers travel as hidden fields
+and are checked again on Confirm; `?<step>-<field>=value` answers a step in advance (the record's "Void invoice"
+opens at the void step). A step with errors comes back with them (422); a `ValidationError` from `done` shows above
+the form; Confirm closes the drawer and the record page shows the change (`containers.saved()`). Opened directly it
+is a page. Only whoever may change the record may use it, and only while `disabled_reason()` says nothing.
+
+| Option | Default | What it does |
+|---|---|---|
+| `ui_wizards` | `{}` | The admin's wizards by name: `{"status": InvoiceStatusWizard}` (`<app>_<model>_wizard`). |
+
 ### Import and export
 
 ![Import dialog](docs/screenshots/theme-import-dialog.png)

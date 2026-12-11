@@ -40,6 +40,16 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Settings save per section (Cancel + Save, disabled until that section changes) or at once (tiles, boxes); a form
   whose changes leaving would lose gets the leave guard: `data-dirty-guard x-data="elDirtyForm"` and
   `{% include "ui/components/leave_guard.html" %}` (DESIGN_SYSTEM.md §9 "Dirty form", §15).
+- A record that is a document with an output (an invoice, a quote) is created and edited on the editor, not a
+  drawer: `ui_editor = "document"`, the key field first (`ui_editor_key_field`), `ui_editor_autosave` for drafts,
+  a preview template per output (`get_preview_tabs`), the review's options (`get_review_options`; sending is a
+  choice, never the default) and `review_document` (README.md "Document editor").
+- A status change with consequences (mark paid, void) is a wizard in the drawer, not a confirm: `ui_wizards` and a
+  `Wizard` whose steps are Django forms and whose `done` calls the service; offer it from `get_object_actions` with
+  `wizard_action(...)`, chosen by the record's status (README.md "Status wizards").
+- A document made from another (a credit note from an invoice) is a derived-document page (DESIGN_SYSTEM.md §8):
+  the source summarised on top, required reason, the items with live totals, errors under the fields and in the
+  footer, then back to the source.
 - To tell people about something that happened away from their screen (a failed payout, an export that is ready),
   use `notify()` (`from superapp.apps.admin_portal.notifications import notify`): it reaches their bell and its
   panel, respecting what they turned off. Never write `Notification` rows yourself (README.md "Notifications").
@@ -63,6 +73,8 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `list_filter` (chips + the Filter sheet), `search_fields` (the placeholder names them, or
   `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
+- Documents: `ui_editor*`, `ui_review_form`, `ui_duplicate` (README.md "Document editor"); status changes:
+  `ui_wizards` (README.md "Status wizards").
 - Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
   `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one module each; class `ui-aside` puts one in the
   rail), inlines (modules with a mini table and "View all").
