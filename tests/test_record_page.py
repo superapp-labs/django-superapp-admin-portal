@@ -1,15 +1,25 @@
 """The record page (themes/stripe/DESIGN_SYSTEM.md §8 Detail; ui/record.py, ui/record_actions.py, ui/timeline.py):
 its actions (the default list, permissions, the header's split, the row menu), and the page that renders them."""
 
+import datetime as dt
+
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.template import Context, Template
+from django.db import connection
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
+
+from ..audit import record
 
 from ..ui.models import ColumnChoice
+from ..ui.notes import Note, render_note
+from ..ui.record import time_html
 from ..ui.record_actions import ObjectAction, header_actions, object_actions, row_menu
+from ..ui.timeline import timeline
 from .urls_record import USERNAME, actions_site, state_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_record"
@@ -255,3 +265,166 @@ class RelatedTableTests(TestCase):
         self.client.force_login(viewer)
         response = self.client.get(reverse("record_related_test:auth_group_change", args=[self.group.pk]))
         self.assertFalse(any(m.key.startswith("related") for m in response.context["ui_table_modules"]))
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class ReadOnlyPageTests(TestCase):
+    """The record page shows; the change view's other requests are the form."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        self.group = Group.objects.create(name="Editors")
+        self.url = reverse("record_actions_test:auth_group_change", args=[self.group.pk])
+
+    def test_the_page_is_read_only_with_a_pencil_per_fieldset(self):
+        response = self.client.get(self.url)
+        self.assertTrue(response.context["ui_record"])
+        body = response.content.decode().split('id="ui-detail"')[1]
+        self.assertNotIn('name="name"', body)  # no field to type in
+        self.assertIn(f'href="{self.url}?_edit=1" data-ui-drawer', body)  # an unnamed fieldset: the whole form
+        self.assertNotIn("auth.Permission.None", body)  # a many-to-many value in words
+        self.assertIn('hx-trigger="ui:saved from:body"', response.content.decode())
+
+    def test_edit_fieldset_post_and_container_requests_get_the_form(self):
+        for query, headers in (({"_edit": "1"}, {}), ({"_fieldset": "x"}, {}), ({}, {"X-UI-Container": "drawer"})):
+            with self.subTest(query=query, headers=headers):
+                response = self.client.get(self.url, query, headers=headers)
+                self.assertNotIn("ui_record", response.context)
+                self.assertContains(response, 'name="name"')
+
+    def test_the_content_alone_for_its_own_refresh(self):
+        response = self.client.get(self.url, headers={"HX-Request": "true", "HX-Target": "ui-detail"})
+        html = response.content.decode()
+        self.assertTrue(html.lstrip().startswith('<div id="ui-detail"'))
+        self.assertIn('id="ui-detail-head" hx-swap-oob="true"', html)
+
+    def test_queries_dont_grow_with_related_rows(self):
+        def count():
+            with CaptureQueriesContext(connection) as captured:
+                self.client.get(reverse("record_related_test:auth_group_change", args=[self.group.pk]))
+            return len(captured)
+
+        for index in range(6):
+            self.group.user_set.add(_user(f"first{index}"))
+        count()  # warm: content types, the session
+        few = count()
+        for index in range(12):
+            self.group.user_set.add(_user(f"more{index}"))
+        self.assertEqual(count(), few)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class TimelineTests(TestCase):
+    """ui/timeline.py: notes, audit events and the admin's log, one entry per save."""
+
+    def setUp(self):
+        self.boss = _user("boss", is_superuser=True)
+        self.client.force_login(self.boss)
+        self.group = Group.objects.create(name="Editors")
+        self.url = reverse("record_actions_test:auth_group_change", args=[self.group.pk])
+
+    def test_one_entry_per_save_with_the_logs_words(self):
+        data = {"name": "Writers", "_ui_seen": ""}
+        self.client.post(self.url + "?_edit=1", data)
+        entries = timeline(_request(self.boss), self.group)
+        changes = [e for e in entries if e.kind == "change"]
+        self.assertEqual(len(changes), 1)  # the audit entry and the LogEntry of one save
+        self.assertIn("Name", str(changes[0].body))
+        self.assertEqual([e.kind for e in entries if e.kind == "created"], [])  # no creation timestamp on a group
+
+    def test_events_with_their_summary_and_names_only_for_audit_readers(self):
+        record("shop.group_sent", obj=self.group, request=_request(self.boss), details={"summary": "To 3 people"})
+        event = next(e for e in timeline(_request(self.boss), self.group) if e.kind == "event")
+        self.assertEqual((event.title, event.body, event.tone), ("Shop: group sent", "To 3 people", "ok"))
+        self.assertIn("boss", event.by)
+        viewer = _user("viewer", "view_group")
+        hidden = next(e for e in timeline(_request(viewer), self.group) if e.kind == "event")
+        self.assertEqual((hidden.by, hidden.href), ("A person", ""))
+
+    def test_notes_are_signed_and_newest_first(self):
+        Note.objects.create(record=self.group, author=self.boss, body="First")
+        Note.objects.create(record=self.group, author=self.boss, body="**Second**")
+        notes = [e for e in timeline(_request(self.boss), self.group) if e.kind == "note"]
+        self.assertEqual([str(e.body) for e in notes], ["<strong>Second</strong>", "First"])
+        self.assertTrue(all("boss" in e.by for e in notes))
+
+    def test_a_note_is_escaped_before_it_is_marked(self):
+        self.assertEqual(str(render_note("<b>x</b> **y** _z_\nnext")), "&lt;b&gt;x&lt;/b&gt; <strong>y</strong> <em>z</em><br>next")
+
+    def test_the_history_page_reads_it(self):
+        Note.objects.create(record=self.group, author=self.boss, body="Called them")
+        response = self.client.get(reverse("record_actions_test:auth_group_history", args=[self.group.pk]))
+        self.assertContains(response, "Called them")
+
+    def test_dates_show_the_project_zone_and_utc(self):
+        moment = timezone.make_aware(dt.datetime(2001, 2, 24, 10, 44))
+        html = str(time_html(moment))
+        self.assertIn(">24 Feb 2001, 10:44<", html)
+        self.assertIn("<span>UTC</span><span>09:44</span>", html)
+        self.assertIn('data-zone="Europe/Berlin"', html)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class NoteViewTests(TestCase):
+    """Notes (`ui_notes`): writing needs the right to change the record; deleting is the author's."""
+
+    def setUp(self):
+        self.boss = _user("boss", is_superuser=True)
+        self.client.force_login(self.boss)
+        self.group = Group.objects.create(name="Editors")
+
+    def _url(self, name, *args):
+        return reverse(f"record_actions_test:auth_group_{name}", args=[self.group.pk, *args])
+
+    def test_adding_answers_the_activity_and_the_pinned_note(self):
+        response = self.client.post(self._url("note_add"), {"body": "Called **them**"}, headers={"HX-Request": "true"})
+        html = response.content.decode()
+        self.assertTrue(html.lstrip().startswith('<section class="el-module el-activity" id="ui-activity"'))
+        self.assertIn('<div id="ui-rail-note" hx-swap-oob="true">', html)
+        self.assertIn("Called <strong>them</strong>", html)
+        note = Note.objects.on(self.group).get()
+        self.assertEqual((note.author, note.pinned), (self.boss, True))
+
+    def test_without_javascript_back_to_the_record(self):
+        response = self.client.post(self._url("note_add"), {"body": "Hello"})
+        change = reverse("record_actions_test:auth_group_change", args=[self.group.pk])
+        self.assertRedirects(response, f"{change}#ui-activity", fetch_redirect_response=False)
+
+    def test_an_empty_note_comes_back_with_its_error(self):
+        response = self.client.post(self._url("note_add"), {"body": "  "}, headers={"HX-Request": "true"})
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertFalse(Note.objects.exists())
+
+    def test_only_who_may_change_the_record_writes_and_pins(self):
+        note = Note.objects.create(record=self.group, author=self.boss, body="Mine")
+        self.client.force_login(_user("viewer", "view_group"))
+        self.assertEqual(self.client.post(self._url("note_add"), {"body": "Hi"}).status_code, 403)
+        self.assertEqual(self.client.post(self._url("note_pin", note.pk)).status_code, 403)
+        page = self.client.get(reverse("record_actions_test:auth_group_change", args=[self.group.pk]))
+        self.assertNotContains(page, "Add note")
+        self.assertNotContains(page, self._url("note_pin", note.pk))
+
+    def test_pinning_and_deleting(self):
+        note = Note.objects.create(record=self.group, author=self.boss, body="Mine")
+        self.client.post(self._url("note_pin", note.pk), headers={"HX-Request": "true"})
+        note.refresh_from_db()
+        self.assertFalse(note.pinned)
+        dialog = self.client.get(self._url("note_delete", note.pk), headers={"X-UI-Container": "dialog"})
+        self.assertContains(dialog, "Delete this note?")
+        response = self.client.post(self._url("note_delete", note.pk), headers={"HX-Request": "true"})
+        self.assertEqual((response.status_code, response["HX-Trigger"]), (204, "ui:saved"))
+        self.assertFalse(Note.objects.exists())
+
+    def test_only_its_author_deletes_a_note(self):
+        note = Note.objects.create(record=self.group, author=self.boss, body="Mine")
+        self.client.force_login(_user("editor", "view_group", "change_group"))
+        self.assertEqual(self.client.post(self._url("note_delete", note.pk)).status_code, 403)
+        self.assertTrue(Note.objects.exists())
+
+    def test_a_note_of_another_record_is_not_found(self):
+        other = Group.objects.create(name="Others")
+        note = Note.objects.create(record=other, author=self.boss, body="Theirs")
+        self.assertEqual(self.client.post(self._url("note_pin", note.pk)).status_code, 404)
+
+    def test_get_is_refused(self):
+        self.assertEqual(self.client.get(self._url("note_add")).status_code, 405)

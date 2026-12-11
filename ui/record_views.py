@@ -20,12 +20,11 @@ from typing import TYPE_CHECKING, Any
 from django import forms
 from django.contrib.admin.utils import unquote
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
-from django.views.decorators.http import require_POST
 
 from superapp.apps.admin_portal.ui import timeline
 from superapp.apps.admin_portal.ui.htmx import is_htmx
@@ -39,6 +38,19 @@ SHOWN = 10
 METADATA_MAX_PAIRS = 50
 METADATA_KEY_MAX = 40
 METADATA_VALUE_MAX = 500
+
+
+def post_only(view: Any) -> Any:
+    """A view of the admin's (model_admin, request, ...) that only takes a POST (405 for anything else)."""
+    from functools import wraps  # noqa: PLC0415
+
+    @wraps(view)
+    def wrapped(model_admin: Any, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        return view(model_admin, request, *args, **kwargs)  # type: ignore[no-any-return]
+
+    return wrapped
 
 
 def record_or_404(model_admin: Any, request: HttpRequest, object_id: str) -> Any:
@@ -130,7 +142,7 @@ def _activity_response(model_admin: Any, request: HttpRequest, obj: Any, **extra
     return TemplateResponse(request, "ui/record/activity_response.html", context)
 
 
-@require_POST
+@post_only
 def note_add(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResponse:
     from superapp.apps.admin_portal.ui.notes import Note  # noqa: PLC0415
 
@@ -144,7 +156,7 @@ def note_add(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResp
     return _activity_response(model_admin, request, obj)
 
 
-@require_POST
+@post_only
 def note_pin(model_admin: Any, request: HttpRequest, object_id: str, note_id: int) -> HttpResponse:
     from superapp.apps.admin_portal.ui.notes import Note  # noqa: PLC0415
 

@@ -219,8 +219,9 @@ class Module:
     title: Any
     rows: list[Row] = field(default_factory=list)
     description: Any = ""
-    edit: str = ""  # the pencil: this fieldset's form, in a dialog
+    edit: str = ""  # the pencil: this fieldset's form in a dialog (the whole form in the drawer when it has no name)
     edit_label: str = ""
+    edit_container: str = "dialog"
     aside: bool = False
     template: str = ""  # the admin's own template for its rows (ui_card_templates)
     after: str = ""  # more under its rows (ui_card_after)
@@ -265,11 +266,29 @@ def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: A
         return format_html('<a class="el-link" href="{}">{}</a>', href, related) if href else str(related)
     if isinstance(found, models.EmailField) and raw:
         return _copyable(raw)
+    if isinstance(found, models.ManyToManyField) and not _masked(admin_field):
+        return _many(getattr(obj, found.name).all())
     value = admin_field.contents() if admin_field.is_readonly else ui_value(admin_field.field)
     return EMPTY if value is None or strip_tags(str(value)).strip() in ("", "-") else value
 
 
 EMPTY = "—"
+# Related records a many-to-many value names before "and 3 more".
+MANY_SHOWN = 5
+
+
+def _many(queryset: Any) -> Any:
+    """A many-to-many value as words: "Editors, Writers and 3 more" (one query), "—" for none."""
+    found = list(queryset[: MANY_SHOWN + 1])
+    if not found:
+        return EMPTY
+    names = ", ".join(str(item) for item in found[:MANY_SHOWN])
+    if len(found) <= MANY_SHOWN:
+        return names
+    more = queryset.count() - MANY_SHOWN
+    return ngettext("%(names)s and %(count)d more", "%(names)s and %(count)d more", more) % {
+        "names": names, "count": more,
+    }  # fmt: skip
 
 
 def _masked(admin_field: Any) -> bool:
@@ -341,6 +360,7 @@ def fieldset_modules(
                 description=fieldset.description or "",
                 edit=pencil,
                 edit_label=_("Edit %(name)s") % {"name": str(title).lower()} if pencil else "",
+                edit_container="dialog" if fieldset_slug(name) else "drawer",
                 aside="ui-aside" in (fieldset.classes or ""),
                 template=template,
                 after=after.get(str(name), ""),
@@ -442,6 +462,18 @@ def _row_link(model_admin: Any, request: HttpRequest, row: Any) -> tuple[str, bo
     return related_link(model_admin, request, row), True
 
 
+def _prefetch_shown(formset: Any, forms: list[Any]) -> None:
+    """The records the shown rows name (their foreign keys), in one query per field rather than one per row."""
+    model = formset.formset.model
+    parent = getattr(formset.formset, "fk", None)
+    names = [
+        found.name for found in model._meta.concrete_fields
+        if isinstance(found, models.ForeignKey) and found != parent and found.name in formset.formset.form.base_fields
+    ]  # fmt: skip
+    if names and forms:
+        models.prefetch_related_objects([form.original for form in forms], *names)
+
+
 def inline_modules(model_admin: Any, request: HttpRequest, obj: Any, inline_admin_formsets: Any) -> list[TableModule]:
     """Each inline as a compact table of its saved rows (the first five): Django's formset of the inline, whose rows
     come from the inline's own `get_queryset(request)`. An inline this person may not view isn't shown."""
@@ -450,6 +482,7 @@ def inline_modules(model_admin: Any, request: HttpRequest, obj: Any, inline_admi
         if not formset.opts.has_view_permission(request, obj):
             continue
         saved = [form for form in formset if getattr(form, "original", None) is not None]
+        _prefetch_shown(formset, saved[:INLINE_ROWS])
         columns: list[Any] = []
         rows = []
         menus = False
