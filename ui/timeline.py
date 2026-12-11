@@ -55,6 +55,16 @@ class TimelineEntry:
     tone: str = "neutral"
     href: str = ""
     note: Note | None = field(default=None, compare=False)
+    # Its icon (ui/icons.py); none: one for its kind and tone (shown_icon).
+    icon: str = ""
+
+    @property
+    def shown_icon(self) -> str:
+        if self.icon:
+            return self.icon
+        if self.kind != "event":
+            return {"note": "message", "created": "plus", "change": "edit"}[self.kind]
+        return {"ok": "check", "bad": "error", "warn": "warning", "info": "info"}.get(self.tone, "history")
 
 
 def _names_shown(request: HttpRequest) -> bool:

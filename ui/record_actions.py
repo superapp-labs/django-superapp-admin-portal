@@ -5,7 +5,7 @@ Detail, §9 "Object actions"; README.md "Admin theme").
 
 The default list (`default_object_actions`): the admin's Unfold `actions_detail` (its `actions_row` when it has no
 detail actions), "Edit <name>" (the change form in the drawer), "Duplicate <name>" (with `ui_duplicate` and a
-`<app>_<model>_duplicate` URL), "Archive <name>" / "Unarchive <name>" (with `ui_archive_field`: ui/containers.py's
+`<app>_<model>_duplicate` URL; "Edit" goes in the menu with `ui_edit_action = "menu"` and away with False), "Archive <name>" / "Unarchive <name>" (with `ui_archive_field`: ui/containers.py's
 `<app>_<model>_archive` dialog), "View history" and "Delete <name>" (on the record page disabled, with the reason,
 while other records keep it: containers.delete_blocked): each only for whoever may do it. An admin overrides the method to make the list
 depend on the record's state (Refund when succeeded, Capture / Cancel when uncaptured), usually starting from
@@ -203,9 +203,10 @@ def default_object_actions(model_admin: Any, request: HttpRequest, obj: Any) -> 
     name = str(model_admin.model._meta.verbose_name)
     record_group = _("Actions")
     actions = _unfold_actions(model_admin, request, obj)
-    if model_admin.has_change_permission(request, obj) and (url := edit_url(model_admin, obj)):
+    placed = getattr(model_admin, "ui_edit_action", True)
+    if placed and model_admin.has_change_permission(request, obj) and (url := edit_url(model_admin, obj)):
         actions.append(ObjectAction(capfirst(_("Edit %(name)s") % {"name": name}), url, container="drawer",
-                                    icon="edit", shortcut="E"))  # fmt: skip
+                                    icon="edit", shortcut="E", group=record_group if placed == "menu" else None))  # fmt: skip
     if getattr(model_admin, "ui_duplicate", False) and model_admin.has_add_permission(request):
         if url := admin_url(model_admin, "duplicate", obj.pk):
             actions.append(ObjectAction(capfirst(_("Duplicate %(name)s") % {"name": name}), url, container="post",

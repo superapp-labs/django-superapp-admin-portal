@@ -135,6 +135,7 @@ def activity_context(model_admin: Any, request: HttpRequest, obj: Any) -> dict[s
     writer = can_note(model_admin, request, obj)
     pinned = next((e.note for e in entries if e.note is not None and e.note.pinned), None)
     return {
+        "ui_activity_title": getattr(model_admin, "ui_activity_title", None) or _("Recent activity"),
         "ui_activity": shown[:SHOWN],
         "ui_activity_more": len(shown) > SHOWN,
         "ui_edits": timeline.edits(entries)[:SHOWN],

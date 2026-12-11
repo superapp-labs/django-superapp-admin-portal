@@ -697,6 +697,12 @@ class UIDetailMixin:
     ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
     ui_activity                          False: no "Recent activity" and "Events"
     ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
+    ui_activity_title                    the activity module's title ("Recent activity"; a payment: "Timeline")
+    ui_eyebrow                           False: no "PAYMENT" (icon + the model's name) above the title
+    ui_eyebrow_icon                      its icon (default the sidebar item's of the model's list, else "file")
+    ui_edit_action                       True: "Edit <name>" is a header button (and the Details pencil); "menu":
+                                         an entry of "More actions"; False: none (a record changed only by its
+                                         actions and one-field dialogs)
     ui_metadata_field                    the JSON field of keys and values shown as "Metadata" with its own dialog
                                          ("metadata"; none by default): only when the page shows that field, and
                                          editable only where it isn't read-only for the person
@@ -717,6 +723,10 @@ class UIDetailMixin:
     ui_activity: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
     ui_metadata_field: ClassVar[str | None] = None
+    ui_activity_title: ClassVar[Any] = None
+    ui_eyebrow: ClassVar[bool] = True
+    ui_eyebrow_icon: ClassVar[str | None] = None
+    ui_edit_action: ClassVar[bool | str] = True
 
     model: type[Model]
     opts: Any
@@ -868,7 +878,12 @@ class UIDetailMixin:
             "ui_main_modules": [module for module in modules if not module.aside],
             "ui_rail_modules": [module for module in modules if module.aside],
             "ui_details_rows": record.rail_rows(self, request, obj),
-            "ui_details_edit": record_actions.edit_url(self, obj) if can_change and any(m.edit for m in modules) else "",
+            "ui_details_edit": (
+                record_actions.edit_url(self, obj)
+                if can_change and self.ui_edit_action is True and any(m.edit for m in modules)
+                else ""
+            ),
+            "ui_eyebrow": record.eyebrow(self, context) if self.ui_eyebrow else None,
             # The list's status column, unless the admin names its own badges (the same status, often).
             "ui_detail_badge": "" if badges else record.status_badge(self, request, obj),
             "ui_table_modules": [

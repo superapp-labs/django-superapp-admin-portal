@@ -7,6 +7,11 @@
 @layer components {
   /* The header: one line of key facts (links, mono IDs, copy buttons) under the title. */
   .el-record { gap: 32px; }
+  /* The eyebrow over the title: an icon and the record's kind ("PAYMENT"), 12/16 600 --text-3, a link to its list. */
+  .el-eyebrow { margin: 0 0 6px; }
+  .el-eyebrow a { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-decoration: none; }
+  .el-eyebrow a:hover { color: var(--text-2); }
+  .el-eyebrow a:focus-visible { border-radius: 4px; outline: none; box-shadow: var(--focus); }
   /* A unit after the title's number ("€1,200.00 EUR"): lighter. */
   .el-title-unit { color: var(--text-3); font-weight: 400; }
   .el-record-head .el-ph { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "facts facts" "desc desc"; align-items: center; gap: 4px 16px; }
@@ -91,27 +96,27 @@
     .el-dt-related tbody > tr:is(:hover, :focus-within) .el-dt-menu .el-menu, .el-dt-related .el-dt-menu .el-menu:has([aria-expanded="true"]) { opacity: 1; }
   }
 
-  /* The timeline: a dot per entry on a hairline, the newest dot filled in its tone; title 14/20 600, the time on the
-     right. */
+  /* The timeline (Stripe's): an icon per entry on a hairline, in the entry's tone; title 14/20, the words under it,
+     "View details" with a dotted underline, then who and when 12/16 --text-3. */
   .el-timeline { margin: 0; padding: 0; list-style: none; }
-  .el-tl-item { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; column-gap: 12px; padding-bottom: 20px; }
+  .el-tl-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; padding-bottom: 20px; }
   .el-tl-item:last-child { padding-bottom: 0; }
-  .el-tl-item:not(:last-child)::before { content: ""; position: absolute; left: 7.5px; top: 18px; bottom: 2px; width: 1px; background: var(--border-strong); }
-  .el-tl-dot { width: 10px; height: 10px; margin: 5px 3px 0; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--neutral-dot); }
-  .el-tl-item.is-latest .el-tl-dot { background: var(--tl-dot, var(--neutral-dot)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-dot, var(--neutral-dot)) 18%, transparent); }
-  .el-tl-item.tone-ok { --tl-dot: var(--ok-dot); }
-  .el-tl-item.tone-bad { --tl-dot: var(--bad-dot); }
-  .el-tl-item.tone-warn { --tl-dot: var(--warn-dot); }
-  .el-tl-item.tone-info { --tl-dot: var(--info-dot); }
-  .el-tl-item.tone-brand { --tl-dot: var(--primary); }
-  .el-tl-item:not(.is-latest).tone-bad .el-tl-dot { box-shadow: inset 0 0 0 1.5px var(--bad-dot); }
+  .el-tl-item:not(:last-child)::before { content: ""; position: absolute; left: 9.5px; top: 24px; bottom: 4px; width: 1px; background: var(--border); }
+  .el-tl-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--text-3); }
+  .el-tl-item.tone-ok .el-tl-icon { color: var(--ok-dot); }
+  .el-tl-item.tone-bad .el-tl-icon { color: var(--bad-dot); }
+  .el-tl-item.tone-warn .el-tl-icon { color: var(--warn-dot); }
+  .el-tl-item.tone-info .el-tl-icon { color: var(--info-dot); }
+  .el-tl-item.tone-brand .el-tl-icon { color: var(--primary); }
   .el-tl-main { min-width: 0; }
-  .el-tl-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .el-tl-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 400; }
   .el-tl-pin { display: inline-flex; color: var(--text-3); }
   .el-tl-body { margin-top: 2px; color: var(--text-body); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
   .el-tl-note { margin-top: 6px; padding: 8px 12px; border-radius: var(--r-card); background: var(--bg-sub); }
-  .el-tl-by { margin: 2px 0 0; color: var(--text-3); font-size: 12px; line-height: 16px; }
-  .el-tl-when { color: var(--text-2); font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .el-tl-link { display: inline-block; margin-top: 2px; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: underline dotted var(--text-3); text-underline-offset: 3px; }
+  .el-tl-link:hover { color: var(--primary); }
+  .el-tl-when { margin: 2px 0 0; color: var(--text-3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .el-tl-when .el-time { color: inherit; }
   .el-tl-menu { margin: -4px -4px 0 0; }
 
   /* "Events": sentences on the left, the time on the right, rows split by dividers. */
@@ -120,10 +125,13 @@
   .el-event:first-child { padding-top: 0; }
   .el-event:last-child { border-bottom: 0; }
   .el-event-main { min-width: 0; }
+  .el-event-by { margin: 2px 0 0; color: var(--text-3); font-size: 12px; line-height: 16px; }
   .el-event-title { margin: 0; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 
   /* The note composer above the timeline. */
-  .el-note-composer { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .el-note-composer { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .el-btn-keys { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: 11px; }
+  .el-btn-keys .el-btn-kbd { margin-left: 0; }
   .el-note-composer[hidden] { display: none; }
   .el-note-input {
     width: 100%; min-height: 76px; padding: 8px 10px; border: 0; border-radius: var(--r-control); background: var(--raised);
@@ -133,7 +141,7 @@
   .el-note-input:focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
   .el-note-input[aria-invalid="true"] { box-shadow: var(--ring-danger); }
   .el-note-composer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .el-note-hint { color: var(--text-3); font-size: 12px; line-height: 16px; white-space: pre; }
+  .el-note-hint { color: var(--text-3); font-size: 14px; line-height: 20px; white-space: pre; }
   .el-note-composer-btns { display: flex; gap: 8px; margin-left: auto; }
 
   /* The pinned note: yellow paper at the top of the rail. */

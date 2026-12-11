@@ -8,7 +8,7 @@
         <ul class="el-events-list">
             {% for entry in ui_edits %}
                 <li class="el-event">
-                    <div class="el-event-main"><p class="el-event-title">{{ entry.body|default:entry.title }}</p>{% if entry.by %}<p class="el-tl-by">{% blocktrans with name=entry.by %}by {{ name }}{% endblocktrans %}</p>{% endif %}</div>
+                    <div class="el-event-main"><p class="el-event-title">{{ entry.body|default:entry.title }}</p>{% if entry.by %}<p class="el-event-by">{% blocktrans with name=entry.by %}by {{ name }}{% endblocktrans %}</p>{% endif %}</div>
                     <span class="el-tl-when">{% ui_time entry.at %}</span>
                 </li>
             {% endfor %}

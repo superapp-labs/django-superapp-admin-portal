@@ -463,3 +463,45 @@ class ContainerContractTests(TestCase):
             menu = row_menu(protected_site_admin, request, self.group)
         row_delete = next(a for section in menu for a in section.actions if a.danger)
         self.assertFalse(row_delete.disabled)  # a list row leaves it to the dialog: no walk of relations per row
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class StripeHeaderTests(TestCase):
+    """The header as Stripe draws it: the eyebrow, buttons without key chips, Edit where the admin puts it."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        self.group = Group.objects.create(name="Editors")
+        self.url = reverse("record_actions_test:auth_group_change", args=[self.group.pk])
+
+    def test_the_eyebrow_names_the_kind_and_links_to_the_list(self):
+        response = self.client.get(self.url)
+        eyebrow = response.context["ui_eyebrow"]
+        self.assertEqual((eyebrow.label, eyebrow.icon), ("group", "file"))
+        self.assertContains(response, f'<p class="el-eyebrow"><a href="{eyebrow.href}">')
+        self.assertNotContains(response, '<nav class="el-crumbs"')  # the eyebrow stands in for the list's crumb
+        admin = actions_site._registry[Group]
+        with mock.patch.object(type(admin), "ui_eyebrow", False):
+            self.assertNotContains(self.client.get(self.url), 'class="el-eyebrow"')
+
+    def test_a_shortcut_is_in_the_tooltip_not_a_chip(self):
+        url = reverse("record_related_test:auth_group_change", args=[self.group.pk])  # Edit is a button there
+        head = self.client.get(url).content.decode().split('id="ui-detail-head"')[1].split("</header>")[0]
+        self.assertIn('data-ui-shortcut="e"', head)
+        self.assertIn('data-tip="Shortcut: E"', head)
+        self.assertNotIn('class="el-btn-kbd"', head.split('class="el-menu"')[0])
+
+    def test_edit_in_the_menu_or_nowhere(self):
+        admin = actions_site._registry[Group]
+        request = _request(_user("editor", is_superuser=True))
+        with mock.patch.object(type(admin), "ui_edit_action", "menu"):
+            edit = next(a for a in object_actions(admin, request, self.group) if a.label == "Edit group")
+            self.assertEqual(edit.group, "Actions")
+            self.assertEqual(self.client.get(self.url).context["ui_details_edit"], "")
+        with mock.patch.object(type(admin), "ui_edit_action", False):
+            self.assertFalse(any(a.label == "Edit group" for a in object_actions(admin, request, self.group)))
+
+    def test_the_activity_title_is_the_admins(self):
+        admin = actions_site._registry[Group]
+        with mock.patch.object(type(admin), "ui_activity_title", "Timeline", create=True):
+            self.assertContains(self.client.get(self.url), '<h2 id="ui-activity-title">Timeline</h2>')

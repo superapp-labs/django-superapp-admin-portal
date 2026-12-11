@@ -652,3 +652,40 @@ def _json(value: Any) -> str:
     import json  # noqa: PLC0415
 
     return json.dumps(value, ensure_ascii=False)
+
+
+@dataclass(frozen=True)
+class Eyebrow:
+    """The small line above a record's title: its kind ("PAYMENT") with an icon, a link to its list."""
+
+    label: str
+    icon: str
+    href: str
+
+
+def eyebrow(model_admin: Any, context: dict[str, Any]) -> Eyebrow:
+    """The model's name with the icon of the sidebar item that opens its list (`ui_eyebrow_icon` wins; "file")."""
+    from superapp.apps.admin_portal.ui.record_actions import admin_url  # noqa: PLC0415
+
+    href = admin_url(model_admin, "changelist")
+    icon = getattr(model_admin, "ui_eyebrow_icon", None) or _sidebar_icon(context.get("sidebar_navigation"), href)
+    return Eyebrow(str(model_admin.opts.verbose_name), icon or "file", href)
+
+
+def _sidebar_icon(groups: Any, href: str) -> str:
+    """The icon of the sidebar item linking to `href` (a nested item without one: its parent's)."""
+
+    def walk(items: Any, inherited: str) -> str:
+        for item in items or ():
+            icon = item.get("icon") or inherited
+            link = str(item.get("link_callback") or item.get("link") or "")
+            if href and link.split("?")[0] == href:
+                return icon
+            if found := walk(item.get("items"), icon):
+                return found
+        return ""
+
+    for group in groups or ():
+        if found := walk(group.get("items"), group.get("icon") or ""):
+            return found
+    return ""
