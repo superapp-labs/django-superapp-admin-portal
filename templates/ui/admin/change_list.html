@@ -23,7 +23,7 @@ one a banner with "Try again" (js/components/data_table.js).
 
         {% partialdef ui-views inline %}
             <div id="ui-views" class="el-dt-views" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
-                {% with views=cl.ui_views %}{% if views %}
+                {% with views=cl.ui_views %}{% if views and cl.ui_any_rows %}
                     {% capture as more_views silent %}{% with more=cl.ui_more_tabs %}{% if more %}{% component "ui/components/menu.html" with items=more label=_("More") align="start" %}{% endcomponent %}{% endif %}{% endwith %}{% endcapture %}
                     {% component "ui/components/count_cards.html" with items=views label=_("Saved views") swap=1 %}{{ more_views }}{% endcomponent %}
                 {% endif %}{% endwith %}
@@ -32,11 +32,11 @@ one a banner with "Try again" (js/components/data_table.js).
 
         {% partialdef ui-chips inline %}
             <div id="ui-chips" class="el-dt-chips" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
-                {% with chips=cl.ui_filter_chips %}{% if chips %}{% include "ui/components/filter_chips.html" with chips=chips active=cl.ui_chips clear=cl.ui_clear_filters swap=1 %}{% endif %}{% endwith %}
+                {% with chips=cl.ui_filter_chips %}{% if chips and cl.ui_any_rows %}{% include "ui/components/filter_chips.html" with chips=chips active=cl.ui_chips clear=cl.ui_clear_filters swap=1 %}{% endif %}{% endwith %}
             </div>
         {% endpartialdef %}
 
-        <div class="el-dt-toolbar" role="toolbar" aria-label="{% trans 'Table tools' %}">
+        <div class="el-dt-toolbar" role="toolbar" aria-label="{% trans 'Table tools' %}"{% if not cl.ui_any_rows %} hidden{% endif %}>
             <div class="el-dt-tools" x-show="!count">
                 {% if cl.search_fields %}
                     <form id="changelist-search" class="el-dt-search" method="get" role="search" hx-get="{{ request.path }}" hx-trigger="input changed delay:300ms from:#searchbar, search from:#searchbar" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">

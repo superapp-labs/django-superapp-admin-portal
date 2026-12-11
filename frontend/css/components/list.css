@@ -140,7 +140,7 @@
   .el-dt-foot { color: var(--text-3); font-size: 13px; }
 
   /* Empty states: nothing yet (with the add action), or nothing that matches (with "Clear filters"). */
-  .el-dt-empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 64px 24px; text-align: center; border-top: 1px solid var(--border); }
+  .el-dt-empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 64px 24px; text-align: center; }
   .el-dt-empty-tile { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 8px; border-radius: 12px; background: var(--bg-sub); color: var(--text-2); }
   .el-dt-empty-state h2 { color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
   .el-dt-empty-state p { max-width: 48ch; margin-bottom: 8px; color: var(--text-2); }

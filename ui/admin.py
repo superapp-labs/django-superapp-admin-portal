@@ -233,6 +233,11 @@ class UIChangeList(ChangeList):
         tab = self.ui_view is not None and self.ui_view.id != default
         return bool(self.has_active_filters or self.query or tab)
 
+    def ui_any_rows(self) -> bool:
+        """The list has rows to narrow (this view, a filter or another view shows some): its tools show. A list
+        with no rows at all shows only its empty state and the add action."""
+        return bool(self.result_count or self.ui_filtered() or any(tab["count"] for tab in self.ui_tabs()))
+
     def ui_more_tabs(self) -> list[Any]:
         """The "More" views as menu items (label with its count)."""
         return [
