@@ -23,6 +23,7 @@ import { initHtmxEvents } from "./components/htmx_events.js";
 import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
 import { bell, initNotifications } from "./components/notifications.js";
+import { settingsForm, settingsSearch } from "./components/settings.js";
 import { registerCsp } from "./csp.js";
 
 initBoot();
@@ -58,4 +59,6 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elRecordPicker", recordPicker);
   Alpine.data("elExportFields", exportFields);
   Alpine.data("elBell", bell);
+  Alpine.data("elSettingsSearch", settingsSearch);
+  Alpine.data("elSettingsForm", settingsForm);
 });

@@ -1,0 +1,68 @@
+{% extends "ui/layouts/page.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+Personal settings (settings_groups/personal.py PersonalSettingsPage; DESIGN_SYSTEM.md §15): Profile (the sign-in name
+shown, the name and email fields the user model has), Appearance (the project's theme shown; mode as three cards,
+density and motion as segmented controls, language), Notifications (per kind, in the app and by email), one form and
+one Save. The sections' ids are the Settings index's anchors (#profile, #appearance, #notifications).
+{% endcomment %}
+{% block page %}
+    <div class="el-set-page" x-data="elSettingsForm">
+        <form id="settings-form" method="post" action="{% url 'admin:settings_personal' %}" novalidate x-on:input="changed()" x-on:change="changed()">
+            {% csrf_token %}
+            {% component "admin_portal/settings_groups/_section.html" with id="profile" heading=_("Profile") description=_("How you appear to the people you work with.") %}
+                <div class="el-set-row">
+                    <span class="el-set-label">{{ sign_in.label|capfirst }}</span>
+                    <span class="el-set-value">{{ sign_in.value }}</span>
+                    <span class="el-hint">{% translate "What you sign in with. An administrator can change it." %}</span>
+                </div>
+                {% if forms.profile %}{% for field in forms.profile %}{% include "admin_portal/settings_groups/_field.html" %}{% endfor %}{% endif %}
+            {% endcomponent %}
+
+            {% component "admin_portal/settings_groups/_section.html" with id="appearance" heading=_("Appearance") description=_("How the admin looks for you, in every browser you sign in from.") %}
+                {% with form=forms.appearance %}
+                    <div class="el-set-row">
+                        <span class="el-set-label">{% translate "Theme" %}</span>
+                        <span class="el-set-value">{{ project_theme.label }}</span>
+                        <span class="el-hint">{% translate "Set by the project for everyone." %}</span>
+                    </div>
+                    <div class="el-set-row" role="radiogroup" aria-labelledby="mode-label">
+                        <span class="el-set-label" id="mode-label">{{ form.theme.label }}</span>
+                        <div class="el-set-modes">
+                            {% for radio in form.theme %}
+                                <label class="el-set-mode">{{ radio.tag }}<span class="el-set-mode-ic">{% if radio.data.value == "light" %}{% icon "sun" size=16 %}{% elif radio.data.value == "dark" %}{% icon "moon" size=16 %}{% else %}{% icon "monitor" size=16 %}{% endif %}</span><span>{{ radio.choice_label }}</span></label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% for field in form %}{% if field.name == "density" or field.name == "motion" %}
+                        <div class="el-set-row" role="radiogroup" aria-labelledby="{{ field.name }}-label">
+                            <span class="el-set-label" id="{{ field.name }}-label">{{ field.label }}</span>
+                            <div class="el-seg">{% for radio in field %}<label class="el-seg-opt">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+                            {% if field.help_text %}<span class="el-hint">{{ field.help_text }}</span>{% endif %}
+                        </div>
+                    {% endif %}{% endfor %}
+                    {% include "admin_portal/settings_groups/_field.html" with field=form.language %}
+                {% endwith %}
+            {% endcomponent %}
+
+            {% component "admin_portal/settings_groups/_section.html" with id="notifications" heading=_("Notifications") description=_("What you hear about. Action required stays on top of the bell's list.") %}
+                <div class="el-set-row">
+                    <table class="el-set-table">
+                        <thead><tr><th scope="col"><span class="el-sr">{% translate "Kind" %}</span></th><th scope="col">{% translate "In the app" %}</th><th scope="col">{% translate "By email" %}</th></tr></thead>
+                        <tbody>
+                            {% for kind in forms.notifications.kinds %}
+                                <tr>
+                                    <th scope="row"><span class="el-set-label">{{ kind.label }}</span><span class="el-hint">{{ kind.hint }}</span></th>
+                                    <td><label class="el-set-cell"><span class="el-sr">{{ kind.label }}: {{ kind.in_app.label }}</span>{{ kind.in_app }}</label></td>
+                                    <td><label class="el-set-cell"><span class="el-sr">{{ kind.label }}: {{ kind.email.label }}</span>{{ kind.email }}</label></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <span class="el-hint">{% translate "Turned off in the app, a kind no longer reaches your bell. Your email choice is kept for when this site sends notifications by mail." %}</span>
+                </div>
+            {% endcomponent %}
+        </form>
+        {% include "admin_portal/settings_groups/_footer.html" with form="settings-form" %}
+    </div>
+{% endblock %}
