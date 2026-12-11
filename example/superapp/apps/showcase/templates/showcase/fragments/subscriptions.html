@@ -1,3 +1,0 @@
-{% load i18n unfold %}{% comment %}Subscriptions (views/modules.py "subscriptions"): how many in each status today.{% endcomment %}
-{% capture as all_link silent %}<a class="el-link" href="{% url 'admin:showcase_subscription_changelist' %}">{% trans "View all" %}</a>{% endcapture %}
-{% component "unfold/components/card.html" with title=module.title action=all_link %}{{ chart }}{% endcomponent %}

@@ -1,8 +1,0 @@
-{% load ui_charts %}{% comment %}A card with a chart and its legend while it loads (fragments/methods.html).{% endcomment %}
-<section class="el-card" aria-busy="true">
-    <div class="el-card-head"><div class="el-card-title"><h2>{{ module.title }}</h2></div></div>
-    <div class="el-card-body">
-        <div class="el-chart-head"><ul class="el-chart-legend"><li>&#8203;<span class="el-skel el-skel-line inline-block align-middle w-48"></span></li></ul></div>
-        {% chart_skeleton 180 %}
-    </div>
-</section>
