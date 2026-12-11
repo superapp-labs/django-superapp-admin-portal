@@ -3,8 +3,7 @@
     <div class="el-row">
         {% component "ui/components/menu.html" with items=menu_items label=_("Actions") %}{% endcomponent %}
         {% component "ui/components/menu.html" with items=menu_items title=_("More actions") %}{% endcomponent %}
-        <span class="el-tip el-gallery-tipdemo" tabindex="0" data-tip="{% trans 'Payments before refunds and fees.' %}">{% trans "Hover or focus me" %}</span>
-        <span class="el-tip el-gallery-tipdemo" tabindex="0" data-tip="{% trans 'Below' %}" data-tip-pos="bottom">{% trans "Tooltip below" %}</span>
+        <span class="el-gallery-tipdemo" tabindex="0" data-tip="{% trans 'Payments before refunds and fees.' %}">{% trans "Hover or focus me: a tooltip" %}</span>
     </div>
     <div class="el-row">
         {% component "ui/components/segmented.html" with choices=view_choices value=view label=_("Status") %}{% endcomponent %}

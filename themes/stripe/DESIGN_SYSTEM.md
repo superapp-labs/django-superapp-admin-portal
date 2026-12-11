@@ -289,7 +289,7 @@ Where each one is (the gallery shows them with their arguments):
 | Tabs | `<nav class="el-tabs">` of links, the current one `aria-current="page"`. |
 | Segmented control | `ui/components/segmented.html`; in a form `components.inputs.SegmentedControl`. |
 | Menu | `ui/components/menu.html` with `ui.pages.MenuItem(label, href=, icon=, shortcut=, hint=, danger=, separator=)`. |
-| Tooltip | `class="el-tip" data-tip="…"` (`data-tip-pos="bottom\|start\|end"`); CSS only. |
+| Tooltip | `data-tip="…"` on the element (js/components/tooltip.js: one shared label, below it); name an icon-only one with `aria-label` too. |
 | Accordion | `ui/components/accordion.html` (`items`: title, text, open) or `accordion_item.html` rows. |
 | Task list | `ui/components/task_list.html` (`tasks`: title, status `todo\|doing\|blocked\|done`, text, href, children). |
 | Empty state | `ui/components/empty_state.html`: `icon`, `title`, `text`, `learn_more`, `action`; `section=1` for the dashed kind. |

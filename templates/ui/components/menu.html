@@ -12,7 +12,7 @@ Keyboard: Enter/Space opens, arrows move, Esc closes and returns focus.
         {% if icon or not label %}{% icon icon|default:"dots" size=16 %}{% endif %}{{ label }}{% if label %}{% icon "chevdown" size=13 stroke=2 %}{% endif %}
     </button>
     {% if teleport %}<template x-teleport="body">{% endif %}
-    <div class="el-pop el-menu-pop" role="menu" x-ref="pop" x-cloak x-show="open" x-transition:enter="el-pop-enter" x-transition:enter-start="el-pop-from" x-transition:leave="el-pop-leave" x-transition:leave-end="el-pop-from" x-anchor.bottom-{{ align|default:"end" }}.offset.4="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">
+    <div class="el-pop el-menu-pop el-pop-motion" role="menu" x-ref="pop" x-cloak x-show="open" x-transition:enter="el-pop-in" x-transition:enter-start="el-pop-from" x-transition:leave="el-pop-out" x-transition:leave-end="el-pop-from" x-anchor.bottom-{{ align|default:"end" }}.offset.4="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">
         <div class="el-pop-list">
             {% for item in items %}
                 {% if item.separator %}
