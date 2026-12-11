@@ -86,14 +86,14 @@ RECENT_REFUNDS = 4  # refunds in the last 7 days in the default currency, so the
 ONE_OFF_DESCRIPTIONS = ("Order #{n}", "Onboarding workshop", "Extra storage", "Consulting hour", "Annual report export")
 # (name, description, unit label, label colour, prices as (interval, amount))
 CATALOGUE = (
-    ("Starter", "For freelancers getting started.", "", "#675DFF",
+    ("Starter", "For freelancers getting started.", "", "#2563EB",
      ((Interval.MONTH, "29.00"), (Interval.YEAR, "290.00"))),
-    ("Growth", "For growing teams that need more seats and reports.", "", "#0055BC",
+    ("Growth", "For growing teams that need more seats and reports.", "", "#0F766E",
      ((Interval.MONTH, "99.00"), (Interval.YEAR, "990.00"))),
-    ("Scale", "For companies with many teams and custom needs.", "", "#00A1C2", ((Interval.MONTH, "299.00"),)),
-    ("Extra seat", "One more person on any plan.", "seat", "#ED6804", ((Interval.MONTH, "12.00"),)),
-    ("Support plus", "Answers within 4 hours, every day.", "", "#3DA00B", ((Interval.MONTH, "49.00"),)),
-    ("Onboarding package", "Two workshops to set up your account.", "", "#B3063D", ((Interval.ONE_TIME, "500.00"),)),
+    ("Scale", "For companies with many teams and custom needs.", "", "#7C3AED", ((Interval.MONTH, "299.00"),)),
+    ("Extra seat", "One more person on any plan.", "seat", "#C2410C", ((Interval.MONTH, "12.00"),)),
+    ("Support plus", "Answers within 4 hours, every day.", "", "#15803D", ((Interval.MONTH, "49.00"),)),
+    ("Onboarding package", "Two workshops to set up your account.", "", "#A21CAF", ((Interval.ONE_TIME, "500.00"),)),
 )  # fmt: skip
 
 

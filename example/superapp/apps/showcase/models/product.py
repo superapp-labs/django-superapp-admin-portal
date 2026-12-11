@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .public_id import PublicIdModel
 
-DEFAULT_LABEL_COLOR = "#675DFF"
+DEFAULT_LABEL_COLOR = "#2563EB"
 hex_color_validator = RegexValidator(r"^#[0-9A-Fa-f]{6}$", _("Enter a colour as #RRGGBB."))
 
 
