@@ -50,7 +50,7 @@ one a banner with "Try again" (js/components/data_table.js).
                     <div id="ui-tools" class="el-dt-tool-btns"{% if ui_oob %} hx-swap-oob="true"{% endif %}>
                         {% for name, value in request.GET|ui_keep_params %}<input type="hidden" name="{{ name }}" value="{{ value }}" form="changelist-search">{% endfor %}
                         {% if cl.has_filters %}
-                            {% with active=cl.ui_chips %}
+                            {% with active=cl.ui_sheet_chips %}
                                 <button type="button" class="el-btn el-btn-sm filter-open-button" x-on:click="filterOpen = true" aria-haspopup="dialog">{% icon "filter" size=14 stroke=2 %}<span class="el-dt-filter-label">{% trans "Filter" %}</span><span class="el-dt-filter-label-phone">{% trans "Filters" %}</span>{% if active %} <span class="el-nav-badge el-num">{{ active|length }}</span>{% endif %}</button>
                             {% endwith %}
                         {% endif %}

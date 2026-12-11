@@ -271,3 +271,45 @@ class GalleryTests(TestCase):
         self.assertContains(response, "Viewing <b>1–20</b> of <b>844</b> results")
         self.assertContains(response, "No results match these filters.")
         self.assertNotContains(response, 'id="result_list"')  # its sample tables have their own IDs
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class LookupChipTests(TestCase):
+    """A lookup no list filter covers (?user__id__exact=12 from a "View all" link) shows as a chip with its ×."""
+
+    def setUp(self):
+        self.owner = _user("owner", first_name="Olive")
+        kind = ContentType.objects.get_for_model(Group)
+        LogEntry.objects.create(user=self.owner, content_type=kind, object_id="1", object_repr="Editors", action_flag=ADDITION)
+        self.url = reverse("rail_test:admin_logentry_changelist")
+
+    def _chips(self, user, query):
+        self.client.force_login(user)
+        response = self.client.get(f"{self.url}?{query}")
+        self.assertEqual(response.status_code, 200)
+        return response, response.context["cl"]
+
+    def test_a_related_record_by_name_with_a_remove_link(self):
+        boss = _user("boss", is_staff=True, is_superuser=True)
+        response, cl = self._chips(boss, f"user__id__exact={self.owner.pk}&p=1")
+        chip = cl.ui_filter_chips()[0]
+        self.assertEqual((chip["title"], chip["value"], chip["fixed"]), ("User", str(self.owner), True))
+        self.assertNotIn("user__id__exact", chip["remove"])
+        self.assertNotIn("user__id__exact", cl.ui_clear_filters())
+        self.assertTrue(cl.ui_filtered())
+        self.assertEqual(cl.ui_sheet_chips(), [])  # the Filter button doesn't count it
+        self.assertContains(response, "Clear filters")
+        self.assertContains(response, f'<span class="el-fchip-value">{self.owner}</span>', html=False)
+
+    def test_a_record_the_person_may_not_view_shows_the_value_as_typed(self):
+        reader = _user("reader", is_staff=True)
+        reader.user_permissions.add(Permission.objects.get(codename="view_logentry"))
+        _, cl = self._chips(get_user_model().objects.get(pk=reader.pk), f"user__id__exact={self.owner.pk}")
+        chip = cl.ui_filter_chips()[0]
+        self.assertEqual((chip["title"], chip["value"]), ("User", str(self.owner.pk)))
+
+    def test_choices_and_operators_in_words(self):
+        boss = _user("chief", is_staff=True, is_superuser=True)
+        _, cl = self._chips(boss, "action_flag__exact=1&object_id__gte=1")
+        found = {chip["title"]: chip["value"] for chip in cl.ui_filter_chips() if chip.get("fixed")}
+        self.assertEqual(found, {"Action flag": "Addition", "Object id": "≥ 1"})

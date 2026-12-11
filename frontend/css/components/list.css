@@ -35,6 +35,7 @@
   .el-fchip-main:focus-visible, .el-fchip-x:focus-visible { outline: none; box-shadow: var(--focus); }
   .el-fchip-plus, .el-fchip-x { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 9999px; color: var(--text-3); }
   .el-fchip.is-active .el-fchip-main { padding-left: 4px; }
+  .el-fchip-main.is-fixed { cursor: default; padding-right: 12px; }
   .el-fchip-x { position: relative; margin-left: 10px; text-decoration: none; transition: color var(--dur-2) var(--ease-ui), background-color var(--dur-2) var(--ease-ui); }
   .el-fchip-x::before { content: ""; position: absolute; inset: -7px; }
   .el-fchip-x:hover { color: var(--on-primary); background: var(--text-3); border-color: var(--text-3); }

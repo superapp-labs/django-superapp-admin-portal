@@ -117,6 +117,7 @@ class UIChangeList(ChangeList):
         wanted = request.GET.get(VIEW_VAR, "") or getattr(model_admin, "ui_default_view", "")
         self.ui_view: QuickFilter | None = next((f for f in quick if f.id == wanted), None)
         self.ui_base_queryset: QuerySet[Any] | None = None
+        self.ui_extra_lookups: list[str] = []
         self.request = request
         super().__init__(request, *args, **kwargs)
 
@@ -142,6 +143,13 @@ class UIChangeList(ChangeList):
         found = super().get_filters_params(params)
         for name in UI_PARAMS:
             found.pop(name, None)
+        return found
+
+    def get_filters(self, request: HttpRequest) -> Any:
+        """Django's filters; the lookups it accepted that no filter covers (`?customer__id__exact=12` from a "View
+        all" link) are kept to show as chips (ui/lookup_chips.py)."""
+        found = super().get_filters(request)
+        self.ui_extra_lookups = [str(key) for key in found[2] if key in self.params]
         return found
 
     def get_queryset(self, request: HttpRequest, exclude_parameters: Any = None) -> QuerySet[Any]:
@@ -249,7 +257,7 @@ class UIChangeList(ChangeList):
         default one): an empty result then says "No results match these filters."."""
         default = getattr(self.model_admin, "ui_default_view", "")
         tab = self.ui_view is not None and self.ui_view.id != default
-        return bool(self.has_active_filters or self.query or tab)
+        return bool(self.has_active_filters or self.ui_extra_lookups or self.query or tab)
 
     def ui_any_rows(self) -> bool:
         """The list has rows to narrow (this view, a filter or another view shows some): its tools show. A list
@@ -267,10 +275,14 @@ class UIChangeList(ChangeList):
         """Each list filter as a chip (DESIGN_SYSTEM.md §9 Chip): "⊕ Status" while it is unused, "Status | Paid"
         once it is; its menu lists the filter's own choices (Django's links, so the state stays in the URL as the
         ChangeList reads it) and × clears it. A filter whose choices are no links (a text or range filter of
-        unfold.contrib.filters) opens the Filter sheet instead (`sheet`)."""
+        unfold.contrib.filters) opens the Filter sheet instead (`sheet`). A lookup no filter covers comes first as
+        a chip with only its × (`fixed`: ui/lookup_chips.py)."""
+        from superapp.apps.admin_portal.ui import lookup_chips  # noqa: PLC0415
+
         known: list[dict[str, Any]] | None = getattr(self, "_ui_filter_chips", None)
         if known is None:
-            known = self._ui_filter_chips = [self._chip(spec) for spec in self.filter_specs]
+            extra = lookup_chips.chips(self, self.ui_extra_lookups)
+            known = self._ui_filter_chips = [*extra, *(self._chip(spec) for spec in self.filter_specs)]
         return known
 
     def _chip(self, spec: Any) -> dict[str, Any]:
@@ -315,12 +327,16 @@ class UIChangeList(ChangeList):
         return ", ".join(c for c in chosen if c)
 
     def ui_chips(self) -> list[dict[str, Any]]:
-        """The active filters' chips (the Filter button counts them)."""
+        """The active chips ("Clear filters" shows while there are any)."""
         return [chip for chip in self.ui_filter_chips() if chip["active"]]
+
+    def ui_sheet_chips(self) -> list[dict[str, Any]]:
+        """The active chips of the Filter sheet's filters (its button counts them)."""
+        return [chip for chip in self.ui_chips() if not chip.get("fixed")]
 
     def ui_clear_filters(self) -> str:
         names = [str(n) for spec in self.filter_specs for n in spec.expected_parameters() if n]
-        return self.get_query_string(remove=[*names, PAGE_VAR, SEARCH_VAR, LOOK_VAR])
+        return self.get_query_string(remove=[*names, *self.ui_extra_lookups, PAGE_VAR, SEARCH_VAR, LOOK_VAR])
 
     # ---------------------------------------------------------------- table and pages
     def ui_table(self) -> Any:
