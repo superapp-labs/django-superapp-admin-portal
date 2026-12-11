@@ -468,6 +468,9 @@ Where each one is (the gallery shows them with their arguments):
   under them; rows become stacked cards (key value + status on top, two secondary facts below, chevron), the tabs
   scroll sideways, the toolbar is search (its placeholder ends in "…" where it doesn't fit) + "Filter" (a bottom
   sheet); Table settings stay on wider screens.
+- **Touch screens** (`pointer: coarse`): the 32 px look stays, but every button, tab, pager chevron, row "…" and tick
+  box answers a 44 × 44 area (an invisible centred `::after`, `max(100%, 44px)`; the tick box's label), never
+  overlapping a neighbour's: 32 px buttons 12 px apart, 28 px ones 16 px apart, rows and the header 44 px tall.
 - **On a record page** (related records, inlines): the compact kind (`.el-dt-mini .el-dt-related`): the same header
   and rows, at most five, no toolbar, no pager; "N results" under it opens the full list filtered by the record, the
   "…" shows on hover or focus. Its rows come from the related admin's own queryset, in one query, with its columns.

@@ -448,4 +448,19 @@
     .el-xp-radio { min-height: 44px; grid-template-columns: 16px minmax(0, 1fr) auto; }
     .el-xp-zone { min-height: 44px; }
   }
+  /* Touch screens: 44 px hit areas that never overlap (themes/stripe/CLAUDE.md "Mobile"; buttons: components.css).
+   * The tabs (38 px) reach 44 inside the scroller's 3 px padding; the pager's 28 px chevrons and the row's quick
+   * actions sit 16 px apart; rows and the header are 44 px tall, the tick box's label filling 44 × 44 of its cell. */
+  @media (pointer: coarse) {
+    .el-vtabs { padding: 3px; margin: -3px; }
+    .el-vtab, .el-vsave-btn { position: relative; }
+    .el-vtab::after, .el-vsave-btn::after {
+      content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+    .el-dt-pages, .el-dt-quick { gap: 16px; }
+    .el-dt { --row-h: 44px; }
+    .el-dt thead th { height: 44px; }
+    .el-dt-box, .el-dt-box .el-hit { min-width: 44px; min-height: 44px; }
+  }
 }
