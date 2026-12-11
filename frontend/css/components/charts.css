@@ -94,6 +94,13 @@
   .el-chart-part-label { flex: 1; min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .el-chart-part-value { color: var(--text); font-weight: 500; }
   .el-chart-part-share { min-width: 48px; text-align: right; color: var(--text-3); }
+  /* A breakdown (MeterChart rows=True): a row per part between dividers, its value on the right. */
+  .el-meter.is-rows { gap: 16px; }
+  .el-chart-parts.is-rows { gap: 0; font-size: 14px; }
+  .el-chart-parts.is-rows li { gap: 10px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .el-chart-parts.is-rows .el-chart-key { width: 10px; height: 10px; border-radius: 3px; }
+  .el-chart-parts.is-rows .el-chart-part-label { color: var(--text); }
+  .el-chart-parts.is-rows .el-chart-part-value { font-weight: 600; }
   .el-donut-body { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
   .el-donut-body .el-chart-parts { flex: 1 1 180px; }
   .el-donut-svg { display: block; flex: none; }

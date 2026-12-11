@@ -106,6 +106,17 @@ def methods_meter(data: Share) -> MeterChart:
     )
 
 
+def payments_breakdown(data: Share) -> MeterChart:
+    """Succeeded, uncaptured, refunded and failed amounts as one bar and a row each (the chart colours, in order)."""
+    colors = ("chart-1", "chart-2", "chart-3", "chart-4")
+    return MeterChart(
+        segments=[(str(label), value, color) for (_key, label, value), color in zip(data.segments, colors, strict=False)],
+        value_format=Format.currency(data.currency),
+        rows=True,
+        label=_("Payments in the period by outcome"),
+    )
+
+
 def subscriptions_donut(data: Share) -> DonutChart:
     return DonutChart(
         segments=[

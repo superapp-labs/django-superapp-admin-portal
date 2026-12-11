@@ -22,7 +22,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator, Sequence
 
     from django.http import HttpRequest
     from django.utils.functional import Promise
@@ -75,8 +75,8 @@ class Widget:
     permission: Permission = None
     group: str | Promise = field(default_factory=lambda: _("Other"))
     info: str | Promise = ""
-    href: str | Callable[[WidgetQuery], str] = ""  # a URL name or path ("More details"), or a callable
-    link_label: str | Promise = ""  # default: "More details" for charts, "View all" for lists
+    href: str | Callable[[WidgetQuery], str] = ""  # a URL name or path ("View more"), or a callable
+    link_label: str | Promise = ""  # default: "View more" (a list of Rows: "3 of 12 results")
     empty: Callable[[Any], bool] | None = None
     default: bool = False  # on the dashboard of somebody who never changed it
     filtered: bool = True  # follows the toolbar's window (else one cache entry for every window)
@@ -93,7 +93,7 @@ class Widget:
         return allowed(request, self.permission)
 
     def link(self, query: WidgetQuery) -> str:
-        """The card's "More details" / "View all" URL ("" for none)."""
+        """The card's "View more" URL ("" for none)."""
         target = self.href(query) if callable(self.href) else self.href
         if not target or target.startswith("/"):
             return target or ""
@@ -103,12 +103,30 @@ class Widget:
             return ""
 
     def link_text(self) -> str | Promise:
-        return self.link_label or (_("View all") if self.kind == "list" else _("More details"))
+        return self.link_label or _("View more")
 
     def is_empty(self, data: Any) -> bool:
         if self.empty is not None:
             return bool(self.empty(data))
-        return data is None or (isinstance(data, list | tuple | dict) and not data)
+        return data is None or (isinstance(data, list | tuple | dict | Rows) and not data)
+
+
+@dataclass(frozen=True)
+class Rows:
+    """A list widget's data: the rows it shows and how many there are in all; its card's foot then reads "3 of 12
+    results", the count a link to the widget's ``href``. Iterates, counts and tests empty as its rows do."""
+
+    rows: Sequence[Any]
+    total: int
+
+    def __iter__(self) -> Iterator[Any]:
+        return iter(self.rows)
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def __bool__(self) -> bool:
+        return bool(self.rows)
 
 
 _WIDGETS: dict[str, dict[str, Widget]] = {}  # page -> slug -> widget, in the order registered

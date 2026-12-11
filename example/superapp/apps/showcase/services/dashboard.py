@@ -11,10 +11,12 @@ from decimal import Decimal
 from typing import Any
 
 from django.db.models import Count, DecimalField, Q, Sum, Value
+from django.db.models import Window as Over
 from django.db.models.functions import Coalesce, Trunc
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from superapp.apps.admin_portal.ui.dashboard import Rows
 from superapp.apps.admin_portal.ui.dashboard.periods import HOUR, Window, bucket_start, local_midnight, next_bucket
 
 from ..models import (
@@ -39,7 +41,7 @@ type Points = list[tuple[datetime, Number]]
 
 MONEY = DecimalField(max_digits=14, decimal_places=2)
 SETTLING_DAYS = 2  # a payment reaches the available balance after this many days
-RECENT_PAYMENTS = 6
+RECENT_PAYMENTS = 5
 TOP_CUSTOMERS = 5
 # Outstanding invoices by how late they are: (label, fewest days overdue, most), None for no bound.
 AGING = (
@@ -401,9 +403,42 @@ def subscription_statuses(currency: str) -> Share:
     return Share(currency, [(s.value, s.label, rows.get(s.value, 0)) for s in SubscriptionStatus])
 
 
-def recent_payments(currency: str, shown: int = RECENT_PAYMENTS) -> list[Payment]:
-    """The latest payments with their customers (one query)."""
-    return list(Payment.objects.select_related("customer").order_by("-created")[:shown])
+def _rows(queryset: Any, shown: int) -> Rows:
+    """The first ``shown`` rows and how many there are in all, in one query (a window count over the whole set)."""
+    rows = list(queryset.annotate(in_all=Over(Count("pk")))[:shown])
+    return Rows(rows, rows[0].in_all if rows else 0)
+
+
+def recent_payments(currency: str, shown: int = RECENT_PAYMENTS) -> Rows:
+    """The latest payments with their customers, and how many there are (one query)."""
+    return _rows(Payment.objects.select_related("customer").order_by("-created"), shown)
+
+
+def failed_payment_list(window: Window, shown: int = RECENT_PAYMENTS) -> Rows:
+    """The latest failed payments in the window with their customers, and how many failed in it (one query)."""
+    failed = Payment.objects.filter(status=PaymentStatus.FAILED, created__gte=window.start, created__lt=window.end)
+    return _rows(failed.select_related("customer").order_by("-created"), shown)
+
+
+# The payments breakdown: (status key, its label) in the order the bar and its legend draw them.
+BREAKDOWN = (
+    ("succeeded", _("Succeeded")),
+    ("uncaptured", _("Uncaptured")),
+    ("refunded", _("Refunded")),
+    ("failed", _("Failed")),
+)
+
+
+def payment_breakdown(window: Window, currency: str) -> Share:
+    """What the window's payments came to: succeeded, uncaptured, refunded and failed amounts (one query)."""
+    in_window = _payments(currency).filter(created__gte=window.start, created__lt=window.end)
+    sums = in_window.aggregate(
+        succeeded=_sum("amount", status=PaymentStatus.SUCCEEDED),
+        uncaptured=_sum("amount", status=PaymentStatus.UNCAPTURED),
+        refunded=_sum("amount_refunded"),
+        failed=_sum("amount", status=PaymentStatus.FAILED),
+    )
+    return Share(currency, [(key, label, sums[key]) for key, label in BREAKDOWN])
 
 
 @dataclass(frozen=True)

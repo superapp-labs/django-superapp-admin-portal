@@ -4,6 +4,8 @@
                value_format=Format.currency("EUR"))
 
 A segment is (label, value) or (label, value, colour token); without a colour the theme's order is used.
+`rows=True` draws a breakdown (payments.md "Your overview": Payments): a 16 px bar, then a row per part (its colour,
+its label, its value on the right) between dividers, no shares.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ class MeterChart(Chart):
     segments: Sequence[Segment] = field(default_factory=list)
     value_format: Format = Format.number()
     legend: bool = True
+    rows: bool = False
     title: str | Promise | None = None
     label: str | Promise | None = None
 

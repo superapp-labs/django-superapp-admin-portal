@@ -55,15 +55,17 @@
   .el-wlist-skel { gap: 14px; padding-top: 8px; }
   .el-wlist-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
-  /* A list widget's rows (a widget's own template: <ul class="el-wlist">): label left, amount right. */
-  .el-wlist { list-style: none; margin: 0 0 12px; padding: 0; }
-  .el-wlist > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 0; border-bottom: 1px solid var(--border); }
-  .el-wlist > li:last-child { border-bottom: 0; }
-  .el-wlist-main { display: flex; flex-direction: column; min-width: 0; }
-  .el-wlist-main > a, .el-wlist-main > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); text-decoration: none; }
+  /* A list widget's rows (a widget's own template: <ul class="el-wlist">; payments.md "Your overview"): the main
+     line in bold (an amount, a name), a caption under it ("6 Dec, 00:41 · email"), a badge or an amount on the
+     right; a divider under every row, the foot after the last. */
+  .el-wlist { list-style: none; margin: 0; padding: 0; }
+  .el-wlist > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .el-wlist-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .el-wlist-main > a, .el-wlist-main > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; }
   .el-wlist-main > a:hover { color: var(--primary-text); }
-  .el-wlist-sub { font-size: 12px; line-height: 16px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .el-wlist-end { flex: none; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; color: var(--text); }
+  .el-wlist-sub { font-size: 13px; line-height: 18px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-wlist-end { flex: none; display: flex; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+  .el-wcard-count .el-link { font-weight: 500; }
 
   /* No widgets at all. */
   .el-dash-empty {
