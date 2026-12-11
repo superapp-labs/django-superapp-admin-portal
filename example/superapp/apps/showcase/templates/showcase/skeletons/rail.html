@@ -1,0 +1,5 @@
+{% comment %}A card of the right rail while it loads (balance, payouts): its title and three rows.{% endcomment %}
+<section class="el-card" aria-busy="true">
+    <div class="el-card-head"><div class="el-card-title"><h2>{{ module.title }}</h2></div></div>
+    <div class="el-card-body">{% include "ui/components/skeleton.html" with shape="lines" rows=3 %}</div>
+</section>

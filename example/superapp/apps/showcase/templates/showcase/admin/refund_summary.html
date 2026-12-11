@@ -1,0 +1,2 @@
+{% load i18n %}{% comment %}The refund dialog's first lines: what goes back to whom (forms/payment.py RefundForm).{% endcomment %}
+{% if payment %}<p>{% blocktrans with amount=payment.amount currency=payment.currency customer=payment.customer %}The whole payment goes back to {{ customer }}. It reaches their account in 5 to 10 days and can't be undone.{% endblocktrans %}</p>{% endif %}

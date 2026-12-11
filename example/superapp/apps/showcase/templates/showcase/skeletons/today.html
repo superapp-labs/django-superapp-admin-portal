@@ -1,0 +1,8 @@
+{% load ui_charts %}{% comment %}The Today module while it loads: its figures and its chart's height (fragments/today.html).{% endcomment %}
+<section class="el-stack-sm" aria-busy="true">
+    <div class="el-row gap-8">
+        <div class="el-stack-xs"><span class="el-muted">{{ module.title }}</span><span class="el-mcard-value">&#8203;<span class="el-skel el-skel-line inline-block align-middle w-32"></span></span></div>
+        <div class="el-stack-xs"><span class="el-muted">&#8203;</span><span class="el-mcard-value">&#8203;<span class="el-skel el-skel-line inline-block align-middle w-24"></span></span></div>
+    </div>
+    {% chart_skeleton 180 %}
+</section>
