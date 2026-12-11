@@ -1,7 +1,8 @@
 """Import and export on every SuperAppModelAdmin.
 
-SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
-resource (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).
+SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: an admin imports and exports every field of its
+model, or the columns of the resource it names (`resource_classes = [CustomerResource]`; the showcase's:
+example/superapp/apps/showcase/resources.py).
 `DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
@@ -16,6 +17,8 @@ resource (`resource_classes = [CustomerResource]`; the showcase's: example/super
 - **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
   id, also one the admin's `get_queryset` hides. Where that matters, scope the resource's `get_queryset`, or leave
   `id` out of its `import_id_fields`.
+- **Files**: an import never sets a FileField or ImageField, whatever the resource says; their columns are read-only
+  and left out of the column list and the template (`without_file_columns`). The export keeps the names.
 - **Preview**: every row checked; rows with a problem are listed and left out, the others can be imported
   (`import_partial = False`: all rows or none). Confirm saves all of them or none.
 - **Audit trail**: every import and export, a refused file, a refused or denied import and a denied export
@@ -186,6 +189,36 @@ def _example_and_help(model_field: Any, id_field: bool) -> tuple[str, str]:  # n
     if getattr(model_field, "max_length", None):
         return "", hint or _("Text, at most %(count)d characters.") % {"count": model_field.max_length}
     return "", hint or _("Text.")
+
+
+def _is_file_field(model: Any, attribute: str | None) -> bool:
+    """Whether a resource field's attribute (maybe across relations: "owner__photo") is a FileField or ImageField."""
+    field = None
+    for name in (attribute or "").split("__"):
+        try:
+            field = model._meta.get_field(name)
+        except (AttributeError, FieldDoesNotExist):
+            return False
+        model = field.related_model
+    return isinstance(field, models.FileField)
+
+
+def without_file_columns(resource_class: Any) -> Any:
+    """The import resource with its FileField and ImageField columns read-only: the import, its column list and its
+    template leave them out. django-import-export has no widget for files, so a cell would become the stored name
+    as it is: a row could name another record's file, show its link (a signed one, on private storage), and make
+    django-cleanup delete that file once the row changes again. The export keeps the names."""
+    model = getattr(resource_class._meta, "model", None)
+
+    class FileColumnsReadOnly(resource_class):  # type: ignore[misc, valid-type]
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            for field in self.fields.values():
+                if _is_file_field(model, field.attribute):
+                    field.readonly = True
+
+    FileColumnsReadOnly.__name__ = FileColumnsReadOnly.__qualname__ = resource_class.__name__
+    return FileColumnsReadOnly
 
 
 def describe_columns(resource_class: Any) -> list[ImportColumn]:
@@ -402,6 +435,12 @@ class DataExchangeAdminMixin:
         if refused is not None:
             return refused
         return self._ui_exchange(request, super().process_import(request, **kwargs), "import")  # type: ignore[misc]
+
+    def get_import_resource_classes(self, request: HttpRequest) -> list[Any]:
+        """The admin's import resources (its own, or django-import-export's default for the model), file columns
+        read-only (without_file_columns)."""
+        resources = super().get_import_resource_classes(request)  # type: ignore[misc]
+        return [without_file_columns(resource) for resource in resources]
 
     def get_import_data_kwargs(self, *args: Any, **kwargs: Any) -> Any:
         """All rows or none, also when Confirm finds a problem the preview didn't."""

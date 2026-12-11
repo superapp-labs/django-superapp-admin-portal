@@ -1,5 +1,5 @@
 """The project's URLs plus throwaway admin sites, for test_post_actions, test_inline_copy_paste, test_search,
-test_audit, test_theme, test_ui_inputs, test_ui_exchange and test_rich_text."""
+test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text and test_import_files."""
 
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
@@ -17,6 +17,7 @@ from superapp.urls import urlpatterns as project_urlpatterns
 
 from ..admin import SuperAppModelAdmin, SuperAppTabularInline
 from ..utils.post_actions import shows_own_page
+from .file_models import Expense, ExpenseAdmin, ExpenseWithResourceAdmin
 
 CALLS: list[str] = []
 
@@ -235,6 +236,10 @@ class RichTextLogEntryAdmin(SuperAppModelAdmin):
 
 rich_text_site = UnfoldAdminSite(name="rich_text_test")
 rich_text_site.register(LogEntry, RichTextLogEntryAdmin)
+import_files_site = UnfoldAdminSite(name="import_files_test")
+import_files_site.register(Expense, ExpenseAdmin)
+import_files_resource_site = UnfoldAdminSite(name="import_files_resource_test")
+import_files_resource_site.register(Expense, ExpenseWithResourceAdmin)
 
 urlpatterns = [
     path("exchange-test/", exchange_site.urls),
@@ -250,5 +255,7 @@ urlpatterns = [
     path("plain-inline-test/", plain_inline_site.urls),
     path("audit-test/", audit_site.urls),
     path("rich-text-test/", rich_text_site.urls),
+    path("import-files-test/", import_files_site.urls),
+    path("import-files-resource-test/", import_files_resource_site.urls),
     *project_urlpatterns,
 ]
