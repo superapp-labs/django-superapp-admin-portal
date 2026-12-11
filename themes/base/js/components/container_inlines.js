@@ -11,7 +11,8 @@
  * validates it on the final submit, and a row that comes back with errors opens (data-inline-open).
  * Editable tables (ui_inline_table): "+ Add" appends a row from the empty form, ✕ removes one as above. */
 const CONTROLS = "input:not([type=hidden]), select, textarea";
-const RETAG = ["name", "id", "for", "aria-describedby", "data-inline-row", "data-inline-panel"];
+// "input": a rich-text editor names its hidden input (<trix-editor input="wysiwyg-prices-0-nickname">).
+const RETAG = ["name", "id", "for", "aria-describedby", "input", "data-inline-row", "data-inline-panel"];
 const editing = new WeakMap(); // form -> { row, values, fresh }
 
 function escape(text) {
