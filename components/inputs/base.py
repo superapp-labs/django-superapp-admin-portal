@@ -1,10 +1,10 @@
 """What the inputs share: their classes merged into the widget's attrs, a value that fills the template's own
 context, and descriptions added to aria-describedby without losing Django's (help text).
 
-Every input renders through its template in templates/components/inputs/ (the project's form renderer finds them),
-carries its look in classes (frontend/css/components/inputs.css) and its behaviour, if any, in an Alpine component
-registered by the theme's script: no inline script or style, so it works under the strict CSP and in fragments htmx
-swaps in (edit cards, the add dialog).
+Every input renders through its template in themes/base/templates/components/inputs/ (the project's form renderer finds
+them), carries its look in classes (themes/base/css/components/inputs.css) and its behaviour, if any, in an Alpine
+component registered by the theme's script: no inline script or style, so it works under the strict CSP and in fragments
+htmx swaps in (edit cards, the add dialog).
 """
 
 from __future__ import annotations

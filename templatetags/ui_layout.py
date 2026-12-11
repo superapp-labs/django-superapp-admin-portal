@@ -1,4 +1,4 @@
-"""Template filters for the admin's layout (template_overrides)."""
+"""Template filters for the admin's layout (the themes' template_overrides/)."""
 
 from __future__ import annotations
 

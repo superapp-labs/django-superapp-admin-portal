@@ -3,7 +3,7 @@ look in DESIGN_SYSTEM.md, the rules for writing pages in CLAUDE.md."""
 
 from django.utils.translation import gettext_lazy as _
 
-from ..base import Theme
+from ..theme import Theme
 
 INTER = "unfold/fonts/inter/"
 

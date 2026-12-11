@@ -1,6 +1,6 @@
-"""The gallery's inputs (templates/ui/gallery/sections/inputs.html): every input of components/inputs/ in one real
-Django form. It opens bound to sample values with a few mistakes, so each error state shows; "Check" posts it back
-and shows what each field cleaned to. Nothing is stored."""
+"""The gallery's inputs (themes/base/templates/ui/gallery/sections/inputs.html): every input of components/inputs/ in
+one real Django form. It opens bound to sample values with a few mistakes, so each error state shows; "Check" posts it
+back and shows what each field cleaned to. Nothing is stored."""
 
 from __future__ import annotations
 

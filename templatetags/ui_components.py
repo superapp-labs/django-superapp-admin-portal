@@ -1,4 +1,4 @@
-"""`{% load ui_components %}`: small filters the base components use (templates/ui/components/).
+"""`{% load ui_components %}`: small filters the base components use (themes/base/templates/ui/components/).
 
     {{ "Jane Diaz"|initials }}      JD   (avatar.html)
 """
