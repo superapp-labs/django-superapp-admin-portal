@@ -28,6 +28,8 @@ the help text) or with your own markup around `{{ field }}`.
 | `DateInput` | the native date picker in the theme's box, ISO value | `forms.DateField(widget=DateInput())` |
 | `DateRangeWidget` | start and end dates plus a presets menu (Today … All time) | `DateRangeWidget(presets=("today", "last_7_days", "month_to_date"))` |
 | `DateRangeField` | cleans to `(start, end)` dates, or `None` when both are empty | `period = DateRangeField(required=False)` |
+| `DateRangePickerField` | Stripe's date range control: a chip "Date range \| Last 7 days ▾", a popover with periods, Start / End, two months, Clear / Apply; cleans to `(start, end)` or `None` (widget `DateRangePickerWidget`) | `period = DateRangePickerField(required=False, names=("after", "before"), presets=("today", "last_7_days", "month_to_date"))` |
+| `date_range_picker()` | the same control outside a form (a toolbar, a GET form): two fields with your names, ISO dates in the query string; `read_range(request.GET, "start", "end")` reads them back | in the view `picker = date_range_picker("start", "end", *read_range(request.GET, "start", "end"), submit=True)`, in the template `{% include "components/inputs/date_range_picker.html" with picker=picker %}` |
 | `SelectInput` | a select: native for short lists, the searchable selector from 12 options (`search=True/False` decides) | `forms.ChoiceField(choices=COUNTRIES, widget=SelectInput())` |
 | `ComboSelect` | the theme's searchable selector, always (`ui.widgets.Combo`) | `forms.ModelChoiceField(queryset=Customer.objects.all(), widget=ComboSelect())` |
 | `ComboSelectMultiple` | the searchable selector for several values; the list stays open while you tick | `forms.ModelMultipleChoiceField(queryset=Tag.objects.all(), widget=ComboSelectMultiple())` |
