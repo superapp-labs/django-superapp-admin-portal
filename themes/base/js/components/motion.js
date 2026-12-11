@@ -31,7 +31,7 @@
  * skeleton.html); the browser keeps the old page on screen until the new one
  * paints. */
 import { reducedMotion, refusalNote } from "./common.js";
-import { setTree } from "./shell.js";
+import { rememberTrees, setTree, showTree } from "./shell.js";
 
 const SKELETON_DELAY_MS = 300;
 const INSTANT = { top: 0, left: 0, behavior: "instant" };
@@ -62,11 +62,13 @@ function markCurrent(chosen = null) {
     if (on) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  // The current page's group opens at once (never animated in a page change); groups left open stay open.
   document.querySelectorAll("#nav-sidebar .el-nav-tree").forEach((tree) => {
     const current = Boolean(tree.querySelector("a.el-nav-item[aria-current=page]"));
     tree.classList.toggle("current", current);
-    if (current) setTree(tree, true);
+    if (current) showTree(tree, true);
   });
+  rememberTrees();
 }
 
 // Clicking an item with sub-items opens them at once (the page follows).
@@ -74,6 +76,7 @@ function openOnClick(event) {
   const link = event.target.closest("#nav-sidebar .el-nav-tree a.el-nav-item:not(.el-nav-subitem)");
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
   setTree(link.closest(".el-nav-tree"), true);
+  rememberTrees();
 }
 
 // A list fills the window; every other page sits in a centred box (shell.css reads the same markup).

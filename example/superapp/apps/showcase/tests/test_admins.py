@@ -76,6 +76,16 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
         self.assertIn('x-bind:hidden="!shown"', notice)
         self.assertNotIn("x-show", notice)
 
+    def test_a_sidebar_group_is_drawn_as_the_person_left_it(self):
+        def catalogue(name):
+            body = self.client.get(reverse(name)).content.decode()
+            return body.split('data-tree="product-catalogue"')[0].rsplit("<div", 1)[1]
+
+        self.assertIn('class="el-nav-tree open current"', catalogue("admin:showcase_product_changelist"))
+        self.assertIn('class="el-nav-tree"', catalogue("admin:showcase_customer_changelist"))
+        self.client.cookies["ui_nav_open"] = "product-catalogue"  # shell.js: it was open on screen
+        self.assertIn('class="el-nav-tree open"', catalogue("admin:showcase_customer_changelist"))
+
     def test_the_sidebar_says_transactions_on_both_tabs(self):
         from django.test import RequestFactory
 

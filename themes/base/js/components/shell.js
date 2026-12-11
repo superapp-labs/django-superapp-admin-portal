@@ -7,8 +7,9 @@
  *                  key; the choice is a cookie (ui_sidebar=rail) the server reads, so the next page paints at once
  *                  in it. The column switches at once (no width animation reflowing the page).
  *   elSideNav      the sidebar's links: they keep their scroll position from page to page (sessionStorage) and
- *                  fade at the edge where more are hidden; the accordions open as the person left them
- *                  (localStorage), the current page's always open.
+ *                  fade at the edge where more are hidden; the accordions stay as the person left them, the
+ *                  current page's always open: the groups open on screen are a cookie (ui_nav_open) the server
+ *                  reads, so the next page draws them open at once, never closing and opening them again.
  *   elCreateMenu   the top bar's Create menu: marks the entry of the page's own create action (N) on opening.
  *   elSetupGuide   the floating setup guide: expanded, collapsed or closed, kept per guide (localStorage).
  *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, "?" the shortcuts
@@ -22,7 +23,7 @@ import { lockScroll, unlockScroll } from "./drawer.js";
 import { hideTip } from "./tooltip.js";
 
 const SCROLL_KEY = "ui-side-scroll";
-const TREES_KEY = "ui-nav-open";
+const OPEN_TREES_COOKIE = "ui_nav_open"; // sites.py NAV_OPEN_COOKIE
 const GUIDE_KEY = "ui-guide:";
 const RAIL_COOKIE = "ui_sidebar";
 const PHONE = "(max-width: 899.98px)";
@@ -54,10 +55,14 @@ function phone() {
 
 // --- The rail ---------------------------------------------------------------------------------------------------
 
-function writeRailCookie(rail) {
+function writeCookie(name, value) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  const value = rail ? "rail; max-age=31536000" : "; max-age=0";
-  document.cookie = `${RAIL_COOKIE}=${value}; path=/; SameSite=Lax${secure}`;
+  const life = value ? "max-age=31536000" : "max-age=0";
+  document.cookie = `${name}=${value}; ${life}; path=/; SameSite=Lax${secure}`;
+}
+
+function writeRailCookie(rail) {
+  writeCookie(RAIL_COOKIE, rail ? "rail" : "");
 }
 
 export function setRail(rail) {
@@ -114,12 +119,15 @@ export function shell() {
 
 // --- The sidebar's links and accordions (elSideNav) --------------------------------------------------------------
 
-function trees() {
-  try {
-    return JSON.parse(stored(localStorage, TREES_KEY, "{}")) || {};
-  } catch (error) {
-    return {};
-  }
+function keptTrees() {
+  const kept = document.cookie.split("; ").find((part) => part.startsWith(`${OPEN_TREES_COOKIE}=`));
+  return new Set(kept ? kept.slice(OPEN_TREES_COOKIE.length + 1).split(".") : []);
+}
+
+// The groups open on screen, for the server (sites.py _open_groups): the next page draws them open.
+export function rememberTrees() {
+  const open = [...document.querySelectorAll("#nav-sidebar .el-nav-tree.open[data-tree]")];
+  writeCookie(OPEN_TREES_COOKIE, open.map((tree) => tree.dataset.tree).join("."));
 }
 
 export function setTree(tree, open) {
@@ -128,10 +136,13 @@ export function setTree(tree, open) {
   tree.querySelectorAll("[data-nav-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(open)));
 }
 
-function rememberTree(tree) {
-  const kept = trees();
-  kept[tree.dataset.tree] = tree.classList.contains("open");
-  store(localStorage, TREES_KEY, JSON.stringify(kept));
+// Opened or closed at once, without the height animation: a page change shows the sidebar as it is, never moving.
+export function showTree(tree, open) {
+  if (tree.classList.contains("open") === open) return;
+  const nav = tree.closest(".el-side-nav");
+  nav?.classList.add("el-no-anim");
+  setTree(tree, open);
+  requestAnimationFrame(() => requestAnimationFrame(() => nav?.classList.remove("el-no-anim")));
 }
 
 export function sideNav() {
@@ -139,13 +150,13 @@ export function sideNav() {
     init() {
       const top = Number(stored(sessionStorage, SCROLL_KEY, 0));
       if (top) this.$el.scrollTop = top;
-      const kept = trees();
-      this.$el.classList.add("el-no-anim");
+      // The server drew the groups from the cookie; a page prerendered before the person last opened or closed
+      // one is put as they left it, and the current page's group is kept open from now on.
+      const kept = keptTrees();
       this.$el.querySelectorAll(".el-nav-tree[data-tree]").forEach((tree) => {
-        const id = tree.dataset.tree;
-        if (!tree.classList.contains("current") && id in kept) setTree(tree, Boolean(kept[id]));
+        showTree(tree, tree.classList.contains("current") || kept.has(tree.dataset.tree));
       });
-      requestAnimationFrame(() => requestAnimationFrame(() => this.$el.classList.remove("el-no-anim")));
+      rememberTrees();
       this.edges();
     },
     remember() {
@@ -175,7 +186,7 @@ function onTreeToggle(event) {
   } else {
     setTree(tree, !tree.classList.contains("open"));
   }
-  rememberTree(tree);
+  rememberTrees();
   const nav = tree.closest(".el-side-nav");
   if (nav) window.setTimeout(() => window.Alpine?.$data(nav)?.edges?.(), 200);
 }

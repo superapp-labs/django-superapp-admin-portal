@@ -258,7 +258,9 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   120 ms. **Active: accent text and icon, weight 600, no pill.** Counts right-aligned in caption grey; a badge for
   things waiting (accent pill, 11 px).
 - **Groups**: a caption label (12/20, `--text-2`, sentence case, no uppercase) 26 px tall with 16 px above it.
-  Product groups expand inline with a chevron (accordion, 160 ms height + fade, remembered per person).
+  Product groups expand inline with a chevron (accordion, 160 ms height + fade). A group stays as the person left
+  it and the current page's is open; every page is drawn that way by the server, so a page change never closes a
+  group and opens it again (and never animates one).
 - **Collapsed sidebar** (Stripe's; `[` key, or the handle; remembered per person): a 64 px rail of centred icons,
   the brand mark on top; labels as tooltips on hover/focus after 300 ms; groups set apart by 24 px of space (no
   headings); "All applications" last as "…"; the account becomes its avatar. The column switches at once: an
@@ -299,7 +301,7 @@ item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in
 |---|---|---|
 | Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
 | Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
-| Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
+| Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; the groups open on screen in the `ui_nav_open` cookie (shell.js), which the server draws them from (`sites.py` `ui_open`, `ui_current`); the current page's group always open, opened at once in a page change |
 | Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `themes/base/templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
 | Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `button.el-rail-handle` (after the sidebar: `aria-expanded`, `data-tip-right`, `.el-rail-handle-bars`) or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), group labels hidden (24 px between groups), "All applications" → `.el-nav-rail-ic` "…", badges → dots; desktop only |

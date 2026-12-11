@@ -9,7 +9,7 @@ from django.template import Context, Template
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
-from .. import search
+from .. import search, sites
 from ..templatetags import ui_shell
 from ..ui import shell
 from ..ui.pages import Crumb
@@ -65,6 +65,33 @@ class CreateMenuTests(TestCase):
             [{"items": [{"link": "/a/", "ui_children": [{"link": "/b/?q=1"}]}, {"link": "#"}]}]
         )
         self.assertEqual(links, ["/a/", "/b/"])
+
+
+class SidebarGroupTests(SimpleTestCase):
+    """A sidebar group is drawn open while the current page is in it or the person left it open (their ui_nav_open
+    cookie, which shell.js keeps in step with the screen), so a page change never closes it and opens it again."""
+
+    def _group(self, cookie=None, active=False):
+        request = RequestFactory().get("/portal/")
+        if cookie is not None:
+            request.COOKIES["ui_nav_open"] = cookie
+        item = {"title": "Product catalogue", "items": [{"title": "Products", "active": active}, "not an item"]}
+        return sites._with_children(item, sites._open_groups(request))
+
+    def test_closed_unless_current_or_left_open(self):
+        group = self._group()
+        self.assertEqual((group["ui_tree_id"], group["ui_open"], group["ui_current"]), ("product-catalogue", False, False))
+        self.assertEqual(len(group["ui_children"]), 1)
+
+    def test_the_current_pages_group_is_open(self):
+        group = self._group(active=True)
+        self.assertEqual((group["ui_open"], group["ui_current"]), (True, True))
+
+    def test_a_group_the_person_left_open_stays_open(self):
+        group = self._group(cookie="billing.product-catalogue")
+        self.assertEqual((group["ui_open"], group["ui_current"]), (True, False))
+        self.assertFalse(self._group(cookie="billing")["ui_open"])
+        self.assertFalse(self._group(cookie="")["ui_open"])
 
 
 @override_settings(ROOT_URLCONF=URLS)

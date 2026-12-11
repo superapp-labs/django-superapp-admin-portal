@@ -7,11 +7,13 @@ from django.http import HttpRequest
 from django.template.response import TemplateResponse
 from django.urls import path
 from django.urls.resolvers import URLPattern
+from django.utils.html import strip_tags
 from django_superapp.urls import extend_superapp_admin_urlpatterns
 from unfold.sites import UnfoldAdminSite
 
 from .forms import LoginForm
 from .sidebar import finish_items, order_groups
+from .templatetags.ui import ui_dom_id
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +94,8 @@ class SuperAppAdminSite(UnfoldAdminSite):
         for sidebar in super_sidebar_list:
             sidebar_items = finish_items(request, self._allowed_sidebar_items(request, sidebar.get("items", [])))
             if sidebar_items:
-                sidebar_list.append({**sidebar, "items": [_with_children(item) for item in sidebar_items]})
+                kept_open = _open_groups(request)
+                sidebar_list.append({**sidebar, "items": [_with_children(item, kept_open) for item in sidebar_items]})
         return order_groups(sidebar_list)
 
     def _allowed_sidebar_items(self, request: HttpRequest, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -116,14 +119,28 @@ class SuperAppAdminSite(UnfoldAdminSite):
         return allowed
 
 
-def _with_children(item: dict[str, Any]) -> dict[str, Any]:
+NAV_OPEN_COOKIE = "ui_nav_open"  # the sidebar groups open on the person's screen, "."-separated (shell.js)
+
+
+def _open_groups(request: HttpRequest) -> set[str]:
+    """The sidebar groups the person had open: shell.js keeps the cookie in step with the screen, so the next page
+    draws them open at once, never closed and then opened once its script runs."""
+    return set(request.COOKIES.get(NAV_OPEN_COOKIE, "").split(".")[:50]) - {""}
+
+
+def _with_children(item: dict[str, Any], kept_open: set[str]) -> dict[str, Any]:
     """The theme's sidebar (admin/nav_sidebar.html) shows an item's sub-items (unfold's ``items``) under it while
-    it or one of them is the current page: ``ui_children`` and ``ui_open``."""
+    it or one of them is the current page, or the person left it open: ``ui_children``, ``ui_tree_id``,
+    ``ui_current`` and ``ui_open``."""
     children = [child for child in item.get("items") or [] if isinstance(child, dict)]
+    tree_id = ui_dom_id(strip_tags(str(item.get("title", ""))))
+    current = bool(item.get("active")) or any(child.get("active") for child in children)
     return {
         **item,
         "ui_children": children,
-        "ui_open": bool(item.get("active")) or any(child.get("active") for child in children),
+        "ui_tree_id": tree_id,
+        "ui_current": current,
+        "ui_open": current or tree_id in kept_open,
     }
 
 
