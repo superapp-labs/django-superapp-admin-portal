@@ -136,7 +136,10 @@ class SettingsGroup(models.Model):
 
     @classmethod
     def may_view(cls, user: Any) -> bool:
-        return bool(user.has_perm(cls.permission("view")) or cls.may_change(user))
+        """With the view or the change permission (the change one lets see, as in Django's admin), or whoever
+        ``may_change``: a group whose ``may_change`` asks for more than its permission shows its holders read only."""
+        holds = user.has_perm(cls.permission("view")) or user.has_perm(cls.permission("change"))
+        return bool(holds or cls.may_change(user))
 
     @classmethod
     def may_change(cls, user: Any) -> bool:

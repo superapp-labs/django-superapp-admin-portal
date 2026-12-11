@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -11,7 +13,11 @@ BACKEND = "superapp.apps.admin_portal.settings_groups.mail.EmailBackend"
 
 class MailSettings(SettingsGroup):
     """The SMTP relay every mail of the project goes through, while the project sends mail with the settings
-    groups' backend (``EMAIL_BACKEND``, the default unless the project or another app sets its own)."""
+    groups' backend (``EMAIL_BACKEND``, the default unless the project or another app sets its own).
+
+    Only a superuser changes it (``may_change``): whoever sets the relay or the sender receives every mail of the
+    project, every account's password-reset links, sign-in codes and invites included. The change permission alone,
+    which roles such as "*.change_*" hand out, shows the group read only, without its test mail."""
 
     settings_key = "mail"
     settings_label = _("Mail")
@@ -58,6 +64,10 @@ class MailSettings(SettingsGroup):
     class Meta(SettingsGroup.Meta):
         verbose_name = _("mail settings")
         verbose_name_plural = _("mail settings")
+
+    @classmethod
+    def may_change(cls, user: Any) -> bool:
+        return bool(user.is_superuser and super().may_change(user))
 
     @classmethod
     def is_shown(cls) -> bool:

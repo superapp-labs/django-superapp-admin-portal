@@ -326,6 +326,25 @@ class SettingsPageTests(TestCase):
         self.assertTrue(AuditEvent.objects.filter(action="settings.mail_test", result="success").exists())
         self.assertEqual(self.client.get(reverse("admin:settings_mail_test")).status_code, 405)
 
+    def test_only_a_superuser_changes_where_mail_goes(self):
+        MailSettings(host="smtp.example.com").save()
+        # The change permission alone, as a role's "*.change_*" hands it out: whoever sets the relay gets every mail.
+        editor = _user("editor", "change_mailsettings", is_staff=True)
+        self.client.force_login(editor)
+        page = self.client.get(group_page("mail"))
+        self.assertContains(page, "You can view these settings. Ask an administrator to change them.")
+        self.assertContains(page, "Read only")
+        self.assertNotContains(page, "Send a test mail")
+        relay = {"enabled": "on", "host": "smtp.attacker.example", "port": "25", "security": "none"}
+        self.assertEqual(self.save("mail", **relay).status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin:settings_mail_test")).status_code, 403)
+        self.assertEqual((MailSettings.load().enabled, MailSettings.load().host), (False, "smtp.example.com"))
+        self.assertEqual(mail.outbox, [])
+
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.save("mail", **relay).status_code, 302)
+        self.assertEqual((MailSettings.load().enabled, MailSettings.load().host), (True, "smtp.attacker.example"))
+
     @override_settings(SUPERAPP_SETTINGS_CHANGES=f"{__name__}.NeverApplied")
     def test_a_change_handler_can_hold_changes_back(self):
         self.client.force_login(self.superuser)
