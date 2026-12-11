@@ -1,8 +1,9 @@
 """How long a request took and what the database did for it.
 
 Adds a ``Server-Timing`` header (``db;desc="12 queries";dur=8.4, total;dur=31.0``), shown in the
-browser's network panel, and logs a warning for every request slower than
-``SUPERAPP_SERVER_TIMING_SLOW_MS`` (default 500 ms) with its query count.
+browser's network panel, and logs a warning on this module's logger
+(``superapp.apps.admin_portal.middleware.server_timing``) for every request slower than
+``SUPERAPP_SERVER_TIMING_SLOW_MS`` (default 500 ms; ``None`` turns the log off) with its query count.
 
 The header goes only to staff users (and to everyone when ``DEBUG`` is on): other visitors learn
 nothing about the work behind a page. Override ``shows_timing`` in a subclass for other rules.
