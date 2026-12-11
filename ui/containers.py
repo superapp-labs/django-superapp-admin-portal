@@ -44,8 +44,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django import forms
+from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.utils import NestedObjects, quote, unquote
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.db import router, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
@@ -644,12 +645,26 @@ class UIContainersMixin:
         if not kind:
             return super().response_add(request, obj, post_url_continue)  # type: ignore[misc, no-any-return]
         if request.GET.get(QUICK_VAR) is not None and kind == "dialog":
-            to_field = request.GET.get("_to_field")
-            return created(obj, getattr(obj, to_field, None) if to_field else None)
+            return created(obj, self._ui_picked_value(request, obj))
         if self._ui_locked(request):
             return saved()  # added from its parent's page: it appears there
         may_open = self.has_view_or_change_permission(request, obj)  # type: ignore[attr-defined]
         return go(_admin_url(self, "change", quote(obj.pk)) if may_open else _admin_url(self, "changelist"))
+
+    def _ui_picked_value(self, request: HttpRequest, obj: Any) -> Any:
+        """The new record's key for the picker that asked: the `_to_field` Django's own view checked (read the same
+        way, checked again with to_field_allowed) when it names a concrete field, else the pk. Never any other
+        attribute: the value goes back to the browser."""
+        to_field = request.POST.get(TO_FIELD_VAR, request.GET.get(TO_FIELD_VAR))
+        if not to_field or not self.to_field_allowed(request, to_field):  # type: ignore[attr-defined]
+            return None
+        try:
+            model_field = self.model._meta.get_field(to_field)  # type: ignore[attr-defined]
+        except FieldDoesNotExist:
+            return None
+        if not getattr(model_field, "concrete", False) or getattr(model_field, "many_to_many", False):
+            return None
+        return model_field.value_from_object(obj)
 
     def response_change(self, request: HttpRequest, obj: Any) -> HttpResponse:
         if container_of(request):
