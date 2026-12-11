@@ -123,9 +123,16 @@
   .el-create-btn { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 9999px; background: var(--primary); color: var(--on-primary); box-shadow: var(--ring-primary); cursor: pointer; transition: background-color var(--dur-2) var(--ease-ui); }
   .el-create-btn:hover, .el-create-btn[aria-expanded="true"] { background: var(--primary-hover); }
   .el-create-btn:active { box-shadow: var(--press); }
-  .el-create-pop { width: 248px; }
+  .el-create-pop { width: 296px; }
   .el-create-kbd { display: none; flex: none; }
   .el-create-pop .has-hotkey .el-create-kbd { display: inline-block; }
+  .el-create-opt .el-opt-main > span:first-child { color: var(--primary-text); font-weight: 500; }
+  .el-create-opt svg.el-opt-ic { color: var(--primary-text); }
+  /* A chord's keys in a menu ("c" "i"), quiet beside the label. */
+  .el-chord { display: inline-flex; flex: none; gap: 3px; margin-left: auto; }
+  .el-chord kbd { min-width: 18px; text-align: center; }
+  /* The settings gear in the accent on every settings page. */
+  .el-icon-btn.el-top-settings[aria-current="page"] { color: var(--primary-text); }
 
   /* The rail (desktop only): 64 px of centred icons; labels become tooltips, groups dividers, the switcher its
      mark, the account its avatar. Phones always get the full drawer. */
@@ -149,12 +156,23 @@
   .el-tip.el-tip-right { transform: translateX(-2px); }
   .el-tip.show { opacity: 1; transform: none; }
 
-  /* The keyboard shortcuts dialog ("?": unfold/helpers/shortcuts.html). */
-  .el-keys-wrap { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: start center; padding: 12vh 16px 16px; background: var(--scrim); }
-  .el-keys { width: min(440px, 100%); padding: 20px 24px 24px; }
-  .el-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .el-keys-head h2 { font-size: 16px; line-height: 24px; font-weight: 700; }
+  /* The keyboard shortcuts drawer ("?": unfold/helpers/shortcuts.html): from the left, 440 px, over the scrim; the
+     whole screen on a phone. It slides in 400 ms (--ease-out), the scrim fades; none with reduced motion. */
+  .el-keys-layer { position: fixed; inset: 0; z-index: 1000; }
+  .el-keys-scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .el-keys {
+    position: absolute; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(440px, 100%);
+    background: var(--raised); box-shadow: var(--modal); outline: none;
+    animation: el-keys-in var(--dur-6) var(--ease-out) both;
+  }
+  .el-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px 24px; border-bottom: 1px solid var(--border); }
+  .el-keys-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+  .el-keys-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 24px 24px; }
+  .el-keys-toggle { padding: 12px 0 4px; }
   .el-keys-sub { margin: 16px 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
+  @keyframes el-keys-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .el-keys { animation: none; } }
+  html[data-motion="reduced"] .el-keys { animation: none; }
   .el-keys-list > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; border-bottom: 1px solid var(--border); }
   .el-keys-list > div:last-child { border-bottom: 0; }
   .el-keys-list dt { color: var(--text-body); }
@@ -186,6 +204,12 @@
   .el-palette input::-webkit-search-cancel-button { display: none; }
   .el-palette-list { height: min(48vh, 420px); max-height: none; }
   .el-pal-group { display: flex; flex-direction: column; }
+  .el-palette .el-pal-head { padding-top: 10px; color: var(--text); }
+  .el-pal-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; }
+  .el-pal-crumb { color: var(--text-3); }
+  .el-pal-sep { flex: none; color: var(--text-3); }
+  .el-pal-name { color: var(--text); font-weight: 500; }
+  .el-pal-mark { padding: 0 1px; border-radius: 2px; background: var(--primary-soft); color: inherit; }
   a.el-pop-opt { color: var(--text); }
   .el-pal-row.active > .el-pop-opt { background: var(--bg-sub); }
   .el-palette-note { text-align: right; }

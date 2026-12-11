@@ -11,8 +11,10 @@
  *   elCreateMenu   the top bar's Create menu: marks the entry of the page's own create action (N) on opening.
  *   elSetupGuide   the floating setup guide: expanded, collapsed or closed, kept per guide (localStorage).
  *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, "?" the shortcuts
- *                  dialog; never while typing or under a dialog),
- *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac.
+ *                  drawer, "g" then a key: a sidebar page, "c" then a key: a Create menu entry; never while
+ *                  typing or under a dialog; with the drawer's switch off only "?" works),
+ *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac, the
+ *                  settings gear's aria-current after a boosted page change.
  */
 import { lockScroll, unlockScroll } from "./drawer.js";
 import { hideTip } from "./tooltip.js";
@@ -25,6 +27,9 @@ const PHONE = "(max-width: 899.98px)";
 const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
 // The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
 const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
+const CHORD_MS = 1500; // how long "g" or "c" waits for its second key
+// The single keys the shortcuts drawer's switch turns off (other scripts' too: list.js's "/" and "N").
+const SINGLE_KEYS = new Set(["/", "[", "n", "N", "g", "c"]);
 
 function stored(storage, key, fallback) {
   try {
@@ -245,9 +250,59 @@ function visible(element) {
   return element && !element.disabled && element.checkVisibility();
 }
 
+// The person's switch in the shortcuts drawer (#ui-keys-on, their saved preference); on without the drawer.
+function shortcutsOn() {
+  const toggle = document.getElementById("ui-keys-on");
+  return !toggle || toggle.checked;
+}
+
+function samePath(href, other) {
+  return new URL(href, window.location.href).pathname === new URL(other, window.location.href).pathname;
+}
+
+// A chord's target: a Create menu entry (clicked: it opens as the menu opens it) or a page of the sidebar (its own
+// link when it has one, so the page change is the sidebar's; else a page load).
+function runChord(chord) {
+  const found = [...document.querySelectorAll("[data-chord]")].find((el) => el.dataset.chord === chord);
+  if (!found) return false;
+  const href = found.dataset.href;
+  if (!href) {
+    found.click();
+    return true;
+  }
+  const link = [...document.querySelectorAll("#nav-sidebar a[href]")].find((a) => samePath(a.href, href));
+  if (link) link.click();
+  else window.location.assign(href);
+  return true;
+}
+
+let chord = "";
+let chordTimer = 0;
+
+// With the switch off, the single keys stop here (capture), before any script sees them; "?" still opens the drawer.
+function guardWhenOff(event) {
+  if (shortcutsOn() || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (!SINGLE_KEYS.has(event.key) || typing(event.target) || typing(document.activeElement)) return;
+  chord = "";
+  event.stopImmediatePropagation();
+}
+
 function onKey(event) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   if (typing(event.target) || typing(document.activeElement) || layerOpen()) return;
+  if (chord) {
+    const first = chord;
+    chord = "";
+    window.clearTimeout(chordTimer);
+    if (event.key.length === 1 && runChord(`${first} ${event.key.toLowerCase()}`)) event.preventDefault();
+    return;
+  }
+  if ((event.key === "g" || event.key === "c") && shortcutsOn()) {
+    event.preventDefault();
+    chord = event.key;
+    chordTimer = window.setTimeout(() => { chord = ""; }, CHORD_MS);
+    return;
+  }
   if (event.key === "[") {
     event.preventDefault();
     toggleRail();
@@ -257,7 +312,7 @@ function onKey(event) {
     event.preventDefault();
     window.dispatchEvent(new CustomEvent("opencommand"));
   } else if (event.key === "?") {
-    // The shortcuts dialog (Unfold's shortcutsOpen, on <html>); on every keyboard layout, so Unfold's own
+    // The shortcuts drawer (Unfold's shortcutsOpen, on <html>); on every keyboard layout, so Unfold's own
     // Shift+? handler doesn't see it too.
     const root = window.Alpine?.$data(document.documentElement);
     if (!root || !("shortcutsOpen" in root)) return;
@@ -286,10 +341,23 @@ function watchScroll() {
   update();
 }
 
+// The settings gear is in the accent on every settings page; a boosted page change keeps the top bar, so it is
+// marked here again.
+function markSettings() {
+  const gear = document.querySelector(".el-top-settings");
+  if (!gear) return;
+  const path = new URL(gear.href, window.location.href).pathname;
+  if (window.location.pathname.startsWith(path)) gear.setAttribute("aria-current", "page");
+  else gear.removeAttribute("aria-current");
+}
+
 export function initShell() {
   // On window, after the document's listeners: a key a page's own script took (list.js: "/" and "N" on a
   // list) is left to it (defaultPrevented); this runs before Unfold's own key bindings on <html>.
+  window.addEventListener("keydown", guardWhenOff, true);
   window.addEventListener("keydown", onKey);
+  document.addEventListener("htmx:afterSettle", markSettings);
+  window.addEventListener("popstate", () => window.setTimeout(markSettings, 0));
   document.addEventListener("click", onTreeToggle);
   document.addEventListener("DOMContentLoaded", () => {
     watchScroll();

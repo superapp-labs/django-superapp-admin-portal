@@ -1,6 +1,9 @@
 """The shell's template tags (`{% load ui_shell %}`): the sidebar, the top bar, the setup guide and the sign-in page.
 
-- `{% ui_create_entries as entries %}`: the top bar's Create menu, "New <model>" for the models the user may add.
+- `{% ui_create_entries as entries %}`: the top bar's Create menu, "New <model>" for the models the user may add,
+  each with its one line (`ui_create_description`), its "c" chord key and how it opens.
+- `{% ui_go_shortcuts as entries %}`: the "g" chords to the sidebar's pages (the shortcuts drawer).
+- `{{ request.path|ui_within:settings_url }}`: whether a path is that page or under it (the settings gear).
 - `{% ui_help_url as help_url %}`: where the top bar's help button goes ("" hides it).
 - `{{ link|ui_skeleton_for }}`: the skeleton a boosted page change shows while that page loads.
 - `{% ui_guide guide as state %}`: a setup guide's progress (ui/components/setup_guide.html).
@@ -15,6 +18,7 @@ from urllib.parse import urlsplit
 from django import template
 from django.conf import settings
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
+from django.utils.translation import gettext as _
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -43,25 +47,120 @@ def _sidebar_links(groups: Iterable[Mapping[str, Any]] | None) -> list[str]:
     return links
 
 
+def chord_keys(names: Iterable[str], taken: Iterable[str] = ()) -> list[str]:
+    """A key for each name, each key once: the first letter of one of its words, else another of its letters, else
+    "" (no chord). "Payments", "Payouts", "Customers" -> "p", "a", "c"."""
+    used = set(taken)
+    keys = []
+    for name in names:
+        words = [word for word in str(name).lower().split() if word]
+        candidates = [word[0] for word in words] + [char for word in words for char in word[1:]]
+        key = next((char for char in candidates if char.isalnum() and char.isascii() and char not in used), "")
+        used.add(key)
+        keys.append(key)
+    return keys
+
+
+def _model_admins_by_changelist(site: Any) -> dict[str, Any]:
+    found = {}
+    for model, model_admin in site._registry.items():
+        meta = model._meta
+        link = _reverse(f"{site.name}:{meta.app_label}_{meta.model_name}_changelist")
+        if link:
+            found[link] = model_admin
+    return found
+
+
 @register.simple_tag(takes_context=True)
 def ui_create_entries(context: template.Context) -> list[dict[str, str]]:
-    """"New <model>" for the models the user may add (search.creatable: the same permissions as the palette's).
+    """"New <model>" for the models the user may add (search.creatable: the same permissions as the palette's), each
+    with its one line (the ModelAdmin's `ui_create_description`, else none), its key after "c" (`c c` New customer)
+    and its container: "drawer" (the add form over the page, R1's `data-ui-drawer`), or "page" for an admin that
+    edits documents full page (`ui_editor = "document"`).
 
     The models the sidebar links to come first, in its order: they are what the project puts forward. Nothing for
-    a held account (shell.held) or without a request."""
-    from superapp.apps.admin_portal.search import creatable  # noqa: PLC0415
+    a held account (shell.held) or without a request. Worked out once per request (the top bar and the shortcuts
+    drawer both list them)."""
+    from superapp.apps.admin_portal.search import _site, creatable  # noqa: PLC0415
     from superapp.apps.admin_portal.ui import shell  # noqa: PLC0415
 
     request = context.get("request")
     if request is None or shell.held(request) or not getattr(request.user, "is_staff", False):
         return []
+    memo = request.__dict__.get("_ui_create_entries")
+    if memo is not None:
+        return memo
     links = _sidebar_links(context.get("sidebar_navigation"))
     order = {link: index for index, link in reversed(list(enumerate(links)))}
     entries = sorted(creatable(request), key=lambda found: (order.get(found[0], len(order)), found[1].title))
-    return [
-        {"title": entry.title, "link": entry.link, "description": entry.description}
-        for _changelist, entry in entries[:CREATE_MENU_SIZE]
+    entries = entries[:CREATE_MENU_SIZE]
+    admins = _model_admins_by_changelist(_site())
+    names = [
+        admins[changelist].model._meta.verbose_name if changelist in admins else entry.title
+        for changelist, entry in entries
     ]
+    made = []
+    for (changelist, entry), key in zip(entries, chord_keys(names), strict=True):
+        model_admin = admins.get(changelist)
+        document = getattr(model_admin, "ui_editor", "") == "document"
+        made.append({
+            "title": entry.title, "link": entry.link, "key": key, "container": "page" if document else "drawer",
+            "description": str(getattr(model_admin, "ui_create_description", "") or ""),
+        })  # fmt: skip
+    request.__dict__["_ui_create_entries"] = made
+    return made
+
+
+def _go_links(groups: Iterable[Mapping[str, Any]] | None) -> list[tuple[str, str, str]]:
+    """The sidebar's pages as (title, link, the key it names: "shortcut"), sub-items too, each link once, in the order
+    shown."""
+    from superapp.apps.admin_portal.search import _text  # noqa: PLC0415
+
+    found: dict[str, tuple[str, str]] = {}
+
+    def walk(items: Iterable[Mapping[str, Any]]) -> None:
+        for item in items:
+            link = str(item.get("link_callback") or item.get("link") or "")
+            title = _text(item.get("title"))
+            if title and link and link != "#" and link not in found:
+                found[link] = (title, str(item.get("shortcut") or "").lower()[:1])
+            walk(item.get("ui_children") or item.get("items") or ())
+
+    for group in groups or ():
+        walk(group.get("items") or ())
+    return [(title, link, key) for link, (title, key) in found.items()]
+
+
+@register.simple_tag(takes_context=True)
+def ui_go_shortcuts(context: template.Context) -> list[dict[str, str]]:
+    """The "g" chords (the shortcuts drawer; shell.js): `g h` the start page, `g ,` Settings, then a key for each of
+    the sidebar's pages in its order (a sidebar item may name its own: "shortcut": "p"), at most one per key."""
+    from superapp.apps.admin_portal.ui import shell  # noqa: PLC0415
+
+    request = context.get("request")
+    if request is None or shell.held(request) or not getattr(request.user, "is_staff", False):
+        return []
+    home, settings_link = _reverse("admin:index"), _reverse("admin:settings")
+    made = [{"title": str(_("Home")), "link": home, "key": "h"}] if home else []
+    if settings_link:
+        made.append({"title": str(_("Settings")), "link": settings_link, "key": ","})
+    shown = {entry["link"] for entry in made}
+    pages = [page for page in _go_links(context.get("sidebar_navigation")) if page[1] not in shown]
+    named = {key for _title, _link, key in pages if key}
+    unnamed = [title for title, _link, key in pages if not key]
+    keys = iter(chord_keys(unnamed, taken={"h", ",", *named}))
+    for title, link, key in pages:
+        chosen = key or next(keys)
+        if chosen:
+            made.append({"title": title, "link": link, "key": chosen})
+    return made
+
+
+@register.filter
+def ui_within(path: object, prefix: object) -> bool:
+    """Whether ``path`` is the page ``prefix`` or one under it ("/portal/settings/mail/" within "/portal/settings/")."""
+    path, prefix = str(path or ""), str(prefix or "")
+    return bool(prefix) and path.startswith(prefix)
 
 
 @register.simple_tag

@@ -22,6 +22,7 @@ from .display import SUBSCRIPTION_LABELS, id_cell
 @admin.register(Subscription, site=superapp_admin_site)
 class SubscriptionAdmin(SuperAppModelAdmin):
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
+    ui_create_description = _("Bill a customer every month or year")  # the Create menu's line
     list_display = (
         "customer_cell",
         "status_badge",
