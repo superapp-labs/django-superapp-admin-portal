@@ -24,6 +24,7 @@ import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
 import { registerCsp } from "./csp.js";
 import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
+import { propertyList } from "./components/property_list.js";
 
 initBoot();
 initHtmxEvents();
@@ -60,4 +61,5 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elDataList", dataList);
   Alpine.data("elChipMenu", chipMenu);
   Alpine.data("elNotice", notice);
+  Alpine.data("elPropertyList", propertyList);
 });

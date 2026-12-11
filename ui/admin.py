@@ -566,33 +566,39 @@ class UIChangeListMixin:
 
 
 class UIDetailMixin:
-    """A record's page on Django's change form (README.md "Build a record
-    page"), for every admin (`ui_detail = False` keeps Unfold's plain form,
-    only for a page that truly needs one). Each fieldset is a card that edits in
-    place (Edit -> Save / Cancel in its head; a card of read-only fields has
-    no Edit); the page stays one Django form, so saving is Django's own
-    (validation, save_model, history, audit). With htmx a card's Save swaps
-    only the page's content (`ui-detail`), and a card with errors opens in
-    edit mode.
+    """A record's page on Django's change form (README.md "Admin theme"; themes/stripe/DESIGN_SYSTEM.md §8 Detail),
+    for every admin (`ui_detail = False` keeps Unfold's plain form, only for a page that truly needs one).
 
-    get_ui_details(request, obj)    [DetailRow]: the "Details" column on the right
+    The header: breadcrumbs of the record's ancestors (its list), the record's name with its status badge (the
+    list's status column, `ui_status_column`) and its ID as a mono chip with copy, then its actions (a primary
+    one first, the rest in "…", destructive last). Two columns from 1200 px: the main one has a module per
+    fieldset (a 16/24 title with "Edit", a divider, the values as property rows) and per inline (a mini table
+    of its rows, "View all", its form behind Edit); the summary rail has "Details" (ID, the admin's rows,
+    timestamps, related records: ui/record.py) and the fieldsets marked `ui-aside`. On a phone the rail comes
+    first, its list cut after three rows.
+
+    Each module edits in place (Edit -> Save / Cancel in its head; a module of read-only fields has no Edit);
+    the page stays one Django form, so saving is Django's own (validation, save_model, history, audit). With
+    htmx a Save swaps only the page's content (`ui-detail`), and a module with errors opens in edit mode.
+
+    get_ui_details(request, obj)    [DetailRow]: rows of the rail's "Details"
     ui_details                      field names for it (instead of the method)
     get_ui_next_step(request, obj)  NextStep: the one thing to do, on top
     get_ui_detail_title(request, obj)    the record's name (default str(obj))
     get_ui_detail_summary(request, obj)  one plain sentence under the title
-    get_ui_detail_badges(request, obj)   [(tone, text)]: pills after the name
+    get_ui_detail_badges(request, obj)   [(tone, text)]: more badges after the status
     get_ui_detail_status(request, obj)   HTML on the right of the header, before
                                     the actions (a record's health)
-    get_ui_detail_crumbs(request, obj)   [Crumb] above the title (default: the list)
+    get_ui_detail_crumbs(request, obj)   [Crumb] above the title: the record's ancestors (default: the list)
     get_ui_cards(request, obj)      [DetailCard]: cards of the admin's own HTML
-                                    between the fieldsets' cards or on the right
-    ui_card_templates               {fieldset title: template}: a card of its own
+                                    between the fieldsets' modules or on the right
+    ui_card_templates               {fieldset title: template}: a module of its own
                                     rows (same Edit / Save / Cancel)
-    ui_card_after                   {fieldset title: template}: more under a card's
+    ui_card_after                   {fieldset title: template}: more under a module's
                                     rows (e.g. a check's result), in both modes
     ui_card_swap                    False: a Save reloads the page fully (for
                                     fieldsets with Django's own JS widgets)
-    A fieldset with `"classes": ("ui-aside",)` is a card on the right.
+    A fieldset with `"classes": ("ui-aside",)` is a module in the rail.
     """
 
     ui_detail: ClassVar[bool | None] = None  # None: the theme's record page unless the admin needs Unfold's
@@ -671,36 +677,53 @@ class UIDetailMixin:
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], *args: Any, **kwargs: Any
     ) -> HttpResponse:
+        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+
         obj = context.get("original")
         if self.ui_detail and obj is not None:
             form = context["adminform"].form
-            # ?edit=<n>: a page's next step can open card n for editing ("Pick one").
-            wanted = request.GET.get("edit", "")
-            open_card = wanted if plain_number(wanted) is not None else ""
-            for index, fieldset in enumerate(context["adminform"], start=1):
-                names = {f for line in fieldset for f in _line_names(line)}
-                if form.errors and names & set(form.errors):
-                    open_card = str(index)
-                    break
+            modules = record.inline_modules(self, obj, context.get("inline_admin_formsets"))
             context.update(
                 ui_page=PageHeader(
                     title=self.get_ui_detail_title(request, obj),
                     summary=self.get_ui_detail_summary(request, obj),
                     badges=self.get_ui_detail_badges(request, obj),  # type: ignore[arg-type]
-                    crumbs=[*self.get_ui_detail_crumbs(request, obj), Crumb(str(obj))],
+                    crumbs=list(self.get_ui_detail_crumbs(request, obj)),
                 ),
                 ui_cards=self._ui_cards_by_place(request, obj, context["adminform"]),
                 ui_aside_fieldsets=any("ui-aside" in (fieldset.classes or "") for fieldset in context["adminform"]),
                 ui_card_templates={str(k): v for k, v in self.ui_card_templates.items()},
                 ui_card_after={str(k): v for k, v in self.ui_card_after.items()},
-                ui_details_rows=self.get_ui_details(request, obj),
+                ui_details_rows=record.rail_rows(self, request, obj),
+                ui_detail_badge=record.status_badge(self, request, obj),
+                ui_detail_id=obj.pk,
+                ui_inline_modules=modules,
                 ui_next_step=self.get_ui_next_step(request, obj),
-                ui_open_card=open_card,
+                ui_open_card=self._ui_open_card(request, context["adminform"], modules),
+                ui_first_card=self._ui_first_editable_card(context["adminform"]),
                 ui_card_swap=self.ui_card_swap and not policy.form_scripts(form),
                 ui_detail_actions=self._ui_detail_actions(request, obj),
                 ui_detail_status=self.get_ui_detail_status(request, obj),
             )
         return super().render_change_form(request, context, *args, **kwargs)  # type: ignore[misc, no-any-return]
+
+    def _ui_open_card(self, request: HttpRequest, adminform: Any, modules: list[Any]) -> str:
+        """The module that opens in edit mode: one with errors, else ?edit=<n> (a page's next step: "Pick one")."""
+        form = adminform.form
+        wanted = request.GET.get("edit", "")
+        open_card = wanted if plain_number(wanted) is not None else ""
+        for index, fieldset in enumerate(adminform, start=1):
+            names = {f for line in fieldset for f in _line_names(line)}
+            if form.errors and names & set(form.errors):
+                return str(index)
+        return next((module.card for module in modules if module.errors), open_card)
+
+    def _ui_first_editable_card(self, adminform: Any) -> str:
+        """The first module with a field to edit (the rail's "Edit" opens it), or ""."""
+        for index, fieldset in enumerate(adminform, start=1):
+            if any(not field.is_readonly for line in fieldset for field in line):
+                return str(index)
+        return ""
 
     def _ui_detail_actions(self, request: HttpRequest, obj: Any) -> tuple[list[Any], list[Any]]:
         """The record's actions, and "Delete" (red, in a dialog) last in its
@@ -752,8 +775,7 @@ class UIDetailMixin:
                 title=_("History"),
                 summary=_("Everything that happened to %(name)s, newest first.")
                 % {"name": obj},
-                crumbs=[*self.get_ui_detail_crumbs(request, obj), Crumb(str(obj), back),
-                        Crumb(_("History"))],
+                crumbs=[*self.get_ui_detail_crumbs(request, obj), Crumb(str(obj), back)],
             )  # fmt: skip
         context = {**(extra_context or {}), "ui_page": page, "ui_events": events}
         response: HttpResponse = super().history_view(request, object_id, context)  # type: ignore[misc]
@@ -1004,7 +1026,8 @@ def action_nav(
     "items"}) in one "…" menu after a separator per group. An action is red
     when its variant or its group's is DANGER or its name is in the admin's
     `ui_danger_actions`; one with a dialog opens in the dialog; one that
-    changes something is a button that POSTs (utilities/post_actions.py)."""
+    changes something is a button that POSTs (utilities/post_actions.py). A
+    PRIMARY action is the accent button, first; destructive buttons come last."""
     from django.middleware.csrf import get_token  # noqa: PLC0415
     from django.urls import reverse  # noqa: PLC0415
     from unfold.enums import ActionVariant  # noqa: PLC0415
@@ -1047,6 +1070,7 @@ def action_nav(
                     entry["title"],
                     href=entry["path"],
                     icon=entry.get("icon") or "",
+                    variant="primary" if entry.get("variant") == ActionVariant.PRIMARY else "default",
                     attrs=attrs(entry),
                     css="el-btn-dangerous" if is_danger(entry, None) else "",
                     post=entry["path"] in posted,
@@ -1068,6 +1092,8 @@ def action_nav(
             )
             for item in entry["items"]
         )
+    # A primary action first, destructive ones last (DESIGN_SYSTEM.md §8 Detail).
+    buttons.sort(key=lambda button: (button.variant != "primary", "dangerous" in button.css))
     return buttons, menu
 
 

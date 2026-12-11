@@ -1,6 +1,8 @@
-{% load ui unfold %}{% comment %}
-A record page's header (detail_form.html): drawn with the page, and after a
-card's Save again, out of band (oob), so a new name or site shows at once.
+{% load i18n ui unfold %}{% comment %}
+A record page's header (detail_form.html; themes/stripe/DESIGN_SYSTEM.md §8 Detail): breadcrumbs of its ancestors,
+the record's name, its status badge (the list's status column) and its ID as a mono chip with a copy button, then
+its actions (a primary one first, the rest in "…", destructive last). Drawn with the page, and after a module's
+Save again, out of band (oob), so a new name or status shows at once.
 {% endcomment %}{% capture as ui_actions silent %}{{ ui_detail_status }}{% for action in ui_detail_actions.0 %}{% component "ui/components/action.html" with action=action %}{% endcomponent %}{% endfor %}{% if ui_detail_actions.1 %}{% component "ui/components/menu.html" with items=ui_detail_actions.1 title=_("More actions") %}{% endcomponent %}{% endif %}{% endcapture %}
-{% capture as ui_badges silent %}{% for tone, text in ui_page.badges %}{% pill tone text %}{% endfor %}{% endcapture %}
+{% capture as ui_badges silent %}{{ ui_detail_badge }}{% for tone, text in ui_page.badges %}{% pill tone text %}{% endfor %}{% if ui_detail_id is not None %}<span class="el-id-chip"><code class="el-mono">{{ ui_detail_id }}</code><button type="button" class="el-copy" data-copy="{{ ui_detail_id }}" data-copied="{% trans 'Copied' %}" title="{% trans 'Copy ID' %}" aria-label="{% trans 'Copy ID' %}">{% icon "copy" size=13 %}</button></span>{% endif %}{% endcapture %}
 <div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>{% component "ui/components/page_header.html" with title=ui_page.title summary=ui_page.summary crumbs=ui_page.crumbs badges=ui_badges actions=ui_actions %}{% endcomponent %}</div>

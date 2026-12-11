@@ -1,24 +1,21 @@
 {% extends "admin/change_form.html" %}
 {% load i18n admin_urls admin_modify static unfold ui %}
 {% comment %}
-The theme's record page (ui/admin.py UIDetailMixin, every admin unless
-ui_detail = False): the page header (crumb, the record's name, one sentence,
-its actions: the admin's actions_detail as buttons, grouped ones in an
-icon-only "…" menu with the destructive ones in red: ui/admin.py action_nav),
-the next step, one card per fieldset that edits in place, the
-inlines, and "Details" on the right. The page stays Django's one change
-form. Unfold's change_form_(outer_)before/after_template panels keep their
-places (outer: around the form; inner: above the cards, under the inlines).
-The add page is Unfold's form as before. Both forms carry what the page
-showed (`ui_seen`, utilities/seen.py): a Save writes only what the person
-changed.
+The theme's record page (ui/admin.py UIDetailMixin; themes/stripe/DESIGN_SYSTEM.md §8 Detail): the header
+(_detail_head.html), the next step, then two columns from 1200 px: the main one has a module per fieldset that
+edits in place (edit_card.html) and per inline (inline_module.html: a mini table, its form behind Edit); the
+summary rail has "Details" (ID, the admin's rows, timestamps, related records) and the fieldsets marked ui-aside.
+On a phone the rail comes first. The page stays Django's one change form. Unfold's change_form_(outer_)before/
+after_template panels keep their places (outer: around the form; inner: above the modules, under the inlines).
+The add page is Unfold's form as before. Both forms carry what the page showed (`ui_seen`, ui/seen.py): a Save
+writes only what the person changed.
 {% endcomment %}
 {% block nav-global-side %}{% if not change %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
     {% if not change or not ui_page %}
         {{ block.super }}
     {% else %}
-        <div class="el-page-body">
+        <div class="el-page-body el-record">
             {% include "ui/admin/_detail_head.html" %}
             {% partialdef ui-detail inline %}
                 <div id="ui-detail" class="el-detail" x-data="elEditCards('{{ ui_open_card }}')">
@@ -28,8 +25,8 @@ changed.
                         {% if ui_seen %}<input type="hidden" name="{{ ui_seen_field }}" value="{{ ui_seen }}">{% endif %}
                         {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
                         {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
-                        <div class="{% if ui_details_rows or ui_cards.aside or ui_aside_fieldsets %}el-layout-side{% else %}el-detail-full{% endif %}">
-                            <div class="el-stack-lg">
+                        <div class="el-record-cols">
+                            <div class="el-record-main">
                                 {% if errors or adminform.form.non_field_errors %}
                                     {% blocktrans asvar fix_text count counter=errors|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktrans %}
                                     {% component "ui/components/callout.html" with tone="bad" icon="error" text=fix_text role="alert" %}{% for error in adminform.form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}
@@ -41,22 +38,20 @@ changed.
                                     {% if "ui-aside" not in fieldset.classes %}{% with own_template=ui_card_templates|lookup:fieldset.name %}{% if own_template %}{% include own_template with card=forloop.counter %}{% else %}{% include "ui/admin/edit_card.html" with card=forloop.counter %}{% endif %}{% endwith %}{% endif %}
                                 {% endfor %}
                                 {% for html in ui_cards.end %}{{ html }}{% endfor %}
-                                {% for inline_admin_formset in inline_admin_formsets %}
-                                    {% include inline_admin_formset.opts.template %}
-                                {% endfor %}
+                                {% for module in ui_inline_modules %}{% include "ui/admin/inline_module.html" %}{% endfor %}
                                 {% if adminform.model_admin.change_form_after_template %}{% include adminform.model_admin.change_form_after_template %}{% endif %}
                             </div>
-                            {% if ui_details_rows or ui_cards.aside or ui_aside_fieldsets %}
-                                <aside class="el-detail-aside">
-                                    {% for fieldset in adminform %}{% if "ui-aside" in fieldset.classes %}{% include "ui/admin/edit_card.html" with card=forloop.counter %}{% endif %}{% endfor %}
-                                    {% for html in ui_cards.aside %}{{ html }}{% endfor %}
-                                    {% if ui_details_rows %}
-                                        {% component "unfold/components/card.html" with title=_("Details") %}
-                                            {% component "ui/components/details_list.html" with rows=ui_details_rows %}{% endcomponent %}
-                                        {% endcomponent %}
-                                    {% endif %}
-                                </aside>
-                            {% endif %}
+                            <aside class="el-record-rail" aria-label="{% trans 'Summary' %}">
+                                <section class="el-module el-rail-details" aria-labelledby="ui-rail-details">
+                                    <div class="el-module-head">
+                                        <h2 id="ui-rail-details">{% trans "Details" %}</h2>
+                                        {% if ui_first_card and has_change_permission %}<button type="button" class="el-module-link" x-on:click="edit('{{ ui_first_card }}')">{% trans "Edit" %}</button>{% endif %}
+                                    </div>
+                                    {% include "ui/components/property_list.html" with rows=ui_details_rows %}
+                                </section>
+                                {% for fieldset in adminform %}{% if "ui-aside" in fieldset.classes %}{% include "ui/admin/edit_card.html" with card=forloop.counter %}{% endif %}{% endfor %}
+                                {% for html in ui_cards.aside %}{{ html }}{% endfor %}
+                            </aside>
                         </div>
                     </form>
                     {% if adminform.model_admin.change_form_outer_after_template %}{% include adminform.model_admin.change_form_outer_after_template %}{% endif %}
