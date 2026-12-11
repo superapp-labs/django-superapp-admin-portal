@@ -4,8 +4,9 @@
  *   elShell        on #page: the phone's sidebar drawer (sideOpen: the scrim, Esc, focus kept in it, the page
  *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), from the handle
  *                  on the sidebar's edge (aria-expanded: the full sidebar) or the "["
- *                  key; the choice is a cookie (ui_sidebar=rail) the server reads, so the next page paints at once
- *                  in it. The column switches at once (no width animation reflowing the page).
+ *                  key; the choice is a cookie (ui_sidebar=rail or full) the server reads (ui_rail, which falls
+ *                  back on UNFOLD["SIDEBAR"]["rail"]), so the next page paints at once in it. The column switches
+ *                  at once (no width animation reflowing the page).
  *   elSideNav      the sidebar's links: they keep their scroll position from page to page (sessionStorage) and
  *                  fade at the edge where more are hidden; the accordions stay as the person left them, the
  *                  current page's always open: the groups open on screen are a cookie (ui_nav_open) the server
@@ -62,7 +63,7 @@ function writeCookie(name, value) {
 }
 
 function writeRailCookie(rail) {
-  writeCookie(RAIL_COOKIE, rail ? "rail" : "");
+  writeCookie(RAIL_COOKIE, rail ? "rail" : "full");
 }
 
 export function setRail(rail) {
