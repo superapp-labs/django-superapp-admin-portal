@@ -1,4 +1,4 @@
-"""What the bell shows (README.md "Notifications"): one row per person and message, and each person's choice per kind.
+"""What the bell shows: one row per person and message, and each person's choice per kind.
 
 Notification              one message for one person: its kind, level, title, body, a link on this site, read or not.
                           Made only by ``notifications.notify()``; the bell, the panel and the page read it.
@@ -127,8 +127,8 @@ class Notification(models.Model):
 
 
 class NotificationPreference(models.Model):
-    """One person's choice for one kind. Email is only recorded: admin-portal sends no notification mail itself
-    (README.md "Notifications")."""
+    """One person's choice for one kind. Email is only recorded: admin-portal sends no notification mail itself; a
+    project that mails them reads ``services.preferences_of(user)``."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name=_("user")
