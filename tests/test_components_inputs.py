@@ -17,6 +17,8 @@ from ..components.inputs import (
     CheckboxInput,
     ColorField,
     ColorInput,
+    ComboSelect,
+    ComboSelectMultiple,
     CurrencyAmountField,
     CurrencyAmountWidget,
     CurrencyInput,
@@ -36,6 +38,7 @@ from ..components.inputs import (
     TagsInput,
 )
 from ..components.inputs.date_range import months_before, preset_range, presets_for
+from ..components.inputs.select import SEARCH_FROM
 from ..components.inputs.tags import split_tags
 
 TODAY = dt.date(2026, 5, 31)
@@ -103,6 +106,30 @@ class RenderTests(SimpleTestCase):
         form = EveryInputForm()
         self.assertIn("data-no-combo", str(form["kind"]))
         self.assertIn("data-no-combo", str(form["budget"]))
+
+    def test_a_long_select_turns_searchable(self):
+        many = [(str(n), f"Customer {n}") for n in range(SEARCH_FROM)]
+        long_list = SelectInput(choices=many).render("customer", "3")
+        self.assertNotIn("data-no-combo", long_list)
+        self.assertIn('class="el-select"', long_list)
+        self.assertIn("data-no-combo", SelectInput(choices=many, search=False).render("customer", "3"))
+        self.assertNotIn("data-no-combo", SelectInput(choices=CHOICES, search=True).render("kind", "a"))
+        self.assertNotIn("data-no-combo", ComboSelect(choices=CHOICES).render("kind", "a"))
+        self.assertIn("multiple", ComboSelectMultiple(choices=CHOICES).render("kinds", ["a"]))
+
+    def test_every_widget_works_without_arguments(self):
+        widgets = (AffixInput, SearchInput, CurrencyInput, CurrencyAmountWidget, PercentInput, DateInput,
+                   DateRangeWidget, SelectInput, SwitchInput, CheckboxInput, RadioCards, CheckboxCards,
+                   SegmentedControl, TagsInput, ColorInput, OTPInput, FileDropInput, AutoTextarea, ComboSelect)  # fmt: skip
+        for widget in widgets:
+            with self.subTest(widget=widget.__name__):
+                made = widget()
+                if hasattr(made, "choices"):
+                    made.choices = CHOICES  # what a ChoiceField gives its widget
+                self.assertIn('name="field', made.render("field", None, attrs={"id": "id_field"}))
+        for field in (CurrencyAmountField(), DateRangeField(), TagsField(), ColorField()):
+            with self.subTest(field=type(field).__name__):
+                self.assertIn('name="field', field.widget.render("field", None))
 
     def test_search_input(self):
         html = str(EveryInputForm()["q"])

@@ -17,7 +17,7 @@ from .otp import OTPInput
 from .percent import PercentInput
 from .search import SearchInput
 from .segmented import SegmentedControl
-from .select import SelectInput
+from .select import ComboSelect, ComboSelectMultiple, SelectInput
 from .switch import SwitchInput
 from .tags import TagsField, TagsInput
 from .textarea import AutoTextarea
@@ -29,6 +29,8 @@ __all__ = [
     "CheckboxInput",
     "ColorField",
     "ColorInput",
+    "ComboSelect",
+    "ComboSelectMultiple",
     "CurrencyAmountField",
     "CurrencyAmountWidget",
     "CurrencyInput",
