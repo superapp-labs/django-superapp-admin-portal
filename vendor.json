@@ -47,6 +47,30 @@
       "sha256": "2adefcbc041e7d18fcf2d417879dc5a09997aa64d675b7a3c4b6ce33da13f3fe"
     },
     {
+      "path": "static/admin_portal/vendor/trix/trix.umd.min.js",
+      "package": "trix",
+      "version": "2.1.21",
+      "member": "package/dist/trix.umd.min.js",
+      "license": "MIT",
+      "replace": [
+        [
+          "\\n//# sourceMappingURL=\\S+\\s*$",
+          "\\n"
+        ]
+      ],
+      "source": "https://registry.npmjs.org/trix/-/trix-2.1.21.tgz",
+      "sha256": "b6a2c5fe53ed9ddc7cdc9ba34852337e7b84628fcf8207306b5cc04f23b7c0b2"
+    },
+    {
+      "path": "static/admin_portal/vendor/trix/trix.css",
+      "package": "trix",
+      "version": "2.1.21",
+      "member": "package/dist/trix.css",
+      "license": "MIT",
+      "source": "https://registry.npmjs.org/trix/-/trix-2.1.21.tgz",
+      "sha256": "7a35d25d0204a594f9f89a6fef18f74321ee2dae3970da3ac11e22c4305536ac"
+    },
+    {
       "path": "static/admin_portal/theme/vendor/htmx.min.js",
       "package": "htmx.org",
       "version": "2.0.11",

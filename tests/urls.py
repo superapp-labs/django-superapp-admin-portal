@@ -1,7 +1,8 @@
 """The project's URLs plus throwaway admin sites, for test_post_actions, test_inline_copy_paste, test_search,
-test_audit, test_theme, test_ui_inputs and test_ui_exchange."""
+test_audit, test_theme, test_ui_inputs, test_ui_exchange and test_rich_text."""
 
 from django.contrib import admin
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
@@ -225,6 +226,16 @@ refusing_exchange_site.register(Group, RefusingExchangeGroupAdmin)
 unfold_exchange_site = UnfoldAdminSite(name="unfold_exchange_test")
 unfold_exchange_site.register(Group, UnfoldListExchangeGroupAdmin)
 
+
+class RichTextLogEntryAdmin(SuperAppModelAdmin):
+    """A model with a TextField (change_message): the rich-text editor every SuperAppModelAdmin gives it."""
+
+    fields = ("change_message",)
+
+
+rich_text_site = UnfoldAdminSite(name="rich_text_test")
+rich_text_site.register(LogEntry, RichTextLogEntryAdmin)
+
 urlpatterns = [
     path("exchange-test/", exchange_site.urls),
     path("refusing-exchange-test/", refusing_exchange_site.urls),
@@ -238,5 +249,6 @@ urlpatterns = [
     path("inline-copy-paste-test/", inline_site.urls),
     path("plain-inline-test/", plain_inline_site.urls),
     path("audit-test/", audit_site.urls),
+    path("rich-text-test/", rich_text_site.urls),
     *project_urlpatterns,
 ]

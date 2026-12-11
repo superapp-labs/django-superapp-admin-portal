@@ -8,6 +8,9 @@ Only the Python standard library; run it where Python is, or in the pinned image
 
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/c" -w /c python:3.13.18-slim-trixie python3 utils/vendor.py refresh
 
+An entry's "replace" ([regex, replacement] pairs) edits the file as it is written: Trix's link to a source map
+that isn't shipped.
+
 To update a package: change its "version" in vendor.json, run refresh, look at the diff, commit both. Pages load
 these files with {% static %}: a project runs without internet access and its Content Security Policy names no
 other host.

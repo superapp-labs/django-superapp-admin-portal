@@ -10,7 +10,6 @@ from django.urls import URLPattern, path, reverse
 from django_svelte_jsoneditor.widgets import SvelteJSONEditorWidget
 from import_export.admin import ImportExportModelAdmin
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
-from unfold.contrib.forms.widgets import WysiwygWidget
 from unfold.dataclasses import UnfoldAction
 from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldBooleanSwitchWidget
 
@@ -20,7 +19,7 @@ from ..db_fields import ChainedForeignKey
 from ..ui.data_exchange import DataExchangeAdminMixin
 from ..ui.model_admin import ThemeAdminMixin
 from ..utils.post_actions import PostOnlyActionsMixin, runs_on_post
-from ..widgets import ChainedAdminSelect, SecretInput, SecretTextarea
+from ..widgets import ChainedAdminSelect, RichTextWidget, SecretInput, SecretTextarea
 
 
 class SuperAppModelAdmin(
@@ -45,7 +44,7 @@ class SuperAppModelAdmin(
     secret_fields = ()
     formfield_overrides = {
         models.TextField: {
-            "widget": WysiwygWidget,
+            "widget": RichTextWidget,
         },
         models.JSONField: {
             "widget": SvelteJSONEditorWidget,
