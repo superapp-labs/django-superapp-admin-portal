@@ -1065,8 +1065,8 @@ ADD_PREVIEW_VAR = "ui_preview"
 
 
 class UIAddDialogMixin:
-    """Adding a record in a dialog over the list (README.md "Add dialogs"),
-    as the theme's "Add an order". On for every admin.
+    """The theme's add form ("Add order"), on for every admin. The add button opens it in the container the
+    admin's `ui_add_container` names (ui/containers.py: the drawer by default, a dialog, or a page).
 
     ui_add_dialog       False: the add button opens Unfold's add page
     ui_add_fields       ask only these fields (the rest: the model's defaults)
@@ -1084,12 +1084,12 @@ class UIAddDialogMixin:
                         obj, next, add_url): what happened, what comes next and
                         a button to its page. Opened as a page: its page.
 
-    An admin with an add_view of its own (a change request form, ...) gets
-    no dialog unless it sets ui_add_dialog = True or ui_add_form.
+    An admin with an add_view of its own (a change request form, ...) keeps
+    it unless it sets ui_add_dialog = True or ui_add_form (ui/policy.py).
 
-    The dialog posts to the add page itself: with the ModelForm it is
+    The form posts to the add page itself: with the ModelForm it is
     Django's add_view (validation, save_model, history, audit, permissions);
-    errors come back in the dialog. Opened directly (a new tab, no
+    errors come back in the container. Opened directly (a new tab, no
     JavaScript) the add page shows the same form as a page.
     """
 
