@@ -5,7 +5,7 @@ or more on the page and its panels, and the label on an accent button too (white
 white would not reach it). Steps are made in OKLCH, so lighter and darker shades keep the colour's hue. The first
 chart series is the accent moved into the lightness band the dataviz method allows for series (CHART_BANDS).
 
-    accent_tokens("#2563EB")            {"light": {"primary": ..., ...}, "dark": {...}}
+    accent_tokens("#314EF4")            {"light": {"primary": ..., ...}, "dark": {...}}
     accent_css("#0072E9")               the CSS that puts them on the page (themes/context.py)
     is_hex("#0072e9")                   whether a value is a colour this module takes
 """
@@ -18,26 +18,26 @@ from functools import lru_cache
 from typing import Final
 
 HEX: Final = re.compile(r"^#[0-9a-fA-F]{6}$")
-# The surfaces accent text must read on, light and dark (the themes' --bg and --bg-sub).
-LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F4F5")
+# The surfaces accent text must read on, light and dark (the dashboard theme's --bg and --bg-sub), and its darkest
+# text (the label on a light accent button).
+LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F7FA")
 DARK_SURFACES: Final = ("#111113", "#18181B")
-DARK_TEXT: Final = "#18181B"
+DARK_TEXT: Final = "#1A2C44"
 AA: Final = 4.5
 # The OKLCH lightness a chart series may have, light and dark mode (the dataviz method's bands, kept clear of their
 # edges so the first series also reads at 3:1 on the surfaces).
 CHART_BANDS: Final = {"light": (0.45, 0.72), "dark": (0.60, 0.68)}
 # A ready-made choice in the pickers: (name, colour).
 PRESETS: Final = (
-    ("Blue", "#2563EB"),
-    ("Violet", "#7C3AED"),
-    ("Sky", "#0369A1"),
-    ("Teal", "#0F766E"),
-    ("Green", "#15803D"),
-    ("Orange", "#C2410C"),
-    ("Red", "#B91C1C"),
-    ("Magenta", "#A21CAF"),
+    ("Cobalt", "#314EF4"),
+    ("Blue", "#0072E9"),
+    ("Teal", "#0E7C86"),
+    ("Green", "#217005"),
+    ("Orange", "#CC4B00"),
+    ("Red", "#C0123C"),
+    ("Magenta", "#B70094"),
     ("Purple", "#9333EA"),
-    ("Graphite", "#3F3F46"),
+    ("Slate", "#3C4F69"),
 )
 # Unfold's primary steps (its markup's bg-primary-600 ...) and the lightness each gets, light to dark.
 STEPS: Final = {
@@ -184,7 +184,7 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "brand-fg": _readable(light_text, (from_oklch(0.94, min(chroma, 0.06), hue),), darker=True),
         "brand-border": from_oklch(0.88, min(chroma, 0.09), hue),
         "focus": f"0 0 0 4px {_rgba(base, 0.28)}",
-        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(24, 24, 27, 0.24)",
+        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(16, 17, 26, 0.24)",
         "term-sel": _rgba(base, 0.18),
         "term-focus": base,
         "chart-1": _series(base, "light"),

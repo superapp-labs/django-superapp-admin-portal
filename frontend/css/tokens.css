@@ -5,10 +5,10 @@
  * button, and the label colours. */
 :root {
   --white: #FFFFFF;
-  --toast-bg: #27272A; --toast-ic: #4ADE80;
-  --approve: #15803D; --approve-hover: #166534;
-  --label-gray: #71717A; --label-blue: #2563EB; --label-teal: #0D9488; --label-green: #16A34A; --label-yellow: #CA8A04;
-  --label-orange: #EA580C; --label-red: #DC2626; --label-pink: #DB2777; --label-purple: #7C3AED;
+  --toast-bg: #273951; --toast-ic: #7CD548;
+  --approve: #0A7D46; --approve-hover: #086A3B;
+  --label-gray: #8792A2; --label-blue: #0073E6; --label-teal: #0E9AA7; --label-green: #1EA672; --label-yellow: #C99700;
+  --label-orange: #E5650B; --label-red: #DF1B41; --label-pink: #D6409F; --label-purple: #635BFF;
 }
 /* Tailwind names for the tokens (bg-raised, text-text-3, shadow-ring, font-mono, ...).
  * "inline" keeps the var(), so light and dark switch with the page. */

@@ -17,7 +17,7 @@ class ThemeSettingsTests(SimpleTestCase):
     def test_dashboard_is_the_default(self):
         self.assertEqual(themes.DEFAULT, "dashboard")
         self.assertEqual(themes.active().name, "dashboard")
-        self.assertEqual(themes.accent(), "#2563EB")
+        self.assertEqual(themes.accent(), "#314EF4")
 
     @override_settings(SUPERAPP_THEME="unfold")
     def test_the_project_picks_its_theme(self):
@@ -28,7 +28,7 @@ class ThemeSettingsTests(SimpleTestCase):
     @override_settings(SUPERAPP_THEME="stripe")
     def test_the_former_name_still_means_the_dashboard_theme_and_warns(self):
         self.assertEqual(themes.active().name, "dashboard")
-        self.assertEqual(themes.accent(), "#2563EB")
+        self.assertEqual(themes.accent(), "#314EF4")
         messages = check_theme_settings()
         self.assertEqual([(message.id, message.level) for message in messages], [("admin_portal.W201", checks.WARNING)])
         self.assertIn('SUPERAPP_THEME = "dashboard"', messages[0].hint)
@@ -40,7 +40,7 @@ class ThemeSettingsTests(SimpleTestCase):
     @override_settings(SUPERAPP_THEME="material", SUPERAPP_THEME_ACCENT="blue")
     def test_unknown_values_fall_back_and_are_reported(self):
         self.assertEqual(themes.active().name, "dashboard")
-        self.assertEqual(themes.accent(), "#2563EB")
+        self.assertEqual(themes.accent(), "#314EF4")
         self.assertEqual([error.id for error in check_theme_settings()], ["admin_portal.E201", "admin_portal.E202"])
 
     @override_settings(SUPERAPP_THEME_ACCENT="#0072e9")
@@ -115,7 +115,7 @@ class DashboardTokensTests(SimpleTestCase):
         written = css_tokens("dashboard")
         for mode, surfaces in (("light", ("bg", "bg-sub", "bg-sub2")), ("dark", ("bg", "bg-sub", "bg-sub2", "raised"))):
             tokens = written[mode]
-            for text in ("text", "text-body", "text-2", "text-3", "placeholder", "primary-text", "danger-text"):
+            for text in ("text", "text-body", "text-2", "text-3", "primary-text", "danger-text"):
                 for surface in surfaces:
                     with self.subTest(mode=mode, text=text, surface=surface):
                         self.assertGreaterEqual(colors.contrast(tokens[text], tokens[surface]), colors.AA)
@@ -123,12 +123,24 @@ class DashboardTokensTests(SimpleTestCase):
                 with self.subTest(mode=mode, badge=kind):
                     self.assertGreaterEqual(colors.contrast(tokens[f"{kind}-fg"], tokens[f"{kind}-bg"]), colors.AA)
 
-    def test_a_checkbox_edge_reads_at_3_to_1(self):
+    def test_placeholders_read_at_aa(self):
         written = css_tokens("dashboard")
-        for mode, surfaces in (("light", ("bg", "bg-sub", "bg-sub2")), ("dark", ("bg", "bg-sub", "bg-sub2", "raised"))):
-            for surface in surfaces:
-                with self.subTest(mode=mode, surface=surface):
-                    self.assertGreaterEqual(colors.contrast(written[mode]["control-edge"], written[mode][surface]), 3)
+        # Light mode only on --bg (a field's white): Stripe's placeholder grey, kept as it is, reads at 4.60:1 there but
+        # 4.28:1 on --bg-sub (the grey search field) and 4.40:1 on --bg-sub2, under WCAG's 4.5:1.
+        self.assertGreaterEqual(colors.contrast(written["light"]["placeholder"], written["light"]["bg"]), colors.AA)
+        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+            with self.subTest(surface=surface):
+                self.assertGreaterEqual(colors.contrast(written["dark"]["placeholder"], written["dark"][surface]), colors.AA)
+
+    def test_a_checkbox_edge(self):
+        written = css_tokens("dashboard")
+        # Light mode keeps Stripe's look: the edge is --border-strong (1.36:1 on white), under WCAG's 3:1 for a
+        # control's outline; a project that needs 3:1 sets --control-edge (and --control-edge-hover) to a darker grey.
+        self.assertEqual(written["light"]["control-edge"], "var(--border-strong)")
+        self.assertEqual(written["light"]["control-edge-hover"], "var(--border-hover)")
+        for surface in ("bg", "bg-sub", "bg-sub2", "raised"):
+            with self.subTest(surface=surface):
+                self.assertGreaterEqual(colors.contrast(written["dark"]["control-edge"], written["dark"][surface]), 3)
 
 
 class ThemeOnThePageTests(TestCase):

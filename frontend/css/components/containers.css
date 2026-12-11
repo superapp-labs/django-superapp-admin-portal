@@ -1,6 +1,6 @@
 /* The containers (ui/containers/host.html, frame.html; js/components/containers.js; DESIGN_SYSTEM.md §9 "Drawer and
  * dialog"): the right drawer (673 px, full height; sm 385, md 730, lg 1119) and the centred dialog (496 px, at most
- * 80 % of the height; sm 368, md 648, lg 944), each over a light grey scrim, the dialog above the drawer. The drawer
+ * 80 % of the height; sm 368, md 648, lg 944), each over a light slate scrim, the dialog above the drawer. The drawer
  * slides in 240 ms ease-out while the scrim fades, out in 200 ms; the dialog fades and scales .95 → 1 in 120 ms, out
  * in 200 ms. On a phone the drawer is a full-screen sheet and the dialog a sheet from the bottom. Nothing moves with
  * reduced motion. A container's body: a header (20/28 title in the drawer; ×), a body that scrolls, a footer that
