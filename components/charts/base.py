@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 AXIS_ROW: Final = 24  # the x labels' row under the plot, with its gap
 PAD_TOP: Final = 8  # room for the top tick's label
 PAD_BOTTOM: Final = 2  # the zero line stays in view
+ENDS_TOP: Final = 22  # y_axis="ends": the top label sits above the highest tick
 CHAR_W: Final = 7  # an axis label's character, about, at 12 px
 
 
@@ -55,10 +56,13 @@ class Chart:
         return self.render()
 
 
-def y_axis(values: Sequence[float], fmt: Format, plot_h: int) -> tuple[Scale, list[dict[str, Any]], int]:
-    """The scale over `values` (zero included), its ticks as {"y", "label"} and the axis' width in pixels."""
+def y_axis(
+    values: Sequence[float], fmt: Format, plot_h: int, *, top: int = PAD_TOP
+) -> tuple[Scale, list[dict[str, Any]], int]:
+    """The scale over `values` (zero included), its ticks as {"y", "label"} and the axis' width in pixels. `top`: the
+    room above the highest tick (a label written above it needs more)."""
     ticks = nice_ticks(min(values, default=0.0), max(values, default=0.0), count=4 if plot_h >= 120 else 2)
-    scale = Scale(ticks, top=PAD_TOP, bottom=plot_h - PAD_BOTTOM)
+    scale = Scale(ticks, top=top, bottom=plot_h - PAD_BOTTOM)
     labelled = [{"y": scale.y(tick), "label": fmt.short(tick)} for tick in ticks]
     width = max((len(t["label"]) for t in labelled), default=1) * CHAR_W + 10
     return scale, labelled, width

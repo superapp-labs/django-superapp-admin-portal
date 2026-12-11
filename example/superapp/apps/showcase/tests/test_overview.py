@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 from django.db import connection
@@ -11,7 +12,7 @@ from superapp.apps.admin_portal.ui.dashboard.registry import registered
 
 from ..services import guidance
 from ..views.modules import MODULES
-from ..widgets import PAGE
+from ..widgets import DEFAULTS, PAGE
 from . import fixtures
 
 HTMX = {"HTTP_HX_REQUEST": "true"}
@@ -56,12 +57,22 @@ class OverviewPageTests(fixtures.FreshCache, TestCase):
 
     def test_the_default_widgets_then_the_persons_own(self):
         response = self.client.get(reverse("admin:showcase_overview"))
-        self.assertContains(response, 'data-widget="methods"')
-        self.assertNotContains(response, 'data-widget="top_customers"')
-        DashboardLayout.objects.create(user=self.user, page=PAGE, layout=["top_customers", "gross_volume"])
+        shown = re.findall(r'data-widget="([a-z_]+)"', response.content.decode())
+        self.assertEqual(shown, list(DEFAULTS))  # Stripe's three rows of three, then two halves
+        DashboardLayout.objects.create(user=self.user, page=PAGE, layout=["outstanding_invoices", "gross_volume"])
         response = self.client.get(reverse("admin:showcase_overview"))
-        self.assertContains(response, 'data-widget="top_customers"')
+        self.assertContains(response, 'data-widget="outstanding_invoices"')
         self.assertNotContains(response, 'data-widget="methods"')
+
+    def test_list_widgets_say_how_many_there_are_in_all(self):
+        body = self.client.get(widget_url("recent_payments"), **HTMX).content.decode()
+        self.assertIn("5 of", body)
+        self.assertIn("10 results</a>", body)
+        self.assertIn("previous period", self.client.get(widget_url("gross_volume"), **HTMX).content.decode())
+        breakdown = self.client.get(widget_url("payments") + "?start=2020-01-01", **HTMX).content.decode()
+        self.assertIn("el-meter is-rows", breakdown)
+        for label in ("Succeeded", "Uncaptured", "Refunded", "Failed"):
+            self.assertIn(label, breakdown)
 
     def test_the_catalogues_apply_loads_the_grid_alone(self):
         headers = {"HX-Request": "true", "HX-Target": "dashboard-grid"}

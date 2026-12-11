@@ -794,6 +794,10 @@ class HomePage(DashboardPage):  # a page with nothing but the dashboard; or incl
   "Add charts"), `info`, `href` + `link_label` (the card's foot link), `empty(data)`, `default` (on a new person's
   dashboard; none marked: all), `filtered=False` (ignores the toolbar), `per_user`, `timeout` (seconds kept),
   `version` (a callable: a new value leaves the kept numbers behind). `unregister_widget(page, slug)` removes one.
+- **Lists**: a list widget's `compute` may return `Rows(rows, total)` (`from superapp.apps.admin_portal.ui.dashboard
+  import Rows`): its template iterates it as the rows, and the card's foot reads "5 of 10 results" (the count links to
+  `href`) instead of "View more". Rows look like `<ul class="el-wlist"><li><span class="el-wlist-main"><a>…</a><span
+  class="el-wlist-sub">…</span></span><span class="el-wlist-end">…</span></li></ul>`.
 - **`DashboardPage`** (a `UIPage`): `dashboard`, `dashboard_title`, `show_filters`. A page of its own includes
   `ui/dashboard/overview.html` with the context's `dashboard` and defines the grid's partial, so Apply reloads only
   the grid: `{% partialdef dashboard-grid %}{% include "ui/dashboard/grid.html" %}{% endpartialdef %}`.

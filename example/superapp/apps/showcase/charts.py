@@ -28,7 +28,7 @@ from .services.dashboard import Metric, Share, Stacked, Today
 PALETTE = COLORS[:6]
 COMPARE = "chart-compare"
 CHART_HEIGHT = 180
-CARD_CHART_HEIGHT = 120
+CARD_CHART_HEIGHT = 160
 # Metrics where going down is good: the change reads green when it falls.
 DOWN_IS_GOOD = frozenset({"failed_payments"})
 
@@ -70,7 +70,8 @@ def metric_card(metric: Metric, *, title: Any, info: Any, interval: str, href: s
         shown,
         previous=metric.previous,
         chart=LineChart(
-            series=series, height=CARD_CHART_HEIGHT, y_format=shown, x_format=x_format(interval), legend=False
+            series=series, height=CARD_CHART_HEIGHT, y_format=shown, x_format=x_format(interval), legend=False,
+            y_axis="ends",
         ),
         info=info,
         href=href,
@@ -102,6 +103,17 @@ def methods_meter(data: Share) -> MeterChart:
         ],
         value_format=Format.currency(data.currency),
         legend=True,
+    )
+
+
+def payments_breakdown(data: Share) -> MeterChart:
+    """Succeeded, uncaptured, refunded and failed amounts as one bar and a row each (the chart colours, in order)."""
+    colors = ("chart-1", "chart-2", "chart-3", "chart-4")
+    return MeterChart(
+        segments=[(str(label), value, color) for (_key, label, value), color in zip(data.segments, colors, strict=False)],
+        value_format=Format.currency(data.currency),
+        rows=True,
+        label=_("Payments in the period by outcome"),
     )
 
 

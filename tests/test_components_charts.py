@@ -248,6 +248,31 @@ class MetricCardTests(SimpleTestCase):
         self.assertIn('href="/x/"', html)
         self.assertIn("Updated today", html)
 
+    def test_from_nothing_the_change_is_infinite(self):
+        html = str(MetricCard("New customers", 2, previous=0))
+        self.assertIn("+∞", html)
+        self.assertIn("el-mcard-delta is-ok", html)
+        self.assertIn("−∞", str(MetricCard("Net volume", -5, previous=0)))
+        self.assertNotIn("el-mcard-delta", str(MetricCard("Nothing", 0, previous=0)))
+        self.assertIn("is-bad", str(MetricCard("Refunds", 3, previous=0, invert=True)))
+
+    def test_the_value_with_the_previous_period_beside_it_then_view_more_and_updated(self):
+        with translation.override("en"):
+            html = str(MetricCard("Volume", 110, Format.currency("EUR"), previous=100, href="/x/", updated="today"))
+        figures = html.split('class="el-mcard-figures"')[1].split("</div>")[0]
+        self.assertIn("€100.00 previous period", figures)
+        foot = html.split('class="el-mcard-foot"')[1]
+        self.assertLess(foot.index("View more"), foot.index("Updated today"))
+
+    def test_a_line_with_its_ends_labelled(self):
+        chart = LineChart(series=[Series("Volume", [(i, v) for i, v in enumerate([0, 5, 2])])], y_axis="ends")
+        html = str(chart)
+        self.assertIn("el-chart-body is-ends", html)
+        self.assertIn('<span class="el-chart-yend is-top" aria-hidden="true">', html)
+        self.assertIn('<span class="el-chart-yend is-bottom" aria-hidden="true">0</span>', html)
+        self.assertNotIn("el-chart-gridline", html)
+        self.assertNotIn('class="el-chart-y"', html)
+
     def test_given_delta_wins_and_down_can_be_good(self):
         html = str(MetricCard("Refunds", 5, delta=-3, invert=True))
         self.assertIn("−3.00%", html)

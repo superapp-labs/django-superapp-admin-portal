@@ -234,8 +234,10 @@ Last 7 days ▾", "Daily ▾", "Compare | Previous period ▾") → modules in a
 8 px gap, white cards radius 8, padding 16) → a right rail (≈ 30 %) of supporting modules (balance, payouts,
 recommendations on `--bg-sub`).
 Built as a **dashboard** (`ui/dashboard/`, `templates/ui/dashboard/`, `frontend/{css,js}/components/dashboard.*`):
-"Your overview" 16/24 700, a toolbar that sticks under the top bar (`.el-dash-bar`: the shared date range control,
-the interval and Compare chips, then "+ Add" and "Edit" small buttons on the right), then the person's widgets in a
+"Your overview" at the page title's size (`--title-*`), a toolbar that sticks under the top bar (`.el-dash-bar`: the
+shared date range control, the interval and Compare chips, 24 px tall and 6 px apart, labels 500 and values 600 in
+the accent, then "+ Add" and "Edit" small buttons on the right; 12 px above and 16 px below them, a hairline), then
+the person's widgets in a
 6-column grid (`.el-dash-grid`, each cell `.el-span-2` or `.el-span-3`, 8 px gaps; 2 columns when the well is under
 760 px, 1 under 520: container queries) in an offset well (`.el-dash-well`, `--offset`, radius 12, padding 8).
 **Edit** → **Done**: the cards lift (`--sh-1`), each gets a 28 px × top right and becomes one sortable handle (`aria-roledescription="sortable"`): drag
@@ -246,7 +248,10 @@ phone): a grey (`--offset`) body of live preview cards, three a row (280 px tall
 under 14/20 600 headings, each with a 22 px tick top right (⊕ outlined; ✓ accent filled with a 2 px accent ring on
 the card); Cancel / Apply, the leave guard while ticks changed. An empty dashboard: a dashed well with "No charts on
 your overview." / "Add the numbers you check most." / [Add charts]. The showcase's Overview puts its Today strip and
-balance rail above it.
+balance rail above it; its defaults are Stripe's: Payments (the breakdown), Gross volume, Net volume / Latest failed
+payments, New customers, Top customers by spend / Payments by method, Recent payments.
+**Phone** (< 640 px, the iPhone app's Home): "+ Add" and "Edit" on the title's row, the chips in one row that
+scrolls sideways (36 px; their menus open as sheets from the bottom), the toolbar not sticky, one widget a row.
 
 **List** (Stripe's current list): title + header actions (export and import as 30 px icon buttons, "…", then the
 create button with its `N` hint) → optional dismissible promo/notice → saved views as tabs ("All", the list's own,
@@ -373,7 +378,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Spinner** [Spinner] | small 12 (cells, buttons), medium 20 (a section), large 32 (a page); appears only after 200-300 ms. |
 | **Avatar** | initials on `--brand-bg`, 24 / 32 px, radius full (people) or 6 (accounts). |
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. A chord: its keys side by side ("c" "i"), or "g then h" in a list. |
-| **Widget card** | a dashboard's card (`.el-wcard` on `.el-mcard`: white, radius 8, padding 16): title 14 600 with an (i) tooltip, the body (a metric card's value and chart, a chart, or rows: `.el-wlist`, 40 px rows), foot "Updated 11:05" caption + "More details" / "View all" link. Loading: the skeleton of its kind (metric, chart, list) at its final size; no data: a dashed "No data" pill centred in the body. |
+| **Widget card** | a dashboard's card (`.el-wcard` on `.el-mcard`: white, radius 8, padding 16): title 16/24 600 with an (i) tooltip, the body (a metric card, a chart, or rows: `.el-wlist`, 56 px rows: the amount or name 600, "6 Dec, 00:41 · email" 13/18 `--text-3` under it, a badge or an amount 600 on the right, a divider under each), foot "View more" left (a list of `Rows`: "5 of 10 results", the count a link) and "Updated 11:05" right. Loading: the skeleton of its kind (metric, chart, list) at its final size; no data: a dashed "No data" pill centred in the body. |
 | **Toast** (§13) | dark, bottom centre. |
 | **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer), over a light scrim; header with a divider (20/28 700 in the drawer, 16/24 600 in a dialog), body scrolls (on `--bg-sub` in a dialog with fields), sticky footer: actions right, Cancel left of the primary, `⌘↵` presses the primary. Focus moves in (the first error, else the first field), stays in (Tab goes round) and returns to the trigger. Sizes, behaviour and when to use which: §8 Form. The delete confirmation: "Delete customer Jane Diaz?", what goes with it ("This also deletes 3 invoices."), "This can't be undone.", Cancel focused, red "Delete customer"; a record in use of an archivable admin says "Products that are in use can only be archived." and offers Archive. |
 | **Wizard** (status change) | A change with consequences, step by step in the right drawer: 385 px, 730 px on the last step with the summary column (345 px on `--bg-sub`, full height: the record, what it adds "✓ €1,200.00 payment applied", "Status: [Open] to [Paid]", rows "Unpaid balance €0.00"). Header: the eyebrow 12/16 `--text-3` "Change invoice status · Step 2 of 3", the step's title 20/28 700, ×. Choices as radio cards with a line each; a caution (warn banner) above the footer where it can't be undone ("Voiding is permanent."). Footer right: Cancel on the first step, then Back; Next, and Confirm on the last (⌘↵). After Confirm the drawer closes and the record page shows the change and its timeline event; no toast. On a phone the whole screen, the summary under the fields. |
@@ -537,10 +542,15 @@ row each with an example: [components/README.md](../../components/README.md)). S
 - **Tooltip**: `--raised`, `--pop`, radius 8: header (the date, 12 600), a row per series (colour square, label,
   value right, tabular), a divider and "Total".
 - **Sparkline**: 24-32 px tall, no axes, in KPI cards and table cells.
-- **Meter**: one bar of segments with a legend of colour squares, values and shares.
-- **Metric card**: title 14 600 with an (i) tooltip, value 20-24 600, delta (+2.45 % in `--ok-fg`, −0.34 % in
-  `--bad-fg`), "previous period" caption, chart, footer "Updated 3:28 PM" · "View more"; selectable cards get a
-  2 px accent border.
+- **Meter**: one bar of segments with a legend of colour squares, values and shares. A **breakdown**
+  (`MeterChart(rows=True)`, Stripe's "Payments" widget): a 16 px bar, then a row per part between dividers (a 10 px
+  colour square, the label in `--text`, the value 600 on the right), no shares.
+- **Metric card** (Stripe's "Your overview"): title 16/24 600 with an (i) tooltip and the change as a 20 px badge
+  beside it (+2.45 % on `--ok-bg` / `--ok-fg`, −0.34 % on `--bad-bg` / `--bad-fg`, "+∞" from a previous value of
+  zero, grey when flat); the value 20/28 400 with "€14,775.00 previous period" 14/20 `--text-3` beside it; the chart
+  16 px below, its y labels only at the ends (`LineChart(y_axis="ends")`: the highest at the top left, the lowest just
+  above the baseline, which runs under them; the line starts after them); the foot "View more" (accent, 500) left and
+  "Updated 06:23" (`--text-3`) right, no rule above. Selectable cards get a 2 px accent border.
 - Fixed height in every state (e.g. 180 px); legends as colour squares; never a pie with more than 5 slices.
 
 ## 13. Feedback and states

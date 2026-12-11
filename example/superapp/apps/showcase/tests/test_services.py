@@ -91,6 +91,23 @@ class MetricTests(fixtures.FreshCache, TestCase):
             top = dashboard.top_customers(self.window, EUR)
         self.assertEqual([(s.name, s.total) for s in top], [("Jane Diaz", Decimal("150.00"))])  # captured only
 
+    def test_the_payments_breakdown_by_outcome(self):
+        with self.assertNumQueries(1):
+            share = dashboard.payment_breakdown(self.window, EUR)
+        amounts = {key: value for key, _label, value in share.segments}
+        self.assertEqual(
+            amounts, {"succeeded": Decimal("100.00"), "uncaptured": 0, "refunded": Decimal("50.00"), "failed": Decimal("30.00")}
+        )
+
+    def test_failed_payments_with_how_many_there_are(self):
+        with self.assertNumQueries(1):
+            failed = dashboard.failed_payment_list(self.window)
+        self.assertEqual([p.amount for p in failed], [Decimal("30.00")])
+        self.assertEqual(failed.total, 1)
+        with self.assertNumQueries(1):
+            recent = dashboard.recent_payments(EUR, shown=2)
+        self.assertEqual((len(recent), recent.total), (2, 5))
+
     def test_outstanding_invoices_by_days_overdue(self):
         today = timezone.localdate()
         jane = fixtures.customer("Ada Owes")

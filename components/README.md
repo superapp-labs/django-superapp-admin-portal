@@ -62,11 +62,11 @@ same height.
 |---|---|---|
 | `Series` | one named line or set of bars: `(x, y)` points, a colour, dashed for the previous period | `Series(_("Net volume"), points, color="chart-1")` |
 | `Format` | how values read: `currency(code)`, `number(decimals)`, `percent(decimals, fraction=False)`, `compact()` | `Format.currency("EUR")` |
-| `LineChart` | lines over time, y labels on the right, a dashed comparison | `LineChart([this, Series(_("Previous"), prev, color="chart-compare", dashed=True)], y_format=Format.currency("EUR"))` |
+| `LineChart` | lines over time, y labels on the right (`y_axis="left"`, or `"ends"`: the highest and lowest only, at the left, as a metric card draws them), a dashed comparison | `LineChart([this, Series(_("Previous"), prev, color="chart-compare", dashed=True)], y_format=Format.currency("EUR"))` |
 | `AreaChart` | a line chart with the fill fading below | `AreaChart([Series(_("Gross volume"), points)], height=180)` |
 | `BarChart` | stacked or grouped bars per category | `BarChart(categories=months, series=[paid, refunded], stacked=True)` |
 | `Sparkline` | a small line with no axes, for cards and table cells | `Sparkline(values=[3, 5, 4, 8], color="chart-2")` |
-| `MeterChart` | one bar of parts with a legend of values and shares | `MeterChart(segments=[(_("Card"), 820), (_("SEPA"), 310, "chart-2")])` |
+| `MeterChart` | one bar of parts with a legend of values and shares (`rows=True`: a breakdown, a row per part with its value on the right) | `MeterChart(segments=[(_("Card"), 820), (_("SEPA"), 310, "chart-2")])` |
 | `DonutChart` | a ring of at most 5 parts (the rest is "Other"), the total in the middle | `DonutChart(segments=by_country, center_label=_("Customers"))` |
-| `MetricCard` | a KPI: title with (i), value, change vs. previous, a chart, "Updated" and a link | `MetricCard(title=_("Net volume"), value=12480, previous=11020, value_format=Format.currency("EUR"), chart=AreaChart([...]))` |
+| `MetricCard` | a KPI: title with (i) and the change as a badge ("+∞" from zero), the value with the previous period beside it, a chart, "View more" and "Updated" | `MetricCard(title=_("Net volume"), value=12480, previous=11020, value_format=Format.currency("EUR"), chart=AreaChart([...]))` |
 | `ChartSkeleton` | the loading shape at the chart's height (`{% chart_skeleton 180 %}`) | `ChartSkeleton(height=180)` |

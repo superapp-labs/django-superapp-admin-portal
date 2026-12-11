@@ -20,7 +20,7 @@ from django.utils import timezone, translation
 
 from ..htmx import is_htmx
 from .filters import DashboardFilters
-from .registry import WidgetQuery
+from .registry import Rows, WidgetQuery
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -98,6 +98,7 @@ class WidgetFragment:
             "filters": self.filters.values,
             "link": widget.link(self.query),
             "updated": computed,
+            "counted": isinstance(data, Rows) and not empty,  # the foot reads "3 of 12 results"
         }
 
 

@@ -1,4 +1,6 @@
-"""A line chart: one line per series, a dashed comparison series, round ticks and their labels on the right.
+"""A line chart: one line per series, a dashed comparison series, round ticks and their labels on the right (or the
+left; or "ends": only the highest and the lowest, written at the top left and just above the baseline, the plot
+starting after them, as a metric card draws them).
 
     LineChart(
         series=[Series(_("Gross volume"), this_week), Series(_("Previous period"), last_week, "chart-compare", dashed=True)],
@@ -18,7 +20,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from django.utils.translation import gettext as _
 
-from .base import AXIS_ROW, Chart, new_id, summary, table, tooltip_data, x_axis, x_names, y_axis
+from .base import AXIS_ROW, ENDS_TOP, PAD_TOP, Chart, new_id, summary, table, tooltip_data, x_axis, x_names, y_axis
 from .formats import Format
 from .labels import XFormat
 from .scale import VIEW_W, area_path, line_path, pct, point_x
@@ -30,7 +32,8 @@ if TYPE_CHECKING:
 
     from .series import Series
 
-YAxis = Literal["right", "left"] | None
+YAxis = Literal["right", "left"] | None  # a bar chart's
+LineYAxis = Literal["right", "left", "ends"] | None
 
 
 @dataclass(frozen=True, eq=False)
@@ -39,7 +42,7 @@ class LineChart(Chart):
     height: int = 180
     y_format: Format = Format.number()
     x_format: XFormat = "date"
-    y_axis: YAxis = "right"
+    y_axis: LineYAxis = "right"
     grid: bool = True
     title: str | Promise | None = None
     live: bool = False  # the first series' last point as a dot with a soft halo (today's figure)
@@ -62,7 +65,8 @@ class LineChart(Chart):
         names, headers = x_names(source.xs, self.x_format, short=True), x_names(source.xs, self.x_format, short=False)
         plot_h = max(self.height - AXIS_ROW, 40)
         values = [float(y) for s in series for y in s.ys if y is not None]
-        scale, ticks, axis_w = y_axis(values, self.y_format, plot_h)
+        ends = self.y_axis == "ends"
+        scale, ticks, axis_w = y_axis(values, self.y_format, plot_h, top=ENDS_TOP if ends else PAD_TOP)
         positions = [point_x(i, count) for i in range(count)]
         rows = [[scale.y(float(y)) if y is not None else None for y in s.ys] + [None] * (count - len(s.ys)) for s in series]
         base = scale.y(0.0)
@@ -81,7 +85,9 @@ class LineChart(Chart):
             "empty": False,
             "view_w": VIEW_W,
             "plot_h": plot_h,
-            "ticks": ticks if self.grid or self.y_axis else [],
+            # "ends": no gridlines but the baseline (drawn across the labels' gutter too), the two labels.
+            "ticks": [] if ends else ticks if self.grid or self.y_axis else [],
+            "end_ticks": [ticks[-1], ticks[0]] if ends and ticks else [],
             "axis_w": axis_w,
             "x_labels": x_axis(names, positions, ends=True),
             # Comparison lines under the others.
