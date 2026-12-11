@@ -275,8 +275,12 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 - **Groups**: a caption label (12/20, `--text-2`, sentence case, no uppercase) 26 px tall with 16 px above it.
   Product groups expand inline with a chevron (accordion, 160 ms height + fade, remembered per person).
 - **Collapsed sidebar** (`[` key, or the ⟨‹⟩ toggle; remembered per person): a 64 px rail of centred icons;
-  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. Opening
-  and closing animates the width (240 ms) without reflowing the page twice.
+  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. The
+  column switches at once: an animated width would reflow the page under it on every frame (Stripe's sidebar
+  doesn't collapse at all).
+- **Nothing that opens moves the page**: drawers, dialogs, menus, the palette and the phone's sidebar lock the
+  page's scroll with the scrollbar's gutter kept (`html { scrollbar-gutter: stable }`; no padding on top of it), so
+  the content stays where it was to the pixel (`tests/test_shell_layout.py`).
 - **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it. Search: 360 px, 36 px tall,
   `--bg-sub`, radius 8, no border, icon at 12 px, `⌘K` hint; it opens the palette. Right: help, notifications,
   settings as 32 px icon buttons (20 px icons; the gear in the accent on every settings page), then the **create
@@ -298,7 +302,7 @@ item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `f
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
 | Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
-| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; `.el-side-anim` only while toggling (240 ms); labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
+| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
 | Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's width), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
 | Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
 | Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: 14 500, active 600 with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |

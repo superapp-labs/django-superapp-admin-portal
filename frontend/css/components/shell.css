@@ -3,10 +3,10 @@
  * ui/shell/*). Every measure is a theme token (--side-*, --nav-*, --top-*, --page-*), so the Stripe and the Unfold
  * theme draw the same markup their own way. */
 @layer components {
-  /* The frame: the sidebar's column (its width animates only while it is toggled: shell.js), then the page. */
+  /* The frame: the sidebar's column, then the page. The rail switches the column at once, never animated: a width
+     in motion would reflow the page under it on every frame. */
   .el-app { --side-now: var(--side-w); --rail-px: calc((var(--side-w-rail) - 40px) / 2); display: grid; grid-template-columns: var(--side-now) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .el-app-bare { grid-template-columns: minmax(0, 1fr); }
-  .el-side-anim { transition: grid-template-columns var(--dur-4) var(--ease-ui); }
   .el-main-col { min-width: 0; }
   .el-main { min-width: 0; outline: none; view-transition-name: page; }
   /* That name makes the content a stacking context of its own, below the sidebar: while a drawer is open
@@ -19,7 +19,6 @@
 
   /* The sidebar: --side-bg, its border only where the theme draws one (--side-border), padding --side-px. */
   .el-side { position: sticky; top: 0; z-index: 40; height: 100vh; height: 100dvh; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: calc((var(--top-h) - 40px) / 2) var(--side-px) 12px max(var(--side-px), env(safe-area-inset-left, 0px)); background: var(--side-bg); box-shadow: inset -1px 0 0 var(--side-border); }
-  .el-side-anim .el-side { transition: padding var(--dur-4) var(--ease-ui); }
   .el-side-scrim { display: none; }
   /* Only the links scroll, fading at the edge where more are hidden; a thin scrollbar shows on hover. */
   .el-side-nav { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 2px 8px; scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color 200ms ease; }
