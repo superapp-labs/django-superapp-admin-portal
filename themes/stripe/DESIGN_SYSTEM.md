@@ -369,6 +369,16 @@ Where each one is (the gallery shows them with their arguments):
   `TagsInput` / `TagsField`, colour `ColorInput` / `ColorField` (swatches + hex), one-time code `OTPInput` (6 boxes,
   paste fills all), `FileDropInput` (dashed zone, list with progress), `AutoTextarea` (grows, with a counter).
   A field's label, "Optional", error and help: `templates/components/inputs/field.html`.
+- **Date range** (Stripe's period picker; `DateRangePickerField`, or `date_range_picker()` + the template
+  `components/inputs/date_range_picker.html` outside a form; Alpine `elDateRangePicker`, CSS
+  `date_range_picker.css`): a 28 px pill chip "Date range | Last 7 days ▾" (label 13/16 600 `--text-2`, a 1 px
+  divider, the value in `--primary-text`) → a popover (radius 12, `--pop`): a periods column (132 px, rows 28 px,
+  the chosen one on `--brand-bg` in `--primary-text`; the list is chosen per use), Start / End date fields (typed in
+  the reader's date order), two months (‹ › at the outer corners; day circles 32 px in 40 px cells; the ends filled
+  `--primary`, the band between them `--brand-bg`, today bold, days after today disabled unless `allow_future`), a
+  hover preview after the first click, then Clear (secondary) · Apply (primary). Nothing changes until Apply; the
+  chip then reads the period's name or "1 Dec 2026 → 8 Dec 2026"; the dates travel as ISO in the query string.
+  Inline (one month, no chip or footer) inside a filter popover; a bottom sheet with one month on a phone.
 - Group related fields in sections with a 16/24 heading; two columns only for short pairs (city / postcode).
 - Validate on blur and on submit, never while typing the first time; keep what was typed.
 - The primary button says what happens ("Create customer"), pending while it saves; Cancel is secondary.

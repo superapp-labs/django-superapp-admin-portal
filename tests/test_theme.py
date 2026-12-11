@@ -157,20 +157,21 @@ class ThemePageTests(TestCase):
         self.assertIn('x-data="unfoldArrayWidget"', html)
         self.assertNotIn("new Date", html)
 
-    def test_list_record_and_add_dialog(self):
+    def test_list_record_and_add_drawer(self):
         self.assertIn("Editors", self._get("theme_test:auth_group_changelist").content.decode())
         self.assertIn("Editors", self._get("theme_test:auth_group_change", self.group.pk).content.decode())
-        dialog = self._get("theme_test:auth_group_add", **{"HX-Request": "true", "HX-Target": "modal-content"})
-        self.assertIn('name="name"', dialog.content.decode())
-        self.assertNotIn("<html", dialog.content.decode()[:200].lower())
+        drawer = self._get("theme_test:auth_group_add", **{"HX-Request": "true", "X-UI-Container": "drawer"})
+        self.assertIn('name="name"', drawer.content.decode())
+        self.assertNotIn("<html", drawer.content.decode()[:200].lower())
 
-    def test_adding_in_the_dialog(self):
+    def test_adding_in_the_drawer(self):
         response = self.client.post(
             reverse("theme_test:auth_group_add"),
             {"name": "Writers"},
-            headers={"HX-Request": "true", "HX-Target": "modal-content"},
+            headers={"HX-Request": "true", "X-UI-Container": "drawer"},
         )
-        self.assertLess(response.status_code, 400)
+        self.assertEqual(response.status_code, 204)
+        self.assertIn("/change/", response["HX-Redirect"])  # the new record's page
         self.assertTrue(Group.objects.filter(name="Writers").exists())
 
     def test_gallery(self):
