@@ -114,6 +114,7 @@ class AddTests(TestCase):
     def test_a_picker_offers_to_add_and_the_dialog_selects_the_new_record(self):
         body = self.client.get(_url("permission", "add"), headers=DRAWER).content.decode()
         self.assertIn(f'data-quick-add="{_url("contenttype", "add")}"', body)
+        self.assertNotIn("_popup=1", body)  # none of Django's popup windows in a drawer
         self.assertIn("data-quick-add-words=", body)
         url = _url("contenttype", "add") + "?_quick=shop"
         dialog = self.client.get(url, headers=DIALOG).content.decode()

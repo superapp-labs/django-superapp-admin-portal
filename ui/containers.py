@@ -335,6 +335,16 @@ def native_date_widget(widget: Any) -> Any:
     return None
 
 
+def no_popups(widget: Any) -> None:
+    """In a container a relation's select has none of Django's popup windows (add / change / view / delete next to
+    it): the picker's "+ Add “<typed>”" adds in a dialog, and the record's own page is a click away."""
+    from django.contrib.admin.widgets import RelatedFieldWidgetWrapper  # noqa: PLC0415
+
+    if isinstance(widget, RelatedFieldWidgetWrapper):
+        widget.can_add_related = widget.can_change_related = False
+        widget.can_delete_related = widget.can_view_related = False
+
+
 def own_template(inline: Any) -> bool:
     """An inline that keeps its own template on the edit page: CSV copy and paste (its script loads with the page)."""
     return bool(getattr(inline, "display_copy_action", False) or getattr(inline, "display_paste_action", False))
@@ -567,6 +577,8 @@ class UIContainersMixin:
             native = native_date_widget(formfield.widget)
             if native is not None:
                 formfield.widget = native
+        if formfield is not None and container_of(request):
+            no_popups(formfield.widget)
         return formfield
 
     def get_formsets_with_inlines(self, request: HttpRequest, obj: Any = None) -> Any:
