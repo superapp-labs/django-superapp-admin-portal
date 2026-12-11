@@ -16,6 +16,7 @@
   --text: #111827; --text-body: #4B5563; --text-2: #4B5563; --text-3: #6B7280; --placeholder: #9CA3AF;
   --border: #E5E7EB; --border-strong: #D1D5DB; --border-hover: #9CA3AF;
   --divider: var(--border); --bg-inset: var(--bg-sub); /* lines and the grey body inside a raised surface (a dialog) */
+  --control-edge: var(--border-strong); --control-edge-hover: var(--border-hover); /* a checkbox or radio's edge */
   --primary: #9333EA; --primary-hover: #7E22CE; --primary-pressed: #6B21A8; --primary-text: #9333EA;
   --primary-soft: #FAF5FF; --on-primary: #FFFFFF;
   --danger: #DC2626; --danger-hover: #B91C1C; --danger-text: #B91C1C;
@@ -45,6 +46,7 @@
   --sh-2: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --sh-3: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
   --press: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  --lift: 0 1px 1px rgba(16, 17, 26, 0.12); /* the drop under a button */
   --skeleton: #F3F4F6; --skeleton-shine: rgba(255, 255, 255, 0.7);
   --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head: var(--font);
@@ -66,6 +68,7 @@
   --text: #F3F4F6; --text-body: #D1D5DB; --text-2: #D1D5DB; --text-3: #9CA3AF; --placeholder: #6B7280;
   --border: #1F2937; --border-strong: #374151; --border-hover: #4B5563;
   --divider: var(--border-strong); --bg-inset: var(--offset); /* --border and --bg-sub are the raised surface itself */
+  --control-edge: var(--border-strong); --control-edge-hover: var(--border-hover);
   --primary: #9333EA; --primary-hover: #A855F7; --primary-pressed: #7E22CE; --primary-text: #C084FC;
   --primary-soft: #2E1065; --on-primary: #FFFFFF;
   --danger: #DC2626; --danger-hover: #EF4444; --danger-text: #F87171;
@@ -95,6 +98,7 @@
   --sh-2: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
   --sh-3: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
   --press: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  --lift: 0 1px 1px rgba(16, 17, 26, 0.12);
   --skeleton: #1F2937; --skeleton-shine: rgba(255, 255, 255, 0.05);
   --side-bg: #111827; --side-border: #1F2937; --top-bg: #111827; --top-border: #1F2937;
   --nav-fg: #D1D5DB; --nav-icon: #9CA3AF; --nav-hover-bg: #1F2937; --nav-active-bg: #1F2937; --nav-active-fg: #C084FC; --nav-label-fg: #9CA3AF;

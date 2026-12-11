@@ -1,11 +1,11 @@
 """Custom colours: one brand colour (#RRGGBB) becomes the accent tokens of light and dark mode.
 
-Like Stripe's generated tokens, every derived colour is checked against WCAG 2 contrast, not picked by eye: text in
-the accent colour reads at 4.5:1 or more on the page and its panels, and the label on an accent button too (white,
-or the theme's darkest text when white would not reach it). Steps are made in OKLCH, so lighter and darker shades
-keep the colour's hue.
+Every derived colour is checked against WCAG 2 contrast, not picked by eye: text in the accent colour reads at 4.5:1
+or more on the page and its panels, and the label on an accent button too (white, or the theme's darkest text when
+white would not reach it). Steps are made in OKLCH, so lighter and darker shades keep the colour's hue. The first
+chart series is the accent moved into the lightness band the dataviz method allows for series (CHART_BANDS).
 
-    accent_tokens("#533AFD")            {"light": {"primary": ..., ...}, "dark": {...}}
+    accent_tokens("#2563EB")            {"light": {"primary": ..., ...}, "dark": {...}}
     accent_css("#0072E9")               the CSS that puts them on the page (themes/context.py)
     is_hex("#0072e9")                   whether a value is a colour this module takes
 """
@@ -19,21 +19,25 @@ from typing import Final
 
 HEX: Final = re.compile(r"^#[0-9a-fA-F]{6}$")
 # The surfaces accent text must read on, light and dark (the themes' --bg and --bg-sub).
-LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F7FA")
-DARK_SURFACES: Final = ("#0E1726", "#16233A")
-DARK_TEXT: Final = "#1A2C44"
+LIGHT_SURFACES: Final = ("#FFFFFF", "#F4F4F5")
+DARK_SURFACES: Final = ("#111113", "#18181B")
+DARK_TEXT: Final = "#18181B"
 AA: Final = 4.5
+# The OKLCH lightness a chart series may have, light and dark mode (the dataviz method's bands, kept clear of their
+# edges so the first series also reads at 3:1 on the surfaces).
+CHART_BANDS: Final = {"light": (0.45, 0.72), "dark": (0.60, 0.68)}
 # A ready-made choice in the pickers: (name, colour).
 PRESETS: Final = (
-    ("Blurple", "#533AFD"),
-    ("Blue", "#0072E9"),
-    ("Teal", "#0E7C86"),
-    ("Green", "#217005"),
-    ("Orange", "#CC4B00"),
-    ("Red", "#C0123C"),
-    ("Magenta", "#B70094"),
+    ("Blue", "#2563EB"),
+    ("Violet", "#7C3AED"),
+    ("Sky", "#0369A1"),
+    ("Teal", "#0F766E"),
+    ("Green", "#15803D"),
+    ("Orange", "#C2410C"),
+    ("Red", "#B91C1C"),
+    ("Magenta", "#A21CAF"),
     ("Purple", "#9333EA"),
-    ("Slate", "#3C4F69"),
+    ("Graphite", "#3F3F46"),
 )
 # Unfold's primary steps (its markup's bg-primary-600 ...) and the lightness each gets, light to dark.
 STEPS: Final = {
@@ -133,6 +137,15 @@ def _readable(hex_value: str, surfaces: tuple[str, ...], *, darker: bool) -> str
     return DARK_TEXT if darker else "#FFFFFF"
 
 
+def _series(hex_value: str, mode: str) -> str:
+    """The colour as a chart series: its lightness moved into the mode's band, hue and chroma kept."""
+    lightness, chroma, hue = to_oklch(hex_value)
+    low, high = CHART_BANDS[mode]
+    if low <= lightness <= high:
+        return hex_value
+    return from_oklch(min(max(lightness, low), high), chroma, hue)
+
+
 def _rgba(hex_value: str, alpha: float) -> str:
     r, g, b = (round(c * 255) for c in _rgb(hex_value))
     return f"rgba({r}, {g}, {b}, {alpha})"
@@ -171,10 +184,10 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "brand-fg": _readable(light_text, (from_oklch(0.94, min(chroma, 0.06), hue),), darker=True),
         "brand-border": from_oklch(0.88, min(chroma, 0.09), hue),
         "focus": f"0 0 0 4px {_rgba(base, 0.28)}",
-        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(16, 17, 26, 0.24)",
+        "ring-primary": f"0 0 0 1px {base}, 0 1px 1px rgba(24, 24, 27, 0.24)",
         "term-sel": _rgba(base, 0.18),
         "term-focus": base,
-        "chart-1": base,
+        "chart-1": _series(base, "light"),
     }
     dark_button = base if contrast(base, DARK_SURFACES[0]) >= 3 else from_oklch(max(lightness, 0.62), chroma, hue)
     dark_text = _readable(from_oklch(max(lightness, 0.72), chroma, hue), DARK_SURFACES, darker=False)
@@ -192,7 +205,7 @@ def accent_tokens(hex_value: str) -> dict[str, dict[str, str]]:
         "ring-primary": f"0 0 0 1px {from_oklch(to_oklch(dark_button)[0] + 0.05, chroma, hue)}, 0 1px 1px rgba(0, 0, 0, 0.3)",
         "term-sel": _rgba(dark_text, 0.34),
         "term-focus": dark_text,
-        "chart-1": dark_text,
+        "chart-1": _series(base, "dark"),
     }
     steps = {step: from_oklch(target, chroma * (0.35 if target > 0.9 else 1), hue) for step, target in STEPS.items()}
     return {"light": light, "dark": dark, "steps": steps}

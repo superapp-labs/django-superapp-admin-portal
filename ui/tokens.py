@@ -11,35 +11,35 @@ from __future__ import annotations
 
 from typing import Final
 
-# Gray: the theme's neutrals (light: 50-700, dark: 800-950).
+# Gray: the theme's zinc neutrals (light: 50-700, dark: 800-950).
 BASE: Final[dict[str, str]] = {
-    "50": "#F4F7FA",  # --bg-sub: panels, hover, the search field
-    "100": "#ECF1F6",  # hover on a panel
-    "200": "#E1EAF3",  # --border
-    "300": "#D4DEE9",  # --border-strong
-    "400": "#95A4BA",  # icons (--border-hover)
-    "500": "#50617A",  # --text-3: subtle text
-    "600": "#3C4F69",  # --text-2
-    "700": "#273951",  # --text-body
-    "800": "#22314A",  # dark --border
-    "900": "#0E1726",  # dark --bg
-    "950": "#081524",
+    "50": "#F4F4F5",  # --bg-sub: panels, hover, the search field
+    "100": "#ECECEE",  # hover on a panel
+    "200": "#E4E4E7",  # --border
+    "300": "#D4D4D8",  # --border-strong
+    "400": "#A1A1AA",  # icons (--border-hover)
+    "500": "#52525B",  # --text-3: subtle text
+    "600": "#3F3F46",  # --text-2
+    "700": "#27272A",  # --text-body
+    "800": "#27272A",  # dark --border
+    "900": "#111113",  # dark --bg
+    "950": "#09090B",
 }
 
-# The brand (blurple). Unfold writes link text in primary-600 (light) and primary-500 (dark): both read at 4.5:1
-# on the theme's panels.
+# The accent (blue; themes/colors.py's steps of #2563EB). Unfold writes link text in primary-600 (light) and
+# primary-500 (dark): both read at 4.5:1 on the theme's panels.
 PRIMARY: Final[dict[str, str]] = {
-    "50": "#F4F2FD",  # --primary-soft
-    "100": "#EFECFC",  # --brand-bg
-    "200": "#E0D9FB",
-    "300": "#C3B6FB",  # dark --brand-fg
-    "400": "#A497FC",  # dark --primary-text (links on dark)
-    "500": "#857AFE",  # Unfold's dark link colour
-    "600": "#533AFD",  # --primary, --primary-text: Unfold's light link and accent colour
-    "700": "#4E11E2",  # --primary-pressed
-    "800": "#44139F",
-    "900": "#2F0E63",
-    "950": "#1F1A4D",  # dark --primary-soft
+    "50": "#F3F7FF",  # --primary-soft
+    "100": "#E1ECFF",  # --brand-bg
+    "200": "#C5D8FC",  # --brand-border
+    "300": "#A9C7FF",
+    "400": "#74A2FD",  # dark --primary-text (links on dark)
+    "500": "#4480FE",  # Unfold's dark link colour
+    "600": "#2563EB",  # --primary, --primary-text: Unfold's light link and accent colour
+    "700": "#0745CC",  # --primary-pressed
+    "800": "#023FC5",
+    "900": "#0334A1",
+    "950": "#132548",  # dark --primary-soft
 }
 
 FONT: Final[dict[str, str]] = {
