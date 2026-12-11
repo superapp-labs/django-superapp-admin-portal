@@ -1,10 +1,13 @@
+from datetime import timedelta
 from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
-from ..models import Customer, Payment, Subscription
+from ..models import Currency, Customer, Payment, PaymentStatus, Subscription
+from ..services.seed import RECENT_REFUNDS
 
 
 @override_settings(DEFAULT_LOGIN_EMAIL="demo@example.com", DEFAULT_LOGIN_PASSWORD="demo-pass")
@@ -30,3 +33,18 @@ class SeedCommandTests(TestCase):
         self.seed("--reset")
         self.assertEqual((Customer.objects.count(), Payment.objects.count(), Subscription.objects.count()), first)
         self.assertEqual(sorted(Customer.objects.values_list("email", flat=True)), emails)
+
+    def test_the_last_week_has_refunds_and_the_same_seed_the_same_ones(self):
+        out = StringIO()
+        call_command("seed_showcase", "--days", "14", "--customers", "40", stdout=out)
+        week = timezone.now() - timedelta(days=7)
+
+        def refunded() -> list[str]:
+            found = Payment.objects.filter(status=PaymentStatus.REFUNDED, currency=Currency.EUR, created__gte=week)
+            return sorted(found.values_list("public_id", flat=True))
+
+        first = refunded()
+        self.assertGreaterEqual(len(first), RECENT_REFUNDS)
+        self.assertTrue(all(p.amount_refunded == p.amount for p in Payment.objects.filter(public_id__in=first)))
+        call_command("seed_showcase", "--days", "14", "--customers", "40", "--reset", stdout=out)
+        self.assertEqual(refunded(), first)
