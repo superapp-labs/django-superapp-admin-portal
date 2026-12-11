@@ -135,7 +135,7 @@ class ShellPageTests(TestCase):
         body = self._body()
         self.assertIn('class="el-search"', body)
         self.assertIn('aria-keyshortcuts="Meta+K Control+K /"', body)
-        self.assertIn('class="el-keys-layer"', body)  # the shortcuts drawer ("?")
+        self.assertIn('<div id="ui-keys" hidden', body)  # the keys' map ("?" opens the shortcuts drawer)
         self.assertIn('id="ui-skel-table"', body)
 
     def test_a_boosted_page_change_leaves_the_shell_out(self):

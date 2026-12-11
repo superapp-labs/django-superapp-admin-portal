@@ -16,6 +16,7 @@
  *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac, the
  *                  settings gear's aria-current after a boosted page change.
  */
+import { openContainer } from "./containers.js";
 import { lockScroll, unlockScroll } from "./drawer.js";
 import { hideTip } from "./tooltip.js";
 
@@ -28,8 +29,8 @@ const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
 // The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
 const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
 const CHORD_MS = 1500; // how long "g" or "c" waits for its second key
-// The single keys the shortcuts drawer's switch turns off (other scripts' too: list.js's "/" and "N").
-const SINGLE_KEYS = new Set(["/", "[", "n", "N", "g", "c"]);
+// The single keys the shortcuts drawer's switch turns off (other scripts' too: list.js's "/" and "N", Unfold's "f").
+const SINGLE_KEYS = new Set(["/", "[", "n", "N", "g", "c", "f"]);
 
 function stored(storage, key, fallback) {
   try {
@@ -250,29 +251,42 @@ function visible(element) {
   return element && !element.disabled && element.checkVisibility();
 }
 
-// The person's switch in the shortcuts drawer (#ui-keys-on, their saved preference); on without the drawer.
+// The person's switch (their saved preference: #ui-keys, unfold/helpers/shortcuts.html); on without the map.
 function shortcutsOn() {
-  const toggle = document.getElementById("ui-keys-on");
-  return !toggle || toggle.checked;
+  return document.getElementById("ui-keys")?.dataset.enabled !== "off";
+}
+
+// The drawer's switch (#ui-keys-on, saved by its own form) turns the keys on or off at once.
+function onSwitch(event) {
+  const map = document.getElementById("ui-keys");
+  if (event.target.id === "ui-keys-on" && map) map.dataset.enabled = event.target.checked ? "on" : "off";
+}
+
+// "?": the shortcuts drawer, in R1's small drawer (a page without the containers).
+function openShortcuts() {
+  const url = document.getElementById("ui-keys")?.dataset.url;
+  if (!url) return false;
+  if (document.querySelector("[data-ui-host='drawer']")) openContainer("drawer", url, { size: "sm" });
+  else window.location.assign(url);
+  return true;
 }
 
 function samePath(href, other) {
   return new URL(href, window.location.href).pathname === new URL(other, window.location.href).pathname;
 }
 
-// A chord's target: a Create menu entry (clicked: it opens as the menu opens it) or a page of the sidebar (its own
-// link when it has one, so the page change is the sidebar's; else a page load).
+// A chord's target: a Create menu entry (clicked: it opens as the menu opens it, in the add drawer) or a page of
+// the sidebar (the map's link: the sidebar's own link is clicked, so the page change is the sidebar's).
 function runChord(chord) {
   const found = [...document.querySelectorAll("[data-chord]")].find((el) => el.dataset.chord === chord);
   if (!found) return false;
-  const href = found.dataset.href;
-  if (!href) {
+  if (!found.closest("#ui-keys")) {
     found.click();
     return true;
   }
-  const link = [...document.querySelectorAll("#nav-sidebar a[href]")].find((a) => samePath(a.href, href));
+  const link = [...document.querySelectorAll("#nav-sidebar a[href]")].find((a) => samePath(a.href, found.href));
   if (link) link.click();
-  else window.location.assign(href);
+  else window.location.assign(found.href);
   return true;
 }
 
@@ -312,13 +326,10 @@ function onKey(event) {
     event.preventDefault();
     window.dispatchEvent(new CustomEvent("opencommand"));
   } else if (event.key === "?") {
-    // The shortcuts drawer (Unfold's shortcutsOpen, on <html>); on every keyboard layout, so Unfold's own
-    // Shift+? handler doesn't see it too.
-    const root = window.Alpine?.$data(document.documentElement);
-    if (!root || !("shortcutsOpen" in root)) return;
+    // The shortcuts drawer, on every keyboard layout; Unfold's own Shift+? handler (its dialog) never sees it.
     event.preventDefault();
     event.stopImmediatePropagation();
-    root.shortcutsOpen = true;
+    openShortcuts();
   } else if (event.key === "n" || event.key === "N") {
     const action = [...document.querySelectorAll(CREATE_ACTION)].find(visible);
     if (!action) return;
@@ -356,6 +367,7 @@ export function initShell() {
   // list) is left to it (defaultPrevented); this runs before Unfold's own key bindings on <html>.
   window.addEventListener("keydown", guardWhenOff, true);
   window.addEventListener("keydown", onKey);
+  document.addEventListener("change", onSwitch);
   document.addEventListener("htmx:afterSettle", markSettings);
   window.addEventListener("popstate", () => window.setTimeout(markSettings, 0));
   document.addEventListener("click", onTreeToggle);

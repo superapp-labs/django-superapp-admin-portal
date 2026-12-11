@@ -40,10 +40,12 @@ def extend_superapp_admin_urlpatterns(main_admin_urlpatterns):
     from .ui.views import ui_page
 
     from .ui.favicon import favicon_view
+    from .ui.shortcuts import ShortcutsPage
 
     main_admin_urlpatterns += [
         ui_page(GalleryPage, "ui/gallery/", "ui_gallery"),
         # The site's mark as the favicon, when the project names none (README.md "Favicon"): public, nothing personal.
         path("ui/favicon.svg", favicon_view, name="ui_favicon"),
+        ui_page(ShortcutsPage, "ui/shortcuts/", "ui_shortcuts"),  # "?": the keyboard shortcuts drawer
         path("ui/preferences/", superapp_admin_site.admin_view(preferences.save_view), name="ui_preferences"),
     ]

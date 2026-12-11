@@ -1,60 +1,8 @@
-{% load i18n ui ui_shell %}{% comment %}
-Our copy of Unfold's unfold/helpers/shortcuts.html (pinned): the keyboard shortcuts drawer (themes/stripe/DESIGN_SYSTEM.md
-§7; settings-shell.md "Keyboard shortcuts"), from the left, 440 px (the whole screen on a phone). "?" opens it (shell.js,
-Unfold's shortcutsOpen on <html>); Esc, × or the scrim closes it.
-- "Enable keyboard shortcuts": the person's preference (UserPreference.shortcuts, saved at once through
-  admin:ui_preferences; a Save button without scripts). Off, the single keys do nothing (g and c chords, N, [, /);
-  "?" and ⌘K still work.
-- Application keys; Navigation: `g` then a key to each of the sidebar's pages (ui_go_shortcuts: g h the start page,
-  g , Settings); Create: `c` then a key for each entry of the Create menu (ui_create_entries); the search's keys.
-shell.js reads the rows' data-chord and data-href, and the switch (#ui-keys-on). Never while typing in a field.
-{% endcomment %}{% ui_held as held %}{% if request.user.is_staff and not held %}{% ui_prefs as prefs %}{% url_or_empty "admin:ui_preferences" as prefs_url %}{% ui_go_shortcuts as go %}{% ui_create_entries as creates %}
-<div class="el-keys-layer" x-show="shortcutsOpen" x-cloak x-transition:enter="el-fade-in" x-transition:enter-start="el-fade-from" x-transition:leave="el-fade-out" x-transition:leave-end="el-fade-from">
-    <div class="el-keys-scrim" x-on:click="shortcutsOpen = false"></div>
-    <aside id="ui-keys" class="el-keys" role="dialog" aria-modal="true" aria-labelledby="ui-keys-title" tabindex="-1" x-trap.noscroll="shortcutsOpen" x-on:keydown.escape.window="shortcutsOpen = false">
-        <div class="el-keys-head">
-            <h2 id="ui-keys-title">{% trans "Keyboard shortcuts" %}</h2>
-            <button type="button" class="el-btn el-btn-ghost el-btn-icon" x-on:click="shortcutsOpen = false" aria-label="{% trans 'Close' %}" title="{% trans 'Close' %}">{% icon "x" stroke=2 %}</button>
-        </div>
-        <div class="el-keys-body">
-            {% if prefs_url %}
-                <form class="el-keys-toggle" method="post" action="{{ prefs_url }}" hx-post="{{ prefs_url }}" hx-trigger="change" hx-swap="none">
-                    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="shortcuts" value="off">
-                    <label class="el-toggle-row" for="ui-keys-on"><input type="checkbox" role="switch" class="el-toggle" name="shortcuts" value="on" id="ui-keys-on"{% if prefs.shortcuts != "off" %} checked{% endif %}><span class="el-toggle-text"><span>{% trans "Enable keyboard shortcuts" %}</span><span class="el-hint">{% trans "Off: only ? and the search's ⌘K work." %}</span></span></label>
-                    <noscript><button type="submit" class="el-btn el-btn-sm">{% trans "Save setting" %}</button></noscript>
-                </form>
-            {% endif %}
-            <section class="el-keys-sec" aria-labelledby="ui-keys-app">
-                <h3 id="ui-keys-app" class="el-keys-sub">{% trans "Application" %}</h3>
-                <dl class="el-keys-list">
-                    <div><dt>{% trans "Keyboard shortcuts" %}</dt><dd><kbd>?</kbd></dd></div>
-                    <div><dt>{% trans "Search" %}</dt><dd><kbd>/</kbd> <span class="el-keys-or">{% trans "or" %}</span> <kbd class="js-mod">Ctrl</kbd><kbd>K</kbd></dd></div>
-                    <div><dt>{% trans "Create on this page" %}</dt><dd><kbd>N</kbd></dd></div>
-                    <div><dt>{% trans "Collapse or expand the sidebar" %}</dt><dd><kbd>[</kbd></dd></div>
-                    <div><dt>{% trans "Close the dialog or menu" %}</dt><dd><kbd>Esc</kbd></dd></div>
-                </dl>
-            </section>
-            {% if go %}
-                <section class="el-keys-sec" aria-labelledby="ui-keys-go">
-                    <h3 id="ui-keys-go" class="el-keys-sub">{% trans "Navigation" %}</h3>
-                    <dl class="el-keys-list">{% for entry in go %}<div data-chord="g {{ entry.key }}" data-href="{{ entry.link }}"><dt>{{ entry.title }}</dt><dd><kbd>g</kbd><span class="el-keys-or">{% trans "then" %}</span><kbd>{{ entry.key }}</kbd></dd></div>{% endfor %}</dl>
-                </section>
-            {% endif %}
-            {% if creates %}
-                <section class="el-keys-sec" aria-labelledby="ui-keys-create">
-                    <h3 id="ui-keys-create" class="el-keys-sub">{% trans "Create" %}</h3>
-                    <dl class="el-keys-list">{% for entry in creates %}{% if entry.key %}<div><dt>{{ entry.title }}</dt><dd><kbd>c</kbd><span class="el-keys-or">{% trans "then" %}</span><kbd>{{ entry.key }}</kbd></dd></div>{% endif %}{% endfor %}</dl>
-                </section>
-            {% endif %}
-            <section class="el-keys-sec" aria-labelledby="ui-keys-search">
-                <h3 id="ui-keys-search" class="el-keys-sub">{% trans "In search" %}</h3>
-                <dl class="el-keys-list">
-                    <div><dt>{% trans "Move" %}</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
-                    <div><dt>{% trans "Open" %}</dt><dd><kbd>↵</kbd></dd></div>
-                    <div><dt>{% trans "Open in a new tab" %}</dt><dd><kbd class="js-mod">Ctrl</kbd><kbd>↵</kbd></dd></div>
-                </dl>
-            </section>
-        </div>
-    </aside>
-</div>
+{% load ui ui_shell %}{% comment %}
+Our copy of Unfold's unfold/helpers/shortcuts.html (pinned): instead of Unfold's dialog, the map shell.js runs the
+keys from (the drawer itself is ui/shortcuts.py, opened by "?" in R1's small drawer): its address, the person's switch
+(data-enabled: UserPreference.shortcuts; the drawer's switch updates it) and the "g" chords to the sidebar's pages
+(ui_go_shortcuts). The "c" chords are on the Create menu's entries. Nothing visible.
+{% endcomment %}{% ui_held as held %}{% if request.user.is_staff and not held %}{% ui_prefs as prefs %}{% url_or_empty "admin:ui_shortcuts" as keys_url %}{% ui_go_shortcuts as go %}
+<div id="ui-keys" hidden data-url="{{ keys_url }}" data-enabled="{% if prefs.shortcuts == 'off' %}off{% else %}on{% endif %}">{% for entry in go %}<a data-chord="g {{ entry.key }}" href="{{ entry.link }}" tabindex="-1"></a>{% endfor %}</div>
 {% endif %}

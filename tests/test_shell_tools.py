@@ -102,20 +102,35 @@ class ShortcutsDrawerTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
-    def test_the_drawer_lists_the_chords_with_the_switch_on(self):
-        body = self._body()
-        drawer = body.split('id="ui-keys"')[1].split("</aside>")[0]
-        self.assertIn('id="ui-keys-on" checked', drawer)
-        self.assertIn('data-chord="g h"', drawer)
-        self.assertIn(f'data-href="{reverse("admin:settings")}"', drawer)
-        self.assertIn(f'hx-post="{reverse("admin:ui_preferences")}"', drawer)
+    def _map(self):
+        return self._body().split('<div id="ui-keys"')[1].split("</div>")[0]
+
+    def test_every_page_carries_the_keys_map(self):
+        keys = self._map()
+        self.assertIn(f'data-url="{reverse("admin:ui_shortcuts")}"', keys)
+        self.assertIn('data-enabled="on"', keys)
+        self.assertIn(f'data-chord="g ," href="{reverse("admin:settings")}"', keys)
+
+    def test_the_drawer_in_a_container_and_as_a_page(self):
+        url = reverse("admin:ui_shortcuts")
+        drawer = self.client.get(url, HTTP_HX_REQUEST="true", HTTP_X_UI_CONTAINER="drawer")
+        self.assertContains(drawer, "data-ui-frame")
+        self.assertContains(drawer, 'data-ui-size="sm"')
+        self.assertNotContains(drawer, "<html")
+        self.assertContains(drawer, 'id="ui-keys-on" checked')
+        self.assertContains(drawer, f'hx-post="{reverse("admin:ui_preferences")}"')
+        self.assertContains(drawer, "Navigation")
+        page = self.client.get(url)
+        self.assertContains(page, "<html")
+        self.assertContains(page, "Enable keyboard shortcuts")
 
     def test_the_switch_is_the_persons_preference(self):
         url = reverse("admin:ui_preferences")
         self.assertEqual(self.client.post(url, {"shortcuts": ["off"]}, **HTMX).status_code, 204)
         self.assertEqual(preferences.stored(self.user)["shortcuts"], "off")
-        drawer = self._body().split('id="ui-keys"')[1].split("</aside>")[0]
-        self.assertNotIn('id="ui-keys-on" checked', drawer)
+        self.assertIn('data-enabled="off"', self._map())
+        drawer = self.client.get(reverse("admin:ui_shortcuts"), HTTP_X_UI_CONTAINER="drawer")
+        self.assertNotContains(drawer, 'id="ui-keys-on" checked')
         self.client.post(url, {"shortcuts": ["off", "on"]}, **HTMX)  # the hidden "off", then the ticked box
         self.assertEqual(preferences.stored(self.user)["shortcuts"], "on")
         self.assertEqual(self.client.post(url, {"shortcuts": "sometimes"}, **HTMX).status_code, 400)

@@ -156,23 +156,11 @@
   .el-tip.el-tip-right { transform: translateX(-2px); }
   .el-tip.show { opacity: 1; transform: none; }
 
-  /* The keyboard shortcuts drawer ("?": unfold/helpers/shortcuts.html): from the left, 440 px, over the scrim; the
-     whole screen on a phone. It slides in 400 ms (--ease-out), the scrim fades; none with reduced motion. */
-  .el-keys-layer { position: fixed; inset: 0; z-index: 1000; }
-  .el-keys-scrim { position: absolute; inset: 0; background: var(--scrim); }
-  .el-keys {
-    position: absolute; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(440px, 100%);
-    background: var(--raised); box-shadow: var(--modal); outline: none;
-    animation: el-keys-in var(--dur-6) var(--ease-out) both;
-  }
-  .el-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px 24px; border-bottom: 1px solid var(--border); }
-  .el-keys-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
-  .el-keys-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 24px 24px; }
-  .el-keys-toggle { padding: 12px 0 4px; }
-  .el-keys-sub { margin: 16px 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
-  @keyframes el-keys-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .el-keys { animation: none; } }
-  html[data-motion="reduced"] .el-keys { animation: none; }
+  /* The keyboard shortcuts ("?": ui/shell/shortcuts.html in R1's small drawer, or a page): the switch, then the
+     keys by section, a row each. */
+  .el-keys-toggle { padding: 0 0 4px; }
+  .el-keys-sub { margin: 20px 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
+  .el-keys-page { max-width: 560px; padding: 20px 24px 24px; }
   .el-keys-list > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; border-bottom: 1px solid var(--border); }
   .el-keys-list > div:last-child { border-bottom: 0; }
   .el-keys-list dt { color: var(--text-body); }
