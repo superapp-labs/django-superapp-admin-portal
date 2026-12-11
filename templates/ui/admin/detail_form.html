@@ -7,7 +7,8 @@ from 1200 px: the main column (9: a module per fieldset, the inlines and related
 activity", "Events") and the rail (3: the pinned note, insights, "Details", the `ui-aside` fieldsets, "Metadata"); on
 narrower screens one column, the rail first. Every change opens a container from a button (a pencil, "+", the
 actions); when one saves (`HX-Trigger: ui:saved`) #ui-detail fetches itself again (the partial `ui-detail`, the
-header out of band). Unfold's change_form_(outer_)before/after_template panels keep their places.
+header out of band). Its htmx attributes aren't inherited (hx-disinherit): a module's own request (a note) keeps
+its own target and selection. Unfold's change_form_(outer_)before/after_template panels keep their places.
 Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a container's) is Unfold's form, as before.
 {% endcomment %}
 {% block nav-global-side %}{% if not ui_record %}{{ block.super }}{% endif %}{% endblock %}
@@ -18,7 +19,7 @@ Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a containe
         <div class="el-page-body el-record">
             {% include "ui/admin/_detail_head.html" %}
             {% partialdef ui-detail inline %}
-                <div id="ui-detail" class="el-detail" hx-get="{{ request.path }}" hx-trigger="ui:saved from:body" hx-target="this" hx-select="#ui-detail" hx-swap="outerHTML" hx-push-url="false" data-ui-quiet>
+                <div id="ui-detail" class="el-detail" hx-get="{{ request.path }}" hx-trigger="ui:saved from:body" hx-target="this" hx-select="#ui-detail" hx-swap="outerHTML" hx-push-url="false" hx-disinherit="*" data-ui-quiet>
                     {% if ui_key_facts %}{% include "ui/record/key_facts.html" with facts=ui_key_facts %}{% endif %}
                     {% if adminform.model_admin.change_form_outer_before_template %}{% include adminform.model_admin.change_form_outer_before_template %}{% endif %}
                     <div class="el-record-cols">
