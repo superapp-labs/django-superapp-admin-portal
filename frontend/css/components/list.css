@@ -185,9 +185,27 @@
   .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   .el-dt-empty { color: var(--text-3); }
-  .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0 0 0 12px; }
-  .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; transition: opacity var(--dur-2) var(--ease-ui); }
-  .el-dt-box .el-hit { min-width: 24px; min-height: 24px; }
+  /* The tick boxes: always there (Stripe), a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
+   * --border-strong border; ticked: the accent with a white check. */
+  .el-dt .el-dt-check { width: 48px; min-width: 48px; max-width: 48px; padding: 0; text-align: center; }
+  .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; vertical-align: middle; }
+  .el-dt-box .el-hit { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
+  .el-dt-box input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; display: block; width: 16px; min-width: 16px; height: 16px; margin: 0;
+    border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-sub) center / 12px 12px no-repeat;
+    box-shadow: none; cursor: pointer; transition: background-color var(--dur-1) var(--ease-ui), border-color var(--dur-1) var(--ease-ui);
+  }
+  .el-dt-box input[type="checkbox"]::after { content: none; display: none; }
+  .el-dt-box input[type="checkbox"]:hover { border-color: var(--border-hover); }
+  .el-dt-box input[type="checkbox"]:checked {
+    border-color: var(--primary); background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+  .el-dt-box input[type="checkbox"]:indeterminate {
+    border-color: var(--primary); background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  }
+  .el-dt-box input[type="checkbox"]:focus-visible { outline: none; box-shadow: var(--focus); }
   .el-dt .el-dt-menu { width: 48px; padding: 0 8px 0 4px; text-align: right; }
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
@@ -203,14 +221,9 @@
   /* The search's words in the rows (data_table.js markMatches). */
   .el-dt mark.el-hl { padding: 0 1px; border-radius: 2px; background: var(--warn-bg); color: inherit; }
   .el-dt-errors td { padding: 8px 12px; color: var(--danger-text); }
-  /* The tick boxes show on hover and once a row is ticked (always on touch screens). */
-  @media (hover: hover) {
-    .el-dt.has-check:not(.has-sel) tbody > tr:not(:hover) .el-dt-box:not(:focus-within),
-    .el-dt.has-check:not(.has-sel):not(:hover) thead .el-dt-box:not(:focus-within) { opacity: 0; }
-  }
   /* Scrolling sideways: the first column and the menu stay put, a soft shadow on the side that has more. */
   .el-dt :is(thead, tbody) .is-sticky { position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-start, 0) * 22%), transparent); }
-  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 40px; }
+  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 48px; }
   .el-dt.has-check :is(thead, tbody) .el-dt-check { position: sticky; left: 0; z-index: 1; }
   .el-dt :is(thead, tbody) .el-dt-menu { position: sticky; right: 0; z-index: 1; box-shadow: -6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-end, 0) * 22%), transparent); }
   .el-dt-scroll.is-fit .el-dt thead :is(.is-sticky, .el-dt-check, .el-dt-menu) { z-index: 3; }

@@ -419,8 +419,9 @@ Where each one is (the gallery shows them with their arguments):
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
   on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
   Numbers right-aligned.
-- **Selection**: a checkbox column appears on hover and stays once one row is chosen; a dark bar floats at the
-  bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
+- **Selection**: a 48 px checkbox column, always there in the header (select all) and every row: a 16 px box, radius
+  4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
+  a dark bar floats at the bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
 - **Pagination**: "Viewing **1–20** of **844** results" left, "Previous" "Next" small secondary buttons right
   (disabled at the ends). Cursor-like: no page numbers. Rows per page in Table settings.
 - **Export** (a dialog, md): what it covers (the view's rows, with its search and filters) as the summary; the

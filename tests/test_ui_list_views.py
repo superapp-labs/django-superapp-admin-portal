@@ -277,6 +277,24 @@ class TableSettingsTests(TestCase):
 
 
 @override_settings(ROOT_URLCONF=URLS)
+class TickBoxTests(LogRows, TestCase):
+    """Stripe's list: the tick boxes are always there, in the header and every row (not on hover only)."""
+
+    def test_every_row_and_the_header_have_their_box(self):
+        from pathlib import Path  # noqa: PLC0415
+
+        self.make_rows()
+        self.client.force_login(_user("ticker", is_staff=True, is_superuser=True))
+        body = self.client.get(self.url()).content.decode()
+        table = body.split('id="result_list"')[1].split("</table>")[0]
+        self.assertIn('id="action-toggle"', table)
+        self.assertEqual(table.count('name="_selected_action"'), LogEntry.objects.count())
+        self.assertNotIn("has-sel", table.split(">")[0])  # nothing ticked yet, and nothing waits for it
+        css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text()
+        self.assertNotIn(".has-check:not(.has-sel)", css)  # no rule hides them until hover or a tick
+
+
+@override_settings(ROOT_URLCONF=URLS)
 class RowEditTests(LogRows, TestCase):
     def setUp(self):
         self.make_rows()
