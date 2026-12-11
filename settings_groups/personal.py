@@ -1,5 +1,4 @@
-"""Personal settings (settings/personal/, admin:settings_personal): what everyone signed in chooses for themselves, in
-three sections saved by one Save.
+"""The forms of the personal settings: what everyone signed in chooses for themselves (the pages: personal_pages.py).
 
     Profile         ProfileForm: a ModelForm of the user model's first and last name, when it has them; a change is
                     recorded in the audit trail (field names only). The sign-in name and the email address are only
@@ -10,6 +9,9 @@ three sections saved by one Save.
                     the theme is the project's (SUPERAPP_THEME) and only shown
     Notifications   NotificationsForm: per kind, in the app and by email (admin_portal.NotificationPreference); notify()
                     skips who turned a kind off in the app; email is recorded for a mailer of the project's own
+
+Appearance and Notifications apply each choice at once: ``one_field_form`` binds their form to the one value a
+request sends.
 """
 
 from __future__ import annotations
@@ -18,12 +20,8 @@ from typing import TYPE_CHECKING, Any
 
 from django import forms
 from django.conf import settings
-from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.db import transaction
 from django.forms.models import modelform_factory
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
-from django.urls import reverse
 from django.utils.translation import get_language_info, gettext_lazy
 from django.utils.translation import gettext as _
 from unfold.admin import ModelAdmin
@@ -33,15 +31,12 @@ from ..notifications.models import Kind
 from ..notifications.services import preferences_of, save_preferences
 from ..ui import preferences
 from ..ui.models import Density, Motion, Theme
-from ..ui.pages import Crumb
-from ..ui.views import UIPage
-from .views import mark_saved, was_saved
 
 if TYPE_CHECKING:
     from django.db.models import Model
+    from django.http import HttpRequest, HttpResponse
 
 PROFILE_FIELDS = ("first_name", "last_name")
-PAGE = "personal"
 PROFILE_AUDIT_ACTION = "account.profile_changed"
 # Each kind's row in Notifications: its name there and what it is.
 KINDS = {
@@ -169,83 +164,56 @@ class NotificationsForm(forms.Form):
         }
 
     def kinds(self) -> list[dict[str, Any]]:
-        """One row per kind: its name, what it is, its two boxes."""
+        """One row per kind: its name, what it is, its two boxes (in the app, by email)."""
         return [
             {"label": KINDS[kind][0], "hint": KINDS[kind][1],
-             "in_app": self[f"{kind.value}_in_app"], "email": self[f"{kind.value}_email"]}
+             "boxes": [self[f"{kind.value}_in_app"], self[f"{kind.value}_email"]]}
             for kind in Kind
         ]  # fmt: skip
 
-    def choices(self) -> dict[str, dict[str, bool]]:
-        data = self.cleaned_data
-        return {
-            kind.value: {"in_app": data[f"{kind.value}_in_app"], "email": data[f"{kind.value}_email"]} for kind in Kind
-        }
+    def save(self, user: Any) -> None:
+        """Store the boxes this form has (every one, or the one ``one_field_form`` left), the others as they are."""
+        choices = preferences_of(user)
+        for name, value in self.cleaned_data.items():
+            kind, channel = _kind_and_channel(name)
+            choices[kind][channel] = value
+        save_preferences(user, choices)
 
 
-class PersonalSettingsPage(UIPage):
-    """The signed-in person's own settings: profile, appearance and notifications, one Save."""
+def _kind_and_channel(name: str) -> tuple[str, str]:
+    """A box's kind and channel: "action_required_in_app" is ("action_required", "in_app")."""
+    for channel in ("in_app", "email"):
+        if name.endswith(f"_{channel}"):
+            return name.removesuffix(f"_{channel}"), channel
+    msg = f"No notification box called {name!r}."
+    raise ValueError(msg)
 
-    title = gettext_lazy("Personal settings")
-    summary = gettext_lazy("Only you see and change these.")
-    permission = None  # everyone the admin lets in
-    template_name = "admin_portal/settings_groups/personal.html"
 
-    def get_breadcrumbs(self) -> list[Crumb]:
-        return [Crumb(gettext_lazy("Settings"), reverse("admin:settings"))]
+def one_field_form(form: forms.Form) -> forms.Form | None:
+    """``form`` (bound) left with the one field its data sends, for a choice applied at once; None when the data sends
+    none of its fields or several."""
+    sent = [name for name in form.fields if form.add_prefix(name) in form.data]
+    if len(sent) != 1:
+        return None
+    form.fields = {sent[0]: form.fields[sent[0]]}
+    return form
 
-    def get_forms(self, data: Any = None) -> dict[str, forms.BaseForm | None]:
-        user = self.request.user
-        profile_class = profile_form_class(self.request)
-        return {
-            "profile": profile_class(data, instance=user, prefix="profile") if profile_class else None,
-            "appearance": AppearanceForm(data, initial=AppearanceForm.initial_for(user), prefix="appearance"),
-            "notifications": NotificationsForm(
-                data, initial=NotificationsForm.initial_for(user), prefix="notifications"
-            ),
-        }
 
-    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        from .. import themes  # noqa: PLC0415
-
-        context = super().get_context_data(**kwargs)
-        context.update(
-            forms=kwargs.get("forms") or self.get_forms(),
-            identity=identity_rows(self.request.user, context.get("account_links") or []),
-            project_theme=themes.active(),
-            status=kwargs.get("status") or ("saved" if was_saved(self.request, PAGE) else ""),
+def follow_language(response: HttpResponse, request: HttpRequest, before: str, after: str) -> None:
+    """The browser's language cookie follows a changed language (LocaleMiddleware reads it before sign-in)."""
+    if after == before:
+        return
+    if after:
+        response.set_cookie(
+            settings.LANGUAGE_COOKIE_NAME, after, secure=request.is_secure(), httponly=True, samesite="Lax"
         )
-        return context
+    else:
+        response.delete_cookie(settings.LANGUAGE_COOKIE_NAME, samesite="Lax")
 
-    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        bound = self.get_forms(request.POST)
-        if not all(form.is_valid() for form in bound.values() if form is not None):
-            messages.error(request, _("Your settings were not saved: check the fields below."))
-            return self.render_to_response(self.get_context_data(forms=bound, status="failed"), status=400)
-        language_before = preferences.stored(request.user).get("language", "")
-        with transaction.atomic():
-            profile = bound["profile"]
-            if profile is not None and profile.has_changed():
-                profile.save()
-                self.record_profile(request, profile)
-            preferences.save(request.user, request=request, **bound["appearance"].cleaned_data)
-            save_preferences(request.user, bound["notifications"].choices())
-        mark_saved(request, PAGE)
-        messages.success(request, _("Settings saved"))
-        response = HttpResponseRedirect(reverse("admin:settings_personal"))
-        language = bound["appearance"].cleaned_data["language"]
-        if language != language_before:  # the browser's cookie follows (LocaleMiddleware reads it before sign-in)
-            if language:
-                response.set_cookie(
-                    settings.LANGUAGE_COOKIE_NAME, language, secure=request.is_secure(), httponly=True, samesite="Lax"
-                )
-            else:
-                response.delete_cookie(settings.LANGUAGE_COOKIE_NAME, samesite="Lax")
-        return response
 
-    @staticmethod
-    def record_profile(request: HttpRequest, form: forms.ModelForm) -> None:
-        from ..audit import record  # noqa: PLC0415
+def record_profile(request: HttpRequest, form: forms.ModelForm) -> None:
+    """The audit entry of a changed profile: the changed fields' labels, never their values."""
+    from ..audit import record  # noqa: PLC0415
 
-        labels = [str(form.fields[name].label) for name in form.changed_data]
-        record(PROFILE_AUDIT_ACTION, request=request, obj=request.user, details={"fields": labels})
+    labels = [str(form.fields[name].label) for name in form.changed_data]
+    record(PROFILE_AUDIT_ACTION, request=request, obj=request.user, details={"fields": labels})

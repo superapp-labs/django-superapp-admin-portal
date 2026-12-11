@@ -2,9 +2,10 @@
 {% load i18n ui %}
 {% comment %}
 The Settings index (settings_groups/views.py SettingsIndexPage; DESIGN_SYSTEM.md §15): a search, then the person's own
-settings ("Personal") and each settings group under its heading, as cards in a grid (three columns, one on a phone):
-icon, title, one line, the whole card a link to its page. Typing filters the cards at once (elSettingsSearch, by
-each card's data-search); without scripts the search is a GET (?q=) the server filters by.
+settings ("Personal settings": Profile, Appearance, Notifications) and each settings group under its heading, as cards
+in a grid (three columns, two on a tablet, one on a phone): a tinted icon tile, the title in the accent, two lines of
+description, the whole card a link to its page. Typing filters the cards at once (elSettingsSearch, by each card's
+data-search); without scripts the search is a GET (?q=) the server filters by.
 {% endcomment %}
 {% block page %}
     <div class="el-set-index" x-data="elSettingsSearch">
@@ -18,7 +19,7 @@ each card's data-search); without scripts the search is a GET (?q=) the server f
                 <div class="el-set-grid">
                     {% for card in section.cards %}
                         <a class="el-set-card" href="{{ card.href }}" data-settings-group="{{ card.key }}" data-search="{{ card.search }}">
-                            <span class="el-set-card-ic">{% icon card.icon size=16 %}</span>
+                            <span class="el-set-card-ic" aria-hidden="true">{% icon card.icon size=16 %}</span>
                             <span class="el-set-card-text">
                                 <span class="el-set-card-title">{{ card.label }}{% for state in card.states %} {% pill "neutral" state %}{% endfor %}</span>
                                 {% if card.description %}<span class="el-set-card-desc">{{ card.description }}</span>{% endif %}
