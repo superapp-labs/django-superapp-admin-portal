@@ -12,10 +12,7 @@
      box, so the search starts at the content's left edge and the buttons end at its right one. */
   .el-main-col { --page-cap: var(--page-max); --page-top: var(--page-pt); min-width: 0; }
   .el-main-col:has(> .el-main > .el-page > :is(.el-dt-page, .el-skel-toolbar)) { --page-cap: var(--list-max); --page-top: var(--list-pt); }
-  .el-main { min-width: 0; outline: none; view-transition-name: page; }
-  /* That name makes the content a stacking context of its own, below the sidebar: while a drawer is open
-     (drawer.js) the content has none, so the drawer and its scrim cover the sidebar too. */
-  html.el-overlay .el-main { view-transition-name: none; }
+  .el-main { min-width: 0; outline: none; }
   .el-main:focus, .el-main:focus-visible { box-shadow: none; outline: none; }
   .el-page { max-width: var(--page-cap); margin: 0 auto; padding: var(--page-top) max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }
   .el-page.narrow { max-width: 960px; }

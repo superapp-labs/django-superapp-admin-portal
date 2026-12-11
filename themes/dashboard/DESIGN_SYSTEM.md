@@ -223,8 +223,10 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   - charts: lines draw in left to right (a clip-path reveal, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
   - numbers that change count to the new value (300 ms) rather than jump.
   - a horizontally scrolling table shows soft inset shadows at the edge that has more columns.
-- **Popovers** are placed (x-anchor) only once they open, so a page of closed menus costs nothing to show
-  (`frontend/js/components/anchor.js`).
+- **Page change**: none. A page shows the moment it arrives, already at its top, as a full page load would (Back
+  and Forward: where it was left); no fade, no scroll anyone sees. Only an answer slower than 300 ms shows the
+  page's skeleton first. Popovers are placed (x-anchor) only once they open, so a page of closed menus costs nothing
+  to show (`frontend/js/components/anchor.js`).
 - **Don't** animate layout on page load, loop anything but a spinner or shimmer, or delay a click's result.
 
 ## 7. Shell
@@ -296,7 +298,7 @@ item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `f
 | Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
 | Search palette | `template_overrides/unfold/helpers/command.html`, `command_results.html`, `templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
 | Favicon | `ui/favicon.py`, `SuperAppAdminSite.each_context` | without `SITE_FAVICONS`: `admin:ui_favicon`, the switcher's mark as an SVG (`SITE_SYMBOL` stroked in `--on-primary` on a radius 7 tile in `--primary`), cached a day |
-| Page change | `templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page answers within 120 ms, or the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`), then a 120 ms fade (view transition `page`) |
+| Page change | `templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page shows the moment it arrives, scrolled to the top before it paints (Back and Forward: to where it was left); after 300 ms without an answer the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`); no fade |
 | Sign-in, errors | `templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
 
 ## 8. Page templates

@@ -71,7 +71,22 @@ class NothingMovesThePageTests(SimpleTestCase):
         self.assertNotIn("el-side-anim", self.css + self.js)
 
 
-class PopoverTests(SimpleTestCase):
+class PageChangeTests(SimpleTestCase):
+    """A boosted page change looks like a page load, only faster: no fade, no settle wait, and closed popovers cost
+    nothing to show (motion.js, anchor.js; themes/dashboard/DESIGN_SYSTEM.md §6 "Page change")."""
+
+    def test_no_view_transition(self):
+        sidebar = (ROOT / "template_overrides" / "admin" / "nav_sidebar.html").read_text(encoding="utf-8")
+        self.assertIn('hx-swap="outerHTML"', sidebar)
+        self.assertNotIn("transition:true", sidebar)
+        css = (THEME / "ui.css").read_text(encoding="utf-8")
+        self.assertNotIn("@view-transition", css)  # a full page load paints as it comes, no cross-fade
+        self.assertNotIn("::view-transition", css)
+
+    def test_no_settle_wait(self):
+        skeleton = (ROOT / "template_overrides" / "unfold" / "layouts" / "skeleton.html").read_text(encoding="utf-8")
+        self.assertIn('"defaultSettleDelay":0', skeleton)
+
     def test_closed_popovers_are_not_placed(self):
         # anchor.js wraps Alpine's x-anchor directive as Unfold's plugin registers it (built into ui.js).
         self.assertRegex((THEME / "ui.js").read_text(encoding="utf-8"), r'=="anchor"\?\w+\(')

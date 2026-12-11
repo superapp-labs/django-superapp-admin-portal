@@ -21,7 +21,7 @@ numbers (nav_extras), and no link that could not say why (ui_not_while_held: e.g
 <div class="el-side-scrim" x-cloak x-show="sideOpen" x-transition:enter="el-fade-in" x-transition:enter-start="el-fade-from" x-transition:leave="el-fade-out" x-transition:leave-end="el-fade-from" x-on:click="closeSide()"></div>
 <nav id="nav-sidebar" class="el-side" aria-label="{% trans 'Main' %}" x-bind:class="{ 'open': sideOpen }" x-on:keydown.escape="closeSide()">
     {% include "ui/shell/switcher.html" %}
-    <div class="el-side-nav" id="nav-sidebar-apps" x-data="elSideNav" x-on:scroll.passive="remember()" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML transition:true" hx-select-oob="#ui-toasts">
+    <div class="el-side-nav" id="nav-sidebar-apps" x-data="elSideNav" x-on:scroll.passive="remember()" hx-boost="true" hx-target="#main-content" hx-select="#main-content" hx-swap="outerHTML" hx-select-oob="#ui-toasts">
         {% for group in sidebar_navigation %}
             {% if group.items %}
                 <div class="el-nav-group"{% if group.title %} role="group" aria-label="{{ group.title }}"{% endif %}>
