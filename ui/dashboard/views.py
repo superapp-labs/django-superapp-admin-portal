@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django import forms
 from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -23,6 +24,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.decorators.http import condition
 
+from ..containers import container_of, invalid, saved
 from ..htmx import add_trigger, is_htmx
 from ..views import UIPage, check
 from . import layouts
@@ -31,6 +33,8 @@ from .fragments import fragment_for
 from .registry import known, permitted, registered
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from django.http import HttpRequest
     from django.utils.functional import Promise
 
@@ -38,7 +42,8 @@ if TYPE_CHECKING:
 
 FRAGMENT_MAX_AGE = 30  # seconds the browser keeps a widget before it asks again (then usually a 304)
 FIRST_LOADS = 6  # widgets that load with the page; the rest as they scroll into view
-CHANGED_EVENT = "ui-dashboard-changed"  # HX-Trigger after Apply: the grid loads again
+CHANGED_EVENT = "ui-dashboard-changed"  # HX-Trigger after an htmx Apply: the grid loads again
+GRID_ID = "dashboard-grid"  # the grid's id and partial (grid.html): what the catalogue's Apply loads again
 
 
 @dataclass(frozen=True)
@@ -185,7 +190,8 @@ class LayoutForm(forms.Form):
 
 class CatalogueView(UIPage):
     """"Add charts": every widget of the dashboard the person may see, grouped, each a live preview with a tick;
-    Apply posts the ticks to LayoutView. htmx gets the dialog's body; without JavaScript it is a page with a form."""
+    Apply posts the ticks to LayoutView. A container (the large dialog "+ Add" opens: ui/containers.py) gets its
+    frame; without JavaScript it is a page with a form."""
 
     title = _("Add charts")
     permission = None
@@ -197,36 +203,41 @@ class CatalogueView(UIPage):
         return super().dispatch(request, *args, **kwargs)
 
     def get_template_names(self) -> list[str]:
-        return ["ui/dashboard/catalogue.html"] if is_htmx(self.request) else [self.template_name]
-
-    def catalogue(self) -> dict[str, Any]:
-        page = self.kwargs["page"]
-        widgets = permitted(self.request, page)
-        chosen = set(layouts.arrangement(self.request, page, widgets))
-        filters = DashboardFilters(self.request.GET)
-        groups: dict[str, dict[str, Any]] = {}
-        for widget in widgets.values():
-            group = groups.setdefault(str(widget.group), {"title": widget.group, "items": []})
-            group["items"].append(
-                {"widget": widget, "url": widget_url(page, widget, filters), "chosen": widget.slug in chosen}
-            )
-        return {
-            "groups": list(groups.values()),
-            "layout_url": reverse("admin:ui_dashboard_layout", args=(page,)),
-            "next": safe_next(self.request),
-        }
+        return [CATALOGUE_TEMPLATE] if container_of(self.request) else [self.template_name]
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        if is_htmx(self.request):
-            return {"view": self, "request": self.request, "dialog": True, **self.catalogue()}
+        if container_of(self.request):
+            return {"view": self, "request": self.request, **catalogue(self.request, self.kwargs["page"])}
         context = super().get_context_data(**kwargs)
-        context.update(self.catalogue())
+        context.update(catalogue(self.request, self.kwargs["page"]))
         return context
 
 
+CATALOGUE_TEMPLATE = "ui/dashboard/catalogue.html"
+
+
+def catalogue(request: HttpRequest, page: str, chosen: Iterable[str] | None = None) -> dict[str, Any]:
+    """The catalogue's context: the permitted widgets grouped, each ticked when it is on the dashboard (or in
+    ``chosen``: the ticks a refused Apply sent)."""
+    widgets = permitted(request, page)
+    ticked = set(layouts.arrangement(request, page, widgets) if chosen is None else chosen)
+    filters = DashboardFilters(request.GET)
+    groups: dict[str, dict[str, Any]] = {}
+    for widget in widgets.values():
+        group = groups.setdefault(str(widget.group), {"title": widget.group, "items": []})
+        group["items"].append({"widget": widget, "url": widget_url(page, widget, filters), "chosen": widget.slug in ticked})
+    return {
+        "groups": list(groups.values()),
+        "layout_url": reverse("admin:ui_dashboard_layout", args=(page,)),
+        "next": safe_next(request),
+        "container": bool(container_of(request)),
+    }
+
+
 class LayoutView(View):
-    """POST: keep the person's arrangement (LayoutForm). htmx gets 204 (Apply: and the grid loads again); a form goes
-    back to ``next``."""
+    """POST: keep the person's arrangement (LayoutForm). From the catalogue's container: ``saved("dashboard-grid")``
+    (it closes, the grid loads again), or the catalogue again with the error (422); edit mode's htmx: 204; a form
+    goes back to ``next``."""
 
     http_method_names = ["post"]
 
@@ -237,11 +248,17 @@ class LayoutView(View):
         widgets = permitted(request, page)
         form = LayoutForm(request.POST, slugs=list(widgets))
         if not form.is_valid():
+            if container_of(request):
+                context = catalogue(request, page, chosen=request.POST.getlist("widgets"))
+                context["errors"] = [_("Choose from the charts listed.")]
+                return invalid(TemplateResponse(request, CATALOGUE_TEMPLATE, context).render())
             return HttpResponse(status=400)
         chosen = form.cleaned_data["widgets"]
         if form.cleaned_data["mode"] == "choose":
             chosen = layouts.choose(layouts.arrangement(request, page, widgets), chosen)
         layouts.save(request.user, page, chosen)
+        if container_of(request):
+            return saved(GRID_ID)
         if not is_htmx(request):
             return HttpResponseRedirect(safe_next(request))
         response = HttpResponse(status=204)

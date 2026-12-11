@@ -1,9 +1,10 @@
 {% load i18n ui %}{% comment %}
 The dashboard's widgets (overview.html), each a cell spanning 2 or 3 of the 6 columns: its skeleton until the widget's
 fragment swaps in (the first ones with the page, the rest as they come into view), and, in edit mode, the card as a
-sortable handle and its ×. Loads again after the catalogue's Apply (ui-dashboard-changed). No widgets: an empty well
-with "Add charts". Argument: dashboard (Board).
-{% endcomment %}<div id="ui-dash-grid" class="el-dash-well" hx-get="{{ dashboard.here }}" hx-trigger="ui-dashboard-changed from:body" hx-select="#ui-dash-grid" hx-target="this" hx-swap="outerHTML" hx-push-url="false">
+sortable handle and its ×. Loads again after the catalogue's Apply (containers.saved("dashboard-grid"): the page's
+partial of that name, else the page with hx-select) or once edit mode removed the last one (ui-dashboard-changed).
+No widgets: an empty well with "Add charts". Argument: dashboard (Board).
+{% endcomment %}<div id="dashboard-grid" class="el-dash-well" hx-get="{{ dashboard.here }}" hx-trigger="ui-dashboard-changed from:body" hx-select="#dashboard-grid" hx-target="this" hx-swap="outerHTML" hx-push-url="false">
     {% if dashboard.cells %}
         <ul class="el-dash-grid" x-ref="grid" aria-label="{{ dashboard.title }}">
             {% for cell in dashboard.cells %}
@@ -23,7 +24,7 @@ with "Add charts". Argument: dashboard (Board).
         <div class="el-dash-empty">
             <b>{% trans "No charts on your overview." %}</b>
             <span>{% trans "Add the numbers you check most." %}</span>
-            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" x-on:click.prevent="openCatalogue()">{% icon "plus" size=14 stroke=2 %}{% trans "Add charts" %}</a>{% endif %}
+            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" data-ui-dialog data-ui-size="lg" data-no-prefetch>{% icon "plus" size=14 stroke=2 %}{% trans "Add charts" %}</a>{% endif %}
         </div>
     {% endif %}
 </div>

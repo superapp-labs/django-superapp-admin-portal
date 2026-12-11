@@ -1,8 +1,7 @@
 /* elDashboard (ui/dashboard/overview.html; DESIGN_SYSTEM.md §8 Overview): a person's dashboard of widgets.
  *
- * "+ Add" opens "Add charts" (the catalogue, loaded into the dialog each time it opens: it shows what is on the
- * dashboard now); a card's click toggles its tick; Apply posts it (htmx), the dialog closes and the grid loads again
- * (ui-dashboard-changed). Esc, × or Cancel with changed ticks asks first (dirty_form.js confirmLeave).
+ * "+ Add" opens "Add charts" in R1's large dialog (containers.js: a link with data-ui-dialog); in it a card's click
+ * toggles its tick (elDashCatalogue); Apply closes it and the grid loads again (saved("dashboard-grid")).
  *
  * "Edit" → "Done": every card gets a × and becomes a sortable handle. With the pointer: press and drag (the card
  * follows the pointer, a dashed place shows where it lands, the others make room). With the keys: Space picks the
@@ -11,7 +10,6 @@
  * too. Nothing animates with reduced motion. No library: pointer events and the DOM. Methods read the section as
  * this.$root: called from a card's ×, this.$el would be that button. */
 import { reducedMotion } from "./common.js";
-import { confirmLeave } from "./dirty_form.js";
 
 const SAVE_DELAY_MS = 250;
 const DRAG_THRESHOLD = 4; // px the pointer moves before a press becomes a drag
@@ -46,7 +44,6 @@ function rects(cells) {
 export function dashboard() {
   return {
     editing: false,
-    catalogueOpen: false,
     lifted: null, // the cell picked up with the keys
     liftedAt: -1,
     drag: null, // the pointer drag under way
@@ -55,14 +52,11 @@ export function dashboard() {
       this.listeners = {
         down: (event) => this.pointerDown(event),
         key: (event) => this.handleKey(event),
-        applied: () => this.applied(),
       };
       this.$root.addEventListener("pointerdown", this.listeners.down);
       this.$root.addEventListener("keydown", this.listeners.key);
-      document.body.addEventListener("ui-dashboard-changed", this.listeners.applied);
     },
     destroy() {
-      document.body.removeEventListener("ui-dashboard-changed", this.listeners.applied);
       this.endDrag(false);
     },
     cells() {
@@ -96,7 +90,7 @@ export function dashboard() {
       this.$nextTick(() => this.$refs.edit?.focus({ preventScroll: true }));
     },
     escape(event) {
-      if (this.catalogueOpen || this.lifted || this.drag) return;
+      if (this.lifted || this.drag) return;
       if (!this.editing) return;
       event.preventDefault();
       this.done();
@@ -298,44 +292,14 @@ export function dashboard() {
         this.say("Cancelled", cell);
       }
     },
+  };
+}
 
-    // --- "Add charts" ------------------------------------------------------------------------------------------------
-    openCatalogue() {
-      const wrap = this.$refs.catalogue?.parentElement;
-      const body = this.$refs.catalogueBody;
-      if (!wrap || !body) {
-        window.location.assign(this.$refs.add?.href || window.location.href);
-        return;
-      }
-      if (this.lifted) this.drop();
-      this.catalogueOpen = true;
-      window.htmx?.ajax("GET", wrap.dataset.url, { source: this.$root, target: body, swap: "innerHTML" });
-    },
-    closeCatalogue() {
-      const body = this.$refs.catalogueBody;
-      if (!this.catalogueOpen) return;
-      confirmLeave(body || document).then((leave) => {
-        if (leave) this.hideCatalogue();
-      });
-    },
-    cancelCatalogue() {
-      this.hideCatalogue(); // the footer's Cancel discards at once (DESIGN_SYSTEM.md §13)
-    },
-    hideCatalogue() {
-      this.catalogueOpen = false;
-      const body = this.$refs.catalogueBody;
-      window.setTimeout(() => {
-        if (!this.catalogueOpen && body) body.replaceChildren();
-      }, SHIFT_MS + 40);
-      this.$nextTick(() => this.$refs.add?.focus({ preventScroll: true }));
-    },
-    applied() {
-      // Apply went through: the ticks are kept, nothing left to ask about.
-      this.$refs.catalogueBody?.replaceChildren();
-      if (this.catalogueOpen) this.hideCatalogue();
-    },
+/* elDashCatalogue (catalogue.html): a card's click anywhere toggles its tick (the tick itself toggles natively). */
+export function dashCatalogue() {
+  return {
     pick(event) {
-      if (event.target.closest?.("input, label")) return; // the tick itself toggles natively
+      if (event.target.closest?.("input, label")) return;
       event.currentTarget.querySelector("input[type=checkbox]")?.click();
     },
   };

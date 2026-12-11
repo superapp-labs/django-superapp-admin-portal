@@ -63,6 +63,12 @@ class OverviewPageTests(fixtures.FreshCache, TestCase):
         self.assertContains(response, 'data-widget="top_customers"')
         self.assertNotContains(response, 'data-widget="methods"')
 
+    def test_the_catalogues_apply_loads_the_grid_alone(self):
+        headers = {"HX-Request": "true", "HX-Target": "dashboard-grid"}
+        body = self.client.get(reverse("admin:showcase_overview"), headers=headers).content.decode()
+        self.assertTrue(body.lstrip().startswith('<div id="dashboard-grid"'), body[:200])
+        self.assertNotIn("Today", body)
+
     def test_every_module_and_widget_answers_as_a_fragment_and_as_a_page(self):
         urls = [reverse("admin:showcase_overview_fragment", args=(key,)) for key in MODULES]
         urls += [widget_url(widget.slug) for widget in registered(PAGE)]

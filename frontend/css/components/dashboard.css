@@ -93,15 +93,12 @@
   .el-dash-place { min-height: 0; border: 1px dashed var(--border-hover); border-radius: 12px; background: var(--bg-sub2); }
   .el-dash-place > * { visibility: hidden; }
 
-  /* "Add charts": 944 px, a grey body, three preview cards a row; a phone: the whole screen. */
-  .el-dcat-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
-  .el-dcat { display: flex; flex-direction: column; width: min(944px, 100%); max-height: min(760px, calc(100dvh - 32px)); padding: 0; overflow: hidden; }
-  .el-dcat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--border); }
-  .el-dcat-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
-  .el-dcat-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; background: var(--offset); }
-  .el-dcat-content:empty { min-height: 420px; }
+  /* "Add charts": the large dialog (944 px, containers.css) with a grey body, three preview cards a row; on a phone
+     the dialog is a sheet and the cards one a row. Without JavaScript: a page (.el-dcat-page). */
+  .el-c.el-dcat .el-c-body { padding: 16px 20px 24px; background: var(--offset); }
+  .el-c.el-dcat .el-c-fields { gap: 0; }
   .el-dcat-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-  .el-dcat-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 24px; }
+  .el-dcat-page .el-dcat-body { padding: 16px 20px 24px; }
   .el-dcat-group + .el-dcat-group { margin-top: 24px; }
   .el-dcat-group-title { margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
   .el-dcat-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -127,14 +124,12 @@
   .el-dcat-check:checked + .el-dcat-tick .el-dcat-off { display: none; }
   .el-dcat-check:focus-visible + .el-dcat-tick { box-shadow: inset 0 0 0 1.5px var(--primary), var(--focus); }
   .el-dcat-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--raised); }
-  .el-dcat-page { width: 100%; max-height: none; border-radius: 12px; box-shadow: 0 0 0 1px var(--border); }
+  .el-dcat-page { width: 100%; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px var(--border); }
   .el-dcat-page .el-dcat-form { background: var(--offset); }
   @media (max-width: 899.98px) { .el-dcat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 639.98px) {
-    .el-dcat-wrap { padding: 0; place-items: stretch; }
-    .el-dcat { width: 100%; max-height: none; height: 100dvh; border-radius: 0; }
     .el-dcat-list { grid-template-columns: minmax(0, 1fr); }
-    .el-dcat-body { padding: 16px; }
+    .el-c.el-dcat .el-c-body, .el-dcat-page .el-dcat-body { padding: 16px; }
     .el-dcat-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
     .el-dash-remove { width: 36px; height: 36px; }
     .el-dash-tools .el-btn { height: 36px; }

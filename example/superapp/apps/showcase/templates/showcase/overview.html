@@ -22,6 +22,6 @@ The setup steps are the floating setup guide (setup_guide in the context).
         </aside>
     </div>
 
-    {% include "ui/dashboard/overview.html" %}
+    {% include "ui/dashboard/overview.html" %}{% partialdef dashboard-grid %}{% include "ui/dashboard/grid.html" %}{% endpartialdef %}
 </div>
 {% endblock %}

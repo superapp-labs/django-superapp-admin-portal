@@ -2,6 +2,7 @@
 fragment (permission, cache, ETag), the "Add charts" catalogue, keeping an arrangement, and the page."""
 
 import datetime as dt
+import json
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -24,6 +25,7 @@ from ..ui.dashboard.registry import defaults, permitted, registered
 
 PAGE = "tests-dash"
 HTMX = {"HTTP_HX_REQUEST": "true"}
+DIALOG = {**HTMX, "HTTP_X_UI_CONTAINER": "dialog"}  # a request from R1's container (ui/containers.py)
 CALLS: list[str] = []
 
 
@@ -244,8 +246,10 @@ class CatalogueAndLayoutViewTests(_Dashboard):
         self.layout_url = reverse("admin:ui_dashboard_layout", args=(PAGE,))
 
     def test_the_catalogue_groups_what_the_person_may_add_and_ticks_what_is_on(self):
-        response = self.client.get(reverse("admin:ui_dashboard_catalogue", args=(PAGE,)), **HTMX)
+        response = self.client.get(reverse("admin:ui_dashboard_catalogue", args=(PAGE,)), **DIALOG)
         self.assertNotContains(response, "<html")
+        self.assertContains(response, "data-ui-frame")  # the container's body, 944 px
+        self.assertContains(response, 'data-ui-size="lg"')
         self.assertContains(response, "People")
         self.assertNotContains(response, "Security")  # the audit widget needs a permission the clerk hasn't
         self.assertContains(response, 'value="signups" checked')
@@ -266,6 +270,15 @@ class CatalogueAndLayoutViewTests(_Dashboard):
         response = self.client.post(self.layout_url, {"mode": "choose", "widgets": ["signups"]}, **HTMX)
         self.assertIn("ui-dashboard-changed", response["HX-Trigger"])
         self.assertEqual(DashboardLayout.objects.get(user=self.user, page=PAGE).layout, ["signups"])
+
+    def test_apply_in_the_container_closes_it_and_reloads_the_grid(self):
+        response = self.client.post(self.layout_url, {"mode": "choose", "widgets": ["signups", "groups"]}, **DIALOG)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(json.loads(response["HX-Trigger"]), {"ui:saved": {"refresh": ["dashboard-grid"]}})
+        refused = self.client.post(self.layout_url, {"mode": "choose", "widgets": ["audit", "signups"]}, **DIALOG)
+        self.assertEqual(refused.status_code, 422)  # the catalogue again, with the error, the ticks kept
+        self.assertContains(refused, "Choose from the charts listed.", status_code=422)
+        self.assertContains(refused, 'value="signups" checked', status_code=422)
 
     def test_without_javascript_back_to_next_on_this_site_only(self):
         ok = self.client.post(self.layout_url, {"mode": "choose", "widgets": ["groups"], "next": "/portal/x/"})
@@ -311,4 +324,13 @@ class PageTests(_Dashboard):
         user = _user("boss", is_superuser=True)
         layouts.save(user, PAGE, [])
         self.client.force_login(user)
-        self.assertContains(self.client.get("/test-dashboard/"), "No charts on your overview.")
+        response = self.client.get("/test-dashboard/")
+        self.assertContains(response, "No charts on your overview.")
+        self.assertContains(response, "data-ui-dialog", count=2)  # "+ Add" and "Add charts" open the catalogue
+
+    def test_the_grid_alone_for_the_catalogues_apply(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        response = self.client.get("/test-dashboard/", HTTP_HX_TARGET="dashboard-grid", **HTMX)
+        body = response.content.decode()
+        self.assertTrue(body.lstrip().startswith('<div id="dashboard-grid"'), body[:200])
+        self.assertNotIn("el-dash-bar", body)
