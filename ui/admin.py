@@ -649,7 +649,9 @@ class UIDetailMixin:
     ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
     ui_activity                          False: no "Recent activity" and "Events"
     ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
-    ui_metadata_field                    the JSON field of keys and values ("metadata" by default; False: none)
+    ui_metadata_field                    the JSON field of keys and values shown as "Metadata" with its own dialog
+                                         ("metadata"; none by default): only when the page shows that field, and
+                                         editable only where it isn't read-only for the person
     ui_card_templates                    {fieldset title: template}: a module's rows drawn by the admin's own
                                          template (context: module, fieldset, original)
     ui_card_after                        {fieldset title: template}: more under a module's rows
@@ -666,7 +668,7 @@ class UIDetailMixin:
     ui_notes: ClassVar[bool] = False
     ui_activity: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
-    ui_metadata_field: ClassVar[str | bool | None] = None
+    ui_metadata_field: ClassVar[str | None] = None
 
     model: type[Model]
     opts: Any
@@ -798,7 +800,7 @@ class UIDetailMixin:
 
         adminform = context["adminform"]
         badges = list(self.get_ui_detail_badges(request, obj))
-        metadata = record.metadata_field(self, obj)
+        metadata = record.metadata_field(self, request, obj)
         modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata})
         can_change = self.has_change_permission(request, obj)  # type: ignore[attr-defined]
         found = {
@@ -825,7 +827,11 @@ class UIDetailMixin:
             ],
             "ui_metadata": metadata,
             "ui_metadata_rows": record.metadata_rows(obj, metadata) if metadata else [],
-            "ui_metadata_edit": self._ui_detail_url("metadata", obj.pk) if metadata and can_change else "",
+            "ui_metadata_edit": (
+                record_actions.admin_url(self, "metadata", obj.pk)
+                if record.metadata_editable(self, request, obj, metadata)
+                else ""
+            ),
             "ui_next_step": self.get_ui_next_step(request, obj),
             "ui_header_actions": record_actions.header_actions(record_actions.object_actions(self, request, obj)),
             "ui_detail_status": self.get_ui_detail_status(request, obj),

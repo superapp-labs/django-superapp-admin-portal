@@ -221,30 +221,39 @@ PairFormSet = forms.formset_factory(
 
 
 def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResponse:
-    from django.forms import modelform_factory  # noqa: PLC0415
+    """The keys-and-values dialog of the admin's `ui_metadata_field`: only when the page shows that field to this
+    person, it isn't read-only for them and they may change the record (else 404 for a GET, 403 for a POST). Saved
+    through the admin's own form for that one field (`get_form(request, obj, fields=[name])`: its widgets and
+    validation), `save_model` and `log_change`."""
+    import json  # noqa: PLC0415
 
-    from superapp.apps.admin_portal.ui.record import metadata_field  # noqa: PLC0415
+    from django.db import transaction  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.record import metadata_editable, metadata_field  # noqa: PLC0415
 
     obj = record_or_404(model_admin, request, object_id)
-    name = metadata_field(model_admin, obj)
-    if not name:
+    name = metadata_field(model_admin, request, obj)
+    if not metadata_editable(model_admin, request, obj, name):
+        if request.method == "POST":
+            raise PermissionDenied
         raise Http404
-    if not model_admin.has_change_permission(request, obj):
-        raise PermissionDenied
-    current = getattr(obj, name, None) or {}
-    initial = [{"key": key, "value": value if isinstance(value, str) else str(value)} for key, value in current.items()]
+    current = getattr(obj, name, None)
+    current = current if isinstance(current, dict) else {}
+    initial = [{"key": key, "value": value if isinstance(value, str) else json.dumps(value)} for key, value in current.items()]
     formset = PairFormSet(request.POST or None, initial=initial or [{}], prefix="meta")
     errors: list[str] = []
     if request.method == "POST" and formset.is_valid():
-        form_class = modelform_factory(type(obj), fields=[name])
-        form = form_class(data={name: formset.pairs()}, instance=obj)
-        if form.is_valid():
-            saved = form.save(commit=False)
-            model_admin.save_model(request, saved, form, change=True)
-            if form.changed_data:
-                model_admin.log_change(request, saved, model_admin.construct_change_message(request, form, None))
-            return saved_response(model_admin, request, saved)
-        errors = [str(error) for error in form.errors.get(name, [])]
+        with transaction.atomic():
+            obj = record_or_404(model_admin, request, object_id)  # locked for the save (ThemeAdminMixin.get_object)
+            form_class = model_admin.get_form(request, obj, change=True, fields=[name])
+            form = form_class(data={name: json.dumps(formset.pairs(), ensure_ascii=False)}, instance=obj)
+            if form.is_valid():
+                saved = form.save(commit=False)
+                model_admin.save_model(request, saved, form, change=True)
+                if form.changed_data:
+                    model_admin.log_change(request, saved, model_admin.construct_change_message(request, form, None))
+                return saved_response(model_admin, request, saved)
+        errors = [str(error) for error in form.errors.get(name, form.non_field_errors())]
     context = {
         **model_admin.admin_site.each_context(request),
         "title": _("Edit metadata"),

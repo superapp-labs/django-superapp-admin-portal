@@ -12,7 +12,7 @@ every change starts from a button that opens a container (ui/record_actions.py).
 - `inline_modules`, `related_modules`: each inline, and each reverse relation the admin names in `ui_related`, as a
   compact table (five rows, each a link with its "…"), "N results" to the related list filtered to this record and
   "+" to add one with this record filled in;
-- `metadata_rows`: a JSON field of keys and values (`ui_metadata_field`, else a JSONField named "metadata");
+- `metadata_rows`: a JSON field of keys and values the admin names (`ui_metadata_field`), when the page shows it;
 - `time_html`: a date with a dotted underline whose popover shows it in the project's time zone and in UTC.
 
 All of it reads the record the change view fetched (its foreign keys once each): nothing per row but what a table
@@ -443,9 +443,12 @@ def _row_link(model_admin: Any, request: HttpRequest, row: Any) -> tuple[str, bo
 
 
 def inline_modules(model_admin: Any, request: HttpRequest, obj: Any, inline_admin_formsets: Any) -> list[TableModule]:
-    """Each inline as a compact table of its saved rows (the first five)."""
+    """Each inline as a compact table of its saved rows (the first five): Django's formset of the inline, whose rows
+    come from the inline's own `get_queryset(request)`. An inline this person may not view isn't shown."""
     modules = []
     for index, formset in enumerate(inline_admin_formsets or (), start=1):
+        if not formset.opts.has_view_permission(request, obj):
+            continue
         saved = [form for form in formset if getattr(form, "original", None) is not None]
         columns: list[Any] = []
         rows = []
@@ -517,8 +520,10 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
 
 def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:
     """The admin's `ui_related` as tables: each entry a reverse relation's accessor ("payments"), or (accessor,
-    {"columns": [...], "title": ...}). One with no admin on the site, or whose admin doesn't let this person view
-    its records, isn't shown."""
+    {"columns": [...], "title": ...}). The rows and their count come from the related admin's own queryset
+    (`get_queryset(request)`: its scoping, soft deletes, per-person filters) filtered to this record, never from the
+    relation's manager; a row its admin doesn't let this person view (object permissions) is left out. One with no
+    admin on the site, or whose admin doesn't let this person view its records, isn't shown."""
     site = model_admin.admin_site
     modules = []
     for index, entry in enumerate(getattr(model_admin, "ui_related", ()) or (), start=1):
@@ -535,6 +540,8 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
             queryset = queryset.select_related(*joined)
         found = list(queryset[:TABLE_ROWS])
         count = len(found) if len(found) < TABLE_ROWS else queryset.count()
+        # The related admin's own scoping made the queryset; its object rules decide each row.
+        found = [row for row in found if related_admin.has_view_permission(request, row)]
         rows, numeric = [], [False] * len(names)
         for row in found:
             cells = []
@@ -574,14 +581,21 @@ def _model_field_of(model: Any, name: Any) -> Any:
 # --- Metadata -------------------------------------------------------------------------------------------------------
 
 
-def metadata_field(model_admin: Any, obj: Any) -> str:
-    """The record's JSON field of keys and values (`ui_metadata_field`; else a JSONField named "metadata"), or ""."""
-    wanted = getattr(model_admin, "ui_metadata_field", None)
-    if wanted is False:
+def metadata_field(model_admin: Any, request: HttpRequest, obj: Any) -> str:
+    """The record's JSON field of keys and values, when the admin names it (`ui_metadata_field = "metadata"`) and
+    the page shows it to this person (its fieldsets for the request); else ""."""
+    name = getattr(model_admin, "ui_metadata_field", None)
+    if not name or not isinstance(_model_field(obj, name), models.JSONField):
         return ""
-    name = wanted or "metadata"
-    found = _model_field(obj, name)
-    return name if isinstance(found, models.JSONField) else ""
+    return name if name in shown_fields(model_admin, request, obj) else ""
+
+
+def metadata_editable(model_admin: Any, request: HttpRequest, obj: Any, name: str) -> bool:
+    """Whether this person may edit the metadata field: shown, not read-only for them, and the record theirs to
+    change."""
+    if not name or name in model_admin.get_readonly_fields(request, obj):
+        return False
+    return bool(model_admin.has_change_permission(request, obj))
 
 
 def metadata_rows(obj: Any, name: str) -> list[DetailRow]:
