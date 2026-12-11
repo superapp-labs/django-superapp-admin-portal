@@ -18,9 +18,10 @@ from ..statuses import (  # noqa: F401  (the admins import them from here)
 
 
 def money_cell(amount: Decimal | None, currency: str) -> SafeString:
-    """The key column: "€24.00" strong and tabular, the currency code after it in grey ("€24.00 EUR")."""
+    """An amount: "€24.00" tabular, the currency code after it in grey ("€24.00 EUR"); 600 in the key column (the
+    table's), 400 elsewhere, as Stripe's."""
     return format_html(
-        '<span class="el-num el-strong">{}</span> <span class="el-muted">{}</span>',
+        '<span class="el-num">{}</span> <span class="el-muted">{}</span>',
         format_money(amount, currency),
         currency,
     )

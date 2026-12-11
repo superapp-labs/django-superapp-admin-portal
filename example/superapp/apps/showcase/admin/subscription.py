@@ -27,7 +27,7 @@ class SubscriptionAdmin(SuperAppModelAdmin):
         "customer_cell",
         "status_badge",
         "product_cell",
-        "price",
+        "price_cell",
         "current_period_end",
         "created",
         "public_id_cell",
@@ -64,6 +64,10 @@ class SubscriptionAdmin(SuperAppModelAdmin):
     @display(description=_("Product"), ordering="price__product__name")
     def product_cell(self, obj: Subscription) -> str:
         return str(obj.price.product)
+
+    @display(description=_("Price"), ordering="price__amount", formatting="price")
+    def price_cell(self, obj: Subscription) -> str:
+        return str(obj.price)
 
     @display(description=_("ID"), ordering="public_id")
     def public_id_cell(self, obj: Subscription) -> str:

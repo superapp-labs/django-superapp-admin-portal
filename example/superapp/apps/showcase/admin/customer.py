@@ -102,7 +102,7 @@ class CustomerAdmin(SuperAppModelAdmin):
         return super().get_queryset(request).with_spend()
 
     # ---------------------------------------------------------------- columns
-    @display(description=_("Total spend"), ordering="total_spend")
+    @display(description=_("Total spend"), ordering="total_spend", formatting="price")
     def spend_cell(self, obj: Customer) -> str:
         return money_cell(getattr(obj, "total_spend", None), obj.currency)
 

@@ -179,7 +179,7 @@
   .el-dt-scroll::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
   @supports not selector(::-webkit-scrollbar) { .el-dt-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
   .el-dt-scroll.is-fit { overflow: visible; }
-  .el-dt { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--text-body); font-size: 14px; line-height: 20px; }
+  .el-dt { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--text); font-size: 14px; line-height: 20px; }
   .el-dt thead th {
     height: 40px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-2);
     font-size: 12px; line-height: 20px; font-weight: 600; text-align: left; white-space: nowrap; vertical-align: middle;
@@ -210,7 +210,9 @@
   /* Long text stops at Stripe's widths with "…"; the cell's title has all of it (ui/table.py). */
   .el-dt-clip { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
   .el-dt-clip.is-email { max-width: 250px; }
-  .el-dt-empty { color: var(--text-3); }
+  .el-dt-empty { color: var(--text); }  /* "—", in the text's own colour (Stripe) */
+  /* IDs and numbers (pi_…, ACME-0036): 12 px mono in --text-2 (Stripe's). */
+  .el-dt tbody .el-mono { font-size: 12px; color: var(--text-2); }
   /* The tick boxes: always there, a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
    * --control-edge border (3:1, like every checkbox); ticked: the accent with a white check. */
   .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0; text-align: center; }
@@ -232,9 +234,10 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
   }
   .el-dt-box input[type="checkbox"]:focus-visible { outline: none; box-shadow: var(--focus); }
-  /* The row menu takes only its own width: when the columns are narrower than the frame, the extra room is shared
-   * among them (the table is 100% wide, auto layout), never left as one empty gap before the "…". */
-  .el-dt .el-dt-menu { width: 1%; min-width: 48px; padding: 0 8px 0 4px; text-align: right; white-space: nowrap; }
+  /* Columns keep their natural width; when they are narrower than the frame, the row menu's column takes the rest,
+   * as Stripe's empty spacer column does (Customers 548 px, Invoices 627 px at 1920), so an amount stays next to
+   * its header and nothing stretches. */
+  .el-dt .el-dt-menu { width: 100%; min-width: 48px; padding: 0 8px 0 4px; text-align: right; white-space: nowrap; }
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
   .el-dt-quick { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }

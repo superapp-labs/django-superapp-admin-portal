@@ -56,6 +56,12 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
             self.assertNotIn(hidden, head)
         self.assertContains(response, 'class="el-dt-clip is-email">buyer0@example.com</span>')
 
+    def test_amounts_are_right_aligned_in_every_list(self):
+        make_rows(1)
+        for name, column in (("customer", "spend_cell"), ("subscription", "price_cell"), ("payout", "amount_cell")):
+            body = self.client.get(reverse(f"admin:showcase_{name}_changelist")).content.decode()
+            self.assertRegex(body, rf'<th scope="col" class="column-{column} el-dt-\w+ is-num', name)
+
     def test_lists_cost_the_same_queries_for_3_rows_as_for_12(self):
         def counts() -> dict[str, int]:
             found = {}

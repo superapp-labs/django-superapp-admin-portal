@@ -325,7 +325,14 @@ class WideTableTests(SimpleTestCase):
     def test_the_built_table(self):
         self.assertIn(".el-dt-clip{text-overflow:ellipsis;vertical-align:top;max-width:300px", self.css)
         self.assertIn(".el-dt-clip.is-email{max-width:250px}", self.css)
-        self.assertIn(".el-dt .el-dt-menu{text-align:right;white-space:nowrap;width:1%", self.css)  # only its own width: the columns share the rest
+        # The columns keep their natural width; the row menu's column takes the rest, as Stripe's spacer column does.
+        self.assertIn(".el-dt .el-dt-menu{text-align:right;white-space:nowrap;width:100%", self.css)
+
+    def test_every_column_type_as_stripes(self):
+        self.assertIn(".el-dt tbody .el-mono{color:var(--text-2);font-size:12px}", self.css)  # IDs and numbers
+        self.assertIn(".el-dt-empty{color:var(--text)}", self.css)  # "—" in the text's colour
+        pill = self.css.split(".el-pill{", 1)[1].split("}", 1)[0]
+        self.assertIn("font-weight:var(--font-weight-normal)", pill)  # badges 12/16 400
         self.assertIn("height:40px;color:var(--text-2)", self.css.split(".el-dt thead th{", 1)[1].split("}", 1)[0])
 
 
