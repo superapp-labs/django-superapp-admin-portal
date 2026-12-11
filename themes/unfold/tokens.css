@@ -15,6 +15,7 @@
   --bg: #FFFFFF; --bg-sub: #F9FAFB; --bg-sub2: #FCFCFD; --raised: #FFFFFF; --offset: #F9FAFB;
   --text: #111827; --text-body: #4B5563; --text-2: #4B5563; --text-3: #6B7280; --placeholder: #9CA3AF;
   --border: #E5E7EB; --border-strong: #D1D5DB; --border-hover: #9CA3AF;
+  --divider: var(--border); --bg-inset: var(--bg-sub); /* lines and the grey body inside a raised surface (a dialog) */
   --primary: #9333EA; --primary-hover: #7E22CE; --primary-pressed: #6B21A8; --primary-text: #9333EA;
   --primary-soft: #FAF5FF; --on-primary: #FFFFFF;
   --danger: #DC2626; --danger-hover: #B91C1C; --danger-text: #B91C1C;
@@ -64,6 +65,7 @@
   --bg: #111827; --bg-sub: #1F2937; --bg-sub2: #161E2C; --raised: #1F2937; --offset: #161E2C;
   --text: #F3F4F6; --text-body: #D1D5DB; --text-2: #D1D5DB; --text-3: #9CA3AF; --placeholder: #6B7280;
   --border: #1F2937; --border-strong: #374151; --border-hover: #4B5563;
+  --divider: var(--border-strong); --bg-inset: var(--offset); /* --border and --bg-sub are the raised surface itself */
   --primary: #9333EA; --primary-hover: #A855F7; --primary-pressed: #7E22CE; --primary-text: #C084FC;
   --primary-soft: #2E1065; --on-primary: #FFFFFF;
   --danger: #DC2626; --danger-hover: #EF4444; --danger-text: #F87171;

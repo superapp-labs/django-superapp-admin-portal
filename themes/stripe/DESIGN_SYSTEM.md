@@ -57,6 +57,8 @@ Defined in [tokens.css](tokens.css); components use only these names (Tailwind: 
 | `--border` | `#E1EAF3` | `#22314A` | dividers, card outlines, table rows |
 | `--border-strong` | `#D4DEE9` | `#2D3E5A` | controls (inputs, secondary buttons), popovers |
 | `--border-hover` | `#95A4BA` | `#50617A` | a hovered control |
+| `--divider` | `--border` | `--border` | a line inside a raised surface (a dialog's header and footer, a form's sections); the Unfold theme's dark uses `--border-strong` there |
+| `--bg-inset` | `--bg-sub` | `--bg-sub` | the grey body inside a raised surface (a dialog of fields, the locked strip); the Unfold theme's dark uses `--offset` |
 | `--primary` | `#533AFD` | `#675DFF` | the primary button, selected states, focus |
 | `--primary-hover` / `-pressed` | `#4A30EE` / `#4E11E2` | `#7A71FF` / `#533AFD` | |
 | `--primary-text` | `#533AFD` | `#A497FC` | links, active nav item, accent text (≥ 4.5:1) |

@@ -54,7 +54,7 @@
   .el-cdialog .el-cslot, .el-cdialog .el-c, .el-cdialog .el-c > .el-c-form { flex: 0 1 auto; }
   .el-c-head {
     display: flex; align-items: flex-start; gap: 12px; flex: none; min-height: 64px; padding: 18px 20px 14px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--divider);
   }
   .el-cdialog .el-c-head { min-height: 0; align-items: center; padding: 14px 14px 14px 20px; }
   .el-cdialog .el-c[data-body="plain"] .el-c-head { padding-bottom: 4px; border-bottom: 0; }
@@ -66,7 +66,7 @@
   .el-c-x { flex: none; margin: 0 -6px 0 0; }
   .el-c-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
   .el-cdialog .el-c-body { padding: 20px; }
-  .el-cdialog .el-c[data-body="sub"] .el-c-body { background: var(--bg-sub); }
+  .el-cdialog .el-c[data-body="sub"] .el-c-body { background: var(--bg-inset); }
   .el-cdialog .el-c[data-body="plain"] .el-c-body { padding: 12px 20px 16px; }
   .el-c[data-body="plain"] .el-c-fields { gap: 12px; }
   .el-c-fields { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 24px; }
@@ -81,8 +81,8 @@
     border-radius: 0 0 0 var(--r-card); transition: border-color var(--dur-2) var(--ease-ui);
   }
   .el-cdialog .el-c-foot { border-radius: 0 0 12px 12px; }
-  .el-cdialog .el-c[data-body="sub"] .el-c-foot { border-top-color: var(--border); }
-  .el-c[data-overflow] .el-c-foot { border-top-color: var(--border); }
+  .el-cdialog .el-c[data-body="sub"] .el-c-foot { border-top-color: var(--divider); }
+  .el-c[data-overflow] .el-c-foot { border-top-color: var(--divider); }
   .el-c-foot-start { margin-right: auto; display: flex; align-items: center; gap: 8px; color: var(--text-3); }
   .el-c-foot [hidden] { display: none; }
   /* The ⌘↵ hint in the primary (or danger) button: the button's own text colour on a translucent chip of it, none of
@@ -99,7 +99,7 @@
 
   /* A form of the container opened as a page (admin_page.html) */
   .el-c-page { max-width: 720px; padding: 0; }
-  .el-c-page .el-c-foot { position: sticky; bottom: 0; border-top-color: var(--border); border-radius: 0 0 var(--r-card) var(--r-card); }
+  .el-c-page .el-c-foot { position: sticky; bottom: 0; border-top-color: var(--divider); border-radius: 0 0 var(--r-card) var(--r-card); }
 
   @media (max-width: 639.98px) {
     .el-drawer, .el-drawer.wide { inset: 0; width: 100%; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
