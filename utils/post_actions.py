@@ -12,13 +12,13 @@ SuperAppModelAdmin runs only on a POST, which Django checks for its CSRF token:
 - every other action answers a GET with a confirmation page whose button POSTs the action.
 
 Any other method gets 405. The guard is on for every SuperAppModelAdmin; an admin can opt out with
-``post_only_actions = False``.
+``post_only_actions = False``, and set ``action_confirm_template`` for its own confirmation page.
 
 The guard finds the action URLs through Unfold's private ``_get_base_actions_*`` methods and
 recognises them by Unfold's wrapper (URL name = action name, callback wrapping the action method).
 If an Unfold upgrade changes either, it fails closed: building the admin URLs raises
 ``ImproperlyConfigured`` and the system check ``admin_portal.E001`` reports the admin, instead of
-leaving the action URLs unguarded.
+leaving the action URLs unguarded. Keep django-unfold at the version requirements.txt pins.
 """
 
 from __future__ import annotations
@@ -47,7 +47,12 @@ REQUIRED_UNFOLD_METHODS = (
 def shows_own_page(func: F) -> F:
     """Mark an action whose GET only shows a page (or redirects to one) and changes nothing.
 
-    Put it above ``@action(...)``. The action stays a plain link when POST-only actions are on.
+    Put it above ``@action(...)``. The action stays a plain link when POST-only actions are on, and the audit trail
+    doesn't record it::
+
+        @shows_own_page
+        @action(description=_("Open Dev UI"), url_path="open-dev-ui")
+        def open_dev_ui(self, request, object_id): ...
     """
     func.shows_own_page = True  # type: ignore[attr-defined]
     return func
