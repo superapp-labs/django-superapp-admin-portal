@@ -1,4 +1,4 @@
-"""The Filter popover's fields and the pills of what is applied (templates/ui/list/filter.html, pills.html).
+"""The Filter popover's fields and the pills of what is applied (themes/base/templates/ui/list/filter.html, pills.html).
 
 `fields(cl)` describes each list filter for the popover: its kind (the theme's filters: date, number, choice, boolean,
 related, text; any other filter whose choices are links: "links", a radio list of Django's own links; one that draws

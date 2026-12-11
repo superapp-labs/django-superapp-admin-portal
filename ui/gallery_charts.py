@@ -1,5 +1,5 @@
-"""The gallery's charts (templates/ui/gallery/sections/charts.html): every chart of components/charts/ with sample
-data, the same on every load (no randomness), so screenshots compare."""
+"""The gallery's charts (themes/base/templates/ui/gallery/sections/charts.html): every chart of components/charts/ with
+sample data, the same on every load (no randomness), so screenshots compare."""
 
 from __future__ import annotations
 

@@ -160,7 +160,7 @@ class UsedNameTests(SimpleTestCase):
 
 class CopiesTests(SimpleTestCase):
     def test_the_combo_scripts_icons_are_ours(self):
-        script = (ROOT / "frontend" / "js" / "components" / "combo.js").read_text(encoding="utf-8")
+        script = (ROOT / "themes" / "base" / "js" / "components" / "combo.js").read_text(encoding="utf-8")
         block = script[script.index("const ICON = {") : script.index("};", script.index("const ICON = {"))]
         copies = dict(re.findall(r"^\s+([a-z]+): '([^']*)',$", block, re.M))
         self.assertTrue(copies)

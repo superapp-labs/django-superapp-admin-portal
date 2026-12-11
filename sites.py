@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 class SuperAppAdminSite(UnfoldAdminSite):
     login_form = LoginForm
-    # The theme's sign-in page: a card on a soft page (templates/admin_portal/login.html).
+    # The theme's sign-in page: a card on a soft page (themes/base/templates/admin_portal/login.html).
     login_template = "admin_portal/login.html"
     # The home page shows the dashboard of unfold's DASHBOARD_CALLBACK in the theme's page (ui/portal/index.html).
     index_template = "ui/portal/index.html"

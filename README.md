@@ -44,6 +44,7 @@ such as `from superapp.apps.admin_portal.widgets import SecretInput` or the dott
 | `ui/` | the admin theme: its admin mixins, pages, views and shell |
 | `notifications/` | the bell, its panel and the Notifications page; `notify()` for other apps (see "Notifications") |
 | `settings_groups/` | the Settings pages: the index, a page per settings group, personal settings (see "Settings") |
+| `themes/` | the themes: the templates, template overrides, CSS and JS they share in `themes/base/`, each theme's tokens and own files in `themes/<name>/` (see "Themes") |
 
 ### Getting Started
 1. Create the project with `django_superapp bootstrap-project` (run `django_superapp docs` to download the latest best practices).
@@ -74,6 +75,11 @@ A site name set in Settings > General (below) wins over it.
 project's settings. `"stripe"`, the dashboard theme's former name, still works and is reported by a system check
 warning (`admin_portal.W201`). Each theme's design system and the rules
 for writing pages in it are in [themes/README.md](themes/README.md).
+
+A project changes one of the admin's templates by putting a file of the same name in its own templates folder
+(`superapp/templates/`, in `TEMPLATES`' `DIRS`): it wins over every theme's copy, and template names don't depend on
+where the admin keeps its files. Where they are and the order they are looked up in: [themes/README.md
+"Folders"](themes/README.md#folders).
 
 ### Admin theme
 
@@ -287,8 +293,8 @@ hovering or focusing one shows it in the project's time zone, in UTC and on the 
 **Pages of your own.** Subclass `ui.views.UIPage` (or `UIFormPage`, `UIModelPage`), set `title`, `template_name`
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a
 callable), and add it with `ui_page(MyPage, "my-page/", "my_page")` in `extend_superapp_admin_urlpatterns`. The
-templates use the components in `templates/ui/components/` (`{% component "ui/components/callout.html" ... %}`);
-the gallery shows each one. A fragment that sets its own `ETag` and `Cache-Control: private, max-age=…` (a
+templates use the components in `themes/base/templates/ui/components/` (`{% component "ui/components/callout.html"
+... %}`); the gallery shows each one. A fragment that sets its own `ETag` and `Cache-Control: private, max-age=…` (a
 dashboard's chart loaded with htmx) needs `ui_page(..., cacheable=True)`; otherwise the admin answers `never_cache`.
 
 **Settings** (all optional; set them in the project's `superapp/settings.py` or the environment it reads):
@@ -307,14 +313,14 @@ dashboard's chart loaded with htmx) needs `ui_page(..., cacheable=True)`; otherw
 | `SUPERAPP_SITE_URL` | unset | The address people open the project at (`https://admin.example.com`, no path), for `web_url()` (see "Absolute links"). Only needed once code builds such a link. |
 | `FORMAT_MODULE_PATH` | `["superapp.apps.admin_portal.ui.formats"]` | Django's own setting, set only when the project hasn't: the date formats below. `None` keeps Django's. |
 
-**How projects get the CSS.** The stylesheet (`static/admin_portal/theme/ui.css`) is compiled from unfold's own
-Tailwind source plus the theme (`frontend/`), so every class unfold's templates and Python use exists, as in
-unfold's shipped file; the scripts, htmx, Alpine and the fonts are built files too. They ship with the component:
-a project needs no Node to run it. Tailwind classes that only a project's own templates use (and unfold doesn't)
-need the project's build: default-project's `ui-assets` Docker stage runs `frontend/build.sh --scan superapp
---css-only` and writes `superapp/static/admin_portal/theme/ui.css` (`make ui-css` runs it by hand; `make
-start-docker` runs it before collectstatic). A changed file under `frontend/`, `templates/` or
-`template_overrides/` of this component needs `frontend/dist.sh` (Docker only) and the rebuilt files committed;
+**How projects get the CSS.** The stylesheet (`static/admin_portal/theme/ui.css`) is compiled from unfold's own Tailwind
+source plus the themes' stylesheets (`themes/`, built by `frontend/`), so every class unfold's templates and Python use
+exists, as in unfold's shipped file; the scripts, htmx, Alpine and the fonts are built files too. They ship with the
+component: a project needs no Node to run it. Tailwind classes that only a project's own templates use (and unfold
+doesn't) need the project's build: default-project's `ui-assets` Docker stage runs `frontend/build.sh --scan superapp
+--css-only` and writes `superapp/static/admin_portal/theme/ui.css` (`make ui-css` runs it by hand; `make start-docker`
+runs it before collectstatic). A changed file under `frontend/` or a theme's `templates/`, `template_overrides/`, `css/`
+or `js/` (`themes/`) of this component needs `frontend/dist.sh` (Docker only) and the rebuilt files committed;
 `tests/test_ui_assets.py` fails on a stale build.
 
 **Alpine without eval and the Content Security Policy.** Every admin page runs htmx 2 and Alpine's CSP build,
@@ -325,17 +331,17 @@ the site or with the request's nonce, no inline handlers, no `'unsafe-eval'`, st
 
 What unfold wrote for Alpine's standard build is rewritten for the CSP build, so unfold's own pages work too:
 
-- `frontend/js/csp.js` registers unfold's components as Alpine data (`theme`, `searchCommand`, `unfoldArrayWidget`),
+- `themes/base/js/csp.js` registers unfold's components as Alpine data (`theme`, `searchCommand`, `unfoldArrayWidget`),
   puts unfold's `sortRecords` / `moveRecords` on the page's root data (sortable lists and inlines,
   `ordering_field`), and adds directives and magics for what templates wrote inline (`x-select-model`,
   `$goKeepingHash`, `$here`, `$do`, ...: the list is at its top);
-- `template_overrides/` overrides the unfold templates whose expressions it can't run: the change form's action,
-  the horizontal filters (an inline `oninput`), unfold.contrib.forms' `ArrayWidget`, unfold.contrib.simple_history's
-  history rows, conditional fields (`unfold/helpers/fieldset_row.html` with `ui_changeform_condition`) and the
-  page links (`ui_paginator_number`). Each says what it changes; keep them in step when unfold is upgraded
-  (`ui/lint/unfold_pins.py` fails when unfold changes one of them). Form widgets render through the project's
-  templates (`FORM_RENDERER = "django.forms.renderers.TemplatesSetting"`, set when the project has none), so the
-  widget overrides apply too.
+- `themes/base/template_overrides/` overrides the unfold templates whose expressions it can't run: the change form's
+  action, the horizontal filters (an inline `oninput`), unfold.contrib.forms' `ArrayWidget`,
+  unfold.contrib.simple_history's history rows, conditional fields (`unfold/helpers/fieldset_row.html` with
+  `ui_changeform_condition`) and the page links (`ui_paginator_number`). Each says what it changes; keep them in step
+  when unfold is upgraded (`ui/lint/unfold_pins.py` fails when unfold changes one of them). Form widgets render through
+  the project's templates (`FORM_RENDERER = "django.forms.renderers.TemplatesSetting"`, set when the project has none),
+  so the widget overrides apply too.
 
 The build checks it (`frontend/lint/alpine_csp.mjs`, run by `build.sh`): every Alpine expression in the scanned
 templates, in unfold's templates and in those of the unfold.contrib apps admin_portal installs (the ones overridden

@@ -2,7 +2,7 @@
 
 A project runs without internet access, and its Content Security Policy names no other host, so no template may
 load anything from another host and no stylesheet may point at one. external_assets() looks through the templates
-and static stylesheets of every installed app (and TEMPLATES' DIRS, STATICFILES_DIRS) for:
+and static stylesheets of every installed app (and TEMPLATES' DIRS, every theme's templates, STATICFILES_DIRS) for:
 
 - an element that loads what it names: <script src>, <link href> (a stylesheet, an icon, a preload, a preconnect),
   <img>/<source>/<video>/<audio>/<iframe>/<embed>/<object>/<input type=image> with an http(s):// or // address;
@@ -59,13 +59,17 @@ def stylesheet_findings(text: str) -> list[tuple[int, str]]:
 
 
 def asset_folders() -> tuple[list[Path], list[Path]]:
-    """(template folders, static folders) of every installed app, plus TEMPLATES' DIRS and STATICFILES_DIRS."""
+    """(template folders, static folders) of every installed app, plus TEMPLATES' DIRS, every theme's template
+    folders (themes/loaders.py: not only the active theme's) and STATICFILES_DIRS."""
+    from .themes import loaders  # noqa: PLC0415 - the template system, once the apps are ready
+
     templates, statics = [], []
     for config in apps.get_app_configs():
         templates.append(Path(config.path) / "templates")
         statics.append(Path(config.path) / "static")
     for engine in settings.TEMPLATES:
         templates += [Path(folder) for folder in engine.get("DIRS", [])]
+    templates += sorted(folder for kind in loaders.KINDS for folder in loaders.ROOT.glob(f"*/{kind}"))
     for entry in getattr(settings, "STATICFILES_DIRS", []):
         statics.append(Path(entry[1] if isinstance(entry, list | tuple) else entry))
     return [f for f in templates if f.is_dir()], [f for f in statics if f.is_dir()]

@@ -149,8 +149,8 @@ class ThemePageTests(TestCase):
         self.assertEqual(re.findall(r"\s(on[a-z]+)=[\"']", body), [])
 
     def test_unfolds_array_widget_renders_our_csp_template(self):
-        # The form renderer reads template_overrides/ too, so unfold.contrib.forms' ArrayWidget gets the copy whose
-        # expressions Alpine's CSP build runs (no `new`, no statements).
+        # The form renderer reads the themes' template_overrides/ too, so unfold.contrib.forms' ArrayWidget gets the
+        # copy whose expressions Alpine's CSP build runs (no `new`, no statements).
         from unfold.contrib.forms.widgets import ArrayWidget  # noqa: PLC0415
 
         html = ArrayWidget().render("tags", ["one", "two"])
@@ -260,10 +260,9 @@ class SettingsTests(SimpleTestCase):
     """What the theme adds to a project's settings, wherever its app sorts."""
 
     def _settings(self, **extra):
-        app = Path("/app/superapp/apps/admin_portal")
         main_settings = {
             "BASE_DIR": Path("/app"),
-            "TEMPLATES": [{"DIRS": [app / "templates"], "OPTIONS": {"context_processors": []}}],
+            "TEMPLATES": [{"DIRS": [Path("/app/superapp/templates")], "OPTIONS": {"context_processors": []}}],
             "INSTALLED_APPS": [],
             "MIDDLEWARE": ["django.middleware.security.SecurityMiddleware", MESSAGES],
             **extra,
@@ -277,8 +276,9 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(middleware.index(CSP), middleware.index("django.middleware.security.SecurityMiddleware") + 1)
         self.assertGreater(middleware.index(HTMX), middleware.index(MESSAGES))
         self.assertIn(ICONS, middleware)
-        dirs = main_settings["TEMPLATES"][0]["DIRS"]
-        self.assertEqual(dirs.index(Path("/app/superapp/apps/admin_portal/template_overrides")), 0)
+        self.assertEqual(main_settings["TEMPLATES"][0]["DIRS"], [Path("/app/superapp/templates")])
+        loaders = main_settings["TEMPLATES"][0]["OPTIONS"]["loaders"]
+        self.assertIn("superapp.apps.admin_portal.themes.loaders.Loader", loaders[0][1])  # tests/test_theme_folders.py
         processors = main_settings["TEMPLATES"][0]["OPTIONS"]["context_processors"]
         self.assertIn("django.template.context_processors.csp", processors)
         self.assertNotIn("unsafe-eval", str(main_settings["SECURE_CSP"]))

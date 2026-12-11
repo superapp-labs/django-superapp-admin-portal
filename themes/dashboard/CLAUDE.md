@@ -10,9 +10,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
    model admin already gets List, Detail and adding and editing in a drawer from `SuperAppModelAdmin`; configure it
    rather than writing templates (`list_display`, `ui_views`, `ui_summary`, `ui_card_templates`, ... in
    `ui/admin.py`; `ui_add_container`, `ui_archive_field`, ... in `ui/containers.py`).
-2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/` (names: DESIGN_SYSTEM.md
-   §9), the form inputs and charts in `components/` (one row each with an example: `components/README.md`;
-   DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
+2. Find the components in the gallery (`/<admin>/ui/gallery/`): `themes/base/templates/ui/components/` (names:
+   DESIGN_SYSTEM.md §9), the form inputs and charts in `components/` (one row each with an example:
+   `components/README.md`; DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
 3. Decide the one primary action of the page. Everything else is secondary, a link or in a "…" menu.
 
 ## Look
@@ -22,7 +22,7 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   `rounded-card`, the feedback pairs (`bg-ok-bg text-ok-fg`, ...). Never a hex value, never Tailwind's palette
   (`gray-500`, `indigo-600`) in a template.
 - Tailwind classes or the theme's `el-*` classes only; no `style=""`, no per-page CSS file. A new reusable look is a
-  component (a template + its CSS in `frontend/css/components/` + an entry in the gallery).
+  component (a template + its CSS in `themes/base/css/components/` + an entry in the gallery).
 - Icons: `{% icon "name" size=16 %}` with a name from `ui/icons.py` (Lucide's drawings), never a pasted SVG or
   another set, and no `stroke=` (the weight follows the size). A missing one is added there from Lucide
   (DESIGN_SYSTEM.md §4).

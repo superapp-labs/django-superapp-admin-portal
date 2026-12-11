@@ -1,6 +1,6 @@
-"""The gallery's foundations (templates/ui/gallery/sections/foundations.html): the theme's token names, and the
-classes that show its spacing, radii, elevation and motion. Values are never written here: each swatch draws its
-token (frontend/css/components/gallery.css .el-tok-<name>), so the page shows the active theme and mode."""
+"""The gallery's foundations (themes/base/templates/ui/gallery/sections/foundations.html): the theme's token names, and
+the classes that show its spacing, radii, elevation and motion. Values are never written here: each swatch draws its
+token (themes/base/css/components/gallery.css .el-tok-<name>), so the page shows the active theme and mode."""
 
 from __future__ import annotations
 
