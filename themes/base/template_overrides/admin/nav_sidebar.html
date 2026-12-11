@@ -13,7 +13,8 @@ instead of Unfold's resizable one, measured by the theme's tokens (--side-w, --s
 - At the bottom: the person's account (ui/shell/account.html).
 - The rail (64 px of icons, .el-rail on #page, admin/base.html): labels become tooltips (data-tip), groups are set
   apart by space, the switcher shows its mark, the account its avatar. Stripe's handle on the sidebar's right edge
-  switches it (and "["): a short bar that bends into a chevron on hover, ‹ to collapse, › to expand.
+  switches it (and "["): a short bar that bends into a chevron on hover, ‹ to collapse, › to expand. Unfold's
+  UNFOLD["SIDEBAR"]["rail"] (its sidebar always a rail, sidebar_rail) has no effect here: the person chooses.
 Links to pages that can be swapped in (UIPages, the theme's lists) are boosted: htmx loads only the page's
 content, showing the skeleton of that kind of page (data-skeleton) meanwhile; the others load fully. At phone
 width it is a drawer: the top bar's menu button opens it, Esc or the scrim closes it. A held account (ui_held: it

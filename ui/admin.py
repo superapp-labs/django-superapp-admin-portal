@@ -33,7 +33,7 @@ from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
-from unfold.admin import checkbox as _unfold_checkbox
+from unfold.admin.base import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
 from superapp.apps.admin_portal.ui import list_views, policy

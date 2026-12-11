@@ -6,7 +6,7 @@ audit trail. Every admin built on `SuperAppModelAdmin` gets all of it, with no c
 
 ![Payments list](docs/screenshots/theme-list.png)
 
-Python 3.13, Django 6.0, django-unfold 0.111 (exact pins in [requirements.txt](requirements.txt)).
+Python 3.13, Django 6.0, django-unfold 0.112 (exact pins in [requirements.txt](requirements.txt)).
 What changed in each version: [Changelog](#changelog).
 
 ## Quick start

@@ -157,6 +157,14 @@ class ThemePageTests(TestCase):
         self.assertIn('x-data="unfoldArrayWidget"', html)
         self.assertNotIn("new Date", html)
 
+    def test_unfolds_colour_widget_keeps_its_value_out_of_alpine_expressions(self):
+        from unfold.widgets import UnfoldAdminColorInputWidget  # noqa: PLC0415
+
+        html = UnfoldAdminColorInputWidget().render("form-0-accent", "#fff' + x + '")
+        self.assertIn('x-data="unfoldColorWidget" data-value="#fff&#x27; + x + &#x27;"', html)
+        self.assertNotIn("colorWidget", html.replace("unfoldColorWidget", ""))
+        self.assertIn('data-value=""', UnfoldAdminColorInputWidget().render("accent", None))
+
     def test_list_record_and_add_drawer(self):
         self.assertIn("Editors", self._get("theme_test:auth_group_changelist").content.decode())
         self.assertIn("Editors", self._get("theme_test:auth_group_change", self.group.pk).content.decode())
