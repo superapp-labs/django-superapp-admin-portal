@@ -8,7 +8,8 @@
 @layer components {
   .el-chost { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
   .el-chost[hidden] { display: none; }
-  .el-chost-dialog { z-index: 88; display: grid; place-items: center; padding: 24px 16px; }
+  /* One column no wider than the screen: wide content (an import preview) scrolls inside the panel, never off-centre. */
+  .el-chost-dialog { z-index: 88; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 16px; }
   .el-cscrim {
     position: absolute; inset: 0; background: var(--scrim); opacity: 0; pointer-events: auto;
     transition: opacity var(--dur-4) var(--ease-out);
