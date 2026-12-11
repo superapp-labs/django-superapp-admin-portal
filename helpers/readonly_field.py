@@ -1,16 +1,10 @@
+"""Read-only fields that render a custom_html_field (decorators/) as HTML: installed into Django's admin helpers
+when this module is imported."""
+
 from django.contrib.admin import helpers
 from django.contrib.admin.utils import lookup_field
 from django.core.exceptions import ObjectDoesNotExist
 from unfold.fields import UnfoldAdminReadonlyField
-
-# Keep exporting these classes for backwards compatibility
-from .admin import SuperAppModelAdmin
-from .models import SuperAppBaseModel as BaseModel
-
-__all__ = [
-    "SuperAppModelAdmin",
-    "BaseModel",
-]
 
 
 class SuperAppAdminReadonlyField(UnfoldAdminReadonlyField):

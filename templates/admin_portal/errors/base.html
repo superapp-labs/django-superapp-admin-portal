@@ -1,7 +1,7 @@
 {% extends "unfold/layouts/unauthenticated.html" %}
 {% load i18n unfold %}
 {% comment %}
-An error page in the admin's look (errors.py): unfold's sign-in layout, the status, what happened, what to do,
+An error page in the admin's look (errors/pages.py): unfold's sign-in layout, the status, what happened, what to do,
 and always a way back. Rendered without the request (no context processors, no session, no database), so it
 also renders while the database is down. Child pages fill error_title, error_heading and error_text; a project's
 own 404.html (rendered by Django's default handler) can extend admin_portal/errors/404.html as it is.

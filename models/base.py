@@ -1,13 +1,9 @@
+"""The abstract model projects build on: it validates ChainedForeignKey choices against their filters."""
+
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from .audit.models import AuditEvent, AuditOutbox  # noqa: F401  (the audit trail's models belong to this app)
-from .db_fields import ChainedForeignKey
-from .ui.models import (  # noqa: F401  (the admin theme's models belong to this app)
-    ColumnChoice,
-    ExchangeUpload,
-    UserPreference,
-)
+from ..db_fields import ChainedForeignKey
 
 
 class SuperAppBaseModel(models.Model):

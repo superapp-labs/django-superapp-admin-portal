@@ -26,6 +26,21 @@ Audit trail sidebar link is added as shown under "Audit trail" below.
 ![Admin home, dark theme](docs/screenshots/admin-home-dark.png)
 **Sidebar and themes**: each app adds its own sidebar group; unfold's light, dark and system themes.
 
+### Where things are
+
+Each building block is a package with one module per class or concern; the package re-exports them, so imports
+such as `from superapp.apps.admin_portal.widgets import SecretInput` or the dotted path
+`superapp.apps.admin_portal.errors.csrf_failure` work as they always did.
+
+| Package | What is in it |
+|---|---|
+| `admin/` | `SuperAppModelAdmin` (`model_admin.py`) and the inlines (`inlines.py`) |
+| `models/` | `SuperAppBaseModel` (`base.py`); the audit trail's and the theme's models are exported from here too |
+| `forms/`, `widgets/`, `decorators/`, `db_fields/` | the login form; the chained select, Markdown editor and secret inputs; `custom_html_field`; `ChainedForeignKey` |
+| `autocomplete/`, `middleware/`, `checks/`, `errors/` | relation autocomplete; the request cache; the system checks; the error pages |
+| `helpers/` | older import paths (`SuperAppModelAdmin`, `BaseModel`) kept for projects that use them |
+| `ui/` | the admin theme: its admin mixins, pages, views and shell |
+
 ### Getting Started
 1. Create the project with `django_superapp bootstrap-project` (run `django_superapp docs` to download the latest best practices).
 2. Setup `admin_portal` app using the below instructions:
@@ -662,7 +677,7 @@ The groups are a Django app of their own inside admin-portal (`superapp.apps.adm
 
 ### Error pages
 
-`errors.py` renders 400, 403, 404, 413, 429, 500, 503 and a refused form (CSRF) in the admin's look (unfold's
+`errors/` renders 400, 403, 404, 413, 429, 500, 503 and a refused form (CSRF) in the admin's look (unfold's
 sign-in layout and the `UNFOLD` colours), each with a way back: the page the person came from (only when it is
 this site), the admin's start page, or the sign-in page with `next` when the session ended. The pages render
 without the request's context processors, the session or the database, so the 500 page also shows while the

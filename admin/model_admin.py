@@ -14,13 +14,13 @@ from unfold.contrib.forms.widgets import WysiwygWidget
 from unfold.dataclasses import UnfoldAction
 from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldBooleanSwitchWidget
 
-from .audit.admin_mixin import AuditAdminMixin
-from .autocomplete import CachedAutocompleteForeignKeyMixins
-from .db_fields import ChainedForeignKey
-from .post_actions import PostOnlyActionsMixin, runs_on_post
-from .ui.data_exchange import DataExchangeAdminMixin
-from .ui.model_admin import ThemeAdminMixin
-from .widgets import ChainedAdminSelect, SecretInput, SecretTextarea
+from ..audit.admin_mixin import AuditAdminMixin
+from ..autocomplete import CachedAutocompleteForeignKeyMixins
+from ..db_fields import ChainedForeignKey
+from ..post_actions import PostOnlyActionsMixin, runs_on_post
+from ..ui.data_exchange import DataExchangeAdminMixin
+from ..ui.model_admin import ThemeAdminMixin
+from ..widgets import ChainedAdminSelect, SecretInput, SecretTextarea
 
 
 class SuperAppModelAdmin(
@@ -199,20 +199,3 @@ def superapp_model_admin_factory(name, argnames, base_class=SuperAppModelAdmin):
 
     newclass = type(name, (base_class,), {"__init__": __init__})
     return newclass
-
-
-class SuperAppTabularInline(CachedAutocompleteForeignKeyMixins, TabularInline):
-    # unfold's tabular inline (included unchanged) plus the CSV copy/paste buttons of inlines that set
-    # display_copy_action / display_paste_action.
-    template = "admin_portal/edit_inline/tabular.html"
-
-    class Media:
-        js = ("admin_portal/js/tabular_inline_import_export.js",)
-
-
-class SuperAppStackedInline(CachedAutocompleteForeignKeyMixins, StackedInline):
-    pass
-
-
-# The audit trail's page, registered when Django's admin autodiscovery imports this module (it needs the classes above).
-from .audit import admin as audit_admin  # noqa: E402, F401
