@@ -21,13 +21,14 @@ from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _gettext
 from django.utils.translation import gettext_lazy as _
 from unfold.decorators import action, display
 
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin, SuperAppTabularInline
 from superapp.apps.admin_portal.sites import superapp_admin_site
-from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption
+from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption, is_editor
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
 
 from ..forms.invoice import InvoiceEditorForm, InvoiceLineForm
@@ -149,15 +150,10 @@ class InvoiceAdmin(SuperAppModelAdmin):
     actions_row = ["send_invoice"]
     actions_detail = ["send_invoice"]
 
-    readonly_fields = ("public_id", "number", "total_cell", "amount_due_cell", "created", "finalized_at")
     fieldsets = (
         (_("Invoice"), {"fields": ("customer", "currency", "days_until_due", "due_date", "status")}),
         (_("Memo and footer"), {"fields": ("memo", "footer")}),
-        (_("Details"), {
-            "fields": ("public_id", "number", "total_cell", "amount_due_cell", "created", "finalized_at"),
-            "classes": ("ui-aside",),
-        }),
-    )  # fmt: skip
+    )
 
     # ------------------------------------------------------------------------------------------------ list cells
     @display(description=_("Total"), ordering="total")
@@ -203,14 +199,20 @@ class InvoiceAdmin(SuperAppModelAdmin):
                 obj.customer.email,
                 href=reverse("admin:showcase_customer_change", args=(obj.customer_id,)),
             ),
+            DetailRow(_("Total"), format_money(obj.total, obj.currency)),
             DetailRow(_("Amount due"), format_money(obj.amount_due, obj.currency)),
+            *([DetailRow(_("Amount paid"), format_money(obj.amount_paid, obj.currency))] if obj.amount_paid else []),
+            *([DetailRow(_("Credited"), format_money(obj.amount_credited, obj.currency))] if obj.amount_credited else []),
+            DetailRow(_("Finalised"), date_format(timezone.localtime(obj.finalized_at), "j M Y, H:i")
+                      if obj.finalized_at else _gettext("Not yet")),  # fmt: skip
         ]
 
     def get_queryset(self, request: HttpRequest) -> Any:
         return super().get_queryset(request).select_related("customer")
 
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
-        kwargs.setdefault("form", InvoiceEditorForm)
+        if is_editor(request):
+            kwargs.setdefault("form", InvoiceEditorForm)
         return super().get_form(request, obj, change=change, **kwargs)
 
     def get_readonly_fields(self, request: HttpRequest, obj: Invoice | None = None) -> Any:

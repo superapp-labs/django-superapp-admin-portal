@@ -84,8 +84,10 @@ class InvoiceStatusWizard(Wizard):
         events = []
         to = status
         if status == "paid":
-            step = "balance" if answered(answers, "how", "method") == "balance" else "payment"
-            amount = answered(answers, step, "amount") or due
+            if answered(answers, "how", "method") == "balance":
+                amount = answered(answers, "balance", "amount") or min(self.credit, due)
+            else:
+                amount = answered(answers, "payment", "amount") or due
             due = max(due - amount, ZERO)
             events.append(_("%(amount)s payment applied") % {"amount": format_money(amount, invoice.currency)})
             to = "paid" if due == ZERO else invoice.status

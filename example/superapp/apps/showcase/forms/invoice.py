@@ -29,7 +29,10 @@ class InvoiceEditorForm(forms.ModelForm):
         model = Invoice
         fields = ("customer", "currency", "days_until_due", "memo", "footer")
         widgets = {"memo": inputs.auto_textarea(), "footer": inputs.auto_textarea()}
-        help_texts = {"customer": _("Pick the customer to bill: the rest of the invoice opens once you have.")}
+        help_texts = {
+            "customer": _("Pick the customer to bill: the rest of the invoice opens once you have."),
+            "currency": _("Changing the currency keeps the items and their amounts."),
+        }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

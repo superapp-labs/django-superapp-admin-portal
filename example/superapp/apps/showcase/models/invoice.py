@@ -49,7 +49,7 @@ class Invoice(PublicIdModel):
     total = amount_field(_("total"), default=ZERO, editable=False)
     amount_paid = amount_field(_("amount paid"), default=ZERO, editable=False)
     amount_credited = amount_field(_("amount credited"), default=ZERO, editable=False)
-    currency = currency_field(help_text=_("Changing the currency keeps the items and their amounts."))
+    currency = currency_field()
     days_until_due = models.PositiveSmallIntegerField(
         _("payment due"), choices=PaymentTerms.choices, default=PaymentTerms.MONTH
     )
