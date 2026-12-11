@@ -1,6 +1,7 @@
 """An import never sets a FileField (ui/data_exchange.py, without_file_columns), with django-import-export's default
 resource or a project's own: a cell that names another record's stored file leaves the row without a file, and
-django-cleanup never deletes that file. Imports of models without files work as before."""
+django-cleanup never deletes that file. An export imported back keeps each row's file; imports of models without files
+work as before."""
 
 import tempfile
 
@@ -88,6 +89,22 @@ class ImportFileColumnTests(TestCase):
                 with self.captureOnCommitCallbacks(execute=True):  # django-cleanup deletes once the import commits
                     self._import(site, f"{expense.pk},{site},")
                 self.assertTrue(default_storage.exists(self.receipt.scan.name))
+
+    def test_an_export_imported_back_keeps_each_rows_file(self):
+        fields = {f"expenseresource_{name}": "on" for name in ("id", "subject", "attachment")}
+        for site in SITES:
+            with self.subTest(site):
+                expense = Expense.objects.create(subject=site, attachment=ContentFile(b"taxi", name="taxi.txt"))
+                export = self.client.post(
+                    reverse(f"{site}:admin_portal_expense_export"), {"format": "0", "resource": "0", **fields}
+                )
+                rows = b"".join(export.streaming_content).decode("utf-8-sig")
+                self.assertIn(f"{expense.pk},{site},{expense.attachment.name}", rows)  # the export keeps the names
+                with self.captureOnCommitCallbacks(execute=True):
+                    _import(self.client, f"{site}:admin_portal_expense", rows)
+                expense.refresh_from_db()
+                self.assertTrue(expense.attachment.name.startswith("expenses/taxi"))
+                self.assertTrue(default_storage.exists(expense.attachment.name))
 
     def test_the_column_list_and_template_leave_the_file_out(self):
         for site in SITES:
