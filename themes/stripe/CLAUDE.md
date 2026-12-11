@@ -35,8 +35,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Filters are chips above the table, saved views are count cards, both kept in the URL; "Clear filters" appears
   only while a filter is active. Filters that hide everything say so; they never offer "Add …".
 - Create and edit open in a drawer or dialog over the page; destructive actions confirm, naming the thing.
-- Results of a person's action are toasts ("Customer updated"); lasting conditions are banners; field errors sit
-  under the field.
+- A change saved on a record's page shows on the page itself (it re-renders: a new badge, a timeline entry), no
+  toast; a result the person can't see where they are (a refund from a list row, an export) is a toast ("Payment
+  refunded"); lasting conditions are banners; field errors sit under the field.
 - Settings save per section (Cancel + Save, disabled until that section changes) or at once (tiles, boxes); a form
   whose changes leaving would lose gets the leave guard: `data-dirty-guard x-data="elDirtyForm"` and
   `{% include "ui/components/leave_guard.html" %}` (DESIGN_SYSTEM.md §9 "Dirty form", §15).
@@ -63,9 +64,12 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `list_filter` (chips + the Filter sheet), `search_fields` (the placeholder names them, or
   `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
-- Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
-  `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one module each; class `ui-aside` puts one in the
-  rail), inlines (modules with a mini table and "View all").
+- Record page (read-only; README.md "Record pages"): fieldsets (one module each with a pencil: its dialog; class
+  `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"),
+  `get_object_actions` (state-dependent `ObjectAction`s: never a button that can't apply; a disabled one says why),
+  `get_ui_detail_facts` / `get_ui_key_facts` (the line and strip under the title), `get_ui_details` (the rail's
+  Details), `get_ui_insights`, `get_ui_timeline`, `ui_notes`, `ui_metadata_field`, `ui_activity_first`. An
+  action's own dialog answers with `ui.record_views.dialog_response` / `saved_response`.
 - A link to a list filtered by a parent (`?customer__id__exact=12`) shows as a chip by itself; no filter needed.
 
 ## Copy (DESIGN_SYSTEM.md §16)
