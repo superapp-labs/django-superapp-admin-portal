@@ -62,7 +62,9 @@
   --top-h: 60px; --top-bg: var(--bg); --top-border: transparent;
   --nav-h: 30px; --nav-fg: var(--text); --nav-icon: var(--text-2); --nav-weight: 400; --nav-hover-bg: var(--bg-sub);
   --nav-active-bg: transparent; --nav-active-fg: var(--primary-text); --nav-active-weight: 600; --nav-label-fg: var(--text-2); --nav-label-weight: 400;
-  --page-px: 40px; --page-max: 1440px;
+  /* The page: 40 px gutters; a list fills the window (--list-max), every other page stops at a 1280 px content
+     box (--page-max counts the gutters), centred. Lists start 16 px under the top bar, other pages 24. */
+  --page-px: 40px; --page-max: 1360px; --page-pt: 24px; --list-max: none; --list-pt: 16px;
   --row-h: 40px; --row-h-compact: 32px; --row-hover: #FAFAFA;
   /* Motion (Sail's durations; controls ease out quickly). */
   --ease-ui: cubic-bezier(0.2, 0, 0.1, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

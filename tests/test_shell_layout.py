@@ -1,5 +1,5 @@
-"""The page's frame (frontend/css/components/shell.css, base.css; themes/stripe/DESIGN_SYSTEM.md §7): nothing that
-opens moves the page.
+"""The page's frame (frontend/css/components/shell.css, base.css; themes/stripe/DESIGN_SYSTEM.md §7): a list as wide
+as the window, every other page in a capped box, the top bar in the same box, and nothing that opens moves the page.
 
 Read from the built files (static/admin_portal/theme/), so it holds for what ships.
 """
@@ -9,12 +9,43 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
+from .test_themes import css_tokens
+
 THEME = Path(__file__).resolve().parent.parent / "static" / "admin_portal" / "theme"
+LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt")
 
 
 def rules(css: str, selector: str) -> list[str]:
     """The bodies of every rule whose selector is exactly `selector`."""
     return re.findall(r"(?:^|[}\s])" + re.escape(selector) + r"\{([^}]*)\}", css)
+
+
+class PageWidthTests(SimpleTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
+
+    def test_the_top_bar_and_the_page_share_one_box(self):
+        # So the search starts at the content's left edge at every width, on lists and capped pages alike.
+        for selector in (".el-page", ".el-top-in"):
+            with self.subTest(selector):
+                self.assertIn("max-width:var(--page-cap)", "".join(rules(self.css, selector)))
+
+    def test_a_list_fills_the_window(self):
+        listed = rules(self.css, ".el-main-col:has(>.el-main>.el-page>:is(.el-dt-page,.el-skel-toolbar))")
+        self.assertEqual(listed, ["--page-cap:var(--list-max);--page-top:var(--list-pt)"])
+
+    def test_stripes_measures(self):
+        tokens = css_tokens("stripe")["light"]
+        self.assertEqual(tokens["list-max"], "none")
+        self.assertEqual(tokens["page-max"], "1360px")  # a 1280 px content box between 40 px gutters
+        self.assertEqual((tokens["page-px"], tokens["list-pt"], tokens["page-pt"]), ("40px", "16px", "24px"))
+
+    def test_both_themes_set_the_layout_tokens(self):
+        for theme in ("stripe", "unfold"):
+            with self.subTest(theme):
+                self.assertLessEqual(set(LAYOUT_TOKENS), set(css_tokens(theme)["light"]))
 
 
 class NothingMovesThePageTests(SimpleTestCase):

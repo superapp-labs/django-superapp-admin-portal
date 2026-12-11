@@ -4,7 +4,7 @@
  * radio tiles of Appearance (with a small picture of each mode and density) and the notification preferences' table. */
 @layer components {
   /* The index: Stripe's cards, a tinted icon tile, the title in the accent, two lines of description, a tint on hover. */
-  .el-set-index { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+  .el-set-index { display: flex; flex-direction: column; gap: 40px; min-width: 0; max-width: 1200px; } /* Stripe's: 1200 of the page's 1280 */
   .el-set-search { max-width: 360px; }
   .el-set-search .el-input { height: 36px; }
   .el-set-sec { display: flex; flex-direction: column; gap: 12px; }

@@ -7,13 +7,17 @@
      in motion would reflow the page under it on every frame. */
   .el-app { --side-now: var(--side-w); --rail-px: calc((var(--side-w-rail) - 40px) / 2); display: grid; grid-template-columns: var(--side-now) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .el-app-bare { grid-template-columns: minmax(0, 1fr); }
-  .el-main-col { min-width: 0; }
+  /* The page's width (DESIGN_SYSTEM.md §7): a list (a change list or history, or the table skeleton while one loads)
+     is as wide as the window, --list-max; every other page stops at --page-max, centred. The top bar takes the same
+     box, so the search starts at the content's left edge and the buttons end at its right one. */
+  .el-main-col { --page-cap: var(--page-max); --page-top: var(--page-pt); min-width: 0; }
+  .el-main-col:has(> .el-main > .el-page > :is(.el-dt-page, .el-skel-toolbar)) { --page-cap: var(--list-max); --page-top: var(--list-pt); }
   .el-main { min-width: 0; outline: none; view-transition-name: page; }
   /* That name makes the content a stacking context of its own, below the sidebar: while a drawer is open
      (drawer.js) the content has none, so the drawer and its scrim cover the sidebar too. */
   html.el-overlay .el-main { view-transition-name: none; }
   .el-main:focus, .el-main:focus-visible { box-shadow: none; outline: none; }
-  .el-page { max-width: var(--page-max); margin: 0 auto; padding: 32px max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }
+  .el-page { max-width: var(--page-cap); margin: 0 auto; padding: var(--page-top) max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }
   .el-page.narrow { max-width: 960px; }
   .el-skip:not(:focus) { top: -96px; box-shadow: none; }
 
@@ -104,7 +108,7 @@
      under it), the same width and margins as the page. */
   .el-top { position: sticky; top: 0; z-index: 30; height: var(--top-h); background: var(--top-bg); box-shadow: inset 0 -1px 0 var(--top-border); transition: box-shadow var(--dur-2) var(--ease-ui); }
   .el-top.scrolled { box-shadow: inset 0 -1px 0 var(--border); }
-  .el-top-in { display: flex; align-items: center; gap: 8px; height: 100%; max-width: var(--page-max); margin: 0 auto; padding: 0 max(var(--page-px), env(safe-area-inset-right, 0px)) 0 var(--page-px); }
+  .el-top-in { display: flex; align-items: center; gap: 8px; height: 100%; max-width: var(--page-cap); margin: 0 auto; padding: 0 max(var(--page-px), env(safe-area-inset-right, 0px)) 0 var(--page-px); }
   .el-top-actions { display: flex; align-items: center; gap: 4px; }
   /* The search field: 360 x 36, --bg-sub, radius 8, no border, the icon 12 px in, the ⌘K hint. */
   /* Its outline is the top bar's line: none in the Stripe theme, Unfold's grey border in the Unfold theme. */
