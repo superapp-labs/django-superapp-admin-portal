@@ -16,7 +16,7 @@ from unfold.decorators import display
 
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin, SuperAppTabularInline
 from superapp.apps.admin_portal.sites import superapp_admin_site
-from superapp.apps.admin_portal.ui.pages import QuickFilter
+from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
 
 from .. import inputs
 from ..models import Price, Product
@@ -59,8 +59,12 @@ class ProductAdmin(SuperAppModelAdmin):
     fieldsets = (
         (_("Product"), {"fields": ("name", "description", "active")}),
         (_("More options"), {"fields": ("unit_label", "label_color"), "classes": ("collapse",)}),
-        (_("Details"), {"fields": ("public_id", "created"), "classes": ("ui-aside",)}),
+        # In the rail's own "Details" (get_ui_details, the timestamps), not a second "Details" module.
+        (_("Details"), {"fields": ("public_id", "created"), "classes": ("ui-form-only",)}),
     )
+
+    def get_ui_details(self, request: HttpRequest, obj: Product) -> list[DetailRow]:
+        return [DetailRow(_("ID"), obj.public_id, mono=True, copy=True)]
 
     def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
         if db_field.name == "label_color":
