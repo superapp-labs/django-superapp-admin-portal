@@ -81,7 +81,7 @@ class RenderTests(SimpleTestCase):
 
     def test_each_input_has_its_class_and_template(self):
         html = render(EveryInputForm())
-        for marker in ("el-control", "el-search", "el-money", "el-date", "el-daterange", "el-native-select",
+        for marker in ("el-control", "el-searchbox", "el-money", "el-date", "el-daterange", "el-native-select",
                        "el-toggle", "el-check", "el-choice-card", "el-seg", "el-tags", "el-color", "el-otp",
                        "el-drop", "el-autotext"):  # fmt: skip
             with self.subTest(marker):

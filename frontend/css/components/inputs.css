@@ -6,6 +6,8 @@
 @layer components {
   /* A field (templates/components/inputs/field.html): label, input, help or error. A group is a fieldset. */
   .el-optional { font-weight: 400; color: var(--text-3); }
+  /* The error under the field says what is wrong; the label keeps its colour (Stripe). */
+  .el-field-bad > .el-label { color: var(--text); }
   fieldset.el-field { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
   fieldset.el-field > legend { float: left; width: 100%; padding: 0; margin: 0 0 6px; }
   fieldset.el-field > legend + * { clear: both; }
@@ -37,16 +39,16 @@
   .el-control-ic { display: inline-grid; place-items: center; flex: none; color: var(--text-3); cursor: text; }
 
   /* Search: the × while it holds text, the key hint while it is empty and not focused. */
-  .el-search { padding-right: 6px; }
-  .el-search .el-control-input::-webkit-search-cancel-button, .el-search .el-control-input::-webkit-search-decoration { -webkit-appearance: none; }
-  .el-search-clear {
+  .el-searchbox { padding-right: 6px; }
+  .el-searchbox .el-control-input::-webkit-search-cancel-button, .el-searchbox .el-control-input::-webkit-search-decoration { -webkit-appearance: none; }
+  .el-searchbox-clear {
     display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
     background: var(--bg-sub); color: var(--text-2); cursor: pointer; transition: background-color var(--dur-2) var(--ease-ui);
   }
-  .el-search-clear:hover { background: var(--border); color: var(--text); }
-  .el-search-clear:focus-visible { outline: none; box-shadow: var(--focus); }
-  .el-search:has(.el-control-input:placeholder-shown) .el-search-clear { display: none; }
-  .el-search:has(.el-control-input:focus, .el-control-input:not(:placeholder-shown)) .el-search-kbd { display: none; }
+  .el-searchbox-clear:hover { background: var(--border); color: var(--text); }
+  .el-searchbox-clear:focus-visible { outline: none; box-shadow: var(--focus); }
+  .el-searchbox:has(.el-control-input:placeholder-shown) .el-searchbox-clear { display: none; }
+  .el-searchbox:has(.el-control-input:focus, .el-control-input:not(:placeholder-shown)) .el-searchbox-kbd { display: none; }
 
   /* An amount and its currency. */
   .el-money { padding-right: 0; }
@@ -193,7 +195,7 @@
     .el-control, .el-native-select, .el-input:not(.el-textarea) { height: 44px; }
     .el-tags { min-height: 44px; }
     .el-otp-box { height: 52px; }
-    .el-search-clear { width: 28px; height: 28px; }
+    .el-searchbox-clear { width: 28px; height: 28px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .el-control, .el-native-select, .el-choice-card, .el-otp-box, .el-drop-zone, .el-color-swatch, .el-color-swatch svg { transition: none; }

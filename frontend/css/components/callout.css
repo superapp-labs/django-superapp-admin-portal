@@ -17,7 +17,7 @@
   .el-next-warn .el-next-ic { background: transparent; color: var(--warn-fg); width: 20px; }
   .el-next-bad .el-next-ic { background: var(--bad-bg); color: var(--bad-fg); }
   .el-next-ok .el-next-ic { background: var(--ok-bg); color: var(--ok-fg); }
-  .el-next-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .el-next-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; }
   .el-next-text b { color: var(--text); font-weight: 600; }
   .el-next-text span { color: var(--text-2); }
   .el-empty-action { margin-top: 8px; }
