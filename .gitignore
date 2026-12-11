@@ -363,3 +363,6 @@ superapp_fork
 example/.venv/
 example/staticfiles/
 example/superapp/static/
+
+### Lighthouse reports a local run writes into the working folder ###
+*.report.html
