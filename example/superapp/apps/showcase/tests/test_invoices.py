@@ -1,0 +1,302 @@
+"""Invoices as Stripe does them: the services (finalise, pay, void, uncollectible, credit notes, duplicate) and the
+admin's flows (the editor with its line items and review, the status wizard, the credit note page)."""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import connection
+from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from superapp.apps.admin_portal.audit.models import AuditEvent
+
+from ..models import CreditNote, Invoice, InvoiceLine, InvoiceStatus
+from ..services import invoices
+from . import fixtures
+
+EDITOR = {"X-UI-Editor": "1", "HX-Request": "true"}
+DRAWER = {"HX-Request": "true", "X-UI-Container": "drawer"}
+DIALOG = {"HX-Request": "true", "X-UI-Container": "dialog"}
+
+
+def draft(*amounts: str, **fields) -> Invoice:
+    invoice = Invoice.objects.create(customer=fields.pop("customer", None) or fixtures.customer(), **fields)
+    for i, amount in enumerate(amounts):
+        InvoiceLine.objects.create(invoice=invoice, description=f"Item {i}", unit_amount=Decimal(amount))
+    invoices.recalculate_total(invoice)
+    invoice.refresh_from_db()
+    return invoice
+
+
+def actions() -> list[str]:
+    events = AuditEvent.objects.filter(action__startswith="showcase.invoice").order_by("id")
+    return list(events.values_list("action", flat=True))
+
+
+class FinaliseTests(TestCase):
+    def test_a_draft_has_no_number_until_finalised(self):
+        invoice = draft("100.00")
+        self.assertIsNone(invoice.number)
+        done = invoices.finalize(invoice.pk)
+        self.assertEqual((done.status, done.number), (InvoiceStatus.OPEN, "ACME-0001"))
+        self.assertIsNotNone(done.due_date)
+        self.assertIsNotNone(done.finalized_at)
+        self.assertEqual(actions(), ["showcase.invoice_finalized"])
+
+    def test_finalise_and_send_records_both(self):
+        invoices.finalize(draft("10.00").pk, send=True)
+        self.assertEqual(actions(), ["showcase.invoice_finalized", "showcase.invoice_sent"])
+
+    def test_nothing_to_finalise_without_an_item(self):
+        with self.assertRaises(ValidationError):
+            invoices.finalize(draft().pk)
+
+
+class PaymentTests(TestCase):
+    def setUp(self):
+        self.invoice = invoices.finalize(draft("100.00").pk)
+
+    def test_a_partial_payment_then_the_rest(self):
+        invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("40.00"), method="Cash"))
+        self.invoice.refresh_from_db()
+        self.assertEqual((self.invoice.status, self.invoice.amount_due), (InvoiceStatus.OPEN, Decimal("60.00")))
+        invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("60.00"), method="Cash"))
+        self.invoice.refresh_from_db()
+        self.assertEqual((self.invoice.status, self.invoice.amount_due), (InvoiceStatus.PAID, Decimal("0.00")))
+        self.assertEqual(actions()[-1], "showcase.invoice_paid")
+
+    def test_more_than_is_owed(self):
+        with self.assertRaises(ValidationError):
+            invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("100.01"), method="Cash"))
+
+    def test_from_the_credit_balance(self):
+        owner = self.invoice.customer
+        owner.balance = Decimal("-30.00")
+        owner.save()
+        self.assertEqual(invoices.credit_balance(owner), Decimal("30.00"))
+        invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("30.00"), from_balance=True))
+        owner.refresh_from_db()
+        self.assertEqual(owner.balance, Decimal("0.00"))
+        with self.assertRaises(ValidationError):
+            invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("1.00"), from_balance=True))
+
+    def test_void_and_uncollectible(self):
+        self.assertEqual(invoices.mark_uncollectible(self.invoice.pk).status, InvoiceStatus.UNCOLLECTIBLE)
+        self.assertEqual(invoices.void(self.invoice.pk, note="Mistake").status, InvoiceStatus.VOID)
+        with self.assertRaises(ValidationError):
+            invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("1.00"), method="Cash"))
+
+
+class CreditNoteServiceTests(TestCase):
+    def test_a_credit_note_lowers_what_is_owed_and_can_settle_it(self):
+        invoice = invoices.finalize(draft("100.00", "50.00").pk)
+        first, second = invoice.lines.order_by("pk")
+        note = invoices.issue_credit_note(invoice.pk, reason="order_change",
+                                          lines=[invoices.CreditLine(first, 1, Decimal("100.00"))])  # fmt: skip
+        self.assertEqual(note.number, "ACME-0001-CN-01")
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.amount_credited, invoice.amount_due), (Decimal("100.00"), Decimal("50.00")))
+        invoices.issue_credit_note(invoice.pk, reason="other", lines=[invoices.CreditLine(second, 1, Decimal("50.00"))])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, InvoiceStatus.PAID)
+
+    def test_not_on_a_draft_and_not_more_than_the_invoice(self):
+        invoice = draft("10.00")
+        with self.assertRaises(ValidationError):
+            invoices.issue_credit_note(invoice.pk, reason="other",
+                                       lines=[invoices.CreditLine(invoice.lines.get(), 1, Decimal("10.00"))])  # fmt: skip
+
+
+class DuplicateServiceTests(TestCase):
+    def test_a_new_draft_with_the_same_items(self):
+        invoice = invoices.finalize(draft("10.00", "20.00", memo="Thanks").pk)
+        copy = invoices.duplicate(invoice)
+        self.assertEqual((copy.status, copy.number, copy.memo), (InvoiceStatus.DRAFT, None, "Thanks"))
+        self.assertEqual(list(copy.lines.values_list("unit_amount", flat=True).order_by("pk")),
+                         [Decimal("10.00"), Decimal("20.00")])  # fmt: skip
+        self.assertEqual(copy.total, Decimal("30.00"))
+
+
+class EditorFlowTests(fixtures.FreshCache, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.owner = fixtures.customer()
+
+    def form(self, **fields):
+        return {"customer": self.owner.pk, "currency": "EUR", "days_until_due": 30, "memo": "", "footer": "",
+                "lines-TOTAL_FORMS": 0, "lines-INITIAL_FORMS": 0, "lines-MIN_NUM_FORMS": 0,
+                "lines-MAX_NUM_FORMS": 1000, **fields}  # fmt: skip
+
+    def test_the_customer_creates_a_draft_then_an_item_is_saved_with_it(self):
+        add = reverse("admin:showcase_invoice_add")
+        self.assertTemplateUsed(self.client.get(add), "ui/editor/editor.html")
+        created = self.client.post(add, self.form(_ui_editor="autosave"), headers=EDITOR).json()
+        invoice = Invoice.objects.get()
+        self.assertEqual((invoice.status, invoice.number), (InvoiceStatus.DRAFT, None))
+        self.assertEqual(created["url"], reverse("admin:showcase_invoice_editor", args=(invoice.pk,)))
+
+        line = {"lines-TOTAL_FORMS": 1, "lines-0-description": "Design retainer", "lines-0-quantity": 1,
+                "lines-0-unit_amount": "1200.00", "lines-0-invoice": invoice.pk}  # fmt: skip
+        saved = self.client.post(created["url"], self.form(_ui_editor="autosave", **line), headers=EDITOR).json()
+        self.assertTrue(saved["ok"])
+        self.assertIn("Design retainer", saved["lines"])
+        self.assertIn("€1,200.00", saved["lines"])
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.total, Decimal("1200.00"))
+
+    def test_a_line_with_errors_comes_back_open(self):
+        invoice = draft(customer=self.owner)
+        line = {"lines-TOTAL_FORMS": 1, "lines-0-description": "", "lines-0-quantity": 1, "lines-0-unit_amount": "5"}
+        url = reverse("admin:showcase_invoice_editor", args=(invoice.pk,))
+        answer = self.client.post(url, self.form(_ui_editor="autosave", **line), headers=EDITOR)
+        self.assertEqual(answer.status_code, 400)
+        self.assertIn("Item name can&#x27;t be empty.", answer.json()["form"])
+
+    def test_the_catalogue_finds_prices_in_the_invoice_currency_in_constant_queries(self):
+        url = reverse("admin:showcase_invoice_catalogue")
+        fixtures.price("29.00", name="Starter")
+        self.client.get(url)  # warm: what the shell keeps per process or session
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(url, {"q": "", "currency": "EUR"})
+        for i in range(5):
+            fixtures.price(f"{40 + i}.00", name=f"Plan {i}")
+        with CaptureQueriesContext(connection) as many:
+            answer = self.client.get(url, {"q": "", "currency": "EUR"})
+        self.assertEqual(len(many), len(few))
+        self.assertContains(answer, "Plan 4")
+        self.assertNotContains(self.client.get(url, {"q": "", "currency": "USD"}), "Starter")
+
+    def test_review_finalises_and_sending_is_a_choice(self):
+        invoice = draft("100.00", customer=self.owner)
+        url = reverse("admin:showcase_invoice_review", args=(invoice.pk,))
+        dialog = self.client.get(url, headers=DIALOG)
+        self.assertContains(dialog, "Review €100.00 invoice for Jane Diaz")
+        self.assertContains(dialog, 'value="finalize" checked')  # sending is never the default
+        done = self.client.post(url, {"mode": "finalize"}, headers=DIALOG)
+        self.assertEqual(done["HX-Redirect"], reverse("admin:showcase_invoice_change", args=(invoice.pk,)))
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.status, invoice.number), (InvoiceStatus.OPEN, "ACME-0001"))
+        self.assertNotIn("showcase.invoice_sent", actions())
+
+    def test_a_finalised_invoice_stays_off_the_editor(self):
+        invoice = invoices.finalize(draft("10.00", customer=self.owner).pk)
+        url = reverse("admin:showcase_invoice_editor", args=(invoice.pk,))
+        self.assertRedirects(self.client.get(url), reverse("admin:showcase_invoice_change", args=(invoice.pk,)),
+                             fetch_redirect_response=False)  # fmt: skip
+
+    def test_duplicate_opens_the_copy_in_the_editor(self):
+        invoice = invoices.finalize(draft("10.00", customer=self.owner).pk)
+        answer = self.client.post(reverse("admin:showcase_invoice_duplicate", args=(invoice.pk,)))
+        copy = Invoice.objects.exclude(pk=invoice.pk).get()
+        self.assertRedirects(answer, reverse("admin:showcase_invoice_editor", args=(copy.pk,)),
+                             fetch_redirect_response=False)  # fmt: skip
+
+
+class StatusWizardTests(fixtures.FreshCache, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.invoice = invoices.finalize(draft("100.00").pk)
+        self.url = reverse("admin:showcase_invoice_wizard", args=(self.invoice.pk, "status"))
+
+    def test_mark_as_paid_with_an_outside_payment(self):
+        step2 = self.client.get(f"{self.url}?mark-status=paid", headers=DRAWER)
+        self.assertContains(step2, "Change invoice status · Step 2 of 2")  # no credit: no "how" step
+        self.assertContains(step2, "€100.00 payment applied")  # the summary
+        done = self.client.post(self.url, {
+            "_wizard_step": "payment", "_wizard_go": "confirm", "mark-status": "paid", "payment-amount": "100.00",
+            "payment-paid_on": "2026-12-01", "payment-method": "Cash",
+        }, headers=DRAWER)  # fmt: skip
+        self.assertEqual(done.status_code, 204)
+        self.assertIn("ui:saved", json.loads(done["HX-Trigger"]))
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.status, InvoiceStatus.PAID)
+        self.assertIn("showcase.invoice_payment_applied", actions())
+
+    def test_a_payment_type_is_required_and_not_in_the_future(self):
+        answer = self.client.post(self.url, {
+            "_wizard_step": "payment", "_wizard_go": "confirm", "mark-status": "paid", "payment-amount": "100.00",
+            "payment-paid_on": "2999-01-01", "payment-method": "",
+        }, headers=DRAWER)  # fmt: skip
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "Enter a payment type.", status_code=422)
+        self.assertContains(answer, "The payment can&#x27;t be in the future.", status_code=422)
+
+    def test_with_credit_the_wizard_asks_how(self):
+        self.invoice.customer.balance = Decimal("-30.00")
+        self.invoice.customer.save()
+        step2 = self.client.get(f"{self.url}?mark-status=paid", headers=DRAWER)
+        self.assertContains(step2, "Step 2 of 3")
+        self.assertContains(step2, "€30.00 of credit is available.")
+        done = self.client.post(self.url, {
+            "_wizard_step": "balance", "_wizard_go": "confirm", "mark-status": "paid", "how-method": "balance",
+            "balance-amount": "30.00",
+        }, headers=DRAWER)  # fmt: skip
+        self.assertEqual(done.status_code, 204)
+        self.invoice.refresh_from_db()
+        self.assertEqual((self.invoice.status, self.invoice.amount_due), (InvoiceStatus.OPEN, Decimal("70.00")))
+
+    def test_void_warns_and_closes_the_invoice(self):
+        step2 = self.client.get(f"{self.url}?mark-status=void", headers=DRAWER)
+        self.assertContains(step2, "Voiding is permanent.")
+        self.client.post(self.url, {"_wizard_step": "void", "_wizard_go": "confirm", "mark-status": "void"},
+                         headers=DRAWER)  # fmt: skip
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.status, InvoiceStatus.VOID)
+
+    def test_a_paid_invoice_has_no_status_to_change(self):
+        invoices.pay(self.invoice.pk, invoices.Payment(amount=Decimal("100.00"), method="Cash"))
+        answer = self.client.get(self.url, headers=DRAWER)
+        self.assertContains(answer, "Only open and uncollectible invoices can change status.")
+
+
+class CreditNotePageTests(fixtures.FreshCache, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.invoice = invoices.finalize(draft("100.00", "50.00").pk)
+        self.url = reverse("admin:showcase_invoice_credit_note", args=(self.invoice.pk,))
+        self.lines = list(self.invoice.lines.order_by("pk"))
+
+    def items(self, *picked):
+        data = {"items-TOTAL_FORMS": 2, "items-INITIAL_FORMS": 2}
+        for i, line in enumerate(self.lines):
+            data |= {f"items-{i}-line": line.pk, f"items-{i}-quantity": 1, f"items-{i}-amount": str(line.amount)}
+            if i in picked:
+                data[f"items-{i}-pick"] = "on"
+        return data
+
+    def test_the_page(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, "Issue a credit note")
+        self.assertContains(page, "Amount due after credit note")
+        self.assertContains(page, "Item 1")
+
+    def test_the_reason_is_required_and_errors_repeat_in_the_footer(self):
+        answer = self.client.post(self.url, {"reason": "", **self.items(0)})
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "Reason is required.", count=2, status_code=422)  # under the field, in the footer
+        self.assertFalse(CreditNote.objects.exists())
+
+    def test_the_ticked_items_are_credited_then_the_invoice(self):
+        answer = self.client.post(self.url, {"reason": "order_change", **self.items(1)})
+        self.assertRedirects(answer, reverse("admin:showcase_invoice_change", args=(self.invoice.pk,)),
+                             fetch_redirect_response=False)  # fmt: skip
+        note = CreditNote.objects.get()
+        self.assertEqual(note.total, Decimal("50.00"))
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.amount_due, Decimal("100.00"))
+
+    def test_only_finalised_invoices(self):
+        invoice = draft("10.00")
+        page = self.client.get(reverse("admin:showcase_invoice_credit_note", args=(invoice.pk,)))
+        self.assertEqual(page.status_code, 302)
+
+    def test_only_who_may_change_invoices(self):
+        self.client.force_login(fixtures.staff("viewer@example.com", "showcase.view_invoice"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
