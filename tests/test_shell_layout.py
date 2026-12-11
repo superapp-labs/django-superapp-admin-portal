@@ -12,7 +12,7 @@ from django.test import SimpleTestCase
 from .test_themes import css_tokens
 
 THEME = Path(__file__).resolve().parent.parent / "static" / "admin_portal" / "theme"
-LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt")
+LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt", "tab-h", "tab-fw", "tab-gap")
 
 
 def rules(css: str, selector: str) -> list[str]:

@@ -5,10 +5,12 @@
  * the timeline, the note composer and the yellow pinned note; dates with a dotted underline and their popover; the
  * metadata and object-action dialogs; the property list. Tokens only. */
 @layer components {
-  /* The header: one line of key facts (links, mono IDs, copy buttons) under the title. */
-  .el-record { gap: 32px; }
-  /* The eyebrow over the title: an icon and the record's kind ("PAYMENT"), 12/16 600 --text-3, a link to its list. */
-  .el-eyebrow { margin: 0 0 6px; }
+  /* The header: one line of key facts (links, mono IDs, copy buttons) under the title, the modules 16 px under it
+     (Stripe's payment page: crumb, 4, title, facts, then the grid). */
+  .el-record { gap: 16px; }
+  /* The eyebrow over the title, 4 px above it: an icon and the record's kind ("PAYMENT"), 12/16 600 --text-3, a link
+     to its list. */
+  .el-eyebrow { margin: 0; }
   .el-eyebrow a { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-decoration: none; }
   .el-eyebrow a:hover { color: var(--text-2); }
   .el-eyebrow a:focus-visible { border-radius: 4px; outline: none; box-shadow: var(--focus); }
