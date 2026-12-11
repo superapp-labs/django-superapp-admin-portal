@@ -105,13 +105,26 @@ def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], 
     return rows
 
 
+def own_id(rows: list[DetailRow]) -> Any:
+    """The record's ID as the admin names it in its own rows (a row labelled "ID": a public ID such as "pi_3Nx…"),
+    or None."""
+    label = str(_("ID")).casefold()
+    return next((row.value for row in rows if str(row.label).casefold() == label and row.value), None)
+
+
+def record_id(model_admin: Any, request: HttpRequest, obj: Any) -> Any:
+    """The ID the page header shows: the admin's own (own_id), else the primary key."""
+    found = own_id(list(model_admin.get_ui_details(request, obj)))
+    return obj.pk if found is None else found
+
+
 def rail_rows(model_admin: Any, request: HttpRequest, obj: Any) -> list[DetailRow]:
-    """The summary rail's "Details": ID, the admin's own rows, timestamps, then related records (only what the
-    page shows this person, and records they may view)."""
+    """The summary rail's "Details": ID (unless the admin's rows name one), the admin's own rows, timestamps, then
+    related records (only what the page shows this person, and records they may view)."""
     own = list(model_admin.get_ui_details(request, obj))
     labels = {str(row.label) for row in own}
     shown = shown_fields(model_admin, request, obj)
-    rows = [DetailRow(_("ID"), str(obj.pk), mono=True, copy=True), *own]
+    rows = own if own_id(own) is not None else [DetailRow(_("ID"), str(obj.pk), mono=True, copy=True), *own]
     rows += [row for row in _timestamps(obj, shown) if str(row.label) not in labels]
     rows += _related(model_admin, request, obj, shown, labels | {str(row.label) for row in rows})
     return rows

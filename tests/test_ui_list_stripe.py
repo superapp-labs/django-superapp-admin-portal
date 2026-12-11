@@ -18,6 +18,7 @@ from django.utils import timezone, translation
 
 from ..ui import admin as ui_admin
 from ..ui import record, table
+from ..ui.pages import DetailRow
 from .urls_list import hidden_rail_site, rail_site, tenant_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_list"
@@ -253,6 +254,19 @@ class RecordPageTests(TestCase):
         self.client.force_login(_user("viewer", is_staff=True, is_superuser=True))
         self.group = Group.objects.create(name="Editor One")
 
+    def test_a_rail_fieldset_shows_dates_as_cells_do(self):
+        moment = timezone.make_aware(dt.datetime(2001, 2, 24, 10, 44))
+        entry = LogEntry.objects.create(
+            user=_user("author"), content_type=ContentType.objects.get_for_model(Group), object_id="1",
+            object_repr="Editors", action_flag=ADDITION, change_message="",
+        )  # fmt: skip
+        LogEntry.objects.filter(pk=entry.pk).update(action_time=moment)
+        response = self.client.get(reverse("aside_test:admin_logentry_change", args=[entry.pk]))
+        self.assertEqual(response.status_code, 200)
+        rail = response.content.decode().split('class="el-record-rail"')[1]
+        self.assertIn('title="24 Feb 2001, 10:44">24 Feb 2001, 10:44</time>', rail)  # ui.table.short_date
+        self.assertIn("Dates", rail)
+
     def test_header_crumbs_status_and_id(self):
         response = self.client.get(reverse("list_test:auth_group_change", args=[self.group.pk]))
         self.assertEqual(response.status_code, 200)
@@ -313,3 +327,19 @@ class LookupChipTests(TestCase):
         _, cl = self._chips(boss, "action_flag__exact=1&object_id__gte=1")
         found = {chip["title"]: chip["value"] for chip in cl.ui_filter_chips() if chip.get("fixed")}
         self.assertEqual(found, {"Action flag": "Addition", "Object id": "≥ 1"})
+
+
+class RecordIdTests(TestCase):
+    """The admin's own ID row (a public ID) replaces the primary key in the rail and the header chip."""
+
+    def _admin(self, rows):
+        admin = type("A", (), {"get_ui_details": lambda self, request, obj: rows})()
+        return admin
+
+    def test_an_own_id_row_wins(self):
+        obj = Group(pk=7, name="Editors")
+        own = [DetailRow("ID", "grp_7XQ", mono=True, copy=True), DetailRow("Name", "Editors")]
+        self.assertEqual(record.record_id(self._admin(own), None, obj), "grp_7XQ")
+        self.assertEqual(record.own_id(own), "grp_7XQ")
+        self.assertIsNone(record.own_id([DetailRow("Name", "Editors")]))
+        self.assertEqual(record.record_id(self._admin([]), None, obj), 7)

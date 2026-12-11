@@ -22,6 +22,24 @@ def ui_table_row_menu(context: Any, cl: Any, instance: Any) -> list[Any]:
     return row_menu(cl, request, instance)
 
 
+@register.filter
+def ui_rail_value(field: Any) -> Any:
+    """A field's value in read mode in the summary rail (ui/admin/edit_card.html with `rail`): dates as table cells
+    show them (ui.table.short_date: "10 Dec, 23:59"), anything else as the main column shows it."""
+    import datetime as dt  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.templatetags.ui import ui_value  # noqa: PLC0415
+    from superapp.apps.admin_portal.ui.table import short_date  # noqa: PLC0415
+
+    readonly = getattr(field, "is_readonly", False)
+    name = field.field["name"] if readonly else field.field.name
+    form = field.form if readonly else field.field.form
+    value = getattr(form.instance, name, None) if isinstance(name, str) else None
+    if isinstance(value, dt.date):
+        return short_date(value)
+    return field.contents() if readonly else ui_value(field.field)
+
+
 @register.simple_tag
 def ui_table_samples() -> dict[str, Any]:
     """Sample data for the gallery's "Data tables" section (ui/gallery/sections/data.html): count cards, chips, a

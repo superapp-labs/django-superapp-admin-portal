@@ -35,7 +35,10 @@
   @media (min-width: 900px) {
     .el-record-main .el-module .el-erows:has(> .el-erow:nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .el-record-rail .el-module .el-erow-v { min-height: 28px; overflow-wrap: anywhere; }
+  /* In the rail, rows as dense as the property list's (label above value, 16 px apart). */
+  .el-record-rail .el-module:not(.el-rail-details) .el-module-body { padding-top: 4px; }
+  .el-record-rail .el-module .el-erow { padding: 8px 0; }
+  .el-record-rail .el-module .el-erow-v { min-height: 20px; overflow-wrap: anywhere; }
 
   /* The ID chip next to the title (_detail_head.html). */
   .el-id-chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; border-radius: var(--r-control); background: var(--bg-sub); color: var(--text-2); }

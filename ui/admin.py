@@ -620,12 +620,13 @@ class UIDetailMixin:
     the page stays one Django form, so saving is Django's own (validation, save_model, history, audit). With
     htmx a Save swaps only the page's content (`ui-detail`), and a module with errors opens in edit mode.
 
-    get_ui_details(request, obj)    [DetailRow]: rows of the rail's "Details"
+    get_ui_details(request, obj)    [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
+                                    ID) replaces the primary key there and in the header's ID chip
     ui_details                      field names for it (instead of the method)
     get_ui_next_step(request, obj)  NextStep: the one thing to do, on top
     get_ui_detail_title(request, obj)    the record's name (default str(obj))
     get_ui_detail_summary(request, obj)  one plain sentence under the title
-    get_ui_detail_badges(request, obj)   [(tone, text)]: more badges after the status
+    get_ui_detail_badges(request, obj)   [(tone, text)]: the header's badges (none: the list's status column)
     get_ui_detail_status(request, obj)   HTML on the right of the header, before
                                     the actions (a record's health)
     get_ui_detail_crumbs(request, obj)   [Crumb] above the title: the record's ancestors (default: the list)
@@ -722,11 +723,12 @@ class UIDetailMixin:
         if self.ui_detail and obj is not None:
             form = context["adminform"].form
             modules = record.inline_modules(self, obj, context.get("inline_admin_formsets"))
+            badges = list(self.get_ui_detail_badges(request, obj))
             context.update(
                 ui_page=PageHeader(
                     title=self.get_ui_detail_title(request, obj),
                     summary=self.get_ui_detail_summary(request, obj),
-                    badges=self.get_ui_detail_badges(request, obj),  # type: ignore[arg-type]
+                    badges=badges,  # type: ignore[arg-type]
                     crumbs=list(self.get_ui_detail_crumbs(request, obj)),
                 ),
                 ui_cards=self._ui_cards_by_place(request, obj, context["adminform"]),
@@ -734,8 +736,9 @@ class UIDetailMixin:
                 ui_card_templates={str(k): v for k, v in self.ui_card_templates.items()},
                 ui_card_after={str(k): v for k, v in self.ui_card_after.items()},
                 ui_details_rows=record.rail_rows(self, request, obj),
-                ui_detail_badge=record.status_badge(self, request, obj),
-                ui_detail_id=obj.pk,
+                # The list's status column, unless the admin names its own badges (the same status, often).
+                ui_detail_badge="" if badges else record.status_badge(self, request, obj),
+                ui_detail_id=record.record_id(self, request, obj),
                 ui_inline_modules=modules,
                 ui_next_step=self.get_ui_next_step(request, obj),
                 ui_open_card=self._ui_open_card(request, context["adminform"], modules),

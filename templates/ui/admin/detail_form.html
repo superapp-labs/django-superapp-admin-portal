@@ -49,7 +49,7 @@ writes only what the person changed.
                                     </div>
                                     {% include "ui/components/property_list.html" with rows=ui_details_rows %}
                                 </section>
-                                {% for fieldset in adminform %}{% if "ui-aside" in fieldset.classes %}{% include "ui/admin/edit_card.html" with card=forloop.counter %}{% endif %}{% endfor %}
+                                {% for fieldset in adminform %}{% if "ui-aside" in fieldset.classes %}{% include "ui/admin/edit_card.html" with card=forloop.counter rail=True %}{% endif %}{% endfor %}
                                 {% for html in ui_cards.aside %}{{ html }}{% endfor %}
                             </aside>
                         </div>

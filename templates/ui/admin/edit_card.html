@@ -1,9 +1,10 @@
-{% load i18n ui %}{% comment %}
+{% load i18n ui ui_table %}{% comment %}
 One fieldset of a record page as a module (themes/stripe/DESIGN_SYSTEM.md §8 Detail): a 16/24 title with "Edit" on
 the right and a divider, then the values as property rows (each label above its value; two columns on a wide
 page). Edit shows the same rows with their fields (no layout shift), Save / Cancel in the head, in the same room
 as Edit (the head keeps its width: .el-ecard-btns, .el-ecard-edit). Read-only fields stay as they are; a module of
-read-only fields has no Edit. Only one module edits at a time (elEditCards).
+read-only fields has no Edit. Only one module edits at a time (elEditCards). In the summary rail (`rail`) dates
+read as in table cells ("10 Dec, 23:59": ui_table.ui_rail_value).
 A fieldset line of several fields (a tuple, e.g. a site's four code parts)
 is one row: the labels joined, the values joined, small inputs side by side.
 Both modes switch with the `hidden` attribute (drawn by the server for the
@@ -44,9 +45,9 @@ jumps; until Alpine has started the page shows the values, never the fields.
                     </div>
                     <div class="el-erow-v">
                         {% if field.is_readonly %}
-                            <span class="el-erow-read">{{ field.contents }}</span>
+                            <span class="el-erow-read">{% if rail %}{{ field|ui_rail_value }}{% else %}{{ field.contents }}{% endif %}</span>
                         {% else %}
-                            <span class="el-erow-read" {% if open == card_key %}hidden {% endif %}x-bind:hidden="editing === '{{ card }}'">{{ field.field|ui_value }}</span>
+                            <span class="el-erow-read" {% if open == card_key %}hidden {% endif %}x-bind:hidden="editing === '{{ card }}'">{% if rail %}{{ field|ui_rail_value }}{% else %}{{ field.field|ui_value }}{% endif %}</span>
                             <span class="el-erow-input" {% if open != card_key %}hidden {% endif %}x-bind:hidden="editing !== '{{ card }}'">{{ field.field }}</span>
                             {% if field.field.errors %}<span class="el-erow-msg el-err" role="alert">{% for error in field.field.errors %}{{ error }} {% endfor %}</span>{% endif %}
                         {% endif %}
