@@ -27,11 +27,16 @@ class PageWidthTests(SimpleTestCase):
         super().setUpClass()
         cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
 
-    def test_the_top_bar_and_the_page_share_one_box(self):
-        # So the search starts at the content's left edge at every width, on lists and capped pages alike.
-        for selector in (".el-page", ".el-top-in"):
-            with self.subTest(selector):
-                self.assertIn("max-width:var(--page-cap)", "".join(rules(self.css, selector)))
+    def test_every_page_starts_at_the_same_left_edge(self):
+        # A capped page is left-aligned, never centred, and the top bar spans the window with the page's gutters:
+        # the search sits at the content's left edge on every page and nothing moves sideways between pages.
+        page = "".join(rules(self.css, ".el-page"))
+        self.assertIn("max-width:var(--page-cap)", page)
+        self.assertNotIn("margin:0 auto", page)
+        top = "".join(rules(self.css, ".el-top-in"))
+        self.assertNotIn("max-width", top)
+        self.assertNotIn("margin:0 auto", top)
+        self.assertIn("var(--page-px)", top)
 
     def test_a_list_fills_the_window(self):
         listed = rules(self.css, ".el-main-col:has(>.el-main>.el-page>:is(.el-dt-page,.el-skel-toolbar))")
