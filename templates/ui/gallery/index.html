@@ -39,6 +39,8 @@ their partials (`card-sample`, `card-rules`) by this template's name.
                 </form>
             </section>
 
+            {% include "ui/gallery/sections/containers.html" %}
+
             <section class="el-gallery-sec" aria-labelledby="g-edit">
                 <h2 id="g-edit" class="el-sec-title">{% trans "Edit in place" %}</h2>
                 {% partialdef card-sample inline %}

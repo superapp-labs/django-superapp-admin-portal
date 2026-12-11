@@ -59,6 +59,7 @@ SECTIONS = [
     ("g-feedback", gettext_lazy("Feedback")),
     ("g-inputs", gettext_lazy("Inputs")),
     ("g-select", gettext_lazy("Selectors")),
+    ("g-containers", gettext_lazy("Drawers & dialogs")),
     ("g-edit", gettext_lazy("Edit in place")),
     ("g-structured", gettext_lazy("Structured input")),
     ("g-notifications", gettext_lazy("Notifications")),
@@ -90,6 +91,34 @@ class SampleDialogForm(forms.Form):
         label=gettext_lazy("Type the order's name to confirm"),
         help_text=gettext_lazy("Sample only: nothing is changed."),
     )
+
+
+class SampleContainerForm(forms.Form):
+    """The sample drawer and dialog's form (ui/containers.py): checked, never stored."""
+
+    name = forms.CharField(label=gettext_lazy("Name"), max_length=80)
+    email = forms.EmailField(label=gettext_lazy("Email"), required=False,
+                             help_text=gettext_lazy("Receipts go to this address."))  # fmt: skip
+    note = forms.CharField(label=gettext_lazy("Note"), required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+CONTAINER_PARTS = {"c-drawer": "drawer", "c-dialog": "dialog", "c-confirm": "dialog"}
+
+
+def _container(request: HttpRequest, part: str) -> HttpResponse:
+    """A sample container: the form in the drawer or a dialog (saved: closes), or a confirmation."""
+    from superapp.apps.admin_portal.ui import containers  # noqa: PLC0415
+
+    if part == "c-confirm":
+        if request.method == "POST":
+            return containers.saved()
+        return TemplateResponse(request, "ui/gallery/container_confirm.html", {"action": request.get_full_path()})
+    form = SampleContainerForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        return containers.saved()
+    context = {"form": form, "action": request.get_full_path(), "drawer": part == "c-drawer"}
+    response = TemplateResponse(request, "ui/gallery/container_sample.html", context)
+    return containers.invalid(response) if request.method == "POST" else response
 
 
 class SampleCardForm(forms.Form):
@@ -274,6 +303,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
             return HttpResponseRedirect(reverse("admin:ui_gallery"))
         if request.GET.get("part") == "dialog":
             return _dialog(request)
+        if request.GET.get("part") in CONTAINER_PARTS:
+            return _container(request, request.GET["part"])
         if request.GET.get("part") in gallery_exchange.PARTS:
             return gallery_exchange.respond(request, request.GET["part"])
         return super().get(request, *args, **kwargs)
@@ -281,6 +312,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         if request.GET.get("part") == "dialog":
             return _dialog(request)
+        if request.GET.get("part") in CONTAINER_PARTS:
+            return _container(request, request.GET["part"])
         if request.GET.get("part") in gallery_exchange.PARTS:
             return gallery_exchange.respond(request, request.GET["part"])
         if "_inputs" in request.POST:  # the inputs' sample form: checked, never stored
@@ -385,6 +418,7 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
         "tones": ["ok", "warn", "bad", "info", "neutral", "brand"],
         "label_types": ["success", "warning", "danger", "info", "primary", ""],
         "dialog_url": f"{here}?part=dialog",
+        "container_urls": {part: f"{here}?part={part}" for part in CONTAINER_PARTS},
         "import_url": f"{here}?part=import",
         "export_url": f"{here}?part=export",
         "toast_url": f"{here}?toast=1",

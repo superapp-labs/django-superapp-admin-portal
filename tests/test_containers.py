@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import reverse
+from django.urls import resolve, reverse
 
 from ..ui import containers
 from .urls_containers import containers_site
@@ -114,6 +114,7 @@ class AddTests(TestCase):
     def test_a_picker_offers_to_add_and_the_dialog_selects_the_new_record(self):
         body = self.client.get(_url("permission", "add"), headers=DRAWER).content.decode()
         self.assertIn(f'data-quick-add="{_url("contenttype", "add")}"', body)
+        self.assertNotIn("_popup=1", body)  # none of Django's popup windows in a drawer
         self.assertIn("data-quick-add-words=", body)
         url = _url("contenttype", "add") + "?_quick=shop"
         dialog = self.client.get(url, headers=DIALOG).content.decode()
@@ -151,6 +152,26 @@ class AddTests(TestCase):
         self.assertContains(response, "<html")
         self.assertContains(response, 'class="el-card el-c-page"')
 
+    def test_dates_are_the_browsers_own_fields_in_the_drawer(self):
+        url = reverse("scripted_test:auth_user_add")
+        body = self.client.get(url, headers=DRAWER).content.decode()
+        self.assertIn('<input type="date" name="date_joined_0"', body)
+        self.assertIn('<input type="time" name="date_joined_1"', body)
+        self.assertNotIn("DateTimeShortcuts", body)
+        data = {"username": "jane", "date_joined_0": "2026-03-01", "date_joined_1": "09:30"}
+        self.assertEqual(self.client.post(url, data, headers=DRAWER).status_code, 204)
+        joined = get_user_model().objects.get(username="jane").date_joined
+        self.assertEqual((joined.year, joined.month, joined.day, joined.minute), (2026, 3, 1, 30))
+
+    def test_a_time_keeps_its_seconds(self):
+        from datetime import time
+
+        from ..components.inputs import TimeInput
+
+        self.assertEqual(TimeInput().format_value(time(9, 30)), "09:30")
+        self.assertEqual(TimeInput().format_value(time(9, 30, 15)), "09:30:15")
+        self.assertIn('step="1"', TimeInput().render("t", time(9, 30, 15)))
+
     def test_a_form_whose_widgets_bring_scripts_opens_as_a_page(self):
         url = reverse("scripted_test:auth_group_add")
         response = self.client.get(url, headers=DRAWER)
@@ -173,7 +194,7 @@ class EditTests(TestCase):
         body = self.client.get(self._edit(), headers=DRAWER).content.decode()
         self.assertIn("data-ui-title>Edit group</h2>", body)
         self.assertIn("<span>Update group</span>", body)
-        self.assertIn('<details class="el-fsec el-fsec-disc" open>', body)  # open on an edit form
+        self.assertIn('<details class="el-fsec el-fsec-disc">', body)  # closed, as in Django's admin
         self.assertIn('data-inline="', body)
         self.assertIn(f">{self.member}</span>", body)  # the member's summary row
         self.assertIn("__prefix__", body)  # the template of a new row
@@ -300,3 +321,58 @@ def _members(count, group=None, *members, extra=()):
     for offset, person in enumerate(extra, start=len(members)):
         data.update({f"{prefix}-{offset}-user": str(person.pk), f"{prefix}-{offset}-group": str(group.pk) if group else ""})
     return data
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class DrawerInTheAddressTests(TestCase):
+    """`?drawer=<path>` is the page's state (containers.js reopens it): a change list neither reads it as a lookup
+    (Django would redirect to ?e=1) nor carries it into its own links."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        Group.objects.create(name="Editors")
+        Group.objects.create(name="Writers")
+        self.drawer = "drawer=" + _url("group", "add").replace("/", "%2F")
+
+    def _list(self, site, query):
+        return self.client.get(reverse(f"{site}:auth_group_changelist") + "?" + query)
+
+    def test_the_themes_list_and_djangos_ignore_it(self):
+        for site in ("containers_test", "scripted_test"):
+            with self.subTest(site=site):
+                response = self._list(site, f"q=Edit&{self.drawer}")
+                self.assertEqual(response.status_code, 200)  # not a redirect to ?e=1
+                cl = response.context["cl"]
+                self.assertEqual([group.name for group in cl.result_list], ["Editors"])  # the search still applies
+                self.assertEqual(cl.get_query_string({"p": 2}), "?p=2&q=Edit")  # pages
+                self.assertEqual(cl.get_query_string({"o": "1"}), "?o=1&q=Edit")  # sorting
+                self.assertNotIn('name="drawer"', response.content.decode())  # the search form's hidden fields
+
+    def test_a_form_goes_back_to_the_list_without_the_drawer(self):
+        admin = containers_site._registry[Group]
+        request = RequestFactory().get(reverse("containers_test:auth_group_changelist") + f"?q=Edit&{self.drawer}")
+        request.resolver_match = resolve(reverse("containers_test:auth_group_changelist"))
+        request.user = get_user_model().objects.get(username="boss")
+        self.assertEqual(admin.get_preserved_filters(request), "_changelist_filters=q%3DEdit")
+
+
+class GalleryContainerTests(TestCase):
+    """The gallery's sample drawer, dialog and confirmation (ui/gallery.py): fragments that close once saved."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        self.url = reverse("admin:ui_gallery")
+
+    def test_the_gallery_opens_them(self):
+        body = self.client.get(self.url).content.decode()
+        self.assertIn('id="g-containers"', body)
+        self.assertIn("data-ui-drawer", body)
+
+    def test_the_sample_drawer_checks_and_closes(self):
+        body = self.client.get(self.url + "?part=c-drawer", headers=DRAWER).content.decode()
+        self.assertIn("data-ui-title>Add sample</h2>", body)
+        self.assertEqual(self.client.post(self.url + "?part=c-drawer", {}, headers=DRAWER).status_code, 422)
+        saved = self.client.post(self.url + "?part=c-drawer", {"name": "Ava"}, headers=DRAWER)
+        self.assertEqual(saved.status_code, 204)
+        confirm = self.client.get(self.url + "?part=c-confirm", headers=DIALOG).content.decode()
+        self.assertIn('data-ui-size="sm"', confirm)

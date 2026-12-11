@@ -66,6 +66,8 @@
   .el-date::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
   .el-date::-webkit-calendar-picker-indicator:hover { opacity: 0.9; }
   .el-date::-webkit-datetime-edit { padding: 0; }
+  .el-time { min-width: 7rem; }
+  .el-datetime { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .el-daterange { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .el-daterange-dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
   .el-daterange-sep { color: var(--text-3); }

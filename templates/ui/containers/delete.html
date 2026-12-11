@@ -7,10 +7,10 @@ offers what can be done instead (Archive, for an archivable admin).
 {% component "ui/containers/frame.html" with title=title size="sm" action=request.get_full_path guard=False foot=foot css="el-c-confirm" %}
     {% if perms_lacking %}
         <p>{% translate "Other records go with it that you may not delete:" %} {{ perms_lacking|join:", " }}.</p>
-    {% elif protected %}
-        <p>{% translate "Other records still use it; remove those first:" %} {% for item in protected|slice:":5" %}{{ item|striptags }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if protected|length > 5 %} …{% endif %}</p>
     {% elif ui_blocked %}
         <p>{{ ui_blocked }}</p>
+    {% elif protected %}
+        <p>{% translate "Other records still use it; remove those first:" %} {% for item in protected|slice:":5" %}{{ item|striptags }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if protected|length > 5 %} …{% endif %}</p>
     {% else %}
         <input type="hidden" name="post" value="yes">
         {% if ui_impact %}<p>{{ ui_impact }}</p>{% endif %}

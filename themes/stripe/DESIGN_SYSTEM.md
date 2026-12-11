@@ -148,8 +148,8 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   1)` (`--ease-out`); things that leave ease-in, shorter than they entered.
 - **Choreography** (keyframes found in Stripe's stylesheets):
   - popover/menu: fade + 4 px slide from its anchor + scale .98 → 1, 160 ms; closes in 80-120 ms.
-  - dialog: fade + scale .96 → 1, 240 ms; a wrong submit shakes it (`translateX ±6 px, rotateY ±5°`, 400 ms).
-  - drawer/sheet: slide from the edge 400 ms `--ease-out`; scrim fades 240 ms.
+  - dialog: fade + scale .95 → 1, 120 ms; closes in 200 ms.
+  - drawer/sheet: slides in from the edge 240 ms `--ease-out` while the scrim fades; out in 200 ms.
   - toast: rises 8 px + fades in at the bottom, 240 ms; stays 4 s (6 s with an action); leaves 160 ms.
   - row inserted: height 0 → row height + fade (`scale-in`); removed: the reverse.
   - bell: a damped swing (±35° decaying to 0 over 1 s) when a notification arrives; its unread row's background
@@ -237,18 +237,33 @@ two columns: **main** (≈ 2/3: modules such as Payments, Invoices, Events, each
 links "View all" · "Create", a divider, then a mini table or rows) and **summary rail** (≈ 1/3: "Details" property
 list with "Edit", metadata, related). On a phone the rail goes first, collapsed.
 Built as `ui/admin/detail_form.html` (`.el-record-cols` > `.el-record-main` + `aside.el-record-rail`, from 1200 px)
-with `_detail_head.html` (status badge, `.el-id-chip`), a module per fieldset (`edit_card.html`: `.el-module`,
-`.el-module-head`, `.el-module-link`; edit in place), inlines as modules (`inline_module.html`: a `.el-dt-mini`
-table, "View all" to the list filtered by the record, the formset behind "Edit") and the rail's Details
+with `_detail_head.html` (status badge, `.el-id-chip`), a read-only module per fieldset (`fieldset_module.html`:
+`.el-module`, `.el-module-head`, its pencil opens that fieldset alone in a dialog), inlines as modules
+(`inline_module.html`: a `.el-dt-mini` table, "View all" to the list filtered by the record) and the rail's Details
 (`ui/record.py` `rail_rows`: the ID, `get_ui_details`, timestamps, related records; only fields the page shows and
-records the person may view). A fieldset with the class `ui-aside` joins the rail.
+records the person may view; its "Edit" opens the whole form in the drawer). A fieldset with the class `ui-aside`
+joins the rail. The page never edits in place: every change happens in a drawer or dialog (§8 Form), and after a
+save the content (`#ui-detail`) loads again by itself.
 
 **Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, each section
 with its own Cancel and Save (or choices that apply at once).
 
-**Form / create**: a drawer from the right (480 px) or a dialog (560 px) over the page so people keep their place;
-header (title, close), body (sections), sticky footer (Cancel · primary). Multi-step: steps in the footer, the last
-step's button primary.
+**Form / create** (a container over the page, so people keep their place; `ui/containers.py`):
+- **Drawer** from the right, full height (673 px; `sm` 385, `md` 730, `lg` 1119): "Add customer" and "Edit
+  customer" (the whole form). Header (20/28 title, optional summary line, ✕) with a divider, a body that scrolls,
+  a sticky footer: Cancel · the primary that says what happens ("Add customer", "Update customer") with its `⌘↵`
+  hint. No "Save and continue".
+- **Dialog**, centred (496 px; `sm` 368 for a short confirmation, `md` 648, `lg` 944): one section's edit ("Edit
+  billing information" / "Update"), a record added from a picker, small object actions and every confirmation.
+- **Never a second layer** but a dialog above a drawer (a picker's "+ Add “Jane”"). A record's rows (prices of a
+  product) are summary rows inside its drawer: "+ Add another price" or a row's Edit swaps the drawer's body to that
+  row's form (Back / Next), all saved with the record.
+- **After it**: a created record's page opens (no toast); an edit closes the container, the page shows the change
+  where it was and focus goes back to what opened it; a row added from a parent's "+" appears on the parent's page.
+- **Unsaved changes**: Esc, ✕, the scrim or Back on a changed form ask "Your progress will be lost" (Cancel focused,
+  Exit red); the footer's Cancel discards at once.
+- **Phones**: the drawer is a full-screen sheet, the dialog a bottom sheet, the footer's buttons full width.
+- Multi-step: steps in the footer, the last step's button primary.
 
 **First run**: a hero (40/48 title, 20/28 lead, primary "Continue setup") plus 3 cards of ways to start, and the
 floating setup guide (bottom right: title, progress bar in accent, "Next: <link>", expand/close).
@@ -282,7 +297,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Avatar** | initials on `--brand-bg`, 24 / 32 px, radius full (people) or 6 (accounts). |
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
 | **Toast** (§13) | dark, bottom centre. |
-| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. The add dialog (`ui/admin/add_body.html`: `.el-add-head`, sticky `.el-add-foot`, a bottom sheet on a phone) and the delete confirmation (`delete_body.html`: "Delete customer Jane Diaz?", red "Delete customer"). |
+| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer), over a light scrim; header 20/28 700 with a divider, body scrolls, sticky footer: actions right, Cancel left of the primary, `⌘↵` presses the primary. Focus moves in (the first error, else the first field), stays in (Tab goes round) and returns to the trigger. Sizes, behaviour and when to use which: §8 Form. The delete confirmation: "Delete customer Jane Diaz?", what goes with it ("This also deletes 3 invoices."), "This can't be undone.", Cancel focused, red "Delete customer"; a record in use of an archivable admin says "Products that are in use can only be archived." and offers Archive. |
 | **Dirty form** (unsaved changes) | A form that knows it was changed: its Save and Cancel are disabled until then, Cancel puts the starting values back. While one on the page has changes, leaving (a link, the sidebar, a boosted page change, Back or Forward, another form that loads a page) asks in a small centred dialog (400 px, radius 12, the scrim): "Leave without saving changes?" / "If you leave this page now, you will lose your changes." / "Resume editing" (secondary, focused; also Esc and a click beside it) and "Leave page" (destructive; "Leave settings" on settings pages). A reload or closing the tab gets the browser's own question. A form that comes back with errors starts as changed, and Cancel still returns to what was saved. |
 
 Where each one is (the gallery shows them with their arguments):
@@ -305,7 +320,7 @@ Where each one is (the gallery shows them with their arguments):
 | Avatar | `ui/components/avatar.html`: `name`, `size=24`, `account=1`. |
 | Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
-| Dialog / drawer | `#modal-content.el-dialog` (Unfold's modal), `ui/components/drawer.html`. |
+| Dialog / drawer | A link opens its href in one: `<a href="…" data-ui-drawer>` or `data-ui-dialog` (`data-ui-size="sm\|md\|lg"`; `ui.containers.opens(kind, size)` gives the attributes; a new tab or no JS gets the page). The view answers `X-UI-Container` requests with `{% component "ui/containers/frame.html" with title= summary= eyebrow= size= action= submit= danger= foot= guard= %}` (body as children) and a form post with the form again (422), `saved()` (close + re-render), `created(obj)` (a picker selects it) or `go(url)`. In JS: `openContainer(kind, url, {opener})` (`js/components/containers.js`). Unfold's modal (`#modal-content.el-dialog`) stays for import and export; `ui/components/drawer.html` for a static drawer. |
 | Dirty form | `<form data-dirty-guard x-data="elDirtyForm">` with `[data-dirty-save]` and `[data-dirty-cancel]` buttons (Cancel may be `type="reset"`: it works without scripts), and `{% include "ui/components/leave_guard.html" %}` once on the page (`leave=_("Leave settings")` renames its button). `data-dirty-start`: came back with errors (an htmx 400 answer to the form's own request is swapped in; it keeps the starting values of the form it replaced); `[data-dirty-errors]` hide on Cancel; `data-dirty-skip` on a link or form that never asks. In a component's own JS (`js/components/dirty_form.js`): `isDirty(scope)`, `confirmLeave(scope)` → a promise of true (nothing changed, or the person chose to leave) or false. A native modal `<dialog>` (`dialog.el-leave`, `frontend/css/components/dirty-form.css`, unlayered to beat Unfold's `dialog` rules). |
 
 ## 10. Data tables
@@ -354,9 +369,17 @@ Where each one is (the gallery shows them with their arguments):
 
 ## 11. Forms and inputs
 
-- Label above the field (14/20 500), help text below (12/16 `--text-3`), error below in `--danger-text` with an
-  icon, replacing help. "Optional" after the label for optional fields; required fields are the norm, unmarked.
-- **Field**: 32 px (36 in drawers), radius 6, `--ring` (1 px `--border-strong` + hairline shadow), padding 0 10,
+- **Field anatomy** (`templates/ui/forms/field.html`, every admin form in a container): label above (14/20 600),
+  help between label and input (12/16 `--text-3`), the input, then the error under it: a 1 px red ring (`--ring-danger`),
+  ⚠ and a 12/16 message in `--danger-text`, the input `aria-invalid` and `aria-describedby` its message. The
+  first error gets focus and scrolls into view; editing a field clears its error; errors that belong to no field
+  are a banner at the top. "(required)" after the label only when a form mixes required and optional fields.
+- A fieldset with `classes=("collapse",)` is an accent "<Name> ▾" disclosure, closed until opened or one of its
+  fields has an error. Fields that can't change (read-only on an edit, a parent's locked key) are a locked strip at
+  the top (labels and values with a lock), never greyed inputs. Dates and times are the browser's own fields
+  (`DateInput`, `TimeInput`, `SplitDateTimeInput`).
+- While it saves the primary shows its spinner and the form is disabled; `⌘↵` (Ctrl ↵) submits.
+- **Field**: 32 px (in drawers and dialogs too), radius 6, `--ring` (1 px `--border-strong` + hairline shadow), padding 0 10,
   14/20 `--text-body`; hover `--ring-hover`; focus `--ring-primary` + `--focus`; invalid `--ring-danger`; disabled
   `--bg-sub` with `--text-3`. 16 px text and 44 px boxes on touch screens.
 - **Inputs in components/inputs/** (one row each with an example: [components/README.md](../../components/README.md)):
@@ -380,8 +403,10 @@ Where each one is (the gallery shows them with their arguments):
   chip then reads the period's name or "1 Dec 2026 → 8 Dec 2026"; the dates travel as ISO in the query string.
   Inline (one month, no chip or footer) inside a filter popover; a bottom sheet with one month on a phone.
 - Group related fields in sections with a 16/24 heading; two columns only for short pairs (city / postcode).
-- Validate on blur and on submit, never while typing the first time; keep what was typed.
-- The primary button says what happens ("Create customer"), pending while it saves; Cancel is secondary.
+- Validate on submit (Django's form), never while typing; keep what was typed. A row's form inside a drawer checks
+  its required fields on Next; the whole form is validated when it is saved.
+- The primary button says what happens ("Add customer", "Update customer"), pending while it saves; Cancel is
+  secondary.
 
 ## 12. Charts
 
@@ -410,13 +435,16 @@ row each with an example: [components/README.md](../../components/README.md)). S
 
 - **Order**: loading → error → empty → content. A page never shows blank: the shell and the page's skeleton paint
   first.
-- **Toast** (result of the person's own action): dark slate, white 14 px, a coloured icon (✓ success, ⏱ pending, ⚠
-  caution), optional action link, bottom centre, under 30 characters ("Customer updated"). 4 s, 6 s with an
-  action; hover pauses.
+- **Toast** (result of the person's own action, only where the result isn't visible): dark slate, white 14 px, a
+  coloured icon (✓ success, ⏱ pending, ⚠ caution), optional action link, bottom centre, under 30 characters
+  ("Customer deleted"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and editing (the
+  page shows the change) need none.
 - **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
 - **Inline** (one field or one row): next to it.
-- **Confirm** before anything costly or irreversible: a dialog naming the thing ("Delete customer Jane Diaz?"), what
-  happens, Cancel + a destructive button repeating the verb ("Delete customer").
+- **Confirm** before anything costly or irreversible: a small dialog (368 px) naming the thing ("Delete customer
+  Jane Diaz?"), what happens ("This also deletes 3 invoices." "This can't be undone."), Cancel (focused) + a
+  destructive button repeating the verb ("Delete customer"). Something that can be undone (archive) gets the
+  accent button and a sentence of what it hides ("Archived products can't be sold.").
 - **Errors** say what failed and what to do ("The payment provider didn't answer. Try again in a minute.").
 
 ## 14. Notifications

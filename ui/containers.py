@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from django import forms
 from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.utils import NestedObjects, quote, unquote
+from django.contrib.admin.views.main import ChangeList
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.db import router, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
@@ -62,6 +63,7 @@ if TYPE_CHECKING:
     from django.utils.functional import Promise
 
 HEADER = "X-UI-Container"
+DRAWER_VAR = "drawer"  # the open drawer in the page's address (containers.js): the page's state, not a lookup
 KINDS = ("drawer", "dialog")
 EDIT_VAR, FIELDSET_VAR, QUICK_VAR = "_edit", "_fieldset", "_quick"
 # Our own query parameters: never initial data of an add form.
@@ -232,7 +234,7 @@ def form_sections(adminform: Any, *, add: bool) -> tuple[list[Locked], list[Sect
         collapse = "collapse" in classes.split()
         has_errors = any(form[b.name].errors for line in lines for b in line)
         sections.append(Section(fieldset.name, fieldset.description, lines, collapse,
-                                open=not collapse or not add or has_errors))  # fmt: skip
+                                open=not collapse or has_errors))  # fmt: skip
     return locked, sections, hidden, len(required) > 1
 
 
@@ -316,6 +318,33 @@ def inline_parts(inline_admin_formsets: Any) -> list[Inline]:
     return found
 
 
+def native_date_widget(widget: Any) -> Any:
+    """The browser's own date / time fields in place of Django's calendar widgets (Unfold's included), whose scripts
+    a container swapped in by htmx doesn't run; None for any other widget (a project's own stays)."""
+    from django.contrib.admin import widgets as admin_widgets  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.components.inputs import DateInput, SplitDateTimeInput, TimeInput  # noqa: PLC0415
+
+    attrs = {k: v for k, v in getattr(widget, "attrs", {}).items() if k in ("disabled", "readonly", "required")}
+    if isinstance(widget, admin_widgets.AdminSplitDateTime):
+        return SplitDateTimeInput(attrs)
+    if isinstance(widget, admin_widgets.AdminDateWidget):
+        return DateInput(attrs)
+    if isinstance(widget, admin_widgets.AdminTimeWidget):
+        return TimeInput(attrs)
+    return None
+
+
+def no_popups(widget: Any) -> None:
+    """In a container a relation's select has none of Django's popup windows (add / change / view / delete next to
+    it): the picker's "+ Add “<typed>”" adds in a dialog, and the record's own page is a click away."""
+    from django.contrib.admin.widgets import RelatedFieldWidgetWrapper  # noqa: PLC0415
+
+    if isinstance(widget, RelatedFieldWidgetWrapper):
+        widget.can_add_related = widget.can_change_related = False
+        widget.can_delete_related = widget.can_view_related = False
+
+
 def own_template(inline: Any) -> bool:
     """An inline that keeps its own template on the edit page: CSV copy and paste (its script loads with the page)."""
     return bool(getattr(inline, "display_copy_action", False) or getattr(inline, "display_paste_action", False))
@@ -361,13 +390,13 @@ def delete_blocked(model_admin: Any, request: HttpRequest, obj: Any) -> str:
     using = router.db_for_write(obj._meta.model)
     collector = NestedObjects(using=using, origin=obj)
     collector.collect([obj])
-    plural = capfirst(str(obj._meta.verbose_name_plural))
-    if collector.protected:
-        return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     if getattr(model_admin, "ui_archive_field", None):
         others = sum(len(objs) for model, objs in collector.model_objs.items() if model is not obj._meta.model)
-        if others:
+        if collector.protected or others:
+            plural = capfirst(str(obj._meta.verbose_name_plural))
             return _("%(names)s that are in use can only be archived.") % {"names": plural}
+    if collector.protected:
+        return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     return ""
 
 
@@ -403,6 +432,29 @@ def _admin_url(model_admin: Any, name: str, *args: Any) -> str:
         return ""
 
 
+class ContainerChangeListMixin:
+    """A change list that ignores the open drawer's `?drawer=`: it is no lookup (Django would answer `?e=1`, and the
+    drawer of a reloaded or shared link would never open) and it stays out of the list's own links (pages, sorting,
+    filters), which open no drawer."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.params.pop(DRAWER_VAR, None)  # the search form's hidden fields
+        self.filter_params.pop(DRAWER_VAR, None)  # get_query_string: pages, sorting, filters
+
+    params: dict[str, Any]
+    filter_params: dict[str, Any]
+
+    def get_filters_params(self, params: Any = None) -> Any:
+        found = super().get_filters_params(params)  # type: ignore[misc]
+        found.pop(DRAWER_VAR, None)  # not a lookup (read while __init__ runs)
+        return found
+
+
+class ContainerChangeList(ContainerChangeListMixin, ChangeList):
+    """Django's ChangeList, ignoring `?drawer=` (an admin without the theme's list)."""
+
+
 class UIContainersMixin:
     """The admin's add, change, delete and archive views as containers (this module's docstring)."""
 
@@ -412,6 +464,8 @@ class UIContainersMixin:
     ui_archive_field: ClassVar[str | None] = None
     # What archiving hides, in one sentence for the dialog ("Archived products can't be sold.").
     ui_archive_text: ClassVar[str | Promise | None] = None
+    # Dates and times in the browser's own fields (Django's calendar widgets need a page): False keeps Django's.
+    ui_native_dates: ClassVar[bool] = True
 
     model: Any
     opts: Any
@@ -504,6 +558,38 @@ class UIContainersMixin:
                 found[name] = value
         return found
 
+    def get_preserved_filters(self, request: HttpRequest) -> str:
+        """The list's filters a form takes back to it, without the drawer that list had open."""
+        from django.http import QueryDict  # noqa: PLC0415
+        from django.utils.http import urlencode  # noqa: PLC0415
+
+        preserved: str = super().get_preserved_filters(request)  # type: ignore[misc]
+        filters = QueryDict(preserved).get("_changelist_filters")
+        if not filters or DRAWER_VAR not in QueryDict(filters):
+            return preserved
+        kept = QueryDict(filters, mutable=True)
+        kept.pop(DRAWER_VAR)
+        return urlencode({"_changelist_filters": kept.urlencode()}) if kept else ""
+
+    def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)  # type: ignore[misc]
+        if formfield is not None and getattr(self, "ui_native_dates", True):
+            native = native_date_widget(formfield.widget)
+            if native is not None:
+                formfield.widget = native
+        if formfield is not None and container_of(request):
+            no_popups(formfield.widget)
+        return formfield
+
+    def get_formsets_with_inlines(self, request: HttpRequest, obj: Any = None) -> Any:
+        for formset, inline in super().get_formsets_with_inlines(request, obj):  # type: ignore[misc]
+            if getattr(self, "ui_native_dates", True):
+                for formfield in formset.form.base_fields.values():
+                    native = native_date_widget(formfield.widget)
+                    if native is not None:
+                        formfield.widget = native
+            yield formset, inline
+
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         form = super().get_form(request, obj, change=change, **kwargs)  # type: ignore[misc]
         if obj is None:
@@ -547,14 +633,18 @@ class UIContainersMixin:
 
     def _ui_scripts(self, request: HttpRequest, object_id: str | None = None) -> bool:
         """The form's widgets (or an inline's ordering) need scripts a swapped container doesn't run."""
+        own_form = getattr(self, "ui_add_form", None)
+        if own_form is not None and not object_id:
+            return bool(getattr(own_form(request=request).media, "_js", None))
         obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
         if object_id and obj is None:
             return False
-        form = self.get_form(request, obj, change=obj is not None)
-        if any(getattr(f.widget.media, "_js", None) for f in form.base_fields.values()):
-            return True
-        return any(getattr(inline, "ordering_field", None) or own_template(inline)
-                   for inline in self.get_inline_instances(request, obj))  # fmt: skip
+        forms_ = [self.get_form(request, obj, change=obj is not None)]
+        for formset, inline in self.get_formsets_with_inlines(request, obj):
+            if getattr(inline, "ordering_field", None) or own_template(inline):
+                return True
+            forms_.append(formset.form)
+        return any(getattr(f.widget.media, "_js", None) for form in forms_ for f in form.base_fields.values())
 
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], add: bool = False, change: bool = False,
@@ -621,11 +711,59 @@ class UIContainersMixin:
             "cancel": _admin_url(self, "change", quote(obj.pk)) if obj is not None else _admin_url(self, "changelist"),
         }
 
+    def _ui_add_own_form(self, request: HttpRequest) -> HttpResponse:
+        """An admin's own add form (`ui_add_form`, ui/admin.py) in its container: the same fields, preview and save;
+        once saved, the new record's page (or `ui_add_done` in the container). Without one, the page as before."""
+        kind = container_of(request)
+        if not kind:
+            return super()._ui_add_own_form(request)  # type: ignore[misc, no-any-return]
+        from django.core.exceptions import ValidationError  # noqa: PLC0415
+        from django.template.loader import render_to_string  # noqa: PLC0415
+
+        from superapp.apps.admin_portal.ui.admin import ADD_PREVIEW_VAR  # noqa: PLC0415
+
+        if not self.has_add_permission(request):  # type: ignore[attr-defined]
+            raise PermissionDenied
+        posted = request.method == "POST"
+        form = self.ui_add_form(request.POST if posted else None, request.FILES if posted else None,  # type: ignore[attr-defined]
+                                request=request)  # fmt: skip
+        preview = getattr(self, "ui_add_preview", None)
+        if posted and request.GET.get(ADD_PREVIEW_VAR) and preview:
+            return HttpResponse(render_to_string(preview, {"form": form}, request=request))
+        if posted and form.is_valid():
+            try:
+                obj = form.save()
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                done = getattr(self, "ui_add_done", None)
+                if done:
+                    context = {"obj": obj, "next": self.get_ui_add_next(request, obj),  # type: ignore[attr-defined]
+                               "add_url": request.get_full_path(), "done": done, "kind": kind}  # fmt: skip
+                    answer = TemplateResponse(request, "ui/containers/done.html", context)
+                    answer["HX-Trigger"] = "ui-added"  # the list behind redraws
+                    return answer
+                return go(self.get_ui_add_next(request, obj))  # type: ignore[attr-defined]
+        name = self.opts.verbose_name
+        bound = [field for field in form if not field.is_hidden]
+        context = {
+            "title": getattr(self, "ui_add_label", None) or capfirst(_("Add %(name)s") % {"name": name}),
+            "summary": getattr(self, "ui_add_summary", None),
+            "form": form, "fields": bound, "hidden": [field for field in form if field.is_hidden],
+            "mixed": len({bool(field.field.required) for field in bound}) > 1,
+            "errors": form.non_field_errors(), "kind": kind, "preview": preview,
+            "preview_url": f"{request.path}?{ADD_PREVIEW_VAR}=1",
+            "multipart": form.is_multipart(),
+        }  # fmt: skip
+        response = TemplateResponse(request, "ui/containers/own_form.html", context)
+        return invalid(response) if posted else response
+
     def render_delete_form(self, request: HttpRequest, context: dict[str, Any]) -> HttpResponse:
         obj = context.get("object")
         context["ui_impact"] = deleted_words(dict(context.get("model_count") or {}), self.opts.verbose_name_plural)
-        context["ui_blocked"] = delete_blocked(self, request, obj) if obj is not None and not (
-            context.get("perms_lacking") or context.get("protected")) else ""  # fmt: skip
+        # An archivable admin says "… can only be archived" for protected records too; others list what protects it.
+        asks = obj is not None and not context.get("perms_lacking") and (archive_field(self) or not context.get("protected"))
+        context["ui_blocked"] = delete_blocked(self, request, obj) if asks else ""
         context["ui_archive"] = _admin_url(self, "archive", quote(obj.pk)) if obj is not None and archive_field(self) else ""
         response: Any = super().render_delete_form(request, context)  # type: ignore[misc]
         if container_of(request):

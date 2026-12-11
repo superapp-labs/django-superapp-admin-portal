@@ -374,8 +374,11 @@ def ui_theme(context: Any) -> str:
 @register.filter
 def ui_keep_params(query: Any, drop: str = "q,p,look") -> list[tuple[str, str]]:
     """The query's (name, value) pairs except `drop` (comma-separated): the
-    hidden inputs that keep a list's state when its search changes."""
-    dropped = set(drop.split(","))
+    hidden inputs that keep a list's state when its search changes. The open
+    drawer (`?drawer=`, ui/containers.py) is the page's state, never kept."""
+    from superapp.apps.admin_portal.ui.containers import DRAWER_VAR  # noqa: PLC0415
+
+    dropped = {*drop.split(","), DRAWER_VAR}
     return [(name, value) for name, values in query.lists() if name not in dropped for value in values]
 
 

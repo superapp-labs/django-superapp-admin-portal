@@ -10,7 +10,7 @@ from .checkbox import CheckboxInput
 from .choice_cards import CheckboxCards, RadioCards
 from .color import ColorField, ColorInput
 from .currency import CurrencyAmountField, CurrencyAmountWidget, CurrencyInput, Money
-from .date import DateInput
+from .date import DateInput, SplitDateTimeInput, TimeInput
 from .date_range import DateRangeField, DateRangeWidget
 from .date_range_picker import DateRangePickerField, DateRangePickerWidget, date_range_picker, read_range
 from .file_drop import FileDropInput
@@ -47,10 +47,12 @@ __all__ = [
     "RadioCards",
     "SearchInput",
     "SegmentedControl",
+    "SplitDateTimeInput",
     "SelectInput",
     "SwitchInput",
     "TagsField",
     "TagsInput",
+    "TimeInput",
     "date_range_picker",
     "read_range",
 ]

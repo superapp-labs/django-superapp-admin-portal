@@ -73,10 +73,10 @@ for writing pages in it are in [themes/README.md](themes/README.md).
 
 ### Admin theme
 
-Every admin gets a new look on top of unfold: a sidebar and top bar with the search palette, lists
-with tabs, a filter sheet and a row menu, record pages as cards that edit in place, adding in a dialog over the
-list, toasts, and Roboto with inline SVG icons. It is unfold underneath: the same `ModelAdmin` options, actions,
-filters, inlines and widgets work, and nothing has to change in a project's admins.
+Every admin gets a new look on top of unfold: a sidebar and top bar with the search palette, lists with tabs, a
+filter sheet and a row menu, read-only record pages, adding and editing in a drawer over the page (sections and
+confirmations in small dialogs), toasts, and Roboto with inline SVG icons. It is unfold underneath: the same
+`ModelAdmin` options, actions, filters, inlines and widgets work, and nothing has to change in a project's admins.
 
 ![Items list](docs/screenshots/theme-list.png)
 **Lists**: saved views as count cards, filters as chips (and in a sheet), search, sortable columns, a "…" menu per
@@ -84,14 +84,19 @@ row (Open, the admin's row actions, Copy ID, History, Delete), a bulk bar while 
 844 results" with Previous / Next, and cards on a phone.
 
 ![Record page](docs/screenshots/theme-record.png)
-**Record pages**: the status and ID by the title; each fieldset is a module in read mode (Edit opens it in place,
-Save stores just that module), inlines are mini tables, and a summary rail on the right lists the record's details.
+**Record pages**: the status and ID by the title; each fieldset is a read-only module (its pencil edits just that
+fieldset in a dialog), inlines are mini tables, and a summary rail on the right lists the record's details.
 
-![Editing a card](docs/screenshots/theme-edit-card.png)
-**Editing**: unfold's and the component's widgets inside the card (here `secret_fields` and `MarkdownEditorWidget`).
+![Add drawer](docs/screenshots/theme-add-drawer.png)
+**Adding**: "Add …" opens the add form in a drawer from the right; once saved, the new record's page opens.
 
-![Add dialog](docs/screenshots/theme-add-dialog.png)
-**Add dialog**: "Add …" opens the add form over the list (a form whose widgets bring scripts opens as a page).
+![Edit drawer](docs/screenshots/theme-edit-drawer.png)
+**Editing**: "Edit" opens the whole form in the drawer, read-only fields as a locked strip, rarely needed sections
+collapsed, an inline's rows as summary rows whose own form swaps in (Back / Next). After "Update" the page shows the
+change. See "Drawers and dialogs" below.
+
+![Section dialog](docs/screenshots/theme-section-dialog.png)
+**One section**: a module's pencil edits that fieldset alone in a dialog.
 
 ![Dark theme](docs/screenshots/theme-list-dark.png)
 **Light, dark and system** themes, picked in the account menu at the bottom of the sidebar.
@@ -105,8 +110,48 @@ something it set up: a template of its own (`change_list_template`, `change_form
 a sortable list or inline (`ordering_field`), horizontal filters, `conditional_fields`, or an `add_view` of its own.
 An admin can also say it: `ui_list = False`, `ui_detail = False`, `ui_add_dialog = False` (or `True` to insist).
 More per-admin options (count cards with `ui_quick_filters`, `ui_summary`, `ui_empty_text`, `ui_status_column`,
-`ui_row_menu`, `ui_per_page_choices`, `ui_count_cache`, `ui_add_fields`, `ui_quick_look`, cards with
-`ui_card_templates`, the rail's `get_ui_details`, ...) are listed in the docstrings of `ui/admin.py`.
+`ui_row_menu`, `ui_per_page_choices`, `ui_count_cache`, `ui_add_fields`, `ui_quick_look`, modules with
+`ui_card_templates`, the rail's `get_ui_details`, ...) are listed in the docstrings of `ui/admin.py`; the drawer's
+in "Drawers and dialogs".
+
+### Drawers and dialogs
+
+Adding and editing happen in a container over the page, the way Stripe's dashboard does it (`ui/containers.py`;
+the look and the rules: [DESIGN_SYSTEM.md](themes/stripe/DESIGN_SYSTEM.md) §8 Form):
+
+- **Drawer** (from the right, full height, 673 px): "Add customer" from the list and "Edit customer" (the whole
+  form, `<change url>?_edit=1`). After adding, the new record's page opens; after editing, the drawer closes and the
+  page shows the change. The drawer is in the address (`?drawer=<path>`): a reload or a shared link reopens it, Back
+  closes it.
+- **Dialog** (centred, 496 px; 368 px for a confirmation): one fieldset (`<change url>?_fieldset=<slug of its
+  title>`, "Edit billing information"), a record added from a picker ("+ Add “Jane”": the related admin's add form,
+  pre-filled from what was typed, then selected), deleting ("Delete customer Ava Patel?", what goes with it) and
+  archiving.
+- Esc, ✕, the scrim or Back on a changed form ask before anything is lost; `⌘↵` saves. On a phone the drawer is a
+  full-screen sheet and the dialog a bottom sheet.
+
+Saving stays the admin's own: the add and change views, `save_model` / `save_related`, permissions, history and the
+audit trail, as on Django's pages. Without JavaScript (or in a new tab) every link opens the same form as a page. A
+form whose widgets need scripts of their own opens as a page too; dates and times use the browser's own fields so
+they don't.
+
+| Option | On | What it does |
+|---|---|---|
+| `ui_add_container` | the admin | Where "Add …" opens: `"drawer"` (default), `"dialog"` (a form of a few fields) or `"page"`. |
+| `ui_archive_field` | the admin | A field that archives instead of deleting (`"active"`, `"is_active"`, `"archived_at"`): adds Archive / Unarchive (`<app>_<model>_archive`); a record other records use can then only be archived. |
+| `ui_archive_text` | the admin | What archiving hides, one sentence for its dialog ("Archived products can't be sold."). |
+| `ui_native_dates` | the admin | `False` keeps Django's calendar widgets (the form then opens as a page). |
+| `ui_summary_fields` | an inline | What a row shows in the drawer: field names, a tuple for values on one line (`(("amount", "currency"), "interval")`). Default: the first two fields. |
+| `ui_inline_table` | an inline | `True`: an editable table instead of summary rows (rows of a few short fields). |
+
+Fieldsets are the form's sections; `classes=("collapse",)` makes one a closed "<Name> ▾" disclosure. A parent's "+"
+link to `<add url>?<field>=<pk>` locks that field to the parent.
+
+A page or view of your own opens in the same containers: give a link `data-ui-drawer` or `data-ui-dialog`
+(`data-ui-size="sm"`; `opens("dialog", "sm")` gives the attributes), answer the request that carries
+`X-UI-Container` with the frame (`{% component "ui/containers/frame.html" with title=… action=… submit=… %}`, the
+body inside) and the form's post with `saved()` (the page re-renders what changed), `created(obj)`, `go(url)` or
+the form again (`invalid(response)`, 422).
 
 **Pages of your own.** Subclass `ui.views.UIPage` (or `UIFormPage`, `UIModelPage`), set `title`, `template_name`
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a

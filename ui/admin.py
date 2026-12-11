@@ -32,6 +32,7 @@ from unfold.admin import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
 from superapp.apps.admin_portal.ui import policy
+from superapp.apps.admin_portal.ui.containers import ContainerChangeListMixin
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 from superapp.apps.admin_portal.ui.numbers import plain_number
 from superapp.apps.admin_portal.ui.pages import Action, Crumb, MenuItem, PageHeader
@@ -97,9 +98,10 @@ def per_page_choices(model_admin: Any) -> list[int]:
     return sorted(choices | {int(getattr(model_admin, "list_per_page", 100))})
 
 
-class UIChangeList(ChangeList):
+class UIChangeList(ContainerChangeListMixin, ChangeList):
     """Django's ChangeList plus the theme's URL state: rows per page
-    (`per`), the saved view (`view`) and the quick look (`look`)."""
+    (`per`), the saved view (`view`) and the quick look (`look`); the open drawer (`drawer`) is ignored
+    (ui/containers.py ContainerChangeListMixin)."""
 
     def __init__(self, request: HttpRequest, *args: Any, **kwargs: Any) -> None:
         # Django passes everything positionally (ModelAdmin.get_changelist_instance).
