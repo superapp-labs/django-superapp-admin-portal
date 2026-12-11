@@ -26,3 +26,28 @@
   .el-next-step { flex-wrap: wrap; }
   .el-next-step > .el-btn { margin-left: 40px; }
 }
+/* Banner parts (callout.html): the × of a dismissible banner, a promo banner (on --bg-sub, a link), the dark setup
+ * banner (setup_banner.html: --text behind --bg text, the icon in a circle, "Next up", Dismiss, "View all"). */
+@layer components {
+  .el-note-x { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin: -2px -6px -2px 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); cursor: pointer; }
+  .el-note-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+  .el-note-x:focus-visible { outline: none; box-shadow: var(--focus); }
+  .el-note.el-promo { background: var(--bg-sub); color: var(--text); }
+  .el-note.el-promo > .el-ic { color: var(--primary-text); }
+  .el-note-text > b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
+  .el-setup-banner {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: var(--r-card);
+    background: var(--text); color: var(--bg);
+  }
+  .el-setup-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 14%, transparent); }
+  .el-setup-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; }
+  .el-setup-text b { font-weight: 600; }
+  .el-setup-text span { color: color-mix(in srgb, var(--bg) 72%, var(--text)); }
+  .el-setup-text a { color: var(--bg); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .el-setup-acts { display: flex; align-items: center; gap: 16px; margin-left: auto; }
+  .el-setup-dismiss { padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--bg) 80%, var(--text)); font: inherit; font-weight: 500; cursor: pointer; }
+  .el-setup-dismiss:hover { color: var(--bg); text-decoration: underline; }
+  .el-setup-banner .el-btn { background: var(--bg); color: var(--text); box-shadow: none; }
+  .el-setup-banner .el-btn svg { color: currentColor; }
+  .el-setup-banner :is(a, button):focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; box-shadow: none; }
+}

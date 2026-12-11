@@ -93,6 +93,7 @@ class MenuItem:
     attrs: dict[str, str] = field(default_factory=dict)
     separator: bool = False
     hint: Text = ""
+    shortcut: str = ""  # its key, shown at the right ("⌘E")
     # A button in a form that POSTs to href (see Action.post).
     post: bool = False
     token: str = field(default="", repr=False)

@@ -1,7 +1,16 @@
-/* Menus (menu.html): the theme's popover, placed by Alpine's anchor. */
+/* Menus (menu.html; DESIGN_SYSTEM.md §9): the popover on --raised with --pop, radius 8, padding 4; items 32 px with a
+ * 16 px icon and the shortcut at the right in caption grey; destructive items in red at the end. It enters with a
+ * fade, 4 px from its button and a scale from .98 (160 ms) and leaves faster (100 ms); placed by Alpine's anchor. */
 @layer components {
   .el-menu { position: relative; display: inline-flex; }
-  .el-menu-pop { position: absolute; z-index: 85; }
+  .el-menu-pop { position: absolute; z-index: 85; animation: none; transform-origin: top right; }
   a.el-pop-opt { text-decoration: none; font-weight: 400; }
   .el-pop-opt:hover, .el-pop-opt:focus-visible { background: var(--bg-sub); outline: none; box-shadow: none; }
+  .el-pop-opt.danger:hover, .el-pop-opt.danger:focus-visible { background: var(--bad-bg); }
+  .el-opt-key { margin-left: auto; padding: 0 0 0 16px; border: 0; background: none; box-shadow: none; font-family: var(--font); font-size: 12px; line-height: 16px; color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .el-pop-enter { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+  .el-pop-leave { transition: opacity var(--dur-2) ease-in, transform var(--dur-2) ease-in; }
+  .el-pop-from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  @media (prefers-reduced-motion: reduce) { .el-pop-enter, .el-pop-leave { transition: none; } }
+  html[data-motion="reduced"] :is(.el-pop-enter, .el-pop-leave) { transition: none; }
 }

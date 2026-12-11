@@ -42,7 +42,7 @@ def project_name() -> str:
 TONES = {
     "ok": "ok", "success": "ok", "warn": "warn", "warning": "warn", "bad": "bad",
     "danger": "bad", "error": "bad", "info": "info", "neutral": "neutral", "brand": "brand",
-    "primary": "brand",
+    "primary": "brand", "urgent": "urgent", "positive": "ok", "negative": "bad",
 }  # fmt: skip
 
 
