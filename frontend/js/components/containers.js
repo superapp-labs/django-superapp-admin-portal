@@ -131,9 +131,9 @@ function closeButton(label) {
   button.setAttribute("aria-label", label);
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
-  for (const [k, v] of Object.entries({ width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "aria-hidden": "true" })) svg.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries({ width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.875, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, String(v));
   const path = document.createElementNS(NS, "path");
-  path.setAttribute("d", "M6 6l12 12M18 6 6 18");
+  path.setAttribute("d", "M18 6 6 18M6 6l12 12"); // Lucide's x (ui/icons.py)
   svg.append(path);
   button.append(svg);
   return button;

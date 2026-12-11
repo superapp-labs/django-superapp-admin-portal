@@ -28,7 +28,7 @@ from superapp.apps.admin_portal.ui.gallery_foundations import foundations
 from superapp.apps.admin_portal.ui.gallery_inputs import WIDE, inputs_form
 from superapp.apps.admin_portal.ui.admin import confirm_dialog
 from superapp.apps.admin_portal.ui.columns import COLUMNS_FIELD
-from superapp.apps.admin_portal.ui.icons import PATHS
+from superapp.apps.admin_portal.ui.icons import PATHS, stroke_for
 from superapp.apps.admin_portal.ui.pages import (
     Action,
     Choice,
@@ -431,6 +431,7 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
             now - dt.timedelta(days=95),
         ],
         "icons": sorted(PATHS),
+        "icon_sizes": [(size, stroke_for(size), round(stroke_for(size) * size / 24, 2)) for size in (12, 16, 20, 24)],
         "tones": ["ok", "warn", "bad", "info", "neutral", "brand"],
         "label_types": ["success", "warning", "danger", "info", "primary", ""],
         "dialog_url": f"{here}?part=dialog",
