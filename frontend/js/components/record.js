@@ -182,8 +182,9 @@ function typing(element) {
   return Boolean(element?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
+// A dialog, a drawer or a menu on screen (the page's own modal shells stay in the DOM, hidden).
 function layerOpen() {
-  return Boolean(document.querySelector('[aria-modal="true"]:not([hidden]), dialog[open], .el-pop:not([style*="display: none"])[role="menu"]'));
+  return [...document.querySelectorAll('[aria-modal="true"], dialog[open], [role="menu"]')].some(visible);
 }
 
 function visible(element) {
