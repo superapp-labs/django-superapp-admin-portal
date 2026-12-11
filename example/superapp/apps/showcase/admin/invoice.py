@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -31,6 +32,7 @@ from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui.editor import CatalogueItem, PreviewTab, ReviewOption, is_editor
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
 
+from .. import inputs
 from ..forms.invoice import InvoiceEditorForm, InvoiceLineForm
 from ..models import CreditNote, Invoice, InvoiceLine, InvoiceStatus, Price
 from ..models.money import ZERO
@@ -40,6 +42,8 @@ from .display import INVOICE_LABELS, id_cell, money_cell
 from .invoice_wizard import InvoiceStatusWizard
 
 CATALOGUE_SIZE = 8
+# Statuses whose invoice no longer changes at all (not even its memo or footer).
+CLOSED = (InvoiceStatus.PAID, InvoiceStatus.VOID)
 
 
 def past_due_q() -> Q:
@@ -51,15 +55,26 @@ class InvoiceLineInline(SuperAppTabularInline):
 
     model = InvoiceLine
     form = InvoiceLineForm
-    fields = ("description", "quantity", "unit_amount", "amount_cell")
-    readonly_fields = ("amount_cell",)
+    fields = ("description", "quantity", "price_cell", "amount_cell")
+    readonly_fields = ("price_cell", "amount_cell")
     extra = 0
     ui_line_fields = ("description", "quantity", "unit_amount")
 
+    def get_fields(self, request: HttpRequest, obj: Any = None) -> Any:
+        """The editor edits the price; the record page shows it with its currency."""
+        return self.ui_line_fields if is_editor(request) else self.fields
+
+    @display(description=_("Unit price"))
+    def price_cell(self, obj: InvoiceLine) -> str:
+        return self._money(obj, obj.unit_amount)
+
     @display(description=_("Amount"))
     def amount_cell(self, obj: InvoiceLine) -> str:
-        currency = obj.invoice.currency if obj.invoice_id else ""
-        return format_money(obj.amount, currency) if obj.pk else "-"
+        return self._money(obj, obj.amount)
+
+    @staticmethod
+    def _money(line: InvoiceLine, amount: Decimal) -> str:
+        return format_money(amount, line.invoice.currency) if line.pk else "-"
 
     def get_queryset(self, request: HttpRequest) -> Any:
         return super().get_queryset(request).select_related("invoice")
@@ -214,14 +229,22 @@ class InvoiceAdmin(SuperAppModelAdmin):
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         if is_editor(request):
             kwargs.setdefault("form", InvoiceEditorForm)
+        else:  # the memo and the footer edit in the drawer (a widget without scripts of its own)
+            kwargs.setdefault("widgets", {"memo": inputs.auto_textarea(), "footer": inputs.auto_textarea()})
         return super().get_form(request, obj, change=change, **kwargs)
 
     def get_readonly_fields(self, request: HttpRequest, obj: Invoice | None = None) -> Any:
         """Once finalised only the memo and the footer change (Stripe's "Edit the original invoice")."""
-        found = tuple(super().get_readonly_fields(request, obj))
+        found = (*super().get_readonly_fields(request, obj), "due_date", "status")  # set by the services only
         if obj is not None and not obj.is_draft:
-            found += ("customer", "currency", "days_until_due", "due_date", "status")
+            found += ("customer", "currency", "days_until_due")
+        if obj is not None and obj.status in CLOSED:
+            found += ("memo", "footer")
         return found
+
+    def has_delete_permission(self, request: HttpRequest, obj: Invoice | None = None) -> bool:
+        """Only a draft can be deleted; a finalised invoice is voided instead (it stays in the records)."""
+        return (obj is None or obj.is_draft) and super().has_delete_permission(request, obj)
 
     def get_formset_kwargs(self, request: HttpRequest, obj: Any, inline: Any, prefix: str) -> dict[str, Any]:
         kwargs: dict[str, Any] = super().get_formset_kwargs(request, obj, inline, prefix)
@@ -312,24 +335,45 @@ class InvoiceAdmin(SuperAppModelAdmin):
 
     # ------------------------------------------------------------------------------------------------ actions
     def get_object_actions(self, request: HttpRequest, obj: Invoice) -> list[Any]:
-        """By status (Stripe's): a draft is edited and reviewed; an open invoice is sent, paid, voided or credited."""
+        """By status, as Stripe's invoice page: a draft "Edit draft", "Send invoice" (the review, on "Finalise and
+        send"), "Delete draft invoice"; an open one "Edit invoice" (memo and footer), "Send invoice", the status
+        changes and "Issue a credit note"; a paid one "Edit invoice" disabled and the credit note; a void one only
+        "More actions"."""
+        from superapp.apps.admin_portal.ui.record_actions import ObjectAction, edit_url  # noqa: PLC0415
+
         actions = list(super().get_object_actions(request, obj))
+        edits = {edit_url(self, obj), self.editor_url(obj)}
+        edit = next((action for action in actions if action.url in edits), None)
+        actions = [action for action in actions if action is not edit]
+        if edit is not None and obj.status == InvoiceStatus.VOID:
+            edit = None
+        elif edit is not None and obj.status == InvoiceStatus.PAID:
+            edit = replace(edit, disabled_reason=_("A paid invoice can't be edited."))
+        elif edit is not None and not obj.is_draft:
+            edit = replace(edit, description=_("Update the memo or the footer on this invoice."))
+        first = [edit] if edit is not None else []
+        if obj.is_draft:
+            if self.has_change_permission(request, obj) and self.get_review_options(request, obj):
+                review = self.ui_editor_url("review", obj.pk) + "?mode=send"
+                first.append(ObjectAction(_("Send invoice"), review, container="dialog", size="lg", icon="mail"))
+            actions = [replace(action, label=_("Delete draft invoice")) if action.danger else action
+                       for action in actions]  # fmt: skip
+        actions = first + actions
         if not self.has_change_permission(request, obj):
             return actions
-        from superapp.apps.admin_portal.ui.record_actions import ObjectAction  # noqa: PLC0415
 
         status_group = _("Change invoice status")
         if obj.status in invoices.PAYABLE:
             actions.append(self.wizard_action(request, obj, "status", _("Mark as paid"), group=status_group,
-                                              answers={"mark__status": "paid"}))  # fmt: skip
+                                              icon="check_circle", answers={"mark__status": "paid"}))  # fmt: skip
             actions.append(self.wizard_action(request, obj, "status", _("Void invoice"), group=status_group,
-                                              answers={"mark__status": "void"}))  # fmt: skip
+                                              icon="cancel", answers={"mark__status": "void"}))  # fmt: skip
             if obj.status == InvoiceStatus.OPEN:
                 actions.append(self.wizard_action(request, obj, "status", _("Mark uncollectible"), group=status_group,
-                                                  answers={"mark__status": "uncollectible"}))  # fmt: skip
+                                                  icon="report", answers={"mark__status": "uncollectible"}))  # fmt: skip
         if obj.status in invoices.CREDITABLE:
             url = reverse("admin:showcase_invoice_credit_note", args=(obj.pk,))
-            actions.append(ObjectAction(_("Issue a credit note"), url, group=_("Issue credit"), icon="receipt"))
+            actions.append(ObjectAction(_("Issue a credit note"), url, group=_("Issue credit"), icon="receipt_long"))
         return actions
 
     def get_urls(self) -> list[Any]:

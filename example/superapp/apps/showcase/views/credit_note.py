@@ -72,8 +72,11 @@ def credit_note_view(model_admin: Any, request: HttpRequest, object_id: str) -> 
                 problems += error.messages
             else:
                 if form.cleaned_data["email"]:
+                    to = invoice.customer.email
                     record("showcase.credit_note_sent", request=request, obj=invoice,
-                           details={"number": note.number, "to": invoice.customer.email})  # fmt: skip
+                           details={"number": note.number, "to": to,
+                                    "summary": _("%(number)s emailed to %(email)s") % {"number": note.number,
+                                                                                       "email": to}})  # fmt: skip
                 return HttpResponseRedirect(back)
         problems += [str(e) for errors in form.errors.values() for e in errors]
         problems += [str(e) for f in items.forms for errors in f.errors.values() for e in errors]

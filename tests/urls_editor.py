@@ -71,6 +71,9 @@ class EditorGroupAdmin(SuperAppModelAdmin):
         obj.name = f"{obj.name} (reviewed{', loud' if mode == 'loud' else ''})"
         obj.save()
 
+    def get_editor_disabled_reason(self, request, obj):
+        return "A final group stays as it is." if obj.name.startswith("final") else None
+
     def duplicate_object(self, request, obj):
         return Group.objects.create(name=f"{obj.name} (copy {Group.objects.count() + 1})")
 
