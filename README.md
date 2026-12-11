@@ -7,6 +7,8 @@ audit trail. Every admin built on `SuperAppModelAdmin` gets all of it, with no c
 ![Payments list](docs/screenshots/theme-list.png)
 
 Python 3.13, Django 6.0, django-unfold 0.112 (exact pins in [requirements.txt](requirements.txt)).
+It needs the [email app](https://github.com/django-superapp/django-superapp-email) too: production mail goes through it.
+Settings › Mail is only a fallback: without a relay it prints mail to the log ([mail.py](settings_groups/mail.py)).
 What changed in each version: [Changelog](#changelog).
 
 ## Quick start
