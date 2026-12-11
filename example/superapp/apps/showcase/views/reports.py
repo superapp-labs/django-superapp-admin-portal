@@ -23,8 +23,8 @@ class ReportsPage(UIPage):
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        form = ReportsFilterForm(self.request.GET or None)
         start, end = ReportsFilterForm.default_period()
+        form = ReportsFilterForm(self.request.GET or None, initial={"period": (start, end), "group": "day"})
         group, customer = "day", ""
         if form.is_bound and form.is_valid():
             start, end = form.cleaned_data["start"], form.cleaned_data["end"]

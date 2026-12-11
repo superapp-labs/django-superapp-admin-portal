@@ -7,9 +7,9 @@ volume chart and the table of the period, with its totals.
 {% block page %}
 <form method="get" class="el-card el-card-pad" aria-label="{% trans 'Report filters' %}">
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div class="lg:col-span-2">{% include "showcase/includes/field.html" with field=form.period %}</div>
-        {% include "showcase/includes/field.html" with field=form.group %}
-        {% include "showcase/includes/field.html" with field=form.q %}
+        <div class="lg:col-span-2">{% include "showcase/includes/field.html" with field=form.period filter=1 %}</div>
+        {% include "showcase/includes/field.html" with field=form.group filter=1 %}
+        {% include "showcase/includes/field.html" with field=form.q filter=1 %}
     </div>
     <div class="el-row justify-end mt-4">
         <a class="el-btn el-btn-ghost" href="{% url 'admin:showcase_reports' %}">{% trans "Clear filters" %}</a>
@@ -36,7 +36,7 @@ volume chart and the table of the period, with its totals.
                     {% for row in report.rows %}
                         <tr>
                             <td class="el-nowrap">{{ row.bucket|short_day }}</td>
-                            <td class="el-right el-num">{{ row.count }}</td>
+                            <td class="el-right el-num">{{ row.count|floatformat:"0g" }}</td>
                             <td class="el-right el-num">{{ row.gross|money:report.currency }}</td>
                             <td class="el-right el-num el-muted">{{ row.refunded|money:report.currency }}</td>
                             <td class="el-right el-num el-muted">{{ row.fees|money:report.currency }}</td>
@@ -46,7 +46,7 @@ volume chart and the table of the period, with its totals.
                 </tbody>
                 <tfoot><tr>
                     <th scope="row">{% trans "Total" %}</th>
-                    <td class="el-right el-num el-strong">{{ report.totals.count }}</td>
+                    <td class="el-right el-num el-strong">{{ report.totals.count|floatformat:"0g" }}</td>
                     <td class="el-right el-num el-strong">{{ report.totals.gross|money:report.currency }}</td>
                     <td class="el-right el-num el-strong">{{ report.totals.refunded|money:report.currency }}</td>
                     <td class="el-right el-num el-strong">{{ report.totals.fees|money:report.currency }}</td>
