@@ -15,7 +15,7 @@
 @theme inline {
   --color-bg: var(--bg); --color-bg-sub: var(--bg-sub); --color-bg-sub2: var(--bg-sub2); --color-raised: var(--raised);
   --color-text: var(--text); --color-body: var(--text-body); --color-text-2: var(--text-2); --color-text-3: var(--text-3);
-  --color-border: var(--border); --color-border-strong: var(--border-strong);
+  --color-border: var(--border); --color-border-strong: var(--border-strong); --color-divider: var(--divider); --color-bg-inset: var(--bg-inset);
   --color-primary: var(--primary); --color-primary-hover: var(--primary-hover); --color-primary-text: var(--primary-text); --color-primary-soft: var(--primary-soft); --color-on-primary: var(--on-primary);
   --color-danger: var(--danger); --color-danger-hover: var(--danger-hover); --color-danger-text: var(--danger-text);
   --color-ok-bg: var(--ok-bg); --color-ok-fg: var(--ok-fg); --color-bad-bg: var(--bad-bg); --color-bad-fg: var(--bad-fg); --color-warn-bg: var(--warn-bg); --color-warn-fg: var(--warn-fg);

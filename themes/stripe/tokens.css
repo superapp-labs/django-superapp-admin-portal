@@ -9,6 +9,7 @@
   --text: #1A2C44; --text-body: #273951; --text-2: #3C4F69; --text-3: #50617A; --placeholder: #667691;
   /* Lines: dividers and cards, controls, a hovered control. */
   --border: #E1EAF3; --border-strong: #D4DEE9; --border-hover: #95A4BA;
+  --divider: var(--border); --bg-inset: var(--bg-sub); /* lines and the grey body inside a raised surface (a dialog) */
   /* The accent (themes/colors.py derives these from another colour when one is chosen). */
   --primary: #533AFD; --primary-hover: #4A30EE; --primary-pressed: #4E11E2; --primary-text: #533AFD;
   --primary-soft: #F4F2FD; --on-primary: #FFFFFF;
@@ -68,6 +69,7 @@
   --bg: #0E1726; --bg-sub: #16233A; --bg-sub2: #121D30; --raised: #131E31; --offset: #121D30;
   --text: #F1F5F9; --text-body: #D4DEE9; --text-2: #BAC8DA; --text-3: #95A4BA; --placeholder: #7D8BA4;
   --border: #22314A; --border-strong: #2D3E5A; --border-hover: #50617A;
+  --divider: var(--border); --bg-inset: var(--bg-sub);
   --primary: #675DFF; --primary-hover: #7A71FF; --primary-pressed: #533AFD; --primary-text: #A497FC;
   --primary-soft: #1F1A4D; --on-primary: #FFFFFF;
   --danger: #E61947; --danger-hover: #FA4A67; --danger-text: #FA7E91;

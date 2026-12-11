@@ -78,6 +78,7 @@ class AddTests(TestCase):
         self.assertIn("<span>Add group</span>", body)  # the primary repeats the title
         self.assertIn("data-dirty-guard", body)
         self.assertIn('<summary class="el-fdisc"><span>Access</span>', body)  # the collapsed fieldset
+        self.assertIn('<span class="el-ff-opt">Optional</span>', body)  # the phone's chip on an optional field
         self.assertNotIn("<details class=\"el-fsec el-fsec-disc\" open", body)  # closed on an add form
         self.assertNotIn("_continue", body)  # no "Save and continue" / "Save and add another"
         self.assertEqual(re.findall(r"\s(on[a-z]+)=[\"']", body), [])  # no inline handlers (CSP)
@@ -119,6 +120,7 @@ class AddTests(TestCase):
         url = _url("contenttype", "add") + "?_quick=shop"
         dialog = self.client.get(url, headers=DIALOG).content.decode()
         self.assertIn('value="shop"', dialog)  # the typed text in the first text field
+        self.assertRegex(dialog, r'<input[^>]*name="model"[^>]*data-autofocus')  # the cursor in the next one
         self.assertNotIn("data-inline=", dialog)
         response = self.client.post(url, {"app_label": "shop", "model": "basket"}, headers=DIALOG)
         made = ContentType.objects.get(app_label="shop", model="basket")
@@ -376,6 +378,13 @@ class GalleryContainerTests(TestCase):
         self.assertEqual(saved.status_code, 204)
         confirm = self.client.get(self.url + "?part=c-confirm", headers=DIALOG).content.decode()
         self.assertIn('data-ui-size="sm"', confirm)
+        self.assertIn('data-body="plain"', confirm)  # a short confirmation: white, no dividers
+
+    def test_a_dialog_of_fields_has_the_grey_body_and_option_cards(self):
+        body = self.client.get(self.url + "?part=c-dialog", headers=DIALOG).content.decode()
+        self.assertIn('data-body="sub"', body)
+        self.assertIn('<span class="el-choice-aside">€0.00</span>', body)
+        self.assertIn('class="el-choice-desc"', body)
 
 
 class WithoutDrawerFilterTests(SimpleTestCase):
