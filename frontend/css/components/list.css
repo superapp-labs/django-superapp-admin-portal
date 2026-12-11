@@ -14,7 +14,7 @@
   .el-vtabs { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px; margin: -2px; }
   .el-vtabs::-webkit-scrollbar { display: none; }
   .el-vtab {
-    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px;
+    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 12px;
     border: 0; border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 1px var(--border);
     color: var(--text); font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap;
     text-decoration: none; cursor: pointer; transition: box-shadow var(--dur-2) var(--ease-ui), opacity var(--dur-2) var(--ease-ui);
@@ -25,16 +25,16 @@
   .el-vtab[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text), var(--focus); }
   .el-vtab.is-own[draggable="true"] { cursor: grab; }
   .el-vtab.is-dragging { opacity: .45; cursor: grabbing; }
-  .el-vmore-btn { width: 36px; padding: 0; color: var(--text-2); }
+  .el-vmore-btn { width: 38px; padding: 0; color: var(--text-2); }
   .el-vsave-btn {
-    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 10px; border: 0;
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 10px; border: 0;
     border-radius: var(--r-card); background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary-text);
     font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
   }
   .el-vsave-btn:hover { background: var(--primary-soft); }
   .el-vsave-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary), var(--focus); }
   .el-vsave {
-    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 10px; border-radius: var(--r-card);
+    display: inline-flex; flex: none; align-items: center; gap: 4px; height: 38px; padding: 0 4px 0 10px; border-radius: var(--r-card);
     background: var(--raised); box-shadow: inset 0 0 0 2px var(--primary);
   }
   .el-vsave-input { width: 150px; min-width: 0; height: 30px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
@@ -108,8 +108,8 @@
   /* The toolbar: the search across, then Filter and Table settings (36 px, as the tabs). */
   .el-dt-toolbar { display: flex; align-items: center; gap: 8px; min-height: 36px; }
   .el-dt-search { position: relative; flex: 1 1 auto; min-width: 0; }
-  .el-dt-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
-  .el-dt-search .el-input { height: 36px; padding-left: 34px; padding-right: 36px; border-radius: var(--r-card); }
+  .el-dt-search > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .el-dt-search .el-input { height: 36px; padding-left: 38px; padding-right: 36px; border-radius: var(--r-card); }
   .el-dt-search input::-webkit-search-cancel-button { display: none; }
   .el-dt-search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
   .el-dt-search-x {
@@ -156,18 +156,25 @@
 
   /* The table: no frame of its own; header 12/16 600 in --text-3, rows --row-h with a divider. */
   .el-dt-results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  /* A table wider than its card scrolls sideways inside it, its scrollbar visible under the rows (Stripe). */
   .el-dt-scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+  .el-dt-scroll::-webkit-scrollbar { height: 10px; }
+  .el-dt-scroll::-webkit-scrollbar-track { background: transparent; }
+  .el-dt-scroll::-webkit-scrollbar-thumb { border: 2px solid var(--bg); border-radius: 6px; background: var(--border-strong); }
+  .el-dt-scroll::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+  @supports not selector(::-webkit-scrollbar) { .el-dt-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
   .el-dt-scroll.is-fit { overflow: visible; }
   .el-dt { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--text-body); font-size: 14px; line-height: 20px; }
   .el-dt thead th {
-    height: 32px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-3);
+    height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text);
     font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; vertical-align: middle;
   }
   .el-dt-scroll.is-fit .el-dt thead th { position: sticky; top: var(--top-h); z-index: 2; }
+  /* A sortable header: ⇅ on hover, ↑ / ↓ on the sorted one. */
   .el-dt-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: inherit; text-decoration: none; }
-  .el-dt-sort:hover, .el-dt th.is-sorted { color: var(--text); }
-  .el-dt-arrow { opacity: 0; transition: opacity var(--dur-2) var(--ease-ui); }
-  .el-dt-sort:hover .el-dt-arrow, .el-dt-sort:focus-visible .el-dt-arrow, .el-dt th.is-sorted .el-dt-arrow { opacity: 1; }
+  .el-dt-arrow { flex: none; color: var(--text-2); }
+  .el-dt-arrow.is-idle { opacity: 0; color: var(--text-3); transition: opacity var(--dur-2) var(--ease-ui); }
+  .el-dt-sort:hover .el-dt-arrow.is-idle, .el-dt-sort:focus-visible .el-dt-arrow.is-idle { opacity: 1; }
   .el-dt-sort:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
   .el-dt tbody > tr > :is(td, th) {
     height: var(--row-h); padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg);
@@ -181,13 +188,33 @@
   .el-dt .el-dt-link { color: inherit; font-weight: inherit; text-decoration: none; }
   .el-dt .el-dt-link:focus-visible { outline: none; box-shadow: none; }
   .el-dt tbody .el-dt-key { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .el-dt .el-dt-number { text-align: right; font-variant-numeric: tabular-nums; }
+  .el-dt :is(.el-dt-number, .is-num) { text-align: right; font-variant-numeric: tabular-nums; }
+  /* An amount: the value right-aligned, its currency code after it in a fixed width ("€1,200.00 EUR"). */
+  .el-dt tbody .is-num .el-muted { display: inline-block; min-width: 2.25em; color: var(--text-3); text-align: left; }
   .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
   .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
   .el-dt-empty { color: var(--text-3); }
-  .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0 0 0 12px; }
-  .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; transition: opacity var(--dur-2) var(--ease-ui); }
-  .el-dt-box .el-hit { min-width: 24px; min-height: 24px; }
+  /* The tick boxes: always there (Stripe), a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
+   * --border-strong border; ticked: the accent with a white check. */
+  .el-dt .el-dt-check { width: 48px; min-width: 48px; max-width: 48px; padding: 0; text-align: center; }
+  .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; vertical-align: middle; }
+  .el-dt-box .el-hit { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
+  .el-dt-box input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; display: block; width: 16px; min-width: 16px; height: 16px; margin: 0;
+    border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-sub) center / 12px 12px no-repeat;
+    box-shadow: none; cursor: pointer; transition: background-color var(--dur-1) var(--ease-ui), border-color var(--dur-1) var(--ease-ui);
+  }
+  .el-dt-box input[type="checkbox"]::after { content: none; display: none; }
+  .el-dt-box input[type="checkbox"]:hover { border-color: var(--border-hover); }
+  .el-dt-box input[type="checkbox"]:checked {
+    border-color: var(--primary); background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+  .el-dt-box input[type="checkbox"]:indeterminate {
+    border-color: var(--primary); background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  }
+  .el-dt-box input[type="checkbox"]:focus-visible { outline: none; box-shadow: var(--focus); }
   .el-dt .el-dt-menu { width: 48px; padding: 0 8px 0 4px; text-align: right; }
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
@@ -203,14 +230,9 @@
   /* The search's words in the rows (data_table.js markMatches). */
   .el-dt mark.el-hl { padding: 0 1px; border-radius: 2px; background: var(--warn-bg); color: inherit; }
   .el-dt-errors td { padding: 8px 12px; color: var(--danger-text); }
-  /* The tick boxes show on hover and once a row is ticked (always on touch screens). */
-  @media (hover: hover) {
-    .el-dt.has-check:not(.has-sel) tbody > tr:not(:hover) .el-dt-box:not(:focus-within),
-    .el-dt.has-check:not(.has-sel):not(:hover) thead .el-dt-box:not(:focus-within) { opacity: 0; }
-  }
   /* Scrolling sideways: the first column and the menu stay put, a soft shadow on the side that has more. */
   .el-dt :is(thead, tbody) .is-sticky { position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-start, 0) * 22%), transparent); }
-  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 40px; }
+  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 48px; }
   .el-dt.has-check :is(thead, tbody) .el-dt-check { position: sticky; left: 0; z-index: 1; }
   .el-dt :is(thead, tbody) .el-dt-menu { position: sticky; right: 0; z-index: 1; box-shadow: -6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-end, 0) * 22%), transparent); }
   .el-dt-scroll.is-fit .el-dt thead :is(.is-sticky, .el-dt-check, .el-dt-menu) { z-index: 3; }
@@ -231,11 +253,12 @@
   @media (prefers-reduced-motion: reduce) { .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th)::after { animation: none; background-image: none; } }
   html[data-motion="reduced"] .el-dt-results.is-loading .el-dt tbody > tr > :is(td, th)::after { animation: none; background-image: none; }
 
-  /* Pagination: "Viewing 1–20 of 844 results", Previous / Next. */
-  .el-dt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  /* Pagination: "‹ ›" then "1 – 20 of 844 results", under the table on the left. */
+  .el-dt-pager { display: flex; align-items: center; gap: 16px; }
   .el-dt-viewing { color: var(--text-2); font-size: 14px; line-height: 20px; }
-  .el-dt-viewing b { color: var(--text); font-weight: 600; }
-  .el-dt-pages { display: flex; gap: 8px; }
+  .el-dt-pages { display: flex; gap: 0; }
+  .el-dt-pg { width: 28px; height: 28px; color: var(--text-2); }
+  .el-dt-pg:disabled { color: var(--text-3); opacity: .5; }
   .el-dt-foot { color: var(--text-3); font-size: 13px; }
 
   /* Nothing matches the search or filters: Stripe's grey panel in the table's place, "Clear all" on the right. */
@@ -278,7 +301,7 @@
     .el-dt:not(.el-dt-mini) tbody > tr > :is(td, th) { display: none; height: auto; padding: 0; border: 0; background: transparent; white-space: normal; }
     .el-dt:not(.el-dt-mini) tbody > tr:hover > :is(td, th), .el-dt:not(.el-dt-mini) tbody > tr.sel > :is(td, th) { background: transparent; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role] { display: block; min-width: 0; }
-    .el-dt:not(.el-dt-mini) tbody > tr > [data-role="key"] { grid-row: 1; grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+    .el-dt:not(.el-dt-mini) tbody > tr > [data-role="key"] { grid-row: 1; grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; text-align: left; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role="status"] { grid-row: 1; grid-column: 2; text-align: right; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role="fact"] { grid-column: 1 / 3; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 13px; text-align: left; }
     .el-dt:not(.el-dt-mini) tbody > tr > .el-dt-menu { display: block; grid-row: 1; grid-column: 3; width: auto; padding: 0; position: static; box-shadow: none; }
@@ -371,17 +394,29 @@
     .el-search-btn .el-label-short { display: inline; }
   }
 
+  /* The import in its container (ui/admin/import_container.html): the steps' fields stacked. */
+  .el-imp-step { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
   /* The Export dialog (ui/admin/export_body.html): date range radios with their dates, the columns preset and its
    * grouped boxes. */
-  .el-xp { display: flex; flex-direction: column; gap: 20px; }
+  /* Stripe's export dialog (07): a white header and footer, each with a divider, the fields on --bg-sub. */
+  .el-cdialog .el-xp-c .el-c-head { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .el-xp-c .el-c-body { padding-top: 20px; padding-bottom: 24px; background: var(--bg-sub); }
+  .el-xp-c .el-c-foot { border-top-color: var(--border); }
+  .el-xp { display: flex; flex-direction: column; gap: 28px; }
   .el-xp-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
   .el-xp-legend { padding: 0 0 4px; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
   .el-xp-hint { margin-left: 4px; color: var(--text-3); font-weight: 400; }
+  .el-xp-zones { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .el-xp-zone { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-zone .el-radio { flex: none; }
   .el-xp-ranges { display: flex; flex-direction: column; gap: 0; }
-  .el-xp-radio { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding: 4px 0; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
-  .el-xp-radio .el-radio { flex: none; margin-top: 2px; }
-  .el-xp-radio-label { flex: none; min-width: 112px; }
-  .el-xp-dates { min-width: 0; color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-radio { display: grid; grid-template-columns: 16px minmax(0, 220px) minmax(0, 1fr); align-items: center; gap: 10px; min-height: 30px; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-radio .el-radio { flex: none; }
+  .el-xp-radio-label { min-width: 0; }
+  .el-xp-dates { min-width: 0; color: var(--text-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-names { color: var(--text); font-size: 14px; line-height: 21px; }
+  .el-xp-c .el-exchange-format .el-input, .el-xp-c .el-exchange-format select { background-color: var(--raised); }
   .el-xp-custom { padding: 4px 0 0 26px; }
   .el-xp-custom .el-drp-fields { flex-direction: row; gap: 8px; }
   .el-xp-preset { width: 240px; max-width: 100%; }
@@ -391,7 +426,7 @@
   .el-xp-colboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-left: 18px; }
   @media (max-width: 639.98px) {
     .el-xp-colboxes { grid-template-columns: minmax(0, 1fr); }
-    .el-xp-radio { min-height: 44px; align-items: center; }
-    .el-xp-radio .el-radio { margin-top: 0; }
+    .el-xp-radio { min-height: 44px; grid-template-columns: 16px minmax(0, 1fr) auto; }
+    .el-xp-zone { min-height: 44px; }
   }
 }

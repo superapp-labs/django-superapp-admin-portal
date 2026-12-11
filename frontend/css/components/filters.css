@@ -85,8 +85,11 @@
   .el-fpills-clear { margin-left: 4px; color: var(--primary-text); font-size: 13px; font-weight: 600; text-decoration: none; }
   .el-fpills-clear:hover { color: var(--primary-hover); text-decoration: underline; }
 
-  /* A phone: the popover is a sheet from the bottom. */
+  /* A phone: the popover is a sheet from the bottom over a dimmed page (the containers' scrim). */
+  .el-filter-scrim { display: none; }
   @media (max-width: 639.98px) {
+    .el-filter-scrim { position: fixed; inset: 0; z-index: 60; display: block; background: var(--scrim); }
+    .el-pop.el-filter-pop { z-index: 61; }
     .el-pop.el-filter-pop {
       position: fixed !important; inset: auto 0 0 0 !important; width: 100vw; max-width: 100vw; max-height: calc(100dvh - 48px);
       overflow-y: auto; border-radius: 16px 16px 0 0;

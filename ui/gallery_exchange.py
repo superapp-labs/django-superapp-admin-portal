@@ -101,6 +101,10 @@ def respond(request: HttpRequest, part: str) -> HttpResponse:
     formats = [format_class for format_class in FORMATS if format_class.is_available()]
     if part == "import-confirm":
         messages.success(request, _("Sample only: nothing was imported."))
+        if container_of(request):
+            from superapp.apps.admin_portal.ui.containers import go  # noqa: PLC0415
+
+            return go(f"{here}#g-exchange")
         return HttpResponseRedirect(f"{here}#g-exchange")
     if part == "export":
         form = LabelledExportForm(formats, resources_, data=request.POST or None)
@@ -130,6 +134,9 @@ def respond(request: HttpRequest, part: str) -> HttpResponse:
                 ],
                 "default_count": len(boxes) - 1,
                 "all_count": len(boxes),
+                "zones": list_export.zone_choices(request),
+                "columns_default": ", ".join(str(b.label) for b in boxes if not b.name.endswith("_site")),
+                "columns_all": ", ".join(str(b.label) for b in boxes),
             },
         }
         if container_of(request):
@@ -152,4 +159,6 @@ def respond(request: HttpRequest, part: str) -> HttpResponse:
                 number=5, field_specific_errors={_("Total"): [_("Enter a number.")]}, non_field_specific_errors=[]
             )
         ]
+    if container_of(request):
+        return TemplateResponse(request, "ui/admin/import_container.html", context)
     return TemplateResponse(request, "ui/admin/import_body.html", context)

@@ -358,7 +358,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 |---|---|
 | **Button** [Button] | primary (accent fill, `--ring-primary`), secondary (white, `--ring`), destructive (red fill), link. Sizes small 28 / medium 32 / large 40 px, radius 6, 14/20 600, icon 16 left. Pressed: `--press` shadow. Pending: spinner replaces the icon, disabled, label stays. Keyboard hint chip at the right (`N`). One primary per view. |
 | **Icon button** | 30-32 px square, secondary style in page headers (export, chart), bare in the top bar; always an `aria-label` and a tooltip. |
-| **Badge** [Badge] | 20 px tall, radius 4, 12/16 500, padding 2 × 6; positive / negative / warning (action optional) / urgent (action required) / info / neutral; optional trailing icon (✓ succeeded, ✕ failed, ⏱ pending). One per row. |
+| **Badge** [Badge] | Stripe's current chip: a tint with a 1 px border of the same family (neutral: `--bg-sub`, `--border-strong`, `--text-2`; positive: `--ok-bg`, `--ok-border`, `--ok-fg`; the same for negative, warning, info, brand; urgent: solid red), 20 px tall, radius 4, 12/16 500, padding 0 6; the word alone. A 12 px icon after the word only where an admin asks (`ui_status_icons`: ✓ positive, × negative, ⏱ neutral, ! warning; or per value, "Refunded ↩"). One per row. Everywhere a status shows: the list's status column, the record's header, Unfold's `@display(label=...)`, `{% pill %}` (`ui/status.py`). |
 | **Banner** [Banner] | default / caution / critical; icon, title 14 600, description, actions right, dismiss ×. Persistent, at the top of what it is about. A promo banner sits on `--bg-sub` with a lightbulb and a link ("Start free trial"). |
 | **Setup banner** | dark navy (`--text` as background) radius 8: icon in a circle, "3 steps remaining to set up Billing", "Next up: <link>", "Dismiss" link, "View all ›" white button. |
 | **Card / module** [PageModule] | title 16/24 700, optional subtitle, actions right (links or small buttons), body. No shadow; border only when it sits on white. |
@@ -398,7 +398,7 @@ Where each one is (the gallery shows them with their arguments):
 | Component | Template or class |
 |---|---|
 | Button, icon button | `{% component "unfold/components/button.html" with variant="primary\|default\|danger\|ghost\|link" size="sm\|lg" icon= icon_end= kbd= %}`; no text + `title=`: an icon button with its `aria-label` and tooltip. Classes `el-btn el-btn-primary\|-danger\|-ghost\|-link el-btn-sm\|-lg el-btn-icon`. |
-| Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. |
+| Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. A model's statuses: `@display(label={...})` (+ `ui_status_icons` on the admin). |
 | Banner | `ui/components/callout.html`: `tone="default\|caution\|critical\|info\|ok\|promo"`, `heading`, `text`, `action`, `dismiss=1`. |
 | Setup banner | `ui/components/setup_banner.html`: `title`, `next_label`, `next_href`, `all_href`, `dismiss`. |
 | Card / module | `unfold/components/card.html`; `.el-card` (`.el-card-head`, `.el-card-body`); cards on grey: `.el-offset`. |
@@ -430,26 +430,35 @@ Where each one is (the gallery shows them with their arguments):
   spinner), the matching words are marked in the rows, ✕ clears it.
 - **Table settings** (the sliders icon): "Wrap cells", the columns as boxes that apply at once and drag into another
   order (the first stays first), rows per page (`ui_per_page_choices`, with the list's own), "Reset to default"; per person.
-- **Header**: 12/16 600 `--text-3`, sentence case, no background, 1 px divider below, sortable columns show an arrow
-  on hover and when active. Sticky under the top bar on long lists.
+- **Header**: 36 px, 12/16 600 `--text`, sentence case, no background, 1 px divider below; a sortable column shows a
+  small ⇅ on hover and ↑ / ↓ when it is the sorted one. Sticky under the top bar on long lists.
 - **Rows**: 40 px (32 compact), 14/20, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
   record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
-- **Columns**: key column first (amount or name, 600, `tabular-nums`, currency code after in `--text-3`
-  "€24.00 EUR"), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
+- **Columns**: key column first (amount or name, 600, `tabular-nums`; an amount right-aligned with its currency code
+  after it in `--text-3`, "€24.00 EUR", also in the header: `is-num`), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
   on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
   Numbers right-aligned.
-- **Selection**: a checkbox column appears on hover and stays once one row is chosen; a dark bar floats at the
-  bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
-- **Pagination**: "Viewing **1–20** of **844** results" left, "Previous" "Next" small secondary buttons right
-  (disabled at the ends). Cursor-like: no page numbers. Rows per page in Table settings.
-- **Export** (a dialog, md): what it covers (the view's rows, with its search and filters) as the summary; the
-  format; the date range as radios that say their dates ("Last 7 days · 5 Dec 2026 → 11 Dec 2026", All, Custom
-  with the date range control); the columns: "Default (5)" (the visible ones), "All columns (12)" or "Custom"
-  (boxes grouped by the record's sections, each with "Select all"). Date-time columns are in UTC and say so
-  ("created (UTC)"); CSV streams.
-- **Horizontal overflow**: the table scrolls inside its card with inset edge shadows; the first column stays put.
+- **Selection**: a 48 px checkbox column, always there in the header (select all) and every row: a 16 px box, radius
+  4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
+  a dark bar floats at the bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
+- **Empty cells** show "—" (`get_empty_value_display`, unless the admin or its site chose another).
+- **Pagination** (Stripe's): under the table on the left, "‹ ›" (ghost 28 px buttons, disabled where there is no
+  previous or next page), then "1 – 20 of 844 results" in `--text-2`. Cursor-like: no page numbers. Rows per page in
+  Table settings.
+- **Export** (a dialog, md; Stripe's 07): a white header with a divider (the title, what it covers as the summary:
+  the view's rows, with its search and filters), the fields on `--bg-sub`, a white footer with a divider (Cancel,
+  Export ⌘↵). The fields: "Time zone" (the project's, "Europe/Berlin (UTC+01:00)", the default, or UTC; absent on a
+  project in UTC); the format; the date range as radios with their dates in `--text-2` ("Last 7 days  5 Dec–11 Dec",
+  the year only when not this one; All, Custom with the date range control); "Columns": a select "Default (5)" (the
+  visible ones) or "All columns (12)" with the column names as plain text under it, or "Custom" (boxes grouped by
+  the record's sections, each with "Select all"). Date-time columns are in the chosen zone and say so ("created
+  (UTC)"); CSV streams.
+- **Import** (a dialog, lg): step 1 the file (drop zone, format, template files, what goes in each column), step 2
+  the preview with Back and "Confirm import" in the same dialog; the file's problems come back in it (422).
+- **Horizontal overflow**: the table scrolls sideways inside its card, its scrollbar visible under the rows (before
+  the pagination), with inset edge shadows; the tick boxes and the first column stay put.
 - **States**: skeleton rows (8, bars of varied width) while loading; empty with no data → the empty state with the
   create action; empty because of a search, filters or a view → a grey panel (`--bg-sub`, radius 8) in the table's
   place: "No results" / "Try searching by ID, description or email." and "Clear all" (back to the view as saved),
@@ -470,15 +479,15 @@ Where each one is (the gallery shows them with their arguments):
 - `ui/list_views.py` (tabs, "+ Save as", rename / delete / order: POSTs to the list, the person's own views only),
   `ui/filters/` (`fields.py`: `DateFilter`, `NumberFilter`, `ChoicesFilter`, `BooleanFilter`, `TextFilter`,
   `RelatedFilter`, Django `FieldListFilter`s writing plain lookups; `popover.py`: what the popover and pills show),
-  `ui/columns.py` (Table settings: `ColumnChoice` hidden, order, wrap), `ui/list_export.py` (the export's range,
-  column groups, UTC, streamed CSV).
+  `ui/columns.py` (Table settings: `ColumnChoice` hidden, order, wrap), `ui/list_export.py` (the export's time
+  zone, range, column groups, streamed CSV).
 - `ui/table.py` `build(cl)`: `Table` of `Column` / `Row` / `Cell`, kinds `check`, `key`, `status`, `number`, `date`,
   `bool`, `text`; `short_date` (the language's DATETIME_FORMAT without this year), `row_menu` (Open, the admin's
   row actions, Copy ID, History, destructive last).
 - Templates `ui/admin/change_list.html` (partials `ui-views`, `ui-tools`, `ui-pills`, `ui-results`: a search, a
   filter or a tab swaps only the results, the rest out of band), `ui/list/` (`views.html`, `filter.html`,
   `filter_row.html`, `filter_field.html`, `pills.html`, `table_settings.html`), `results.html` (`table.el-dt` in
-  `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`), `bulk_bar.html`
+  `.el-dt-scroll`; the row's quick actions `.el-dt-quick`), `pager.html` (`.el-dt-pager`, `.el-dt-pg`, `.el-dt-viewing`), `bulk_bar.html`
   (`.el-dt-bulk`), `list_empty.html` (`.el-dt-noresults`, `.el-dt-empty-state`), `list_notice.html`,
   `export_container.html` / `export_form.html` / `export_body.html`; `ui/components/row_menu.html`.
 - `frontend/js/components/data_table.js`: `elDataList` (selection, bulk bar, skeleton after 150 ms, "Try again"),

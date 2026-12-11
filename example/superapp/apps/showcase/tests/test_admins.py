@@ -60,11 +60,13 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
         make_rows(9)
         self.assertEqual(counts(), few)
 
-    def test_payments_list_has_its_count_cards(self):
+    def test_payments_list_has_its_view_tabs(self):
         make_rows(1)
         response = self.client.get(reverse("admin:showcase_payment_changelist"))
         for label in ("Succeeded", "Refunded", "Uncaptured", "Failed"):
             self.assertContains(response, label)
+        self.assertContains(response, 'class="el-vtab')  # tabs without counts (Stripe), not count cards
+        self.assertNotContains(response, 'class="el-ccard')
 
 
 class PaymentActionTests(fixtures.FreshCache, TestCase):

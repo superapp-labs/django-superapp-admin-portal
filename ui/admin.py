@@ -374,6 +374,8 @@ class UIChangeListMixin:
                           one) to whoever may change it (True)
     ui_status_column      the list_display column that is the record's status (on a phone card and the
                           record's header); None: the first @display(label=...) column
+    ui_status_icons       False: the status badge is the word alone (Stripe's current look); True: an icon after
+                          it by tone (✓ ⨯ ⏱ !); {value: icon or ""}: chosen per value (ui/status.py)
     ui_live               seconds: the rows refresh themselves (not while rows are ticked)
     ui_default_view       the view shown when none is asked for (its id); "All" is ?view=all
     ui_all_tab            show the "All" tab (True); "last": after the quick filters
@@ -395,6 +397,7 @@ class UIChangeListMixin:
     ui_filters: ClassVar[bool] = True
     ui_export_date_field: ClassVar[str | None] = None
     ui_row_edit: ClassVar[bool] = True
+    ui_status_icons: ClassVar[bool | dict[str, str]] = False
     ui_add_label: ClassVar[str | Promise | None] = None
     ui_empty_text: ClassVar[str | Promise | None] = None
     ui_quick_look: ClassVar[str | None] = None
@@ -465,6 +468,13 @@ class UIChangeListMixin:
         from superapp.apps.admin_portal.ui.filters.fields import upgrade  # noqa: PLC0415
 
         return [upgrade(self.model, entry) for entry in found]
+
+    def get_empty_value_display(self) -> Any:
+        """An empty cell shows "—" (Stripe), unless the admin or its site chose otherwise than Django's "-"."""
+        from django.utils.safestring import mark_safe  # noqa: PLC0415
+
+        value = super().get_empty_value_display()  # type: ignore[misc]
+        return mark_safe("—") if str(value) == "-" else value
 
     def get_ui_export_date_field(self, request: HttpRequest) -> str:
         """The date the Export dialog's "Date range" filters by: `ui_export_date_field`, else the first date field in
@@ -567,12 +577,14 @@ class UIChangeListMixin:
     def _ui_exchange_items(self, request: HttpRequest) -> tuple[MenuItem | None, MenuItem | None]:
         """Import (a header icon button) and Export (in the toolbar; it covers this view: its search, filters and
         saved view), each for whoever may, in a dialog when the admin has them."""
+        from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
+
         found: list[MenuItem | None] = [None, None]
         if getattr(self, "has_import_permission", lambda r: False)(request):
             url = self._ui_url("import")
-            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=dialog_attrs(url) if self.ui_exchange_dialogs else {})
+            attrs = opens("dialog", "lg") if self.ui_exchange_dialogs else {}
+            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=attrs)
         if getattr(self, "has_export_permission", lambda r: False)(request):
-            from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
 
             params = request.GET.copy()
             for name in (PAGE_VAR, LOOK_VAR):

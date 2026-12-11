@@ -241,7 +241,7 @@ class ExchangePageTests(TestCase):
 
     def test_the_list_menu_opens_dialogs(self):
         body = self.client.get(reverse("exchange_test:auth_group_changelist")).content.decode()
-        self.assertIn('hx-get="/exchange-test/auth/group/import/"', body)
+        self.assertIn('href="/exchange-test/auth/group/import/" data-ui-dialog', body)  # a container
         self.assertIn('href="/exchange-test/auth/group/export/" data-ui-dialog', body)  # a container (ui/containers.py)
 
     def test_import_dialog_and_page(self):
@@ -258,6 +258,28 @@ class ExchangePageTests(TestCase):
         self.assertIn("<html", page.lower())
         self.assertIn("Import groups", page)
         self.assertIn('id="ui-import-form"', page)
+
+    def test_import_in_a_container(self):
+        url = reverse("exchange_test:auth_group_import")
+        step1 = self.client.get(url, headers=CONTAINER)
+        body = step1.content.decode()
+        self.assertIn("data-ui-frame", body)
+        self.assertIn('id="ui-import-form"', body)
+        self.assertIn('enctype="multipart/form-data"', body)
+        self.assertIn('hx-post="/exchange-test/auth/group/import/"', body)
+        upload = SimpleUploadedFile("groups.csv", b"id,name\n,Writers\n", content_type="text/csv")
+        preview = self.client.post(url, {"import_file": upload, "format": "0", "resource": "0"}, headers=CONTAINER)
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn('id="ui-import-confirm"', preview.content.decode())
+        self.assertIn("Confirm import", preview.content.decode())
+        confirm = preview.context["confirm_form"]
+        data = {name: confirm[name].value() for name in confirm.fields}
+        done = self.client.post(reverse("exchange_test:auth_group_process_import"), data, headers=CONTAINER)
+        self.assertEqual(done["HX-Redirect"], reverse("exchange_test:auth_group_changelist"))  # the list loads
+        self.assertTrue(Group.objects.filter(name="Writers").exists())
+        bad = self.client.post(url, {"format": "0", "resource": "0"}, headers=CONTAINER)
+        self.assertEqual(bad.status_code, 422)  # the form again, with its problem (containers.invalid)
+        self.assertIn('id="ui-import-form"', bad.content.decode())
 
     def test_export_dialog_and_page(self):
         dialog = self.client.get(reverse("exchange_test:auth_group_export"), headers=CONTAINER).content.decode()

@@ -573,10 +573,13 @@ left out with their problem. Confirm saves the rest, all of them or none.
 **A refused file** says why in plain words; nothing is stored.
 
 ![Export dialog](docs/screenshots/theme-export-dialog.png)
-**Export**, as Stripe's: the rows of the list as it is filtered and searched, a date range (radios that say their
-dates, or Custom with the date range control, on `ui_export_date_field`), and the columns: "Default" (the list's
-visible ones), "All columns" or "Custom" (grouped by the admin's fieldsets). Date-time columns are written in UTC and
-named so ("created (UTC)"); a CSV export streams, so a big one never sits in memory.
+**Export**, as Stripe's: the rows of the list as it is filtered and searched, the time zone (the project's
+`TIME_ZONE`, the default, or UTC; none to choose on a project in UTC), a date range (radios that say their dates, or
+Custom with the date range control, on `ui_export_date_field`), and the columns: "Default" (the list's visible ones)
+or "All columns", listed under the choice, or "Custom" (grouped by the admin's fieldsets). Date-time columns are
+written in the chosen zone and named so ("created (Europe/Berlin)", "created (UTC)"); a CSV export streams, so a big
+one never sits in memory. Over the theme's list, Import and Export open in a dialog (a container); their URLs still
+open as pages.
 
 `SuperAppModelAdmin` is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
 resource (`resource_classes = [OrderResource]`). On the theme's list "Import" and "Export" (icon buttons in its

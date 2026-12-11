@@ -1,12 +1,13 @@
 """What "Export" writes for the lists that export (django-import-export, README.md "Import and export")."""
 
+from django.utils.translation import gettext_lazy as _
 from import_export import fields, resources
 
 from .models import Customer, Payment
 
 
 class PaymentResource(resources.ModelResource):
-    customer_email = fields.Field(attribute="customer__email", column_name="customer_email", readonly=True)
+    customer_email = fields.Field(attribute="customer__email", column_name=_("Customer email"), readonly=True)
 
     class Meta:
         model = Payment
