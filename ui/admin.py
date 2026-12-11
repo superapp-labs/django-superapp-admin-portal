@@ -352,7 +352,8 @@ class UIChangeListMixin:
     ui_summary            one plain sentence under the title (or get_ui_summary)
     ui_quick_filters      [QuickFilter(id, label, q=Q(...))]: saved views whose condition is Python (tabs)
     ui_views              [(label, {lookup: value})]: saved views as plain query parameters; one without any is
-                          "All" (ui/list_views.py)
+                          "All"; a third item {"key": "paid", "more": True} names it in links / keeps it
+                          under "⋯" (ui/list_views.py)
     ui_view_counts        False: tabs without counts (Stripe); True: count cards for "All" and the quick filters
                           (one query), a review queue's look
     ui_count_cache        seconds the cards' counts are kept when counting is slow (30; 0: never)

@@ -8,7 +8,7 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 1. Pick the page template: **Overview**, **List**, **Detail**, **Settings** or **Form** (DESIGN_SYSTEM.md §8). A
    model admin already gets List, Detail and the add dialog from `SuperAppModelAdmin`; configure it rather than
-   writing templates (`list_display`, `ui_quick_filters`, `ui_summary`, `ui_card_templates`, ... in `ui/admin.py`).
+   writing templates (`list_display`, `ui_views`, `ui_summary`, `ui_card_templates`, ... in `ui/admin.py`).
 2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/` (names: DESIGN_SYSTEM.md
    §9), the form inputs and charts in `components/` (one row each with an example: `components/README.md`;
    DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
@@ -32,8 +32,10 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 ## Behaviour
 
 - Every list row opens its record (a real link in the first cell); every row has a "…" menu.
-- Filters are chips above the table, saved views are count cards, both kept in the URL; "Clear filters" appears
-  only while a filter is active. Filters that hide everything say so; they never offer "Add …".
+- A list's saved views are tabs (no counts; count cards only for a review queue), its filters live behind one
+  "Filter" button and show as pills above the table, all of it in the URL as plain Django lookups; "+ Save as" and
+  "Clear filters" appear only while something differs. Filters that hide everything say "No results" with "Clear
+  all"; they never offer "Add …".
 - Create and edit open in a drawer or dialog over the page; destructive actions confirm, naming the thing.
 - Results of a person's action are toasts ("Customer updated"); lasting conditions are banners; field errors sit
   under the field.
@@ -59,14 +61,19 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
 - Table: `list_display` (the first column is the key and the row's link; a `@display(label=...)` column is the
   status badge, or name it with `ui_status_column`), `list_select_related` (without it every foreign key shown is
   joined), `ui_row_menu` (the "…" menu, on), `actions_row` (its entries), `ui_per_page_choices` (20 / 50 / 100).
-- Above it: `ui_quick_filters` (saved views as count cards; `ui_count_cache` seconds when counting is slow),
-  `list_filter` (chips + the Filter sheet), `search_fields` (the placeholder names them, or
-  `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
+- Above it: `ui_views` (tabs of plain lookups: `[(_("Succeeded"), {"status__exact": "succeeded"})]`; a third item
+  `{"more": True}` keeps one under "⋯"), `ui_quick_filters` (tabs of a condition in Python), `ui_view_counts`
+  (count cards instead; `ui_count_cache` seconds when counting is slow), `list_filter` (bare field names get the
+  theme's filters; `ui_filters = False` keeps Django's), `search_fields` (the placeholder and "No results" name
+  them, or `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
+- Export: `resource_classes` and `ui_export_date_field` (the field its date range applies to; default the first date
+  field in `list_filter`, else `date_hierarchy`; `""` for none).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
 - Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
   `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one module each; class `ui-aside` puts one in the
   rail), inlines (modules with a mini table and "View all").
-- A link to a list filtered by a parent (`?customer__id__exact=12`) shows as a chip by itself; no filter needed.
+- A link to a list filtered by a parent (`?customer__id__exact=12`) shows as a pill by itself; no filter needed. A
+  link that names only a view (`?view=failed`) opens it with its lookups.
 
 ## Copy (DESIGN_SYSTEM.md §16)
 
@@ -98,7 +105,7 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
 
 ## Mobile
 
-Every screen works from 360 px wide: tables become cards, toolbars become search + a "Filters" sheet, dialogs become
+Every screen works from 360 px wide: tables become cards, toolbars become search + a "Filter" sheet, dialogs become
 sheets, touch targets 44 px, no hover-only controls, inputs 16 px font. Check it at 390 px before you're done.
 
 ## Done means

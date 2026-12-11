@@ -1,7 +1,8 @@
 """The list's Export dialog, Stripe's (README.md "Import and export"; DESIGN_SYSTEM.md §10 "Export"):
 
 - **Date range**: radios that say the dates they cover ("Last 7 days · 5 Dec 2026 → 11 Dec 2026"), and Custom with
-  the date range control, on the admin's `ui_export_date_field` (default: its `date_hierarchy`; none: no date range).
+  the date range control, on the admin's `get_ui_export_date_field` (`ui_export_date_field`, else the first date
+  field in list_filter, else `date_hierarchy`; none: no date range).
   The range is worked out on the server from the radio's key, on top of the list's search, filters and view.
 - **Columns**: "Default (N)" (the list's visible columns), "All columns (M)" or "Custom", whose boxes are grouped by
   the admin's fieldsets, each group with its own "Select all".
@@ -65,10 +66,10 @@ class ColumnGroup:
 
 
 def date_field(admin: Any, request: HttpRequest) -> str:
-    """The field an export's date range applies to ("" for none): `get_ui_export_date_field`, else the admin's
-    `date_hierarchy`, when it names a date or date-time field of the model."""
+    """The field an export's date range applies to ("" for none): the admin's `get_ui_export_date_field` (an admin
+    without the theme's list: its `date_hierarchy`), when it names a date or date-time field of the model."""
     getter = getattr(admin, "get_ui_export_date_field", None)
-    name = (getter(request) if getter else getattr(admin, "ui_export_date_field", None)) or admin.date_hierarchy
+    name = getter(request) if getter else admin.date_hierarchy
     if not name:
         return ""
     try:

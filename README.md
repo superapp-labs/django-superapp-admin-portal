@@ -79,9 +79,11 @@ list, toasts, and Roboto with inline SVG icons. It is unfold underneath: the sam
 filters, inlines and widgets work, and nothing has to change in a project's admins.
 
 ![Items list](docs/screenshots/theme-list.png)
-**Lists**: saved views as count cards, filters as chips (and in a sheet), search, sortable columns, a "…" menu per
-row (Open, the admin's row actions, Copy ID, History, Delete), a bulk bar while rows are ticked, "Viewing 1–20 of
-844 results" with Previous / Next, and cards on a phone.
+**Lists**, as Stripe's: saved views as tabs (the person's own ones too: "+ Save as"), one "Filter" button whose
+popover filters by each `list_filter` field and applied filters as pills, instant search, Table settings (columns,
+their order, wrapped cells, rows per page), sortable columns, "Edit" and a "…" menu per row (Open, the admin's row
+actions, Copy ID, History, Delete), a dark bar while rows are ticked, "Viewing 1–20 of 844 results" with Previous /
+Next, and cards on a phone.
 
 ![Record page](docs/screenshots/theme-record.png)
 **Record pages**: the status and ID by the title; each fieldset is a module in read mode (Edit opens it in place,
@@ -104,9 +106,36 @@ pages of your own (also the column chooser, the structured input, the diff view 
 something it set up: a template of its own (`change_list_template`, `change_form_template`, `add_form_template`),
 a sortable list or inline (`ordering_field`), horizontal filters, `conditional_fields`, or an `add_view` of its own.
 An admin can also say it: `ui_list = False`, `ui_detail = False`, `ui_add_dialog = False` (or `True` to insist).
-More per-admin options (count cards with `ui_quick_filters`, `ui_summary`, `ui_empty_text`, `ui_status_column`,
-`ui_row_menu`, `ui_per_page_choices`, `ui_count_cache`, `ui_add_fields`, `ui_quick_look`, cards with
-`ui_card_templates`, the rail's `get_ui_details`, ...) are listed in the docstrings of `ui/admin.py`.
+More per-admin options (`ui_summary`, `ui_empty_text`, `ui_status_column`, `ui_row_menu`, `ui_row_edit`,
+`ui_per_page_choices`, `ui_count_cache`, `ui_add_fields`, `ui_quick_look`, cards with `ui_card_templates`, the rail's
+`get_ui_details`, ...) are listed in the docstrings of `ui/admin.py`; the list's views and filters are below.
+
+**Views and filters on a list.** Saved views are tabs above the search; "All" first, then the admin's, then each
+person's own (`admin_portal.SavedView`: "+ Save as" keeps the search and filters shown, "⋯" renames, deletes, and
+the tabs drag into another order). The admin's are plain lookups or a condition in Python:
+
+```python
+class PaymentAdmin(SuperAppModelAdmin):
+    list_filter = ("created", "amount", "status", "customer")  # bare names: the theme's filters
+    ui_views = (
+        (_("All"), {}),
+        (_("Succeeded"), {"status__exact": "succeeded"}),
+        (_("Disputed"), {"status__exact": "disputed"}, {"key": "disputed", "more": True}),  # under "⋯"
+    )
+    ui_quick_filters = (QuickFilter("recent", _("Recent"), q=recent_q),)  # a tab of a condition in Python
+    ui_view_counts = False  # True: count cards with each view's count (a review queue) instead of tabs
+    ui_export_date_field = "created"  # the export's date range (default: the first date filter)
+```
+
+"Filter" opens a popover with each `list_filter` field: dates (in the last N days, equal, between, on or after,
+before or on), numbers (equal, between, greater, less), choices and Yes / No as boxes, foreign keys as a search of
+the related admin's records (its `search_fields`, queryset and view permission; names only for records the person may
+view), text (contains, is equal to). Each writes plain Django lookups into the address (`?status__in=a,b`,
+`?created__date__gte=2026-12-05`), which Django's ChangeList applies as usual, so a link, Back and a saved view all
+work. A bare field name and Django's own Date / Choices / Boolean / Related filters get the theme's
+(`ui.filters.DateFilter`, `NumberFilter`, `ChoicesFilter`, `BooleanFilter`, `TextFilter`, `RelatedFilter`, usable
+in `list_filter` as `("created", DateFilter)`); any other filter shows its own links or inputs in the popover.
+`ui_filters = False` keeps Django's filters for one admin. A link that names only a view (`?view=failed`) opens it.
 
 **Pages of your own.** Subclass `ui.views.UIPage` (or `UIFormPage`, `UIModelPage`), set `title`, `template_name`
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a
@@ -212,10 +241,12 @@ updating.
 
 ![Column chooser](docs/screenshots/theme-columns.png)
 
-Every admin list has "Columns" next to its search: a box per column, the choice saved per person and list
-(`admin_portal.ColumnChoice`). The first column (it opens the record), the `list_display_links` and `list_editable`
-columns and columns without a heading always stay. It is on the theme's list and on unfold's list (including
-django-import-export's, which draws its list inside it).
+Every admin list lets each person choose its columns, saved per person and list (`admin_portal.ColumnChoice`). On
+the theme's list it is "Table settings" (the sliders icon by the search): a box per column that applies at once, the
+columns dragged into another order (or Alt + ↑ / ↓), "Wrap cells", rows per page and "Reset to default"; on unfold's
+list (including django-import-export's, which draws its list inside it) "Columns" next to the search. The first column
+(it opens the record), the `list_display_links` and `list_editable` columns and columns without a heading always
+stay.
 
 ```python
 class OrderAdmin(SuperAppModelAdmin):
@@ -294,11 +325,14 @@ left out with their problem. Confirm saves the rest, all of them or none.
 **A refused file** says why in plain words; nothing is stored.
 
 ![Export dialog](docs/screenshots/theme-export-dialog.png)
-**Export**: the rows of the list as it is filtered and searched, the list's columns ticked, the other fields folded.
+**Export**, as Stripe's: the rows of the list as it is filtered and searched, a date range (radios that say their
+dates, or Custom with the date range control, on `ui_export_date_field`), and the columns: "Default" (the list's
+visible ones), "All columns" or "Custom" (grouped by the admin's fieldsets). Date-time columns are written in UTC and
+named so ("created (UTC)"); a CSV export streams, so a big one never sits in memory.
 
 `SuperAppModelAdmin` is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
-resource (`resource_classes = [OrderResource]`). On the theme's list "Import" and "Export" in the list's "…" menu open
-as dialogs over it; each step is also a page of its own (`/<admin>/<app>/<model>/import/`, `.../export/`), which is
+resource (`resource_classes = [OrderResource]`). On the theme's list "Import" and "Export" (icon buttons in its
+header) open as dialogs over it (Export as a container: `data-ui-dialog`, ui/containers.py); each step is also a page of its own (`/<admin>/<app>/<model>/import/`, `.../export/`), which is
 what opens without JavaScript. An admin on unfold's list (see "Which page an admin gets") or with an
 `import_template_name` / `export_template_name` of its own keeps django-import-export's pages, with the formats,
 limits, storage, permissions and audit below all the same. `ui_exchange_dialogs = False` keeps them for one admin.
