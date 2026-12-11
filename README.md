@@ -75,8 +75,8 @@ for writing pages in it are in [themes/README.md](themes/README.md).
 
 Every admin gets a new look on top of unfold: a sidebar and top bar with the search palette, lists with tabs, a
 filter sheet and a row menu, read-only record pages, adding and editing in a drawer over the page (sections and
-confirmations in small dialogs), toasts, and Roboto with inline SVG icons. It is unfold underneath: the same
-`ModelAdmin` options, actions, filters, inlines and widgets work, and nothing has to change in a project's admins.
+confirmations in small dialogs), toasts, and Roboto with inline SVG icons (Lucide's). It is unfold underneath: the
+same `ModelAdmin` options, actions, filters, inlines and widgets work, and nothing has to change in a project's admins.
 
 ![Items list](docs/screenshots/theme-list.png)
 **Lists**, as Stripe's: saved views as tabs (the person's own ones too: "+ Save as"), one "Filter" button whose
@@ -356,6 +356,9 @@ tarball against the registry's integrity hash and records the new SHA-256:
 | `theme/vendor/htmx.min.js` | htmx.org 2.0.11 | 0BSD |
 | `theme/vendor/alpine.min.js` | @alpinejs/csp 3.17.6 | MIT |
 | `theme/fonts/*.woff2` | @fontsource/roboto, roboto-mono 5.3.1 | OFL-1.1 |
+
+The icons are drawn inline, not shipped as files: their shapes in `ui/icons.py` are Lucide's (lucide-static 1.89.0,
+ISC, the Feather-derived ones also MIT), with the licence in `ui/icons_LICENSE.txt` (DESIGN_SYSTEM.md §4 "Icons").
 
 `manage.py check` reports a template or static stylesheet of any installed app that loads a script, stylesheet,
 font or image from another host (`admin_portal.E003`, `offline_assets.py`; links people click are fine), and
