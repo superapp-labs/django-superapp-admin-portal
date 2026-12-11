@@ -480,4 +480,4 @@ def copy_id_item(pk: Any) -> MenuItem:
     """"Copy ID": copies the record's key (js/components/copy.js)."""
     from superapp.apps.admin_portal.ui.pages import MenuItem  # noqa: PLC0415
 
-    return MenuItem(_("Copy ID"), icon="copy", hint=str(pk), attrs={"data-copy": str(pk), "data-copied": _("Copied")})
+    return MenuItem(_("Copy ID"), icon="clipboard", hint=str(pk), attrs={"data-copy": str(pk), "data-copied": _("Copied")})

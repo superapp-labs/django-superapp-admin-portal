@@ -297,7 +297,7 @@ MATERIAL: Final[dict[str, str]] = {
     "close_small": "x",
     "compress": "fold",
     "computer": "monitor",
-    "content_copy": "copy",
+    "content_copy": "clipboard",
     "dark_mode": "moon",
     "dashboard": "home",
     "data_object": "braces",

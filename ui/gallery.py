@@ -391,7 +391,7 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
         "menu_items": [
             MenuItem(_("Import"), href=here, icon="upload", shortcut="I"),
             MenuItem(_("Export"), href=here, icon="download", shortcut="E"),
-            MenuItem(_("Copy ID"), icon="copy", hint="INV-2026-0042"),
+            MenuItem(_("Copy ID"), icon="clipboard", hint="INV-2026-0042"),
             MenuItem(separator=True),
             MenuItem(_("Cancel the order"), icon="trash", danger=True),
         ],

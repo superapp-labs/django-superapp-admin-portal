@@ -285,7 +285,7 @@ def row_menu(model_admin: Any, request: HttpRequest, obj: Any) -> list[MenuSecti
     top = [ObjectAction(_("Open"), opened, icon="arrow")] if opened else []
     top += [action for action in actions if action.group is None and not action.danger]
     sections = _sections(actions, top)
-    copy = ObjectAction(_("Copy ID"), "", icon="copy", description=str(obj.pk),
+    copy = ObjectAction(_("Copy ID"), "", icon="clipboard", description=str(obj.pk),
                         attrs={"data-copy": str(obj.pk), "data-copied": _("Copied")})  # fmt: skip
     at = len(sections) - 1 if sections and sections[-1].actions[0].danger else len(sections)
     sections.insert(at, MenuSection(None, [copy]))
