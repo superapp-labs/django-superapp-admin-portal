@@ -2,7 +2,10 @@
 
 UserPreference   one row per person: theme, table density, motion and language; blank = not chosen (the browser's
                  or the project's default applies). Saved by the account menu (ui/preferences.py).
-ColumnChoice     the columns a person hid in one admin list (ui/model_admin.py), one row per person and list.
+ColumnChoice     one person's table settings of one admin list (ui/columns.py): the columns they hid, the order they
+                 put them in, wrapped cells; one row per person and list.
+SavedView        a list's view a person saved ("+ Save as": its search and filters as a query string), shown as a tab
+                 (ui/list_views.py); their own only, in the order they dragged them to.
 ExchangeUpload   an import's file between its preview and Confirm (ui/upload_store.py), removed by Confirm or once
                  it expired.
 """
@@ -80,6 +83,9 @@ class ColumnChoice(models.Model):
     # The list, e.g. "shop.order" (the model's label).
     page = models.CharField(_("list"), max_length=100)
     hidden = models.JSONField(_("hidden columns"), default=list, blank=True)
+    # Column names in the person's order (the first column stays first; names not here keep the admin's order).
+    order = models.JSONField(_("column order"), default=list, blank=True)
+    wrap = models.BooleanField(_("wrap cells"), default=False)
     updated_at = models.DateTimeField(_("last changed"), auto_now=True)
 
     class Meta:
@@ -91,6 +97,32 @@ class ColumnChoice(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} {self.page}"
+
+
+class SavedView(models.Model):
+    """A view of one admin list that one person saved: its query string (search and filters, applied through the
+    list's own ChangeList, as if typed in the address bar) and the list's own view it started from."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name=_("user")
+    )
+    # The list, e.g. "shop.order" (the model's label), as ColumnChoice.page.
+    page = models.CharField(_("list"), max_length=100)
+    name = models.CharField(_("name"), max_length=60)
+    query = models.TextField(_("query"), blank=True, max_length=2000)
+    # The id of the list's own view (QuickFilter) it was saved from, "" for none.
+    base = models.CharField(_("based on"), max_length=60, blank=True)
+    position = models.PositiveIntegerField(_("position"), default=0)
+    created_at = models.DateTimeField(_("created"), default=timezone.now)
+
+    class Meta:
+        verbose_name = _("saved view")
+        verbose_name_plural = _("saved views")
+        ordering = ("position", "pk")
+        indexes: ClassVar[list[models.Index]] = [models.Index(fields=["user", "page"], name="admin_portal_views_by_list")]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class ExchangeUpload(models.Model):

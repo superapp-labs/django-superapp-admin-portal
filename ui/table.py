@@ -94,6 +94,7 @@ class Row:
     menu: list[MenuItem] = field(default_factory=list)
     errors: Any = None  # list_editable: the row form's errors that belong to no field
     label: str = ""  # the record's name, for the "…" menu's label
+    edit: str = ""  # its change view, for the hovered row's "Edit" (ui_row_edit), for whoever may change it
 
 
 @dataclass
@@ -357,9 +358,19 @@ def build(cl: ChangeList) -> Table:
                 menu=row_menu(cl, request, result) if request is not None else [],
                 errors=form.non_field_errors() if form is not None else None,
                 label=str(result),
+                edit=row_edit(cl, request, result, url),
             )
         )
     return Table(columns=columns, rows=rows, hidden_fields=list(result_hidden_fields(cl)))
+
+
+def row_edit(cl: ChangeList, request: HttpRequest | None, instance: Any, url: str) -> str:
+    """The hovered row's "Edit": the record's change view (R1's drawer opens it over the list), for whoever may
+    change the record; "" otherwise or with `ui_row_edit = False`."""
+    admin = cl.model_admin
+    if not url or request is None or cl.is_popup or not getattr(admin, "ui_row_edit", True) or cl.list_editable:
+        return ""
+    return url if admin.has_change_permission(request, instance) else ""
 
 
 def row_menu(cl: ChangeList, request: HttpRequest | None, instance: Any) -> list[MenuItem]:

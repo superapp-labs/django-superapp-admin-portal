@@ -1,6 +1,7 @@
-"""The theme's list page (themes/stripe/DESIGN_SYSTEM.md §10, ui/admin.py, ui/table.py): saved views as count cards
-counted in one query and cached safely, filter chips read from the URL, the empty and filtered-empty states, the
-pagination, the table's column kinds and dates, and a query count that doesn't grow with the rows."""
+"""The theme's list page (themes/stripe/DESIGN_SYSTEM.md §10, ui/admin.py, ui/table.py): count cards (ui_view_counts)
+counted in one query and cached safely, filters and pills read from the URL, the empty and "No results" states, the
+pagination, the table's column kinds and dates, and a query count that doesn't grow with the rows. Saved views as
+tabs, the Filter popover's filters and Table settings: test_ui_list_views.py."""
 
 import datetime as dt
 from unittest import mock
@@ -48,7 +49,7 @@ class CountCardTests(TestCase):
         cl = self._changelist()
         with CaptureQueriesContext(connection) as queries:
             cards = cl.ui_views()
-        self.assertEqual(len(queries), 1)
+        self.assertEqual(len(queries), 2, [q["sql"][:120] for q in queries])  # the person's saved views, every count
         self.assertEqual([(card["label"], card["count"]) for card in cards], [("All", 4), ("Editors", 2), ("Readers", 1)])
 
     def test_the_counts_follow_the_search(self):
@@ -66,7 +67,7 @@ class CountCardTests(TestCase):
         self.assertEqual(editors[0]["count"], 2)
         self.assertEqual(readers[0]["count"], 1)
         self.assertEqual(cached[0]["count"], 2)
-        self.assertEqual(len(queries), 0)  # from the cache, under its own scope's key
+        self.assertEqual(len(queries), 1)  # the person's saved views; the counts from the cache, under their scope's key
 
     def test_fast_counts_are_not_cached(self):
         self._changelist().ui_views()
@@ -126,18 +127,19 @@ class ListPageTests(TestCase):
     def _groups(self, count, prefix="Editor"):
         Group.objects.bulk_create(Group(name=f"{prefix} {index:03d}") for index in range(count))
 
-    def test_chips_read_their_state_from_the_url(self):
+    def test_filters_and_pills_read_their_state_from_the_url(self):
         self._groups(2)
-        idle = self._get().context["cl"].ui_filter_chips()
-        self.assertEqual([(chip["title"], chip["active"]) for chip in idle], [("Name", False)])
-        self.assertIn("?name=Editor+000", [choice["href"] for choice in idle[0]["choices"]])
-        response = self._get("?name=Editor+001&p=2")
-        chip = response.context["cl"].ui_filter_chips()[0]
-        self.assertTrue(chip["active"])
-        self.assertEqual(chip["value"], "Editor 001")
-        self.assertNotIn("name=", chip["remove"])  # × drops the filter (and the page)
-        self.assertNotIn("p=", chip["remove"])
-        self.assertTrue(all("p=" not in choice["href"] for choice in chip["choices"]))
+        idle = self._get().context["cl"]
+        self.assertEqual([(item.title, item.kind, item.active) for item in idle.ui_filters()], [("Name", "text", False)])
+        self.assertEqual(idle.ui_pills(), [])
+        response = self._get("?name__icontains=Editor+001&p=2")
+        cl = response.context["cl"]
+        pill = cl.ui_pills()[0]
+        self.assertEqual((pill.title, pill.value), ("Name", "contains “Editor 001”"))
+        self.assertNotIn("name__icontains", pill.remove)  # ⊗ drops the filter (and the page)
+        self.assertNotIn("p=", pill.remove)
+        self.assertEqual(cl.result_count, 1)
+        self.assertContains(response, "1 filter")
         self.assertContains(response, "Clear filters")
         self.assertNotContains(self._get(), "Clear filters")
 
@@ -152,9 +154,10 @@ class ListPageTests(TestCase):
     def test_a_filtered_empty_list_never_offers_the_add_action(self):
         self._groups(3)
         response = self._get("?q=nothing-like-this")
-        empty = response.content.decode().split('id="empty-state"')[1].split("</div>\n")[0]
-        self.assertIn("No results match these filters.", empty)
-        self.assertIn("Clear filters", empty)
+        empty = response.content.decode().split('id="empty-state"')[1].split("</a>\n</div>")[0]
+        self.assertIn("No results", empty)
+        self.assertIn("Try searching by name.", empty)
+        self.assertIn("Clear all", empty)
         self.assertNotIn("data-ui-primary", empty)
 
     def test_pagination_says_what_is_shown(self):
@@ -173,7 +176,7 @@ class ListPageTests(TestCase):
         response = self.client.get(self.url, {"q": "Editor"}, headers={"HX-Request": "true", "HX-Target": "ui-results"})
         body = response.content.decode()
         self.assertTrue(body.lstrip().startswith('<div id="ui-results"'))
-        for part in ("ui-views", "ui-chips", "ui-tools"):
+        for part in ("ui-views", "ui-tools", "ui-pills"):
             self.assertIn(f'id="{part}"', body)  # out of band, to follow the new state
         self.assertNotIn("<html", body)
 
@@ -283,7 +286,8 @@ class GalleryTests(TestCase):
         response = self.client.get(reverse("admin:ui_gallery"))
         self.assertContains(response, 'id="g-data"')
         self.assertContains(response, "Viewing <b>1–20</b> of <b>844</b> results")
-        self.assertContains(response, "No results match these filters.")
+        self.assertContains(response, "No results")
+        self.assertContains(response, "Try searching by name, email or ID.")
         self.assertNotContains(response, 'id="result_list"')  # its sample tables have their own IDs
 
 
@@ -306,26 +310,26 @@ class LookupChipTests(TestCase):
     def test_a_related_record_by_name_with_a_remove_link(self):
         boss = _user("boss", is_staff=True, is_superuser=True)
         response, cl = self._chips(boss, f"user__id__exact={self.owner.pk}&p=1")
-        chip = cl.ui_filter_chips()[0]
-        self.assertEqual((chip["title"], chip["value"], chip["fixed"]), ("User", str(self.owner), True))
-        self.assertNotIn("user__id__exact", chip["remove"])
+        pill = cl.ui_pills()[0]
+        self.assertEqual((pill.title, pill.value, pill.fixed), ("User", str(self.owner), True))
+        self.assertNotIn("user__id__exact", pill.remove)
         self.assertNotIn("user__id__exact", cl.ui_clear_filters())
         self.assertTrue(cl.ui_filtered())
-        self.assertEqual(cl.ui_sheet_chips(), [])  # the Filter button doesn't count it
+        self.assertEqual([item for item in cl.ui_filters() if item.active], [])  # no filter of the list covers it
         self.assertContains(response, "Clear filters")
-        self.assertContains(response, f'<span class="el-fchip-value">{self.owner}</span>', html=False)
+        self.assertContains(response, f'<span class="el-fpill-value">{self.owner}</span>', html=False)
 
     def test_a_record_the_person_may_not_view_shows_the_value_as_typed(self):
         reader = _user("reader", is_staff=True)
         reader.user_permissions.add(Permission.objects.get(codename="view_logentry"))
         _, cl = self._chips(get_user_model().objects.get(pk=reader.pk), f"user__id__exact={self.owner.pk}")
-        chip = cl.ui_filter_chips()[0]
-        self.assertEqual((chip["title"], chip["value"]), ("User", str(self.owner.pk)))
+        pill = cl.ui_pills()[0]
+        self.assertEqual((pill.title, pill.value), ("User", str(self.owner.pk)))
 
     def test_choices_and_operators_in_words(self):
         boss = _user("chief", is_staff=True, is_superuser=True)
         _, cl = self._chips(boss, "action_flag__exact=1&object_id__gte=1")
-        found = {chip["title"]: chip["value"] for chip in cl.ui_filter_chips() if chip.get("fixed")}
+        found = {pill.title: pill.value for pill in cl.ui_pills() if pill.fixed}
         self.assertEqual(found, {"Action flag": "Addition", "Object id": "≥ 1"})
 
 

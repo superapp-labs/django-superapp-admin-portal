@@ -2,22 +2,26 @@
 theme's list page for every ModelAdmin unless `ui_list = False`.
 
 Django keeps doing the work (search_fields, list_filter, ordering, actions,
-permissions, site scoping through the admin's queryset); the theme adds the
-page header with the add button (`N`), saved views as count cards
-(`ui_quick_filters`, every count in one query, cached when counting is slow),
-each list filter as a chip above the table, a toolbar (search, Filter, Edit
-columns with rows per page, Export) that a bulk bar replaces while rows are
-ticked, the theme's table (ui/table.py), "Viewing 1–20 of 844 results" with
-Previous / Next, an optional quick look (`?look=<pk>`), and empty states that
-say what to do. Every state is in the URL; the results are a partial
-(`ui-results`; the cards, chips and toolbar come along out of band), so
-search, views, filters, sorting and paging swap only the results.
+permissions, site scoping through the admin's queryset); the theme adds, as in
+Stripe's dashboard: the page header (Export and Import as icon buttons, the add
+button with `N`), saved views as tabs (ui/list_views.py: the admin's
+`ui_quick_filters` / `ui_views` and the person's own, "+ Save as", drag to
+reorder; count cards with `ui_view_counts`), a toolbar (instant search, one
+"Filter" button whose popover drills into each list filter: ui/filters/,
+"Table settings"), the applied filters as pills, the theme's table
+(ui/table.py), a floating bar while rows are ticked, "Viewing 1–20 of 844
+results" with Previous / Next, an optional quick look (`?look=<pk>`), and empty
+states that say what to do. Every state is in the URL; the results are a
+partial (`ui-results`; the tabs, the Filter button and the pills come along
+out of band), so search, views, filters, sorting and paging swap only the
+results.
 """
 
 from __future__ import annotations
 
 import hashlib
 import time
+from urllib.parse import parse_qsl
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.admin.utils import unquote
@@ -26,12 +30,13 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.safestring import mark_safe
+from django.utils import timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from unfold.admin import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
-from superapp.apps.admin_portal.ui import policy
+from superapp.apps.admin_portal.ui import list_views, policy
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 from superapp.apps.admin_portal.ui.numbers import plain_number
 from superapp.apps.admin_portal.ui.pages import Action, Crumb, MenuItem, PageHeader
@@ -57,8 +62,6 @@ PER_PAGE_ARG, ADMIN_ARG = 7, 10
 PER_PAGE_CHOICES = (20, 50, 100)
 # Counting the saved views takes longer than this (seconds): the counts are kept for `ui_count_cache` seconds.
 SLOW_COUNT_SECONDS = 0.1
-# A chip's menu lists this many choices; the rest are in the Filter sheet.
-CHIP_CHOICES = 30
 
 
 def _ui_cache() -> Any:
@@ -113,9 +116,12 @@ class UIChangeList(ChangeList):
             else:
                 kwargs["list_per_page"] = self.ui_per
         quick = list(getattr(model_admin, "ui_quick_filters", ()) or ())
-        # No tab asked for: the list's default tab (e.g. "Open"), if it has one.
+        # No tab asked for: the list's default tab (e.g. "Open"), if it has one. A saved view of the person's keeps
+        # the quick filter it was saved from (ui/list_views.py).
         wanted = request.GET.get(VIEW_VAR, "") or getattr(model_admin, "ui_default_view", "")
-        self.ui_view: QuickFilter | None = next((f for f in quick if f.id == wanted), None)
+        self.ui_saved = list_views.saved_view(request, model_admin, wanted)
+        base = self.ui_saved.base if self.ui_saved is not None else wanted
+        self.ui_view: QuickFilter | None = next((f for f in quick if f.id == base), None)
         self.ui_base_queryset: QuerySet[Any] | None = None
         self.ui_extra_lookups: list[str] = []
         self.request = request
@@ -164,15 +170,67 @@ class UIChangeList(ChangeList):
         return queryset
 
     # ---------------------------------------------------------------- saved views
-    def ui_tabs(self) -> list[dict[str, Any]]:
-        """The saved views (count cards) with their counts: "All" first; one
-        query a page (the cards and the "More" menu share it)."""
-        known: list[dict[str, Any]] | None = getattr(self, "_ui_tabs", None)
+    def ui_tabs(self) -> list[list_views.Tab]:
+        """The saved views as tabs (ui/list_views.py), the current one marked; with `ui_view_counts`, "All" and the
+        quick filters carry their counts (one query a page)."""
+        known: list[list_views.Tab] | None = getattr(self, "_ui_tabs", None)
         if known is None:
-            known = self._ui_tabs = self._count_tabs()
+            known = self._ui_tabs = self._build_tabs()
         return known
 
     ui_views = ui_tabs
+
+    def _build_tabs(self) -> list[list_views.Tab]:
+        admin = self.model_admin
+        quick: Sequence[QuickFilter] = getattr(admin, "ui_quick_filters", ()) or ()
+        default = getattr(admin, "ui_default_view", "")
+        all_href = "?view=all" if default else "?"
+        own_views = list_views.admin_views(admin)
+        tabs: list[list_views.Tab] = []
+        all_tab = getattr(admin, "ui_all_tab", True)
+        if all_tab and not any(key == "" for key, _label, _params in own_views):
+            tabs.append(list_views.Tab("", _("All"), all_href))
+        tabs += [list_views.Tab(f.id, str(f.label), list_views.href((), f.id), more=f.more) for f in quick]
+        tabs += [
+            list_views.Tab(key, label, list_views.href(params, key) if key else all_href, params=params)
+            for key, label, params in own_views
+        ]
+        for view in list_views.saved_views(self.request, admin):
+            params = list_views.state(parse_qsl(view.query))
+            tabs.append(list_views.Tab(f"s{view.pk}", view.name, list_views.href(params, f"s{view.pk}"), params=params,
+                                       own=True, pk=view.pk, base=view.base))  # fmt: skip
+        if all_tab == "last" and tabs and tabs[0].key == "":
+            tabs.insert(len(quick), tabs.pop(0))  # the list's own tabs first (Approvals: "Waiting for you")
+        self._mark_current(tabs, default)
+        if getattr(admin, "ui_view_counts", False) and quick:
+            counts = self._counts(quick)
+            numbers = {"": counts["ui_all"]} | {f.id: counts[f"ui_{index}"] for index, f in enumerate(quick)}
+            for tab in tabs:
+                if not tab.own and not tab.params and tab.key in numbers:
+                    tab.count = numbers[tab.key]
+        return tabs
+
+    def _mark_current(self, tabs: list[list_views.Tab], default: str) -> None:
+        """The tab the URL names (`view`), else one whose parameters the URL has exactly, else "All"."""
+        asked = self.request.GET.get(VIEW_VAR, "")
+        wanted = "" if (asked or default) == "all" else (asked or default)
+        current = next((tab for tab in tabs if tab.key == wanted), None)
+        if current is None and not asked:
+            now = list_views.state(self.request.GET)
+            current = next((tab for tab in tabs if tab.params and tab.params == now), None)
+            current = current or next((tab for tab in tabs if tab.key == ""), None)
+        if current is not None:
+            current.current = True
+            current.more = False
+
+    def ui_current_tab(self) -> list_views.Tab | None:
+        return next((tab for tab in self.ui_tabs() if tab.current), None)
+
+    def ui_dirty(self) -> bool:
+        """The search or filters differ from the current view's own: "+ Save as" can keep them."""
+        current = self.ui_current_tab()
+        now = list_views.state(self.request.GET)
+        return bool(now) and (current is None or now != current.params)
 
     def _counts(self, quick: Sequence[QuickFilter]) -> dict[str, int]:
         """Every saved view's count in one query (conditional aggregation), over the rows the admin's queryset, the
@@ -216,127 +274,47 @@ class UIChangeList(ChangeList):
         site = getattr(getattr(self.model_admin, "admin_site", None), "name", "admin")
         return f"ui-counts:{site}:{self.opts.label_lower}:{getattr(user, 'pk', '')}:{digest}"
 
-    def _count_tabs(self) -> list[dict[str, Any]]:
-        quick: Sequence[QuickFilter] = getattr(self.model_admin, "ui_quick_filters", ()) or ()
-        if not quick:
-            return []
-        counts = self._counts(quick)
-        current = self.ui_view.id if self.ui_view else ""
-        default = getattr(self.model_admin, "ui_default_view", "")
-        tabs = []
-        all_tab = getattr(self.model_admin, "ui_all_tab", True)
-        if all_tab:
-            tabs.append({
-                "id": "",
-                "label": _("All"),
-                "count": counts["ui_all"],
-                "href": self.get_query_string(
-                    {VIEW_VAR: "all"} if default else {},
-                    remove=[PAGE_VAR, LOOK_VAR] + ([] if default else [VIEW_VAR]),
-                ),
-                "current": current == "",
-            })  # fmt: skip
-        tabs += [
-            {
-                "id": f.id,
-                "label": f.label,
-                "count": counts[f"ui_{index}"],
-                "href": self.get_query_string({VIEW_VAR: f.id}, remove=[PAGE_VAR, LOOK_VAR]),
-                "current": current == f.id,
-                # Under "More", unless it is the view being shown.
-                "more": f.more and current != f.id,
-            }
-            for index, f in enumerate(quick)
-        ]
-        if all_tab == "last" and tabs:
-            tabs.append(tabs.pop(0))  # the list's own tabs first (Approvals: "Waiting for you")
-        return tabs
-
     def ui_filtered(self) -> bool:
         """Narrowed by the person (filters, search, a view other than the
-        default one): an empty result then says "No results match these filters."."""
+        default one): an empty result then says "No results"."""
         default = getattr(self.model_admin, "ui_default_view", "")
         tab = self.ui_view is not None and self.ui_view.id != default
-        return bool(self.has_active_filters or self.ui_extra_lookups or self.query or tab)
+        return bool(self.has_active_filters or self.ui_extra_lookups or self.query or tab or self.ui_saved is not None)
 
     def ui_any_rows(self) -> bool:
         """The list has rows to narrow (this view, a filter or another view shows some): its tools show. A list
         with no rows at all shows only its empty state and the add action."""
-        return bool(self.result_count or self.ui_filtered() or any(tab["count"] for tab in self.ui_tabs()))
+        if self.result_count or self.ui_filtered() or self.ui_view is not None:
+            return True
+        return any(tab.count for tab in self.ui_tabs())
 
     def ui_more_tabs(self) -> list[Any]:
-        """The "More" views as menu items (label with its count)."""
-        return [
-            MenuItem(f"{tab['label']} ({tab['count']})", href=tab["href"]) for tab in self.ui_tabs() if tab.get("more")
-        ]
+        """The views kept under "⋯" only (QuickFilter(more=True)), as menu items."""
+        return [MenuItem(tab.label, href=tab.href) for tab in self.ui_tabs() if tab.more]
 
-    # ---------------------------------------------------------------- filter chips
-    def ui_filter_chips(self) -> list[dict[str, Any]]:
-        """Each list filter as a chip (DESIGN_SYSTEM.md §9 Chip): "⊕ Status" while it is unused, "Status | Paid"
-        once it is; its menu lists the filter's own choices (Django's links, so the state stays in the URL as the
-        ChangeList reads it) and × clears it. A filter whose choices are no links (a text or range filter of
-        unfold.contrib.filters) opens the Filter sheet instead (`sheet`). A lookup no filter covers comes first as
-        a chip with only its × (`fixed`: ui/lookup_chips.py)."""
-        from superapp.apps.admin_portal.ui import lookup_chips  # noqa: PLC0415
+    # ---------------------------------------------------------------- filters
+    def ui_filters(self) -> list[Any]:
+        """Each list filter as the Filter popover shows it (ui/filters/popover.py), built once."""
+        from superapp.apps.admin_portal.ui.filters import popover  # noqa: PLC0415
 
-        known: list[dict[str, Any]] | None = getattr(self, "_ui_filter_chips", None)
+        known: list[Any] | None = getattr(self, "_ui_filters", None)
         if known is None:
-            extra = lookup_chips.chips(self, self.ui_extra_lookups)
-            known = self._ui_filter_chips = [*extra, *(self._chip(spec) for spec in self.filter_specs)]
+            known = self._ui_filters = popover.fields(self)
         return known
 
-    def _chip(self, spec: Any) -> dict[str, Any]:
-        names = [str(name) for name in spec.expected_parameters() if name]
-        active = any(name in self.params for name in names)
-        reset = self.get_query_string(remove=[*names, PAGE_VAR])
-        choices = [c for c in spec.choices(self) if isinstance(c, dict)]
-        links = [
-            {"label": str(c.get("display")), "href": self._without_page(str(c["query_string"])),
-             "selected": bool(c.get("selected")) and active}
-            for c in choices
-            if c.get("query_string") and c.get("query_string") not in ("?", self.get_query_string(remove=names))
-        ]  # fmt: skip
-        return {
-            "title": capfirst(str(spec.title)),
-            "active": active,
-            "value": self._chip_value(spec, names, links) if active else "",
-            "choices": links[:CHIP_CHOICES],
-            "more": len(links) > CHIP_CHOICES,
-            "sheet": not links,
-            "remove": reset,
-        }
+    def ui_pills(self) -> list[Any]:
+        """What is applied, as pills above the table: the lookups no filter covers, then the filters in use."""
+        from superapp.apps.admin_portal.ui.filters import popover  # noqa: PLC0415
 
-    def _without_page(self, query: str) -> str:
-        """A filter choice's link without the page number: a new filter starts at the first page."""
-        from urllib.parse import parse_qsl, urlencode  # noqa: PLC0415
-
-        pairs = [(k, v) for k, v in parse_qsl(query.lstrip("?"), keep_blank_values=True) if k not in (PAGE_VAR, LOOK_VAR)]
-        return f"?{urlencode(pairs)}"
-
-    def _chip_value(self, spec: Any, names: list[str], links: list[dict[str, Any]]) -> str:
-        """The chosen value(s) in words: the selected choices, else the URL's values (a choice's label when known)."""
-        chosen = [link["label"] for link in links if link["selected"]]
-        if not chosen:
-            labels = dict(getattr(getattr(spec, "field", None), "flatchoices", None) or [])
-            labels.update((str(k), v) for k, v in getattr(spec, "lookup_choices", None) or [])
-            for name in names:
-                values = self.params.get(name, [])
-                for value in [values] if isinstance(values, str) else values:
-                    if value:
-                        chosen.append(str(labels.get(value, value)))
-        return ", ".join(c for c in chosen if c)
-
-    def ui_chips(self) -> list[dict[str, Any]]:
-        """The active chips ("Clear filters" shows while there are any)."""
-        return [chip for chip in self.ui_filter_chips() if chip["active"]]
-
-    def ui_sheet_chips(self) -> list[dict[str, Any]]:
-        """The active chips of the Filter sheet's filters (its button counts them)."""
-        return [chip for chip in self.ui_chips() if not chip.get("fixed")]
+        known: list[Any] | None = getattr(self, "_ui_pills", None)
+        if known is None:
+            known = self._ui_pills = popover.pills(self, self.ui_filters())
+        return known
 
     def ui_clear_filters(self) -> str:
-        names = [str(n) for spec in self.filter_specs for n in spec.expected_parameters() if n]
-        return self.get_query_string(remove=[*names, *self.ui_extra_lookups, PAGE_VAR, SEARCH_VAR, LOOK_VAR])
+        """"Clear all": the current view as it was saved (no search, no other filters)."""
+        current = self.ui_current_tab()
+        return current.href if current is not None else "?"
 
     # ---------------------------------------------------------------- table and pages
     def ui_table(self) -> Any:
@@ -375,20 +353,30 @@ class UIChangeListMixin:
     admin needs Unfold's own (ui/policy.py).
 
     ui_summary            one plain sentence under the title (or get_ui_summary)
-    ui_quick_filters      [QuickFilter(id, label, q=Q(...))]: the saved views, as count cards
+    ui_quick_filters      [QuickFilter(id, label, q=Q(...))]: saved views whose condition is Python (tabs)
+    ui_views              [(label, {lookup: value})]: saved views as plain query parameters; one without any is
+                          "All" (ui/list_views.py)
+    ui_view_counts        False: tabs without counts (Stripe); True: count cards for "All" and the quick filters
+                          (one query), a review queue's look
     ui_count_cache        seconds the cards' counts are kept when counting is slow (30; 0: never)
+    ui_filters            True: list_filter's bare names (and Django's Date / Choices / Boolean / Related filters)
+                          get the theme's filters (ui/filters/); False keeps Django's, still in the popover
+    ui_export_date_field  the date the Export dialog's "Date range" filters by (default: the first date in
+                          list_filter, else date_hierarchy; "" for none)
     ui_add_label          the add button's words ("Add order")
     ui_empty_text         the empty list's one line under "No orders yet." (when rows appear)
     ui_quick_look         a template for the quick look (context: obj, model_admin)
     ui_danger_actions     names of bulk actions shown in red, after a separator
-    ui_per_page_choices   rows per page in "Edit columns" (20, 50, 100; list_per_page joins them)
+    ui_per_page_choices   rows per page in "Table settings" (20, 50, 100; list_per_page joins them)
     ui_row_link           rows open the record's page (True)
     ui_row_menu           every row ends with its "…" menu (True)
+    ui_row_edit           a hovered row offers "Edit" (its record's change view, in a drawer where the theme has
+                          one) to whoever may change it (True)
     ui_status_column      the list_display column that is the record's status (on a phone card and the
                           record's header); None: the first @display(label=...) column
     ui_live               seconds: the rows refresh themselves (not while rows are ticked)
     ui_default_view       the view shown when none is asked for (its id); "All" is ?view=all
-    ui_all_tab            show the "All" card (True); "last": after the others
+    ui_all_tab            show the "All" tab (True); "last": after the quick filters
     ui_apart_q            rows only their own view (QuickFilter(apart=True)) shows, e.g.
                           archived orders: "All" and the other views leave them out
     get_ui_footer         a note under the table (e.g. what the list leaves out)
@@ -401,7 +389,12 @@ class UIChangeListMixin:
     ui_list: ClassVar[bool | None] = None  # None: the theme's list unless the admin needs Unfold's (ui/policy.py)
     ui_summary: ClassVar[str | Promise | None] = None
     ui_quick_filters: ClassVar[Sequence[QuickFilter]] = ()
+    ui_views: ClassVar[Sequence[tuple[Any, ...]]] = ()
+    ui_view_counts: ClassVar[bool] = False
     ui_count_cache: ClassVar[int] = 30
+    ui_filters: ClassVar[bool] = True
+    ui_export_date_field: ClassVar[str | None] = None
+    ui_row_edit: ClassVar[bool] = True
     ui_add_label: ClassVar[str | Promise | None] = None
     ui_empty_text: ClassVar[str | Promise | None] = None
     ui_quick_look: ClassVar[str | None] = None
@@ -464,6 +457,35 @@ class UIChangeListMixin:
             return UIChangeList
         return super().get_changelist(request, **kwargs)  # type: ignore[misc, no-any-return]
 
+    def get_list_filter(self, request: HttpRequest) -> Sequence[Any]:
+        """list_filter with the theme's filters (ui/filters/fields.py `upgrade`) on the theme's list."""
+        found = super().get_list_filter(request)  # type: ignore[misc]
+        if not (self.ui_list and self.ui_filters):
+            return found  # type: ignore[no-any-return]
+        from superapp.apps.admin_portal.ui.filters.fields import upgrade  # noqa: PLC0415
+
+        return [upgrade(self.model, entry) for entry in found]
+
+    def get_ui_export_date_field(self, request: HttpRequest) -> str:
+        """The date the Export dialog's "Date range" filters by: `ui_export_date_field`, else the first date field in
+        list_filter, else date_hierarchy; "" for none."""
+        from django.contrib.admin.utils import get_fields_from_path  # noqa: PLC0415
+        from django.db import models  # noqa: PLC0415
+
+        if self.ui_export_date_field is not None:
+            return self.ui_export_date_field
+        names = [entry[0] if isinstance(entry, list | tuple) else entry for entry in super().get_list_filter(request)]  # type: ignore[misc]
+        for name in [*names, getattr(self, "date_hierarchy", None)]:
+            if not isinstance(name, str):
+                continue
+            try:
+                found = get_fields_from_path(self.model, name)[-1]
+            except Exception:  # noqa: BLE001 - not a field path: not a date
+                continue
+            if isinstance(found, models.DateField):
+                return name
+        return ""
+
     # Each row's checkbox in a 24 px target (WCAG 2.5.8); the
     # header's "select all" box is Unfold's own, its label is sized by CSS.
     @display(description=mark_safe(_unfold_checkbox.render("action_toggle_all", 1)))  # type: ignore[untyped-decorator]  # noqa: S308
@@ -505,6 +527,17 @@ class UIChangeListMixin:
             return _("Search")
         shown = ", ".join(labels[:2])
         return _("Search by %(fields)s, etc.") % {"fields": shown} if len(labels) > 2 else _("Search by %(fields)s") % {"fields": shown}
+
+    def get_ui_search_hint(self, request: HttpRequest) -> str:
+        """What a search finds, for "No results": "ID, description, email or name"."""
+        from django.utils.text import get_text_list  # noqa: PLC0415
+
+        labels: list[str] = []
+        for lookup in self.get_search_fields(request):  # type: ignore[attr-defined]
+            label = _search_label(self.model, str(lookup))
+            if label and label not in labels:
+                labels.append(label)
+        return str(get_text_list(labels, _("or"))) if labels else ""
 
     def get_ui_menu(self, request: HttpRequest) -> list[MenuItem]:
         """More entries for the "…" menu, before Import / Export."""
@@ -583,6 +616,8 @@ class UIChangeListMixin:
             "ui_callout": callout,
             "ui_live": self.ui_live,
             "ui_search_placeholder": self.get_ui_search_placeholder(request),
+            "ui_search_hint": self.get_ui_search_hint(request),
+            "ui_today": timezone.localdate().isoformat(),
             "ui_menu": list(self.get_ui_menu(request)),
             "ui_import": import_item,
             "ui_export": export_item,
@@ -597,10 +632,15 @@ class UIChangeListMixin:
         }
 
     def changelist_view(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponse:
+        if self.ui_list and request.method == "POST" and list_views.VIEW_FIELD in request.POST:
+            return list_views.handle_post(request, self)
         response: HttpResponse = super().changelist_view(request, extra_context)  # type: ignore[misc]
         context = getattr(response, "context_data", None)
         if self.ui_list and isinstance(context, dict) and isinstance(context.get("cl"), UIChangeList):
             context.update(self.ui_list_context(request, context["cl"]))
+            if request.headers.get("X-UI-Push") == "1" and is_htmx(request):
+                # The Filter popover's Apply (js/components/filters.js): htmx puts the new address in the history.
+                response["HX-Push-Url"] = request.get_full_path()
         return response
 
 

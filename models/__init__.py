@@ -4,7 +4,7 @@ this app."""
 
 from ..audit.models import AuditEvent, AuditOutbox
 from ..notifications.models import Notification, NotificationPreference
-from ..ui.models import ColumnChoice, ExchangeUpload, UserPreference
+from ..ui.models import ColumnChoice, ExchangeUpload, SavedView, UserPreference
 from .base import SuperAppBaseModel
 
 __all__ = [
@@ -14,6 +14,7 @@ __all__ = [
     "ExchangeUpload",
     "Notification",
     "NotificationPreference",
+    "SavedView",
     "SuperAppBaseModel",
     "UserPreference",
 ]

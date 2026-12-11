@@ -71,6 +71,7 @@
 @import "./css/components/shell.css";
 @import "./css/components/page.css";
 @import "./css/components/list.css";
+@import "./css/components/filters.css";
 @import "./css/components/detail.css";
 @import "./css/components/motion.css";
 @import "./css/components/skeleton.css";

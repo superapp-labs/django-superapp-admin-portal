@@ -33,7 +33,9 @@ class ListGroupAdmin(SuperAppModelAdmin):
 
 class TenantGroupAdmin(ListGroupAdmin):
     """Rows scoped per request (as a multi-tenant project scopes them to the active organisation): the request's
-    `tenant` is the start of the names it may see."""
+    `tenant` is the start of the names it may see. Its views are count cards (a review queue)."""
+
+    ui_view_counts = True
 
     def get_queryset(self, request):
         return super().get_queryset(request).filter(name__startswith=getattr(request, "tenant", ""))

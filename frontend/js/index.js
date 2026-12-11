@@ -29,7 +29,10 @@ import { chart } from "./components/charts/chart.js";
 import { galleryNav } from "./components/gallery.js";
 import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
-import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
+import { dataList, initMatches, initTableEdges, listSearch, notice } from "./components/data_table.js";
+import { filterField, filterPop } from "./components/filters.js";
+import { views } from "./components/list_views.js";
+import { tableSettings } from "./components/table_settings.js";
 import { propertyList } from "./components/property_list.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
@@ -52,6 +55,7 @@ initKeepInPlace();
 initStructuredInput();
 initDiff();
 initTableEdges();
+initMatches();
 initInputs();
 initNotifications();
 
@@ -72,7 +76,11 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elRecordPicker", recordPicker);
   Alpine.data("elExportFields", exportFields);
   Alpine.data("elDataList", dataList);
-  Alpine.data("elChipMenu", chipMenu);
+  Alpine.data("elListSearch", listSearch);
+  Alpine.data("elFilterPop", filterPop);
+  Alpine.data("elFilterField", filterField);
+  Alpine.data("elViews", views);
+  Alpine.data("elTableSettings", tableSettings);
   Alpine.data("elNotice", notice);
   Alpine.data("elPropertyList", propertyList);
   Alpine.data("elDateRangePicker", dateRangePicker);
