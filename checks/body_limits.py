@@ -1,4 +1,4 @@
-"""admin_portal.E002: SUPERAPP_BODY_LIMITS names limits the body limit middleware can use (body_limit.py)."""
+"""admin_portal.E002: SUPERAPP_BODY_LIMITS names limits the body limit middleware can use (middleware/body_limit.py)."""
 
 from django.conf import settings
 from django.core import checks
@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 def body_limit_errors(value) -> list[checks.CheckMessage]:
     """admin_portal.E002 when SUPERAPP_BODY_LIMITS names no limit the body limit middleware can use."""
-    from ..body_limit import parse_limits  # noqa: PLC0415
+    from ..middleware.body_limit import parse_limits  # noqa: PLC0415
 
     try:
         parse_limits(value)

@@ -102,9 +102,9 @@ def extend_superapp_settings(main_settings):
             # "image": lambda request: static("images/login-bg.jpg"),
         },
         "SIDEBAR": {"show_search": False, "show_all_applications": True, "navigation": []},
-        # The search palette (Cmd/Ctrl+K) also finds sidebar pages, "New ..." and list actions (search.py), only those
+        # The search palette (Cmd/Ctrl+K) also finds sidebar pages, "New ..." and list actions (ui/search.py), only those
         # the user may open; a search_callback set before this runs wins (merge_unfold_settings).
-        "COMMAND": {"search_callback": "superapp.apps.admin_portal.search.search_callback"},
+        "COMMAND": {"search_callback": "superapp.apps.admin_portal.ui.search.search_callback"},
         # The theme draws the page itself (ui.css in the skeleton): Unfold's shipped stylesheet is not needed.
         "STYLES": [],
         # ApexCharts for dashboards that draw charts of their own (window.ApexCharts), loaded with defer so it never
@@ -118,15 +118,15 @@ def extend_superapp_settings(main_settings):
     main_settings["MIDDLEWARE"] += [
         "superapp.apps.admin_portal.middleware.RequestCacheMiddleware",
     ]
-    # Server-Timing header (staff only) and slow-request log (server_timing.py). Right after the security middleware,
+    # Server-Timing header (staff only) and slow-request log (middleware/server_timing.py). Right after the security middleware,
     # so it times nearly everything else.
     middleware = main_settings["MIDDLEWARE"]
     security = "django.middleware.security.SecurityMiddleware"
     middleware.insert(
         middleware.index(security) + 1 if security in middleware else 0,
-        "superapp.apps.admin_portal.server_timing.ServerTimingMiddleware",
+        "superapp.apps.admin_portal.middleware.server_timing.ServerTimingMiddleware",
     )
-    # Request body limits (body_limit.py), by the declared length before anything reads the body: after the
+    # Request body limits (middleware/body_limit.py), by the declared length before anything reads the body: after the
     # session (it tells a signed-in person) and the locale (its words), before the CSRF check reads the form.
     # Always on; SUPERAPP_BODY_LIMITS (a dict) raises or lowers the limits.
     after = [
@@ -141,7 +141,7 @@ def extend_superapp_settings(main_settings):
     position = max(after) + 1 if after else len(middleware)
     if csrf in middleware:
         position = min(position, middleware.index(csrf))
-    middleware.insert(position, "superapp.apps.admin_portal.body_limit.BodyLimitMiddleware")
+    middleware.insert(position, "superapp.apps.admin_portal.middleware.body_limit.BodyLimitMiddleware")
     # Who acts and from where, for audit entries recorded without a request (audit/context.py). After the
     # authentication middleware, which sets request.user.
     authentication = "django.contrib.auth.middleware.AuthenticationMiddleware"
@@ -257,7 +257,7 @@ def _theme(main_settings):
     middleware = main_settings["MIDDLEWARE"]
     # Unfold's Material Symbols as inline SVG (ui/material_icons.py): just inside Server-Timing, so it sees every
     # page and fragment as rendered.
-    timing = "superapp.apps.admin_portal.server_timing.ServerTimingMiddleware"
+    timing = "superapp.apps.admin_portal.middleware.server_timing.ServerTimingMiddleware"
     middleware.insert(
         middleware.index(timing) + 1 if timing in middleware else 0,
         "superapp.apps.admin_portal.ui.material_icons.MaterialIconsMiddleware",

@@ -90,8 +90,8 @@ def ui_create_entries(context: template.Context) -> list[dict[str, str]]:
     The models the sidebar links to come first, in its order: they are what the project puts forward. Nothing for
     a held account (shell.held) or without a request. Worked out once per request (the top bar and the shortcuts
     drawer both list them)."""
-    from superapp.apps.admin_portal.search import _site, creatable  # noqa: PLC0415
     from superapp.apps.admin_portal.ui import shell  # noqa: PLC0415
+    from superapp.apps.admin_portal.ui.search import _site, creatable  # noqa: PLC0415
 
     request = context.get("request")
     if request is None or shell.held(request) or not getattr(request.user, "is_staff", False):
@@ -123,7 +123,7 @@ def ui_create_entries(context: template.Context) -> list[dict[str, str]]:
 def _go_links(groups: Iterable[Mapping[str, Any]] | None) -> list[tuple[str, str, str]]:
     """The sidebar's pages as (title, link, the key it names: "shortcut"), sub-items too, each link once, in the order
     shown."""
-    from superapp.apps.admin_portal.search import _text  # noqa: PLC0415
+    from superapp.apps.admin_portal.ui.search import _text  # noqa: PLC0415
 
     found: dict[str, tuple[str, str]] = {}
 

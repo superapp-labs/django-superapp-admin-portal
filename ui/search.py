@@ -27,13 +27,13 @@ from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
 from unfold.dataclasses import SearchResult
 
-from .post_actions import runs_on_post
+from ..utils.post_actions import runs_on_post
 
 LIMIT = 30
 
 
 def _site() -> AdminSite:
-    from .sites import superapp_admin_site
+    from ..sites import superapp_admin_site
 
     return superapp_admin_site
 
@@ -148,7 +148,7 @@ def _models_and_actions(site: AdminSite, request: HttpRequest, term: str) -> lis
 
 def _settings_pages(request: HttpRequest, term: str) -> list[SearchResult]:
     """The Settings pages the user may open (their own, the groups they may see) whose words hold ``term``."""
-    from .settings_groups.views import settings_links
+    from ..settings_groups.views import settings_links
 
     settings = _("Settings")
     return [

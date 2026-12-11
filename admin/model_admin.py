@@ -17,9 +17,9 @@ from unfold.widgets import UnfoldAdminFileFieldWidget, UnfoldBooleanSwitchWidget
 from ..audit.admin_mixin import AuditAdminMixin
 from ..autocomplete import CachedAutocompleteForeignKeyMixins
 from ..db_fields import ChainedForeignKey
-from ..post_actions import PostOnlyActionsMixin, runs_on_post
 from ..ui.data_exchange import DataExchangeAdminMixin
 from ..ui.model_admin import ThemeAdminMixin
+from ..utils.post_actions import PostOnlyActionsMixin, runs_on_post
 from ..widgets import ChainedAdminSelect, SecretInput, SecretTextarea
 
 

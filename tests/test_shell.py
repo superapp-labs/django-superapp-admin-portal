@@ -9,9 +9,9 @@ from django.template import Context, Template
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
-from .. import search, sites
+from .. import sites
 from ..templatetags import ui_shell
-from ..ui import shell
+from ..ui import search, shell
 from ..ui.pages import Crumb
 from .urls import search_site
 

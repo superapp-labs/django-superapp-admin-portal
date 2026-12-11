@@ -1276,13 +1276,13 @@ def action_nav(
     "items"}) in one "…" menu after a separator per group. An action is red
     when its variant or its group's is DANGER or its name is in the admin's
     `ui_danger_actions`; one with a dialog opens in the dialog; one that
-    changes something is a button that POSTs (utilities/post_actions.py). A
+    changes something is a button that POSTs (utils/post_actions.py). A
     PRIMARY action is the accent button, first; destructive buttons come last."""
     from django.middleware.csrf import get_token  # noqa: PLC0415
     from django.urls import reverse  # noqa: PLC0415
     from unfold.enums import ActionVariant  # noqa: PLC0415
 
-    from superapp.apps.admin_portal.post_actions import runs_on_post  # noqa: PLC0415
+    from superapp.apps.admin_portal.utils.post_actions import runs_on_post  # noqa: PLC0415
 
     allowed = model_admin.get_actions_row(request) if row else model_admin.get_actions_detail(request, object_id)
     navigation = model_admin._get_actions_navigation(provided, allowed, object_id)

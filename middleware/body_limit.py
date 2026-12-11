@@ -257,14 +257,14 @@ class BodyLimitMiddleware:
     @staticmethod
     def _refuse(request: HttpRequest, most: int | None) -> HttpResponse:
         """413 in words (`most`: the bytes the page takes; 0: sign in first; None: no length)."""
-        from .errors import too_large_answer  # noqa: PLC0415
+        from ..errors import too_large_answer  # noqa: PLC0415
 
         return _closed_after(request, too_large_answer(request, most))
 
     @staticmethod
     def _busy(request: HttpRequest) -> HttpResponse:
         """503 in words, at once, the body unread (no place free)."""
-        from .errors import busy_answer  # noqa: PLC0415
+        from ..errors import busy_answer  # noqa: PLC0415
 
         return _closed_after(request, busy_answer(request))
 
@@ -361,7 +361,7 @@ def _read_form(request: HttpRequest, places: _Places) -> HttpResponse | None:
     try:
         request.body  # noqa: B018 - read now, kept on the request for the form
     except OSError:  # (UnreadablePostError: the sender went away, or its time was up)
-        from .errors import bad_request  # noqa: PLC0415
+        from ..errors import bad_request  # noqa: PLC0415
 
         return bad_request(request)
     finally:

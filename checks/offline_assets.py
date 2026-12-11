@@ -1,4 +1,4 @@
-"""admin_portal.E003: no template or stylesheet loads a file from another host (offline_assets.py)."""
+"""admin_portal.E003: no template or stylesheet loads a file from another host (utils/offline_assets.py)."""
 
 from django.core import checks
 
@@ -6,8 +6,8 @@ from django.core import checks
 @checks.register(checks.Tags.templates, checks.Tags.security)
 def check_offline_assets(app_configs=None, **kwargs) -> list[checks.CheckMessage]:
     """admin_portal.E003 for every script, stylesheet, font or image a template or stylesheet loads from another
-    host (offline_assets.py): pages load them from the project's own static files."""
-    from ..offline_assets import external_assets  # noqa: PLC0415
+    host (utils/offline_assets.py): pages load them from the project's own static files."""
+    from ..utils.offline_assets import external_assets  # noqa: PLC0415
 
     return [
         checks.Error(

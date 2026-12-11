@@ -366,8 +366,8 @@ static file (data through `json_script` or `data-` attributes) or give it `nonce
 service), so a project runs without internet access and the policy names no other host: `'self'` (plus the
 project's own static file bucket) for scripts, styles, fonts and images, on every page, GraphiQL and the API docs
 included. Third-party browser files sit in the component's static folder at exact versions, listed in `vendor.json`
-(npm package, version, the file in its tarball, licence, SHA-256); `python3 vendor.py check` verifies them (the tests
-run it) and `python3 vendor.py refresh` downloads the pinned versions again from the npm registry, checks each
+(npm package, version, the file in its tarball, licence, SHA-256); `python3 utils/vendor.py check` verifies them (the tests
+run it) and `python3 utils/vendor.py refresh` downloads the pinned versions again from the npm registry, checks each
 tarball against the registry's integrity hash and records the new SHA-256:
 
 | File | Package | Licence |
@@ -383,7 +383,7 @@ The icons are drawn inline, not shipped as files: their shapes in `ui/icons.py` 
 ISC, the Feather-derived ones also MIT), with the licence in `ui/icons_LICENSE.txt` (DESIGN_SYSTEM.md §4 "Icons").
 
 `manage.py check` reports a template or static stylesheet of any installed app that loads a script, stylesheet,
-font or image from another host (`admin_portal.E003`, `offline_assets.py`; links people click are fine), and
+font or image from another host (`admin_portal.E003`, `utils/offline_assets.py`; links people click are fine), and
 `tests/test_offline_assets.py` fails on it: vendor such a file into the app's static folder instead.
 
 ### Your preferences
@@ -861,7 +861,7 @@ confirmation page whose button POSTs the action (red for `variant=ActionVariant.
 Actions with an Unfold dialog keep their dialog. Actions that only open a page or redirect to one (a preview, a log
 view, an external UI) must stay links: mark them with `@shows_own_page` above `@action`:
 ```python
-from superapp.apps.admin_portal.post_actions import shows_own_page
+from superapp.apps.admin_portal.utils.post_actions import shows_own_page
 
 @shows_own_page
 @action(description=_("Open Dev UI"), url_path="open-dev-ui")
@@ -882,7 +882,7 @@ SUPERAPP_SERVER_TIMING_SLOW_MS = 500   # default 500; None turns the slow-reques
 ```
 Responses get a `Server-Timing` header (query count, database time, total time; the browser's network panel shows it)
 for staff users, and for everyone when `DEBUG` is on. Requests slower than the threshold are logged as warnings on
-`superapp.apps.admin_portal.server_timing`. The middleware is in `MIDDLEWARE` right after
+`superapp.apps.admin_portal.middleware.server_timing`. The middleware is in `MIDDLEWARE` right after
 `SecurityMiddleware`. Subclass `ServerTimingMiddleware` and override
 `shows_timing(request)` for other visibility rules.
 
@@ -1195,7 +1195,7 @@ one line in a project template `429.html` gives it this look.
 
 ### Request body limits
 
-`body_limit.py` measures every request body by its declared `Content-Length` before anything reads it (before the
+`middleware/body_limit.py` measures every request body by its declared `Content-Length` before anything reads it (before the
 CSRF check and the form parsing), and answers 413 with the page above, the body unread. It is always on, with these
 limits; `SUPERAPP_BODY_LIMITS` raises or lowers them (only the keys you name change):
 ```python
@@ -1205,7 +1205,7 @@ SUPERAPP_BODY_LIMITS = {
     "uploads": [(r"/portal/files/document/import/", 50 * 1024 * 1024)],  # POST paths (whole-path regex) that take more
     "api": [(r"/api/v1/.*", 1024 * 1024)],  # paths without a session (token or key APIs) that take more than "anonymous"
     "anonymous_seconds": 10,          # the whole body of a request without a session within this time (gunicorn)
-    "places": {"readers": 4, ...},    # bodies arriving at once per process, see body_limit.py; None: no limit
+    "places": {"readers": 4, ...},    # bodies arriving at once per process, see middleware/body_limit.py; None: no limit
 }
 ```
 The defaults: 64 KB without a session, 10 MB signed in, no upload or API paths, 10 seconds, 4 places. The graphql
@@ -1213,7 +1213,7 @@ app adds `/graphql` to "api" with its own limit (`DATA_UPLOAD_MAX_MEMORY_SIZE`, 
 A body without a length (chunked) or with a length that is no plain number is refused. The signed-in limits get
 64 KB more for the form around the file. A value that is no limit stops `manage.py check` (`admin_portal.E002`),
 never "no limit" (`False` included: raise a limit instead). The middleware is always in `MIDDLEWARE` (after the
-session and locale middleware, before CSRF). List `superapp.apps.admin_portal.body_limit.SpoolingHandler` in
+session and locale middleware, before CSRF). List `superapp.apps.admin_portal.middleware.body_limit.SpoolingHandler` in
 `FILE_UPLOAD_HANDLERS` (in place of Django's `TemporaryFileUploadHandler`) to remove spooled upload files when a
 request ends, also a failed one. With "places" on, a process lets only a few bodies arrive at once (sized for
 gunicorn's 6 threads; one client address can't take them all) and answers 503 with `Retry-After` when none is

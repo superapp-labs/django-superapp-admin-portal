@@ -9,7 +9,7 @@ and static stylesheets of every installed app (and TEMPLATES' DIRS, every theme'
 - url(http(s)://…) or @import of such an address, in a template or a .css file.
 
 Links people click (<a href>) and <link rel="canonical"/"alternate"> load nothing and stay allowed. A third-party
-file goes into the app's static folder at an exact version (vendor.json, vendor.py) and is loaded with {% static %}.
+file goes into the app's static folder at an exact version (vendor.json, utils/vendor.py) and is loaded with {% static %}.
 admin_portal.E003 reports each finding; tests/test_offline_assets.py runs the same search.
 """
 
@@ -62,7 +62,7 @@ def asset_folders() -> tuple[list[Path], list[Path]]:
     """(template folders, static folders) of every installed app, plus TEMPLATES' DIRS, every built-in theme's
     template folders (themes/loaders.py: not only the active theme's), the active theme's (another mini app's) and
     STATICFILES_DIRS."""
-    from .themes import active, loaders  # noqa: PLC0415 - the template system, once the apps are ready
+    from ..themes import active, loaders  # noqa: PLC0415 - the template system, once the apps are ready
 
     templates, statics = [], []
     for config in apps.get_app_configs():

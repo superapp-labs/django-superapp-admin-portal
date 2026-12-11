@@ -155,7 +155,7 @@ def _unfold_actions(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ob
     """The admin's Unfold detail actions (its row actions when it has none) as ObjectActions."""
     from unfold.enums import ActionVariant  # noqa: PLC0415
 
-    from superapp.apps.admin_portal.post_actions import runs_on_post  # noqa: PLC0415
+    from superapp.apps.admin_portal.utils.post_actions import runs_on_post  # noqa: PLC0415
 
     provided = getattr(model_admin, "actions_detail", None) or ()
     row = not provided and bool(getattr(model_admin, "actions_row", None))

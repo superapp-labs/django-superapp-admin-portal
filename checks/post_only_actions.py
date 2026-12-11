@@ -1,4 +1,4 @@
-"""admin_portal.E001: every admin's actions are covered by the POST-only guard (post_actions.py)."""
+"""admin_portal.E001: every admin's actions are covered by the POST-only guard (utils/post_actions.py)."""
 
 from collections.abc import Iterable
 

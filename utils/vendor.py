@@ -1,12 +1,12 @@
 """Third-party browser files this component serves from its own static folder (vendor.json), never from a CDN.
 
-    python3 vendor.py check     every file in vendor.json exists and has its recorded SHA-256 (tests run this too)
-    python3 vendor.py refresh   downloads each package at its pinned version from the npm registry, checks the
+    python3 utils/vendor.py check     every file in vendor.json exists and has its recorded SHA-256 (tests run this too)
+    python3 utils/vendor.py refresh   downloads each package at its pinned version from the npm registry, checks the
                                 tarball against the registry's integrity hash, writes the file and records its SHA-256
 
 Only the Python standard library; run it where Python is, or in the pinned image:
 
-    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/c" -w /c python:3.13.18-slim-trixie python3 vendor.py refresh
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/c" -w /c python:3.13.18-slim-trixie python3 utils/vendor.py refresh
 
 To update a package: change its "version" in vendor.json, run refresh, look at the diff, commit both. Pages load
 these files with {% static %}: a project runs without internet access and its Content Security Policy names no
@@ -23,7 +23,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent  # the component's folder: vendor.json, static/
 MANIFEST = HERE / "vendor.json"
 REGISTRY = "https://registry.npmjs.org"
 

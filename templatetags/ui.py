@@ -23,7 +23,6 @@ from django.utils.html import format_html, format_html_join, strip_tags
 from django.utils.safestring import SafeString, mark_safe
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
-
 from superapp.apps.admin_portal.ui.icons import MATERIAL, PATHS, stroke_for
 
 if TYPE_CHECKING:
@@ -378,8 +377,8 @@ def ui_highlight(text: Any, term: Any) -> SafeString:
 def palette_suggestions(context: Any) -> list[Any]:
     """What the palette offers before anything is typed: pages and actions
     (nothing for a held account, shell.held: it has no palette)."""
-    from superapp.apps.admin_portal.search import suggestions  # noqa: PLC0415
     from superapp.apps.admin_portal.ui import shell  # noqa: PLC0415
+    from superapp.apps.admin_portal.ui.search import suggestions  # noqa: PLC0415
 
     request = context.get("request")
     return [] if shell.held(request) else suggestions(request)
@@ -514,7 +513,6 @@ def ui_boost_safe(link: object) -> bool:
     from urllib.parse import urlsplit  # noqa: PLC0415
 
     from django.urls import Resolver404, resolve  # noqa: PLC0415
-
     from superapp.apps.admin_portal.ui.htmx import is_boost_safe  # noqa: PLC0415
 
     path = urlsplit(str(link or "")).path
@@ -598,7 +596,6 @@ def ui_row_menu(context: Any, cl: Any, instance: Any) -> list[Any]:
     `ui_row_menu = False` turns it off."""
     from django.urls import NoReverseMatch, reverse  # noqa: PLC0415
     from django.utils.translation import gettext  # noqa: PLC0415
-
     from superapp.apps.admin_portal.ui.admin import action_nav  # noqa: PLC0415
     from superapp.apps.admin_portal.ui.pages import MenuItem  # noqa: PLC0415
 

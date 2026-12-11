@@ -44,7 +44,7 @@ class Action:
     # Extra classes, e.g. "el-btn-dangerous" (a red ghost button).
     css: str = ""
     # A button in a form that POSTs to href with the CSRF token (an admin
-    # action that changes something: utilities/post_actions.py); `token` is
+    # action that changes something: utils/post_actions.py); `token` is
     # that token (templates without the request can't make it).
     post: bool = False
     token: str = field(default="", repr=False)

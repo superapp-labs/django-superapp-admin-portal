@@ -11,12 +11,11 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import reverse
 from unfold.dataclasses import SearchResult
 
-from .. import search
 from ..notifications import notify
 from ..notifications.models import Notification
 from ..templatetags import ui_shell
 from ..templatetags.ui import ui_highlight, ui_rows
-from ..ui import preferences
+from ..ui import preferences, search
 from ..ui.favicon import favicon_svg
 from .urls import search_site
 

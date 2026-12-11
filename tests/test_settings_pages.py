@@ -10,13 +10,12 @@ from django.contrib.auth.models import Permission
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
-from .. import search
 from ..audit.models import AuditEvent
 from ..notifications.models import NotificationPreference
 from ..settings_groups import versions
 from ..settings_groups.models import GeneralSettings, MailSettings
 from ..settings_groups.setup import MAIL_BACKEND
-from ..ui import preferences
+from ..ui import preferences, search
 
 HTMX = {"HTTP_HX_REQUEST": "true"}
 CRUMBS = re.compile(r'<nav class="el-crumbs"[^>]*>(.*?)</nav>', re.S)
