@@ -221,11 +221,11 @@ class SettingsPageTests(TestCase):
         index = self.client.get(reverse(PAGE))
         # The component's own sections, in order; a project's apps may add theirs (the example's showcase does).
         titles = [str(section["title"]) for section in index.context["sections"]]
-        self.assertEqual(titles[0], "Personal")
-        self.assertEqual([title for title in titles if title in {"Personal", "General", "Integrations"}],
-                         ["Personal", "General", "Integrations"])
+        self.assertEqual(titles[0], "Personal settings")
+        self.assertEqual([title for title in titles if title in {"Personal settings", "General", "Integrations"}],
+                         ["Personal settings", "General", "Integrations"])
         self.assertContains(index, f'href="{group_page("general")}"')
-        self.assertContains(index, f'href="{reverse("admin:settings_personal")}#appearance"')
+        self.assertContains(index, f'href="{reverse("admin:settings_appearance")}"')
         self.assertEqual(reverse("admin:settings_save", args=["general"]), group_page("general"))
 
     def test_a_reader_sees_the_values_read_only(self):
@@ -256,11 +256,11 @@ class SettingsPageTests(TestCase):
         self.assertContains(self.client.get(reverse(PAGE), {"q": "dark"}), 'data-settings-group="personal-appearance"')
         self.assertContains(self.client.get(reverse(PAGE), {"q": "nothing like this"}), "No settings match")
 
-    def test_a_groups_page_has_its_sections_and_one_save(self):
+    def test_a_groups_page_has_its_sections_and_a_save_each(self):
         self.client.force_login(self.superuser)
         page = self.client.get(group_page("mail"))
-        self.assertEqual([section["heading"] for section in page.context["sections"]], ["Relay", "Sign-in", "Sender"])
-        self.assertContains(page, ">Save<", count=1, html=False)
+        self.assertEqual([section.heading for section in page.context["sections"]], ["Relay", "Sign-in", "Sender"])
+        self.assertContains(page, ">Save<", count=3, html=False)
         self.assertContains(page, 'href="/portal/settings/"')  # the breadcrumb
         self.assertContains(page, "Send a test mail")
         self.assertContains(page, 'type="checkbox" name="mail-enabled"')  # saved with Save: a box, not a switch
@@ -277,10 +277,7 @@ class SettingsPageTests(TestCase):
         page = self.client.get(group_page("general"))
         self.assertEqual(page.context["site_header"], "Acme Portal")
         self.assertContains(page, "General saved.")
-        self.assertEqual(page.context["status"], "saved")
-        again = self.client.get(group_page("general"))
-        self.assertEqual(again.context["status"], "")
-        self.assertContains(again, "Last saved")
+        self.assertContains(page, "Last saved")
 
     def test_nothing_changed_writes_nothing(self):
         self.client.force_login(self.superuser)
@@ -339,7 +336,6 @@ class SettingsPageTests(TestCase):
         page = self.client.get(group_page("general"))
         self.assertContains(page, "Sent for approval.")
         self.assertContains(page, "Waiting for approval")
-        self.assertEqual(page.context["status"], "")
 
 
 def _request(user):

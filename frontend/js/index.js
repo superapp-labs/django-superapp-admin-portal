@@ -25,6 +25,8 @@ import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
 import { bell, initNotifications } from "./components/notifications.js";
 import { settingsForm, settingsSearch } from "./components/settings.js";
+import { instantForm } from "./components/settings.js";
+import { dirtyForm, initLeaveGuard } from "./components/dirty_form.js";
 import { chart } from "./components/charts/chart.js";
 import { galleryNav } from "./components/gallery.js";
 import { initInputs, registerInputs } from "./components/inputs/index.js";
@@ -53,6 +55,7 @@ initDiff();
 initTableEdges();
 initInputs();
 initNotifications();
+initLeaveGuard();
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
@@ -77,6 +80,8 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);
   Alpine.data("elSettingsForm", settingsForm);
+  Alpine.data("elInstantForm", instantForm);
+  Alpine.data("elDirtyForm", dirtyForm);
   Alpine.data("elChart", chart);
   Alpine.data("elGalleryNav", galleryNav);
   registerInputs(Alpine);
