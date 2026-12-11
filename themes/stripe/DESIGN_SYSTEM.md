@@ -155,7 +155,7 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   - bell: a damped swing (±35° decaying to 0 over 1 s) when a notification arrives; its unread row's background
     fades from `--bg-sub` to `--bg` once seen.
   - skeleton: a 1.2 s shimmer (a light band moving across `--skeleton`); none with reduced motion.
-  - charts: lines draw in (stroke-dashoffset 100% → 0, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
+  - charts: lines draw in left to right (a clip-path reveal, 400 ms), areas and bars rise (scaleY 0 → 1), values fade in.
   - numbers that change count to the new value (300 ms) rather than jump.
   - a horizontally scrolling table shows soft inset shadows at the edge that has more columns.
 - **Don't** animate layout on page load, loop anything but a spinner or shimmer, or delay a click's result.
