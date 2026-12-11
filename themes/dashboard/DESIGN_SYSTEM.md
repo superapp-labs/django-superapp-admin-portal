@@ -327,7 +327,11 @@ payments, New customers, Top customers by spend / Payments by method, Recent pay
 scrolls sideways (36 px; their menus open as sheets from the bottom), the toolbar not sticky, one widget a row.
 
 **List** (Stripe's current list): title + header actions (export and import as 30 px icon buttons, "…", then the
-create button with its `N` hint) → optional dismissible promo/notice → saved views as tabs ("All", the list's own,
+create button with its `N` hint) → in a section of lists (`ui_section`, Stripe's Transactions: "Payments |
+Payouts"), the section's title and its tabs right under it (36 px links 14/20 600 in `--text-2`, 12 px either side,
+the first one's words under the title's; the current one in `--text` with a 2 px `--text` underline under its
+words; a 1 px `--border-strong` rule under them all; no summary line) → optional dismissible notice (`--bg-sub`, the
+bulb, one line, "Get started" as a link, ×, all centred on the line) → saved views as tabs ("All", the list's own,
 the person's; "+ Save as" while the search or filters differ from the view; "⋯" for the rest) → toolbar (search
 across, then "Filter" and the Table settings icon) → the applied filters as pills (+ "Clear filters") → table →
 "Viewing 1–20 of 844 results" with Previous / Next; a dark bar floats at the bottom while rows are ticked. A review
@@ -516,7 +520,7 @@ Where each one is (the gallery shows them with their arguments):
   side): the key column first (the record's link, 600; an amount there is 600 with its currency code after it in
   `--text-2` at 400, "€24.00 EUR"); other amounts and counts right-aligned at 400, header too (`is-num`;
   `@display(formatting="price")` marks a method column as an amount); the status badge; IDs and numbers 12 px mono
-  in `--text-2` (`.el-mono`); text, names and emails left; dates left (a date field without a time: "25 Dec"); a
+  in `--text-2` in Stripe's chip (`.el-mono`: 26 px, `--bg-sub`, a 1 px `--border`, radius 6, padding 2 6); text, names and emails left; dates left (a date field without a time: "25 Dec"); a
   related record (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown

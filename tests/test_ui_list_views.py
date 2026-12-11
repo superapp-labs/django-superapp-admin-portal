@@ -4,6 +4,7 @@ may view them; saved views as tabs, saved, renamed, deleted and ordered per pers
 and the export's date range, columns, UTC dates and streamed CSV."""
 
 import datetime as dt
+from unittest import mock
 import json
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
@@ -328,8 +329,13 @@ class WideTableTests(SimpleTestCase):
         # The columns keep their natural width; the row menu's column takes the rest, as Stripe's spacer column does.
         self.assertIn(".el-dt .el-dt-menu{text-align:right;white-space:nowrap;width:100%", self.css)
 
+    def test_a_link_button_is_a_link_also_on_an_anchor(self):
+        self.assertIn("a.el-btn:not(.el-btn-primary,.el-btn-danger,.el-btn-dangerous,.el-btn-link){color:var(--text)}", self.css)
+
     def test_every_column_type_as_stripes(self):
-        self.assertIn(".el-dt tbody .el-mono{color:var(--text-2);font-size:12px}", self.css)  # IDs and numbers
+        chip = self.css.split(".el-dt tbody .el-mono{", 1)[1].split("}", 1)[0]  # IDs and numbers: Stripe's chip
+        for part in ("border:1px solid var(--border)", "background:var(--bg-sub)", "color:var(--text-2)", "font-size:12px"):
+            self.assertIn(part, chip)
         self.assertIn(".el-dt-empty{color:var(--text)}", self.css)  # "—" in the text's colour
         pill = self.css.split(".el-pill{", 1)[1].split("}", 1)[0]
         self.assertIn("font-weight:var(--font-weight-normal)", pill)  # badges 12/16 400
@@ -346,6 +352,36 @@ class ClippedCellTests(LogRows, TestCase):
         body = self.client.get(self.url()).content.decode()
         self.assertIn('title="Editors"', body)
         self.assertIn('<span class="el-dt-clip">Editors</span>', body)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class SectionTests(LogRows, TestCase):
+    """`ui_section`: lists as one section (Stripe's Transactions): its title, a tab per list the person may view."""
+
+    SECTION = ("Activity", ("admin.logentry", "auth.user"))
+
+    def setUp(self):
+        self.make_rows()
+        admin = filter_site._registry[LogEntry]
+        patcher = mock.patch.object(type(admin), "ui_section", self.SECTION, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_title_and_the_tabs(self):
+        self.client.force_login(_user("sectioned", is_staff=True, is_superuser=True))
+        body = self.client.get(self.url()).content.decode()
+        self.assertIn('<h1 class="el-title" data-guide="page-title">Activity</h1>', body)
+        tabs = body.split('<nav class="el-stabs" aria-label="Activity">')[1].split("</nav>")[0]
+        self.assertIn(f'href="{self.url()}" aria-current="page">Log entries</a>', tabs)
+        self.assertIn(f'href="{reverse("filter_test:auth_user_changelist")}">Users</a>', tabs)
+
+    def test_only_the_lists_the_person_may_view(self):
+        user = _user("logreader", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_logentry"))
+        self.client.force_login(user)
+        body = self.client.get(self.url()).content.decode()
+        self.assertNotIn("el-stabs", body)  # one list left: no tabs, its own title
+        self.assertIn('data-guide="page-title">Log entries</h1>', body)
 
 
 class PhoneHeaderTests(SimpleTestCase):

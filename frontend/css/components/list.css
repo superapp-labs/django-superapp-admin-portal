@@ -210,9 +210,15 @@
   /* Long text stops at Stripe's widths with "…"; the cell's title has all of it (ui/table.py). */
   .el-dt-clip { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
   .el-dt-clip.is-email { max-width: 250px; }
+  /* The list's notice (list_notice.html), Stripe's: the bulb, one line and "Get started" ×, all centred on the line. */
+  .el-dt-notice .el-note { align-items: center; }
+  .el-dt-notice .el-note > svg { margin-top: 0; }
   .el-dt-empty { color: var(--text); }  /* "—", in the text's own colour (Stripe) */
   /* IDs and numbers (pi_…, ACME-0036): 12 px mono in --text-2 (Stripe's). */
-  .el-dt tbody .el-mono { font-size: 12px; color: var(--text-2); }
+  .el-dt tbody .el-mono {
+    display: inline-block; max-width: 100%; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg-sub); color: var(--text-2); font-size: 12px; line-height: 20px; vertical-align: middle;
+  }
   /* The tick boxes: always there, a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
    * --control-edge border (3:1, like every checkbox); ticked: the accent with a white check. */
   .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0; text-align: center; }
