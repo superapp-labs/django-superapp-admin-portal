@@ -44,6 +44,18 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
             add = self.client.get(reverse(f"admin:showcase_{name}_add"))
             self.assertEqual(add.status_code, 403 if name == "payout" else 200, name)
 
+    def test_payments_list_has_stripes_transaction_columns(self):
+        make_rows(1)
+        response = self.client.get(reverse("admin:showcase_payment_changelist"))
+        head = response.content.decode().split("<thead>")[1].split("</thead>")[0]
+        shown = ("Amount", "Status", "Payment method", "Description", "Customer name", "Customer email", "Date",
+                 "Fee", "Net", "Payment ID")  # fmt: skip
+        for label in shown:
+            self.assertIn(label, head)
+        for hidden in ("Refunded", "Statement descriptor"):  # until the person shows them (Table settings)
+            self.assertNotIn(hidden, head)
+        self.assertContains(response, 'class="el-dt-clip is-email">buyer0@example.com</span>')
+
     def test_lists_cost_the_same_queries_for_3_rows_as_for_12(self):
         def counts() -> dict[str, int]:
             found = {}
