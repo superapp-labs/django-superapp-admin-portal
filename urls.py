@@ -39,7 +39,11 @@ def extend_superapp_admin_urlpatterns(main_admin_urlpatterns):
     from .ui.gallery import GalleryPage
     from .ui.views import ui_page
 
+    from .ui.favicon import favicon_view
+
     main_admin_urlpatterns += [
         ui_page(GalleryPage, "ui/gallery/", "ui_gallery"),
+        # The site's mark as the favicon, when the project names none (README.md "Favicon"): public, nothing personal.
+        path("ui/favicon.svg", favicon_view, name="ui_favicon"),
         path("ui/preferences/", superapp_admin_site.admin_view(preferences.save_view), name="ui_preferences"),
     ]

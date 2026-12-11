@@ -23,6 +23,14 @@ class SuperAppAdminSite(UnfoldAdminSite):
     # The home page shows the dashboard of unfold's DASHBOARD_CALLBACK in the theme's page (ui/portal/index.html).
     index_template = "ui/portal/index.html"
 
+    def each_context(self, request: HttpRequest) -> dict[str, Any]:
+        context = super().each_context(request)
+        if not context.get("site_favicons"):  # the project named none: the site's mark (ui/favicon.py)
+            from .ui.favicon import default_favicons
+
+            context["site_favicons"] = default_favicons()
+        return context
+
     def get_urls(self):
         logger.debug("Building admin URL patterns")
         main_admin_urlpatterns = []
