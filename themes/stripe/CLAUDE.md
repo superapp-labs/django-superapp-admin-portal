@@ -82,7 +82,8 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   the toolbar's date range and a place in each person's arrangement for free.
 - `compute` does one aggregate query (no query per row) and returns plain data; give the widget `version` (a callable
   that changes with the data) so a save shows at once, and a `permission` so nobody computes what they can't see.
-- One widget, one question ("Gross volume", "Top customers"); titles are nouns, links "More details" / "View all".
+- One widget, one question ("Gross volume", "Top customers"); titles are nouns, the foot's link "View more" (a list
+  returning `Rows` says "5 of 10 results" itself). A metric card's line chart takes `y_axis="ends"`.
 
 ## Lists and records (a model admin)
 
