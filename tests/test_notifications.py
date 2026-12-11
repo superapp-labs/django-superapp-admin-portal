@@ -160,6 +160,10 @@ class BellTests(TestCase):
         self.assertEqual(self.render(AnonymousUser()).strip(), "")
         self.assertEqual(self.render(self.ada, _ui_held=(self.ada.pk, True)).strip(), "")
 
+    @override_settings(ROOT_URLCONF="superapp.apps.admin_portal.tests.urls")
+    def test_no_bell_on_an_admin_site_without_its_urls(self):
+        self.assertEqual(self.render(self.ada, current_app="theme_test").strip(), "")
+
 
 @override_settings(CACHES=LOCMEM)
 class ViewTests(TestCase):
