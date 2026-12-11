@@ -1,5 +1,6 @@
 {% load i18n ui %}{% comment %}
-A panel over the page:
+A panel over the page, drawn by the page itself (a quick look; a form or anything the server answers opens in the
+containers instead: `data-ui-drawer`, ui/containers.py). The right drawer, full height, 673 px (`wide`: 730):
 title, sub (a line under it), pills (captured HTML above the title), the body
 (children), foot (captured HTML: its buttons). Opens on the window event
 "ui-open" with its id ($dispatch('ui-open', 'id')), or open=True on load;

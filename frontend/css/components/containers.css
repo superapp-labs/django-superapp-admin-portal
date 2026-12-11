@@ -102,6 +102,7 @@
   .el-c-page .el-c-foot { position: sticky; bottom: 0; border-top-color: var(--border); border-radius: 0 0 var(--r-card) var(--r-card); }
 
   @media (max-width: 639.98px) {
+    .el-drawer, .el-drawer.wide { inset: 0; width: 100%; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
     .el-cdrawer, .el-cdrawer[data-size] {
       inset: 0; width: 100%; border-radius: 0; transform: translateY(100%);
       padding-top: env(safe-area-inset-top, 0px);

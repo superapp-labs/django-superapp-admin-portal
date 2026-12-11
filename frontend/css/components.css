@@ -412,8 +412,11 @@
   .el-swatch:focus-visible { @apply outline-2 outline-solid outline-primary outline-offset-4; }
   /* Side panel and dialogs */
   .el-scrim { @apply fixed inset-0 z-70 bg-(color:--scrim) animate-[fade_.24s_ease-out]; }
-  .el-drawer { @apply fixed z-75 top-[50%] left-[50%] transform-[translate(-50%,-50%)] w-[min(720px,calc(100vw_-_32px))] max-h-[min(86vh,820px)] bg-raised rounded-xl shadow-modal flex flex-col animate-[el-dialog-in-centred_.24s_cubic-bezier(.16,1,.3,1)_both]; }
-  .el-drawer.wide { @apply w-[min(880px,calc(100vw_-_32px))]; }
+  /* A page's own drawer (ui/components/drawer.html: a quick look): the containers' right drawer, full height, 673 px
+   * (wide: 730), sliding in from the right; a full-screen sheet on a phone. */
+  .el-drawer { @apply fixed z-75 top-0 right-0 bottom-0 w-[min(673px,calc(100vw_-_48px))] bg-raised shadow-modal flex flex-col animate-[el-drawer-in_.24s_cubic-bezier(.16,1,.3,1)_both]; border-radius: var(--r-card) 0 0 var(--r-card); }
+  .el-drawer.wide { @apply w-[min(730px,calc(100vw_-_48px))]; }
+  @keyframes el-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
   .el-drawer-body .el-dl { @apply grid-cols-[minmax(140px,max-content)_minmax(0,1fr)]; }
   .el-drawer-head { @apply flex items-start gap-3 px-5 pt-5 pb-4 border-b border-b-border; }
   .el-drawer-head .el-grow { @apply flex flex-col gap-1.5; }
@@ -599,7 +602,7 @@
     .el-bulk { @apply left-[50%] max-w-[calc(100vw_-_24px)] bottom-[calc(12px_+_env(safe-area-inset-bottom,0px))]; }
     .el-cols-2, .el-cols-3, .el-cols-4 { @apply grid-cols-[minmax(0,1fr)]; }
     .el-metrics > :where(:nth-child(n+2 of :not(template))) { box-shadow: 0 -1px 0 var(--border); }
-    .el-drawer { @apply w-[calc(100vw_-_24px)] max-h-[calc(100vh_-_24px_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))]; }
+    .el-drawer, .el-drawer.wide { @apply w-[min(673px,calc(100vw_-_24px))]; }
     .el-editor { @apply grid-cols-[minmax(0,1fr)]; }
     .el-tree { @apply border-r-0 border-b border-b-border max-h-[180px]; }
     .el-ob-body { @apply pl-5; }
