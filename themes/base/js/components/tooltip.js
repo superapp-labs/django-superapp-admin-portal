@@ -1,8 +1,9 @@
 /* Tooltips (themes/dashboard/DESIGN_SYSTEM.md §9 "Tooltip"): an element with data-tip="words" shows them in a small
  * dark label after 300 ms of hover or keyboard focus, below it; one with data-tip-rail only while the sidebar is
- * the rail, to its right (the labels of the rail's icons). One shared label on <body>, so the sidebar's clipping
- * never cuts it; it is never interactive and screen readers skip it (the element has its own name). It goes on
- * leaving, a click, Esc and scrolling. */
+ * the rail, to its right (the labels of the rail's icons); one with data-tip-right always to its right, also while
+ * it is expanded (the sidebar's handle: aria-expanded is the sidebar's state, not a menu's). One shared label on
+ * <body>, so the sidebar's clipping never cuts it; it is never interactive and screen readers skip it (the element
+ * has its own name). It goes on leaving, a click, Esc and scrolling. */
 const DELAY_MS = 300;
 const GAP = 8;
 
@@ -30,7 +31,7 @@ function host(target) {
 function place(element) {
   const tip = tipElement();
   const box = element.getBoundingClientRect();
-  const right = element.hasAttribute("data-tip-rail");
+  const right = element.hasAttribute("data-tip-rail") || element.hasAttribute("data-tip-right");
   tip.textContent = element.dataset.tip;
   tip.classList.toggle("el-tip-right", right);
   const width = tip.offsetWidth;
@@ -44,7 +45,8 @@ function place(element) {
 function show(element) {
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
-    if (!element.isConnected || element.getAttribute("aria-expanded") === "true") return;
+    if (!element.isConnected) return;
+    if (element.getAttribute("aria-expanded") === "true" && !element.hasAttribute("data-tip-right")) return;
     shownFor = element;
     place(element);
     tipElement().classList.add("show");

@@ -21,7 +21,7 @@
   .el-ed-divider { flex: none; width: 1px; height: 20px; background: var(--border-strong); }
   .el-ed-where { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .el-ed-where .el-crumbs { display: flex; flex: none; align-items: center; gap: 4px; }
-  @media (max-width: 767.98px) {
+  @media (max-width: 899.98px) {
     .el-ed-where .el-crumbs { display: none; }  /* a phone: ✕ goes back, the title stays */
   }
   .el-ed-title { min-width: 0; margin: 0; overflow: hidden; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }

@@ -1,15 +1,16 @@
-/* Page changes that feel fast (README.md "Navigation and motion").
+/* Page changes that feel fast (themes/dashboard/DESIGN_SYSTEM.md §6 "Page change").
  * - A sidebar item's sub-items open when it is clicked, and the group of the
  *   current page opens after a boosted swap (the others stay as the person
  *   left them: shell.js).
- * - Boosted navigation (the sidebar's links to boost-safe pages): when the
- *   answer takes over 120 ms, the content shows the skeleton of the page that
- *   comes (ui/shell/skeletons.html: the link's data-skeleton, else "page");
- *   then the page changes as designed (view transition of the content only:
- *   a short fade, motion.css; nothing else moves); afterwards the sidebar
- *   marks the new page, the phone drawer closes, focus moves to the page
- *   (screen readers hear it) and it starts at the top. Unfold's own
- *   filter-form set-up runs again.
+ * - Boosted navigation (the sidebar's links to boost-safe pages) looks like a
+ *   page load, only faster: the sidebar marks the page at the click; the new
+ *   content shows the moment it arrives, already at the top (the scroll is
+ *   set before it paints, never animated), with no fade; in the same frame
+ *   the phone drawer closes and focus moves to the page (screen readers hear
+ *   it). Unfold's own filter-form set-up runs again. Only an answer that
+ *   keeps the person waiting over 300 ms shows the skeleton of the page that
+ *   comes first (ui/shell/skeletons.html: the link's data-skeleton, else
+ *   "page"): a quicker one would only flash it.
  * - Two quick clicks: both pages load, only the newest is swapped in. The
  *   check sits on the content the request was for (htmx asks there): once
  *   another page replaced that content its events no longer reach the
@@ -18,18 +19,25 @@
  * - A boosted request that fails (403, 404, 500) loads the page fully: our
  *   error pages are full pages with a way back.
  * - Back and Forward fetch only the page's content again (no history cache,
- *   skeleton.html): the sidebar marks that page, focus moves to it and it
- *   starts at the top; a page that can't be swapped in, or a redirect,
- *   answers 409 (htmx.py) and the page loads fully.
- * Full page loads get a cross-document view transition (CSS) and are
- * prerendered on hover (speculation rules in skeleton.html). Reduced motion
- * turns all of it into plain changes (base.css). */
+ *   skeleton.html): the sidebar marks that page, focus moves to it and it is
+ *   scrolled where the person left it, as the browser does for full pages;
+ *   a page that can't be swapped in, or a redirect, answers 409 (htmx.py)
+ *   and the page loads fully.
+ * Full page loads are prerendered on hover (speculation rules in
+ * skeleton.html); the browser keeps the old page on screen until the new one
+ * paints. */
 import { reducedMotion, refusalNote } from "./common.js";
 import { setTree } from "./shell.js";
 
-const SKELETON_DELAY_MS = 120;
-let boosting = false;
-let latest = null; // the newest boosted request: older answers are dropped
+const SKELETON_DELAY_MS = 300;
+const INSTANT = { top: 0, left: 0, behavior: "instant" };
+let latest = null; // the newest boosted request under way: older answers are dropped
+const scrolled = new Map(); // where each page was scrolled to when it was left, by path: Back and Forward return there
+const currentPath = () => window.location.pathname + window.location.search;
+let shownPath = currentPath();
+function leave() {
+  scrolled.set(shownPath, window.scrollY);
+}
 // The sidebar marks the page shown (or `chosen`, the link just clicked: at once, before its page arrives).
 function markCurrent(chosen = null) {
   const here = window.location.pathname;
@@ -66,8 +74,8 @@ function showSkeleton(kind) {
   const template = document.getElementById(`ui-skel-${kind}`) || document.getElementById("ui-skel-page");
   const main = document.getElementById("main-content");
   if (!template || !main) return;
+  window.scrollTo(INSTANT); // while the old content still lays out: no extra layout
   main.replaceChildren(template.content.cloneNode(true));
-  window.scrollTo({ top: 0 });
 }
 
 function skeletonSoon(detail) {
@@ -81,22 +89,32 @@ function skeletonSoon(detail) {
   xhr.addEventListener("loadend", () => window.clearTimeout(timer));
 }
 
-function afterBoost() {
+// The new page is in: everything that goes with it happens before it paints.
+function shown() {
+  latest = null;
+  shownPath = currentPath();
   markCurrent();
   const page = document.getElementById("page");
   if (page && window.Alpine) window.Alpine.$data(page)?.closeSide?.();
-  const main = document.getElementById("main-content");
-  window.scrollTo({ top: 0 });
-  main?.focus({ preventScroll: true });
+  document.getElementById("main-content")?.focus({ preventScroll: true });
   if (typeof window.filterForm === "function") window.filterForm();
 }
 
 export function initMotion() {
+  // The browser's own scroll restoring would run at Back, before the content arrives; we restore after it, and
+  // hand full page loads (a reload, another site's Back) back to the browser.
+  window.history.scrollRestoration = "manual";
+  window.addEventListener("pagehide", () => {
+    window.history.scrollRestoration = "auto";
+  });
+  window.addEventListener("pageshow", () => {
+    window.history.scrollRestoration = "manual";
+  });
   document.addEventListener("click", openOnClick);
   document.addEventListener("htmx:beforeRequest", (event) => {
     if (!event.detail.boosted) return;
-    boosting = true;
     const { xhr, target } = event.detail;
+    if (!latest) leave(); // (a second click while one loads: the skeleton may have scrolled already)
     latest = xhr;
     if (event.detail.elt?.matches?.("#nav-sidebar a.el-nav-item")) markCurrent(event.detail.elt);
     skeletonSoon(event.detail);
@@ -107,31 +125,23 @@ export function initMotion() {
       else if (!swap.detail.target.isConnected) {
         swap.detail.target = document.getElementById("main-content") ?? swap.detail.target;
       }
+      // At the top before the new page paints, set while the old one still lays out (no extra layout): like a
+      // page load, never a scroll the person sees.
+      if (swap.detail.shouldSwap) window.scrollTo(INSTANT);
     };
     target.addEventListener("htmx:beforeSwap", older);
   });
-  document.addEventListener("htmx:afterSettle", (event) => {
-    if (!boosting && !event.detail.boosted) return;
-    boosting = false;
-    afterBoost();
+  document.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.boosted && latest && event.detail.xhr === latest) shown();
   });
-  // A second click while a page change is still fading skips the first view
-  // transition; the browser reports that as a rejected promise htmx doesn't
-  // handle. It is expected: the newer page wins.
-  window.addEventListener("unhandledrejection", (event) => {
-    const reason = event.reason;
-    if (reason && reason.name === "AbortError" && /transition/i.test(String(reason.message))) event.preventDefault();
-  });
-  // Back and Forward: a boosted answer still under way is dropped.
+  // Back and Forward: a boosted answer still under way is dropped; the page left keeps its place.
   window.addEventListener("popstate", () => {
+    if (!latest) leave();
     latest = null;
   });
   document.addEventListener("htmx:historyRestore", () => {
-    latest = null;
-    markCurrent();
-    window.scrollTo({ top: 0 });
-    document.getElementById("main-content")?.focus({ preventScroll: true });
-    if (typeof window.filterForm === "function") window.filterForm();
+    window.scrollTo({ ...INSTANT, top: scrolled.get(currentPath()) ?? 0 });
+    shown();
   });
   document.addEventListener("htmx:historyCacheMissLoadError", () => window.location.reload());
   // A refusal or an error the platform answers with its note (too

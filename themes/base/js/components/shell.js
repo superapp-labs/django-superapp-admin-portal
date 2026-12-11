@@ -2,7 +2,8 @@
  * themes/dashboard/DESIGN_SYSTEM.md §7).
  *
  *   elShell        on #page: the phone's sidebar drawer (sideOpen: the scrim, Esc, focus kept in it, the page
- *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), also the "["
+ *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), from the handle
+ *                  on the sidebar's edge (aria-expanded: the full sidebar) or the "["
  *                  key; the choice is a cookie (ui_sidebar=rail) the server reads, so the next page paints at once
  *                  in it. The column switches at once (no width animation reflowing the page).
  *   elSideNav      the sidebar's links: they keep their scroll position from page to page (sessionStorage) and
@@ -64,11 +65,10 @@ export function setRail(rail) {
   if (!page || page.classList.contains("el-rail") === rail) return;
   page.classList.toggle("el-rail", rail);
   writeRailCookie(rail);
-  const button = page.querySelector(".el-rail-btn");
-  if (button) {
-    const label = rail ? button.dataset.labelRail : button.dataset.labelFull;
-    button.setAttribute("aria-label", label);
-    button.dataset.tip = label;
+  const handle = page.querySelector(".el-rail-handle");
+  if (handle) {
+    handle.setAttribute("aria-expanded", String(!rail));
+    handle.dataset.tip = rail ? handle.dataset.labelRail : handle.dataset.labelFull;
   }
   hideTip();
 }

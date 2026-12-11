@@ -7,17 +7,15 @@
      in motion would reflow the page under it on every frame. */
   .el-app { --side-now: var(--side-w); --rail-px: calc((var(--side-w-rail) - 40px) / 2); display: grid; grid-template-columns: var(--side-now) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .el-app-bare { grid-template-columns: minmax(0, 1fr); }
-  /* The page's width (DESIGN_SYSTEM.md §7): a list (a change list or history, or the table skeleton while one loads)
-     is as wide as the window, --list-max; every other page stops at --page-max, centred. The top bar takes the same
-     box, so the search starts at the content's left edge and the buttons end at its right one. */
+  /* The page's width (DESIGN_SYSTEM.md §7): every page starts at the same left edge, the sidebar plus --page-px. A
+     list (a change list or history, or the table skeleton while one loads) is as wide as the window, --list-max;
+     every other page stops at --page-max, left-aligned. The top bar spans the window with the same gutters, so the
+     search sits at that edge on every page and its buttons never move. */
   .el-main-col { --page-cap: var(--page-max); --page-top: var(--page-pt); min-width: 0; }
   .el-main-col:has(> .el-main > .el-page > :is(.el-dt-page, .el-skel-toolbar)) { --page-cap: var(--list-max); --page-top: var(--list-pt); }
-  .el-main { min-width: 0; outline: none; view-transition-name: page; }
-  /* That name makes the content a stacking context of its own, below the sidebar: while a drawer is open
-     (drawer.js) the content has none, so the drawer and its scrim cover the sidebar too. */
-  html.el-overlay .el-main { view-transition-name: none; }
+  .el-main { min-width: 0; outline: none; }
   .el-main:focus, .el-main:focus-visible { box-shadow: none; outline: none; }
-  .el-page { max-width: var(--page-cap); margin: 0 auto; padding: var(--page-top) max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }
+  .el-page { max-width: var(--page-cap); margin: 0; padding: var(--page-top) max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }
   .el-page.narrow { max-width: 960px; }
   .el-skip:not(:focus) { top: -96px; box-shadow: none; }
 
@@ -65,7 +63,6 @@
   .el-nav-nums { display: contents; }
   .el-nav-count { font-size: 12px; color: var(--text-3); font-weight: 400; }
   .el-nav-badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: var(--on-primary); font-size: 11px; line-height: 16px; font-weight: 600; text-align: center; }
-  .el-nav-kbd { flex: none; transition: opacity var(--dur-2) var(--ease-ui); }
 
   /* Accordions: the chevron (or a parent without a page of its own) opens the sub-items under it, height and fade
      160 ms; closed they are inert (no focus, not read). */
@@ -83,10 +80,27 @@
   .el-nav-sub-in > :first-child { margin-top: 2px; }
   .el-nav-sub-in > :last-child { margin-bottom: 4px; }
 
-  /* The bottom: the rail toggle, then the person's account (one line each, cut with an ellipsis). */
+  /* The bottom: the person's account (one line each, cut with an ellipsis). */
   .el-side-foot { flex: none; display: flex; flex-direction: column; gap: 2px; }
-  .el-rail-btn { color: var(--text-2); }
-  .el-rail-ic { transform: scaleX(-1); }
+  /* "All applications" ends the list: its own icon, "…" in the rail. */
+  .el-nav-rail-ic { display: none; }
+
+  /* The rail's handle (Stripe's "Toggle navigation menu"; desktop only): a 40 x 56 target on the sidebar's right
+     edge, in the page's gutter (never wider than it), vertically centred. Its mark is a 2 x 14 bar in --control-edge, 7 px off the edge,
+     that bends into a chevron in --text-3 on hover or focus (100 ms): ‹ to collapse, and › moved 12 px out to
+     expand. Switching is instant: the column snaps. */
+  .el-rail-handle { position: fixed; top: calc(50% - 28px); left: var(--side-now); z-index: 41; width: min(40px, var(--page-px)); height: 56px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; cursor: pointer; }
+  .el-rail-handle-bars { position: absolute; top: 16px; left: 0; width: 16px; height: 24px; transition: transform var(--dur-1) var(--ease-ui); }
+  .el-rail-handle-bars > span { position: absolute; left: 7px; width: 2px; height: 8px; border-radius: 2px; background: var(--control-edge); transition: transform var(--dur-1) var(--ease-ui), background-color var(--dur-1) var(--ease-ui), height var(--dur-1) var(--ease-ui); }
+  .el-rail-handle-bars > span:first-child { top: 5px; }
+  .el-rail-handle-bars > span:last-child { top: 11px; }
+  .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars > span { height: 9px; background: var(--text-3); }
+  .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars > span:first-child { transform: rotate(45deg); }
+  .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars > span:last-child { top: 10px; transform: rotate(-45deg); }
+  .el-rail .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars { transform: translateX(12px); }
+  .el-rail .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars > span:first-child { transform: rotate(-45deg); }
+  .el-rail .el-rail-handle:is(:hover, :focus-visible) .el-rail-handle-bars > span:last-child { transform: rotate(45deg); }
+  .el-rail-handle:focus-visible { outline: none; box-shadow: var(--focus); }
   .el-acct { display: flex; align-items: center; }
   .el-acct-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-card); background: transparent; color: var(--text); text-align: left; cursor: pointer; white-space: nowrap; transition: background-color var(--dur-2) var(--ease-ui), padding var(--dur-4) var(--ease-ui); }
   .el-acct-btn:hover, .el-acct-btn[aria-expanded="true"] { background: var(--nav-hover-bg); }
@@ -105,10 +119,10 @@
   .el-pop-opt.current { color: var(--primary-text); }
 
   /* The top bar: --top-h tall, sticky, --top-bg; its hairline (--top-border, or --border once the page scrolled
-     under it), the same width and margins as the page. */
+     under it), the page's gutters. */
   .el-top { position: sticky; top: 0; z-index: 30; height: var(--top-h); background: var(--top-bg); box-shadow: inset 0 -1px 0 var(--top-border); transition: box-shadow var(--dur-2) var(--ease-ui); }
   .el-top.scrolled { box-shadow: inset 0 -1px 0 var(--border); }
-  .el-top-in { display: flex; align-items: center; gap: 8px; height: 100%; max-width: var(--page-cap); margin: 0 auto; padding: 0 max(var(--page-px), env(safe-area-inset-right, 0px)) 0 var(--page-px); }
+  .el-top-in { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 max(var(--page-px), env(safe-area-inset-right, 0px)) 0 var(--page-px); }
   .el-top-actions { display: flex; align-items: center; gap: 4px; }
   /* The search field: 360 x 36, --bg-sub, radius 8, no border, the icon 12 px in, the ⌘K hint. */
   /* Its outline is the top bar's line: none in the dashboard theme, Unfold's grey border in the Unfold theme. */
@@ -139,21 +153,23 @@
   /* The settings gear in the accent on every settings page. */
   .el-icon-btn.el-top-settings[aria-current="page"] { color: var(--primary-text); }
 
-  /* The rail (desktop only): 64 px of centred icons; labels become tooltips, groups dividers, the switcher its
-     mark, the account its avatar. Phones always get the full drawer. */
+  /* The rail (desktop only, Stripe's collapsed sidebar): 64 px of centred icons; labels become tooltips, groups are
+     set apart by 24 px of space, the switcher shows its mark, the account its avatar, "All applications" "…".
+     Phones always get the full drawer. */
   @media (min-width: 900px) {
     .el-rail { --side-now: var(--side-w-rail); }
     .el-rail .el-side { padding-right: var(--rail-px); padding-left: var(--rail-px); }
     .el-rail .el-nav-item { padding-left: 12px; }
     .el-rail .el-switch-btn, .el-rail .el-acct-btn { padding-left: 8px; }
-    .el-rail .el-nav-text, .el-rail .el-switch-txt, .el-rail .el-acct-txt, .el-rail .el-nav-kbd { opacity: 0; }
+    .el-rail .el-nav-text, .el-rail .el-switch-txt, .el-rail .el-acct-txt { opacity: 0; }
     .el-rail .el-nav-count, .el-rail .el-nav-chev, .el-rail .el-nav-chev-ic, .el-rail .el-switch-chev, .el-rail .el-acct-btn > .el-ic { display: none; }
     .el-rail .el-nav-sub { display: none; }
-    .el-rail .el-nav-label { height: 1px; margin: 4px 8px; padding: 0; background: var(--border); }
-    .el-rail .el-nav-label-text { display: none; }
+    .el-rail .el-side-nav { gap: 24px; }
+    .el-rail .el-nav-label { display: none; }
+    .el-rail .el-nav-full-ic { display: none; }
+    .el-rail .el-nav-rail-ic { display: block; }
     /* A badge becomes a dot on the icon. */
     .el-rail .el-nav-badge { position: absolute; top: 5px; left: 25px; width: 8px; min-width: 0; height: 8px; padding: 0; overflow: hidden; font-size: 0; box-shadow: 0 0 0 2px var(--side-bg); }
-    .el-rail .el-rail-ic { transform: none; }
   }
 
   /* The tooltip (tooltip.js): dark, 12/16, radius 6, after 300 ms, never interactive. */
@@ -217,7 +233,7 @@
     .el-side.open { visibility: visible; transform: none; transition: transform var(--dur-6) var(--ease-out), visibility 0s; }
     .el-side-scrim { display: block; position: fixed; inset: 0; z-index: 74; background: var(--scrim); }
     .el-nav-item { height: 40px; }
-    .el-rail-btn { display: none; }
+    .el-rail-handle { display: none; }
     .el-menu-btn, .el-search-icon { display: inline-grid; }
     .el-search { display: none; }
     .el-top-in { gap: 4px; padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); }

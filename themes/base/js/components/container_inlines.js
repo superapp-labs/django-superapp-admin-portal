@@ -314,7 +314,7 @@ function onClick(event) {
 
 /* A form that came back with errors only in an inline row opens that row's own form. */
 function openMarked(scope) {
-  const marked = scope.querySelector?.("[data-inline-open]");
+  const marked = scope?.querySelector?.("[data-inline-open]"); // (Back settles with no target)
   const prefixed = marked?.dataset.inlineOpen;
   if (!prefixed) return;
   const row = document.querySelector(`[data-inline-row="${CSS.escape(prefixed)}"]`);
