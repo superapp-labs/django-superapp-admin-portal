@@ -48,11 +48,7 @@ def extend_superapp_settings(main_settings):
     from .ui import tokens  # noqa: PLC0415
 
     # static/ is found by AppDirectoriesFinder (the app is in INSTALLED_APPS); listing it in STATICFILES_DIRS as well
-    # made collectstatic find every file twice. templates/ stays in DIRS on purpose: DIRS are searched before app
-    # directories, which lets projects override unfold's templates here although "unfold" is listed first.
-    main_settings["TEMPLATES"][0]["DIRS"] += [
-        main_settings["BASE_DIR"] / "superapp" / "apps" / "admin_portal" / "templates",
-    ]
+    # made collectstatic find every file twice. The templates are in the themes' folders (_theme).
     main_settings["INSTALLED_APPS"] = (
         [
             "admin_confirm",
@@ -162,10 +158,10 @@ def extend_superapp_settings(main_settings):
 
 
 # The Content Security Policy admin_portal enforces when the project sets none (SECURE_CSP): scripts only from the site
-# or with the request's nonce, no inline handlers, no 'unsafe-eval' (Alpine runs as its CSP build: frontend/js/csp.js
-# and template_overrides/ carry what Unfold wrote inline). Inline styles stay allowed: Unfold writes style="". A view
-# whose third-party UI needs more (GraphiQL) widens its own response with Django's @csp_override. `assets`: where
-# static and media files are served from besides the site (an S3 bucket: storage_sources).
+# or with the request's nonce, no inline handlers, no 'unsafe-eval' (Alpine runs as its CSP build: themes/base/js/csp.js
+# and themes/base/template_overrides/ carry what Unfold wrote inline). Inline styles stay allowed: Unfold writes
+# style="". A view whose third-party UI needs more (GraphiQL) widens its own response with Django's @csp_override.
+# `assets`: where static and media files are served from besides the site (an S3 bucket: storage_sources).
 def strict_csp(assets=()):
     from django.utils.csp import CSP  # noqa: PLC0415
 
@@ -203,19 +199,45 @@ def storage_sources(main_settings):
     return [f"{endpoint.scheme}://{endpoint.netloc}/{bucket}/"]
 
 
+THEME_LOADER = "superapp.apps.admin_portal.themes.loaders.Loader"
+CACHED_LOADER = "django.template.loaders.cached.Loader"
+FILESYSTEM_LOADER = "django.template.loaders.filesystem.Loader"
+APP_DIRECTORIES_LOADER = "django.template.loaders.app_directories.Loader"
+
+
+def _add_theme_loader(template):
+    """The themes' folders (themes/loaders.py): after the project's own (DIRS), before every app's templates (Unfold's
+    among them), so a project's copy of a template wins and ours beat Unfold's."""
+    options = template.setdefault("OPTIONS", {})
+    if "loaders" not in options:
+        # Django's own loaders for these settings, written out: a loader can only be added to a written list.
+        loaders = [FILESYSTEM_LOADER]
+        if template.pop("APP_DIRS", False):
+            loaders.append(APP_DIRECTORIES_LOADER)
+        options["loaders"] = [(CACHED_LOADER, loaders)]
+    options["loaders"] = _with_theme_loader(list(options["loaders"]))
+
+
+def _with_theme_loader(loaders):
+    """The loaders with the theme's before the apps' loader (inside the cached loader, when there is one)."""
+    names = [entry[0] if isinstance(entry, list | tuple) else entry for entry in loaders]
+    if CACHED_LOADER in names:
+        at = names.index(CACHED_LOADER)
+        _, inner, *rest = loaders[at]
+        loaders[at] = (CACHED_LOADER, _with_theme_loader(list(inner)), *rest)
+    elif THEME_LOADER not in names:
+        at = names.index(APP_DIRECTORIES_LOADER) if APP_DIRECTORIES_LOADER in names else len(loaders)
+        loaders.insert(at, THEME_LOADER)
+    return loaders
+
+
 def _theme(main_settings):
-    """The admin theme (README.md "Admin theme"): its template overrides, its middleware and context processors."""
-    app_dir = main_settings["BASE_DIR"] / "superapp" / "apps" / "admin_portal"
+    """The admin theme (README.md "Admin theme"): its templates, its middleware and context processors."""
     template = main_settings["TEMPLATES"][0]
-    # After the project's own folders (a project's override of an Unfold template still wins), before
-    # admin_portal/templates and every app's templates (unfold's among them).
-    dirs = template.setdefault("DIRS", [])
-    overrides = app_dir / "template_overrides"
-    ours = app_dir / "templates"
-    dirs.insert(dirs.index(ours) if ours in dirs else len(dirs), overrides)
-    # Form widgets render through the same templates, so template_overrides/ applies to them too (unfold.contrib.forms'
-    # unfold/forms/array.html): Django's default form renderer reads only app folders, where unfold's own copy wins.
-    # TemplatesSetting finds Django's built-in widget templates through the django.forms app.
+    _add_theme_loader(template)
+    # Form widgets render through the same templates, so the themes' template_overrides/ apply to them too
+    # (unfold.contrib.forms' unfold/forms/array.html): Django's default form renderer reads only app folders, where
+    # unfold's own copy wins. TemplatesSetting finds Django's built-in widget templates through the django.forms app.
     main_settings.setdefault("FORM_RENDERER", "django.forms.renderers.TemplatesSetting")
     if "django.forms" not in main_settings["INSTALLED_APPS"]:
         main_settings["INSTALLED_APPS"] += ["django.forms"]

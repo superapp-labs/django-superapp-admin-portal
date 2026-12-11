@@ -1,4 +1,5 @@
-"""The bell's tag (templates/ui/shell/notifications.html): its numbers, read with the shell's other values."""
+"""The bell's tag (themes/base/templates/ui/shell/notifications.html): its numbers, read with the shell's other
+values."""
 
 from __future__ import annotations
 

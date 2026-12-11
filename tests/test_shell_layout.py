@@ -1,5 +1,6 @@
-"""The page's frame (frontend/css/components/shell.css, base.css; themes/dashboard/DESIGN_SYSTEM.md §7): a list as wide
-as the window, every other page in a capped box, the top bar in the same box, and nothing that opens moves the page.
+"""The page's frame (themes/base/css/components/shell.css, base.css; themes/dashboard/DESIGN_SYSTEM.md §7): a list as
+wide as the window, every other page in a capped box, the top bar in the same box, and nothing that opens moves the
+page.
 
 Read from the built files (static/admin_portal/theme/), so it holds for what ships.
 """
@@ -13,6 +14,7 @@ from .test_themes import css_tokens
 
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "static" / "admin_portal" / "theme"
+OVERRIDES = ROOT / "themes" / "base" / "template_overrides"
 LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt", "tab-h", "tab-fw", "tab-gap")
 
 
@@ -81,7 +83,7 @@ class PageChangeTests(SimpleTestCase):
     nothing to show (motion.js, anchor.js; themes/dashboard/DESIGN_SYSTEM.md §6 "Page change")."""
 
     def test_no_view_transition(self):
-        sidebar = (ROOT / "template_overrides" / "admin" / "nav_sidebar.html").read_text(encoding="utf-8")
+        sidebar = (OVERRIDES / "admin" / "nav_sidebar.html").read_text(encoding="utf-8")
         self.assertIn('hx-swap="outerHTML"', sidebar)
         self.assertNotIn("transition:true", sidebar)
         css = (THEME / "ui.css").read_text(encoding="utf-8")
@@ -89,7 +91,7 @@ class PageChangeTests(SimpleTestCase):
         self.assertNotIn("::view-transition", css)
 
     def test_no_settle_wait(self):
-        skeleton = (ROOT / "template_overrides" / "unfold" / "layouts" / "skeleton.html").read_text(encoding="utf-8")
+        skeleton = (OVERRIDES / "unfold" / "layouts" / "skeleton.html").read_text(encoding="utf-8")
         self.assertIn('"defaultSettleDelay":0', skeleton)
 
     def test_closed_popovers_are_not_placed(self):

@@ -60,6 +60,14 @@ class OverviewPageTests(fixtures.FreshCache, TestCase):
         self.assertContains(response, 'class="el-drp')  # the date range control
         self.assertContains(response, "Set up payments")  # the floating setup guide
 
+    def test_the_sidebar_marks_overview_only_on_its_own_page(self):
+        current = re.compile(r'<a [^>]*aria-current="page"[^>]*>.*?</a>', re.S)
+        overview = self.client.get(reverse("admin:showcase_overview")).content.decode()
+        self.assertIn("Overview", " ".join(current.findall(overview)))
+        payments = self.client.get(reverse("admin:showcase_payment_changelist")).content.decode()
+        self.assertNotIn("Overview", " ".join(current.findall(payments)))
+        self.assertIn("Payments", " ".join(current.findall(payments)))
+
     def test_the_default_widgets_then_the_persons_own(self):
         response = self.client.get(reverse("admin:showcase_overview"))
         shown = re.findall(r'data-widget="([a-z_]+)"', response.content.decode())

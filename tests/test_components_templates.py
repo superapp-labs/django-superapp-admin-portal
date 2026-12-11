@@ -1,5 +1,5 @@
-"""The base components (templates/ui/components/): badges in sentence case with their tones, banner tones by their
-design-system names, and the small elements (avatar, spinner, task list, accordion, setup banner, empty state)."""
+"""The base components (themes/base/templates/ui/components/): badges in sentence case with their tones, banner tones by
+their design-system names, and the small elements (avatar, spinner, task list, accordion, setup banner, empty state)."""
 
 from django.template import Context, Template
 from django.template.loader import render_to_string

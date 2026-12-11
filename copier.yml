@@ -1,4 +1,7 @@
 _answers_relpath: ".copier-answers.yml"
+# example/superapp/apps/admin_portal is a link to this folder (example/README.md): copier follows links while it
+# reads the template, before _exclude applies, and would loop. Links stay links (there are none outside example/).
+_preserve_symlinks: true
 # Setting _exclude replaces copier's own defaults; keep the entries below when adding one.
 _exclude:
   - .github

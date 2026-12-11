@@ -7,7 +7,7 @@ Unfold's own page where the theme's could lose something it set up:
 - a template of its own (`change_list_template`, `change_form_template`, `add_form_template`) set by the project's
   class, not by a library's (django-import-export's list template is the library's);
 - a sortable list or inline (`ordering_field`) and horizontal filters: the theme's pages have no drag handles or
-  filter row (Unfold's draw them, without eval: template_overrides/, frontend/js/csp.js);
+  filter row (Unfold's draw them, without eval: themes/base/template_overrides/, themes/base/js/csp.js);
 - conditional fields (Unfold's `conditional_fields`): expressions of the project's own;
 - an add page of its own (`add_view`).
 

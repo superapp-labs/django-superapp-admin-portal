@@ -1,5 +1,5 @@
 """admin_portal.E201 / E202: SUPERAPP_THEME names a theme, SUPERAPP_THEME_ACCENT is a #RRGGBB colour; W201: the
-theme is set by a former name, which still works."""
+theme is set by a former name, which still works; E203: the themes' templates have their loader."""
 
 from django.conf import settings
 from django.core import checks
@@ -37,3 +37,32 @@ def check_theme_settings(app_configs=None, **kwargs) -> list[checks.CheckMessage
             )
         )
     return errors
+
+
+LOADER = "superapp.apps.admin_portal.themes.loaders.Loader"
+
+
+def _loader_names(loaders) -> list[str]:
+    """Every loader's dotted path, those a cached loader wraps included."""
+    names = []
+    for entry in loaders:
+        name, *args = (entry,) if isinstance(entry, str) else entry
+        names.append(name)
+        if name == "django.template.loaders.cached.Loader" and args:
+            names += _loader_names(args[0])
+    return names
+
+
+@checks.register(checks.Tags.templates)
+def check_theme_loader(app_configs=None, **kwargs) -> list[checks.CheckMessage]:
+    engines = [engine for engine in settings.TEMPLATES if engine["BACKEND"].endswith("DjangoTemplates")]
+    if any(LOADER in _loader_names(engine.get("OPTIONS", {}).get("loaders", [])) for engine in engines):
+        return []
+    return [
+        checks.Error(
+            "No template engine has the themes' loader, so the admin's templates are not found.",
+            hint=f'TEMPLATES was set after extend_superapp_settings ran: add "{LOADER}" to OPTIONS["loaders"], '
+            "before the app_directories loader (themes/README.md \"Folders\").",
+            id="admin_portal.E203",
+        )
+    ]
