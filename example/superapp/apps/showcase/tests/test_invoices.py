@@ -395,3 +395,44 @@ class RecordPageTests(fixtures.FreshCache, TestCase):
         self.assertTemplateUsed(editor, "ui/editor/editor.html")
         self.assertContains(editor, f'<option value="{owner.pk}" selected>')
         self.assertFalse(editor.context["adminform"].form.fields["customer"].disabled)  # still a choice: saves post it
+
+
+class DeleteTests(fixtures.FreshCache, TestCase):
+    """Only drafts are deleted, through Django's own confirmations: a finalised invoice is listed as protected."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+        self.changelist = reverse("admin:showcase_invoice_changelist")
+
+    def bulk(self, *invoices_, confirm=False):
+        data = {"action": "delete_selected", "_selected_action": [i.pk for i in invoices_]}
+        return self.client.post(self.changelist, {**data, "post": "yes"} if confirm else {**data, "index": 0})
+
+    def test_a_mixed_selection_deletes_nothing_and_names_the_finalised_one(self):
+        first, second = draft("10.00"), invoices.finalize(draft("20.00").pk)
+        asked = self.bulk(first, second)
+        self.assertContains(asked, "ACME-0001")
+        self.assertContains(asked, "finalised: void it instead")
+        self.assertNotContains(asked, "doesn&#x27;t have permission")  # the reason is the rule, not a permission
+        self.bulk(first, second, confirm=True)
+        self.assertEqual(Invoice.objects.count(), 2)
+
+    def test_drafts_only_are_deleted(self):
+        first, second = draft("10.00"), draft("20.00")
+        answer = self.bulk(first, second, confirm=True)
+        self.assertEqual(answer.status_code, 302)
+        self.assertFalse(Invoice.objects.exists())
+
+    def test_the_record_s_delete_view(self):
+        opened = invoices.finalize(draft("10.00").pk)
+        url = reverse("admin:showcase_invoice_delete", args=(opened.pk,))
+        self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+        admin = InvoiceAdmin(Invoice, superapp_admin_site)
+        request = self.client.get(self.changelist).wsgi_request
+        _deleted, _counts, perms_needed, protected = admin.get_deleted_objects([opened], request)
+        self.assertEqual((len(protected), set(perms_needed)), (1, set()))  # the same rule, should the view get there
+        self.assertTrue(Invoice.objects.filter(pk=opened.pk).exists())
+        drafted = draft("10.00")
+        self.client.post(reverse("admin:showcase_invoice_delete", args=(drafted.pk,)), {"post": "yes"})
+        self.assertFalse(Invoice.objects.filter(pk=drafted.pk).exists())
