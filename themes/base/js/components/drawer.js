@@ -9,10 +9,9 @@
  * only, so an Esc right after opening closes it and the opener has the focus
  * (x-trap started its trap 15 ms after showing, also on a drawer closed by
  * then, and kept the focus in it). The page behind doesn't scroll meanwhile.
- * While one is open, <html> has the class el-overlay (components.css): the
- * content then has no view-transition name, so it is no stacking context of
- * its own and the drawer and its scrim cover the sidebar too. lockScroll() /
- * unlockScroll() are shared with the phone's sidebar drawer (shell.js). */
+ * While one is open, <html> has the class el-overlay (shell.js reads it: no
+ * single-key shortcuts under it). lockScroll() / unlockScroll() are shared
+ * with the phone's sidebar drawer (shell.js). */
 const FOCUSABLE = [
   "a[href]", "button:not([disabled])", "input:not([disabled]):not([type=hidden])",
   "select:not([disabled])", "textarea:not([disabled])", "summary",

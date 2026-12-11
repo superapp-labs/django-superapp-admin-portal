@@ -12,7 +12,9 @@ from django.test import SimpleTestCase
 
 from .test_themes import css_tokens
 
-THEME = Path(__file__).resolve().parent.parent / "static" / "admin_portal" / "theme"
+ROOT = Path(__file__).resolve().parent.parent
+THEME = ROOT / "static" / "admin_portal" / "theme"
+OVERRIDES = ROOT / "themes" / "base" / "template_overrides"
 LAYOUT_TOKENS = ("page-px", "page-max", "page-pt", "list-max", "list-pt", "tab-h", "tab-fw", "tab-gap")
 
 
@@ -27,11 +29,16 @@ class PageWidthTests(SimpleTestCase):
         super().setUpClass()
         cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
 
-    def test_the_top_bar_and_the_page_share_one_box(self):
-        # So the search starts at the content's left edge at every width, on lists and capped pages alike.
-        for selector in (".el-page", ".el-top-in"):
-            with self.subTest(selector):
-                self.assertIn("max-width:var(--page-cap)", "".join(rules(self.css, selector)))
+    def test_every_page_starts_at_the_same_left_edge(self):
+        # A capped page is left-aligned, never centred, and the top bar spans the window with the page's gutters:
+        # the search sits at the content's left edge on every page and nothing moves sideways between pages.
+        page = "".join(rules(self.css, ".el-page"))
+        self.assertIn("max-width:var(--page-cap)", page)
+        self.assertNotIn("margin:0 auto", page)
+        top = "".join(rules(self.css, ".el-top-in"))
+        self.assertNotIn("max-width", top)
+        self.assertNotIn("margin:0 auto", top)
+        self.assertIn("var(--page-px)", top)
 
     def test_a_list_fills_the_window(self):
         listed = rules(self.css, ".el-main-col:has(>.el-main>.el-page>:is(.el-dt-page,.el-skel-toolbar))")
@@ -69,3 +76,24 @@ class NothingMovesThePageTests(SimpleTestCase):
     def test_the_sidebar_column_switches_at_once(self):
         self.assertIsNone(re.search(r"transition[\w-]*:[^;}]*grid-template-columns", self.css))
         self.assertNotIn("el-side-anim", self.css + self.js)
+
+
+class PageChangeTests(SimpleTestCase):
+    """A boosted page change looks like a page load, only faster: no fade, no settle wait, and closed popovers cost
+    nothing to show (motion.js, anchor.js; themes/dashboard/DESIGN_SYSTEM.md §6 "Page change")."""
+
+    def test_no_view_transition(self):
+        sidebar = (OVERRIDES / "admin" / "nav_sidebar.html").read_text(encoding="utf-8")
+        self.assertIn('hx-swap="outerHTML"', sidebar)
+        self.assertNotIn("transition:true", sidebar)
+        css = (THEME / "ui.css").read_text(encoding="utf-8")
+        self.assertNotIn("@view-transition", css)  # a full page load paints as it comes, no cross-fade
+        self.assertNotIn("::view-transition", css)
+
+    def test_no_settle_wait(self):
+        skeleton = (OVERRIDES / "unfold" / "layouts" / "skeleton.html").read_text(encoding="utf-8")
+        self.assertIn('"defaultSettleDelay":0', skeleton)
+
+    def test_closed_popovers_are_not_placed(self):
+        # anchor.js wraps Alpine's x-anchor directive as Unfold's plugin registers it (built into ui.js).
+        self.assertRegex((THEME / "ui.js").read_text(encoding="utf-8"), r'=="anchor"\?\w+\(')

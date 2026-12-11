@@ -1,6 +1,7 @@
 /* The admin theme's scripts: one bundle, loaded (deferred) before Alpine.js,
  * so the Alpine components register on "alpine:init". README.md lists them. */
 import { initBoot } from "./theme.js";
+import { initLazyAnchors } from "./components/anchor.js";
 import { drawer } from "./components/drawer.js";
 import { initContainers } from "./components/containers.js";
 import { initContainerInlines } from "./components/container_inlines.js";
@@ -46,6 +47,7 @@ import { dashCatalogue, dashboard } from "./components/dashboard.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
 initBoot();
+initLazyAnchors();
 initHtmxEvents();
 // Before the leave guard and htmx's boost see a click on a container's link (containers.js).
 initContainers();

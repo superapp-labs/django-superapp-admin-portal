@@ -11,12 +11,12 @@ done"), tabs (captured HTML right under the title: a list's section, ui/list/sec
 Unfold's tabs for it (UNFOLD["TABS"]) follow under the header (ui_unfold_tabs).
 {% endcomment %}<header class="el-page-header{% if divider %} el-ph-divided{% endif %}">
     {% with ancestors=crumbs|ui_ancestors %}{% if ancestors %}
-        <nav class="el-crumbs" aria-label="{{ _('Breadcrumb') }}">
-            {% for crumb in ancestors %}
-                {% if crumb.href %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
+        <nav class="el-crumbs" aria-label="{{ _('Breadcrumb') }}"><ol>
+            {% for crumb in ancestors %}<li>
+                {% if crumb.href %}<a href="{{ crumb.href }}">{% if forloop.last %}{% icon "chevleft" size=16 css="el-crumb-back" %}{% endif %}{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
                 {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
-            {% endfor %}
-        </nav>
+            </li>{% endfor %}
+        </ol></nav>
     {% endif %}{% endwith %}
     <div class="el-ph">
         <div class="el-ph-title{% if lead %} gap-4{% endif %}">

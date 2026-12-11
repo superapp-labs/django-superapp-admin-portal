@@ -1,6 +1,6 @@
 /* Motion (themes/dashboard/DESIGN_SYSTEM.md §6): the classes Alpine's x-transition takes for what the shell opens,
- * the page change, and the person's "Reduce motion" (Settings, data-motion on <html>), which drops every
- * transition and the page's view transition as the system setting does in base.css.
+ * and the person's "Reduce motion" (Settings, data-motion on <html>), which drops every transition as the system
+ * setting does in base.css. A page change has none: it shows the moment it arrives.
  *   popover / menu   x-transition:enter="el-pop-in" enter-start="el-pop-from" leave="el-pop-out" leave-end="el-pop-from"
  *                    on an .el-pop-motion (.el-pop-up when it opens upwards): fade + 4 px from its anchor + scale .98,
  *                    160 ms in, 120 ms out
@@ -17,10 +17,4 @@
   .el-fade-out { transition: opacity var(--dur-3) ease-in; }
   .el-fade-from { opacity: 0; }
 }
-/* A boosted page change: the content fades out in 80 ms and the new one in within 120 ms (base.css names it). */
-::view-transition-old(page) { animation-duration: var(--dur-1); }
-::view-transition-new(page) { animation-duration: var(--dur-2); }
 html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; }
-html[data-motion="reduced"]::view-transition-old(*),
-html[data-motion="reduced"]::view-transition-new(*),
-html[data-motion="reduced"]::view-transition-group(*) { animation: none !important; }

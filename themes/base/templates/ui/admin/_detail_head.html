@@ -10,12 +10,12 @@ every width; on a phone the actions come after them (detail.css), or stay at the
 {% endcomment %}<div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>
     <header class="el-page-header el-record-head{% if ui_header_actions and not ui_header_actions.buttons %} is-menu-only{% endif %}">
         {% with ancestors=ui_page.crumbs|ui_ancestors %}{% if ancestors and not ui_eyebrow or ancestors|length > 1 %}
-            <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}">
-                {% for crumb in ancestors %}
-                    {% if crumb.href %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
+            <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}"><ol>
+                {% for crumb in ancestors %}<li>
+                    {% if crumb.href %}<a href="{{ crumb.href }}">{% if forloop.last %}{% icon "chevleft" size=16 css="el-crumb-back" %}{% endif %}{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
                     {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
-                {% endfor %}
-            </nav>
+                </li>{% endfor %}
+            </ol></nav>
         {% endif %}{% endwith %}
         {% if ui_eyebrow %}<p class="el-eyebrow"><a href="{{ ui_eyebrow.href }}">{% icon ui_eyebrow.icon size=14 %}<span>{{ ui_eyebrow.label }}</span></a></p>{% endif %}
         <div class="el-ph">

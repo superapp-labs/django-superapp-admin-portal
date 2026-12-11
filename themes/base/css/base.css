@@ -1,9 +1,5 @@
-/* Full page loads between our pages cross-fade (cross-document view
- * transitions: Chromium, Safari 18.2+; others just load). */
-@view-transition { navigation: auto; }
-
-/* Element defaults, keyframes and page transitions, from the theme's
- * base.css. In the base layer: every utility and component class wins. */
+/* Element defaults and keyframes, from the theme's base.css. In the base layer: every utility and component class
+ * wins. Page changes have no transition: a page shows the moment it arrives (motion.js). */
 @layer base {
   html { scrollbar-gutter: stable; }
   /* overflow-wrap: a word longer than its line, a host name or an address
@@ -38,22 +34,9 @@
   @keyframes sheet-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
   /* The tutorial's ring around the step's element (help guide). */
   @keyframes gd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
-  @keyframes page-out { from { opacity: 1; } to { opacity: 0; } }
-  ::view-transition-old(page) { animation: page-out 70ms ease-in both; }
-  ::view-transition-new(page) { animation: page-in 130ms ease-out both; }
-  /* Only the content is captured, never the whole page (the browser's default
-     root): the sidebar stays live while the content fades, and a second click
-     on it during the 200 ms reaches it (two quick clicks: the newest wins). A
-     click on the fading content is swallowed, never sent blind into the new
-     page underneath. */
-  :root { view-transition-name: none; }
-  ::view-transition { pointer-events: none; }
-  ::view-transition-group(page) { pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
-    ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }
   }
 }
