@@ -12,7 +12,8 @@ to every column, read from the field or the `@display` options:
   number: right-aligned, tabular;
 - ``date``: date and time fields or values: "Feb 24, 10:44" this year, "Feb 24, 2025, 10:44" before
   (`short_date`), the full date and time on hover;
-- ``bool``: yes/no icons; ``text``: everything else, cut with an ellipsis, the whole text on hover.
+- ``bool``: yes/no icons; ``text``: everything else, on one line up to 300 px (an email 250) and then cut with an
+  ellipsis, the whole text on hover (the key column too, unless it is a number).
 
 On a phone (< 640 px) the same rows become cards: the key and the status on top, the next two columns
 (`role="fact"`) below, the rest hidden. Every row ends with its "…" menu (`row_menu`).
@@ -288,6 +289,14 @@ def _cell_html(cl: ChangeList, result: Any, name: Any, kind: str) -> tuple[SafeS
     return display_for_field(value, found, empty), False, value
 
 
+def _clipped(html: Any) -> tuple[SafeString, str]:
+    """Long text stopped at Stripe's width with "…" (an email at 250 px, other text at 300), and all of it for the
+    cell's title."""
+    text = (strip_tags(html) if isinstance(html, SafeString) else str(html)).strip()
+    email = "@" in text and " " not in text
+    return format_html('<span class="el-dt-clip{}">{}</span>', " is-email" if email else "", html), text
+
+
 def _key_link(cl: ChangeList, result: Any, shown: Any) -> tuple[SafeString | str, str]:
     """The key cell's link to the record (a real link: middle click opens a tab), and its URL."""
     try:
@@ -374,9 +383,11 @@ def build(cl: ChangeList) -> Table:
             if editable is not None:
                 html, empty = editable, False
             elif links[index]:
+                if not columns[index].numeric and not empty:
+                    html, title = _clipped(html)
                 html, url = _key_link(cl, result, html)
             elif kinds[index] == TEXT and not empty:
-                title = (strip_tags(html) if isinstance(html, SafeString) else str(html)).strip()
+                html, title = _clipped(html)
             cells.append(
                 Cell(
                     html=conditional_escape(html),

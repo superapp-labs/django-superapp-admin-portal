@@ -514,17 +514,23 @@ Where each one is (the gallery shows them with their arguments):
   spinner), the matching words are marked in the rows, ✕ clears it.
 - **Table settings** (the sliders icon): "Wrap cells", the columns as boxes that apply at once and drag into another
   order (the first stays first), rows per page (`ui_per_page_choices`, with the list's own), "Reset to default"; per person.
-- **Header**: 36 px, 12/16 600 `--text`, sentence case, no background, 1 px divider below; a sortable column shows a
+- **Header**: 40 px, 12/20 600 `--text-2`, padded 16 px, sentence case, no background, 1 px divider below; a sortable column shows a
   small ⇅ on hover and ↑ / ↓ when it is the sorted one. Sticky under the top bar on long lists.
-- **Rows**: 40 px (32 compact), 14/20, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
+- **Rows**: 44 px (32 compact), 14/20, cells padded 16 px, 1 px `--border` divider, hover `--row-hover`, **the whole row opens the
   record** (a real link on the first cell, so it can be opened in a new tab). Selected: `--primary-soft`.
+- **Width** (Stripe's Transactions): columns keep their natural width and nothing wraps; long text stops at 300 px,
+  an email at 250, with "…" and the whole value as the title (`.el-dt-clip`, the key column too unless it is a
+  number). Narrower than the frame, the last column (the row's "…") takes what is left, so the columns don't
+  stretch; wider, the table scrolls sideways inside its frame (the scrollbar under the rows) with the tick boxes and
+  the key column staying put.
 - **Columns**: key column first (amount or name, 600, `tabular-nums`; an amount right-aligned with its currency code
-  after it in `--text-3`, "€24.00 EUR", also in the header: `is-num`), status badge, description (subdued, truncated with ellipsis + title), related (email, linked),
+  after it in `--text-2` at 400, "€24.00 EUR", also in the header: `is-num`; `@display(formatting="price")` marks a
+  method column as an amount), status badge, description, related (email, linked),
   date in the project's format ("24 Feb, 10:44"; the year only when not this year), then the row's quick actions:
   "Edit" (the record's form in the drawer, for whoever may change it) and the "…" menu (32 px icon buttons, shown
   on hover or focus, always on touch screens; "…" opens: Open, the admin's row actions, Copy ID, destructive last).
   Numbers right-aligned.
-- **Selection**: a 48 px checkbox column, always there in the header (select all) and every row: a 16 px box, radius
+- **Selection**: a 40 px checkbox column (48 on touch screens), always there in the header (select all) and every row: a 16 px box, radius
   4, `--bg-sub` with a 1 px `--border-strong` border, accent with a white check when ticked (hidden on phone cards);
   a dark bar floats at the bottom centre (`--toast-bg`, white, radius 12: "3 selected · Select all 844 | Export · Delete | ✕"; Esc clears).
 - **Empty cells** show "—" (`get_empty_value_display`, unless the admin or its site chose another).
