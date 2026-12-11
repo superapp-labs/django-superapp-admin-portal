@@ -1,4 +1,4 @@
-"""The default favicon (README.md "Favicon"): when the project names none (Unfold's SITE_FAVICONS), every page links
+"""The default favicon: when the project names none (Unfold's SITE_FAVICONS), every page links
 the site's mark, the sidebar's switcher drawn as an SVG: a rounded tile in the accent (SUPERAPP_THEME_ACCENT, else the
 theme's) with the site's symbol (SITE_SYMBOL) in the accent's label colour. Browsers then stop asking for
 /favicon.ico (a 404 in every audit).
