@@ -222,6 +222,7 @@ def _theme(main_settings):
     for processor in (
         "django.template.context_processors.csp",
         "superapp.apps.admin_portal.ui.project.context",
+        "superapp.apps.admin_portal.themes.context",
     ):
         if processor not in processors:
             processors.append(processor)

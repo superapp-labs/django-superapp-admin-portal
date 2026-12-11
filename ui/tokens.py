@@ -1,5 +1,6 @@
 """Unfold's colour scales, chosen so that Unfold's own markup lands on the
-theme's tokens (frontend/css/tokens.css). Unfold doesn't swap its scale
+Stripe theme's tokens (themes/stripe/tokens.css; the Unfold theme sets Unfold's own scales in
+themes/unfold/tokens.css). Unfold doesn't swap its scale
 in dark mode: its templates pick other steps (`bg-white dark:bg-base-900`,
 `border-base-200 dark:border-base-800`), so the steps below are the
 theme's light colours at the low end and its dark colours at the high
@@ -12,34 +13,33 @@ from typing import Final
 
 # Gray: the theme's neutrals (light: 50-700, dark: 800-950).
 BASE: Final[dict[str, str]] = {
-    "50": "#F6F8FA",  # --bg-sub: page panels, the sidebar
-    "100": "#F0F2F5",  # hover, between --bg-sub and --border
-    "200": "#EBEEF1",  # --border
-    "300": "#D8DEE4",  # --border-strong
-    "400": "#A3ACBA",  # icons (--neutral-dot)
-    "500": "#687385",  # --text-3: subtle text
-    "600": "#596171",  # --text-2
-    "700": "#414552",  # --text-body
-    "800": "#262A33",  # dark --border
-    "900": "#111318",  # dark --bg
-    "950": "#0B0D11",
+    "50": "#F4F7FA",  # --bg-sub: panels, hover, the search field
+    "100": "#ECF1F6",  # hover on a panel
+    "200": "#E1EAF3",  # --border
+    "300": "#D4DEE9",  # --border-strong
+    "400": "#95A4BA",  # icons (--border-hover)
+    "500": "#50617A",  # --text-3: subtle text
+    "600": "#3C4F69",  # --text-2
+    "700": "#273951",  # --text-body
+    "800": "#22314A",  # dark --border
+    "900": "#0E1726",  # dark --bg
+    "950": "#081524",
 }
 
-# The brand. Unfold writes link text in primary-600 (light) and primary-500
-# (dark), so those are the theme's --primary-text values that read at
-# 4.5:1 on its panels; our buttons use --primary (#635BFF) itself.
+# The brand (blurple). Unfold writes link text in primary-600 (light) and primary-500 (dark): both read at 4.5:1
+# on the theme's panels.
 PRIMARY: Final[dict[str, str]] = {
-    "50": "#F1F0FF",  # --primary-soft
-    "100": "#E6E4FF",
-    "200": "#CFCCFF",
-    "300": "#BDB8FF",  # dark --brand-fg
-    "400": "#ABA6FF",  # dark --primary-text (links on dark)
-    "500": "#7069FF",  # dark --primary-hover: Unfold's dark link colour
-    "600": "#5851EA",  # --primary-text: Unfold's light link and accent colour
-    "700": "#4F46D8",  # --brand-fg
-    "800": "#4338C2",
-    "900": "#3A33A8",
-    "950": "#23214A",  # dark --primary-soft
+    "50": "#F4F2FD",  # --primary-soft
+    "100": "#EFECFC",  # --brand-bg
+    "200": "#E0D9FB",
+    "300": "#C3B6FB",  # dark --brand-fg
+    "400": "#A497FC",  # dark --primary-text (links on dark)
+    "500": "#857AFE",  # Unfold's dark link colour
+    "600": "#533AFD",  # --primary, --primary-text: Unfold's light link and accent colour
+    "700": "#4E11E2",  # --primary-pressed
+    "800": "#44139F",
+    "900": "#2F0E63",
+    "950": "#1F1A4D",  # dark --primary-soft
 }
 
 FONT: Final[dict[str, str]] = {

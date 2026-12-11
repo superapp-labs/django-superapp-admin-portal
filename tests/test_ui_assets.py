@@ -1,7 +1,7 @@
 """The admin theme's built files (static/admin_portal/theme/) are there and were built from the current sources.
 
-frontend/dist.sh writes SOURCES: the SHA-256 over every file under frontend/, templates/ and template_overrides/ (their
-SHA-256, by path) and the django-unfold pin. A change to one of them without running frontend/dist.sh fails here.
+frontend/dist.sh writes SOURCES: the SHA-256 over every file under frontend/, templates/ and template_overrides/ and
+the themes' stylesheets (themes/**/*.css), their SHA-256 by path, and the django-unfold pin. A change to one of them without running frontend/dist.sh fails here.
 A copy without frontend/ has nothing to compare: the test skips.
 """
 
@@ -28,6 +28,7 @@ def _sources_digest() -> str:
             if path.suffix == ".pyc":
                 continue
             files.append(relative.as_posix())
+    files += [path.relative_to(ROOT).as_posix() for path in (ROOT / "themes").rglob("*.css")]
     lines = [
         f"{hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}  {name}\n" for name in sorted(files, key=str.encode)
     ]

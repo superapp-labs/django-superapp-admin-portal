@@ -36,10 +36,13 @@
 }
 
 /* The theme's font for Tailwind's font-sans (unfold's body). */
-@theme {
-  --font-sans: "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+@theme inline {
+  --font-sans: var(--font);
 }
 @import "./css/fonts.css";
+/* The themes (themes/README.md): Stripe first, it is the default on :root too; then the shared names. */
+@import "../themes/stripe/tokens.css";
+@import "../themes/unfold/tokens.css";
 @import "./css/tokens.css";
 @import "./css/base.css";
 /* The theme's class vocabulary (el-*), then its components (unfold overrides

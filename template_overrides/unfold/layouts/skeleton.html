@@ -19,7 +19,9 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 - the CSRF token for htmx requests on <body> (the cookie may be HttpOnly), and
   the searchable selector's words (data-combo-*, js/components/combo.js);
 - the toast region (ui/shell/toasts.html) after Unfold's modal;
-- the person's stored theme (data-ui-theme, ui/preferences.py) for boot.js,
+- the project's theme (data-theme, themes/: SUPERAPP_THEME) and its brand colour when the project set one
+  (data-accent and its tokens, themes/colors.py); only the fonts that theme uses are preloaded;
+- the person's stored mode (data-ui-theme, ui/preferences.py) for boot.js,
   their table density and motion (data-density, data-motion);
 - the layers apps register over every page (ui/layers.py);
 - speculation rules: pages that load fully are prerendered on hover;
@@ -53,7 +55,7 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 </html>{% else %}
 
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:"rtl,ltr,auto" }}" {% ui_layer_classes as layer_classes %}{% if theme or layer_classes %}class="{{ theme|default:'' }}{% if layer_classes %} {{ layer_classes }}{% endif %}"{% endif %} x-data="theme({% if theme %}'{{ theme }}'{% endif %})" x-bind="themeBindings"{% ui_prefs as prefs %}{% if prefs.theme %} data-ui-theme="{{ prefs.theme }}"{% endif %}{% if prefs.density %} data-density="{{ prefs.density }}"{% endif %}{% if prefs.motion %} data-motion="{{ prefs.motion }}"{% endif %}>
+<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:"rtl,ltr,auto" }}" {% ui_layer_classes as layer_classes %}{% if theme or layer_classes %}class="{{ theme|default:'' }}{% if layer_classes %} {{ layer_classes }}{% endif %}"{% endif %} data-theme="{{ ui_theme.name }}"{% if ui_accent_css %} data-accent{% endif %} x-data="theme({% if theme %}'{{ theme }}'{% endif %})" x-bind="themeBindings"{% ui_prefs as prefs %}{% if prefs.theme %} data-ui-theme="{{ prefs.theme }}"{% endif %}{% if prefs.density %} data-density="{{ prefs.density }}"{% endif %}{% if prefs.motion %} data-motion="{{ prefs.motion }}"{% endif %}>
     <head>
         <title>{{ environment_title_prefix|default:"" }} {{ page_title }}</title>
 
@@ -65,8 +67,9 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 
         <script src="{% static 'admin_portal/theme/boot.js' %}"></script>
 
-        <link rel="preload" href="{% static 'admin_portal/theme/fonts/roboto-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-        <link rel="preload" href="{% static 'admin_portal/theme/fonts/roboto-latin-600-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+        {% for font in ui_theme.font_preloads %}
+            <link rel="preload" href="{% static font %}" as="font" type="font/woff2" crossorigin>
+        {% endfor %}
 
         {% for style in styles %}
             <link href="{{ style }}" rel="stylesheet">
@@ -78,6 +81,10 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 
         <link href="{% static 'unfold/fonts/material-symbols/styles.css' %}" rel="stylesheet">
         <link href="{% ui_static 'admin_portal/theme/ui.css' %}" rel="stylesheet">
+        {% for stylesheet in ui_theme.font_stylesheets %}
+            <link href="{% static stylesheet %}" rel="stylesheet">
+        {% endfor %}
+        {% if ui_accent_css %}<style>{{ ui_accent_css }}</style>{% endif %}
 
         <script src="{% static 'unfold/js/alpine/alpine.anchor.js' %}" defer></script>
         <script src="{% static 'unfold/js/alpine/alpine.sort.js' %}" defer></script>

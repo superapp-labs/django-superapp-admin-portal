@@ -1,0 +1,92 @@
+"""The themes (themes/): chosen in settings, checked, put on every page, and accent colours that keep WCAG contrast."""
+
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+
+from .. import themes
+from ..themes import colors
+from ..themes.checks import check_theme_settings
+
+
+class ThemeSettingsTests(SimpleTestCase):
+    def test_stripe_is_the_default(self):
+        self.assertEqual(themes.active().name, "stripe")
+        self.assertEqual(themes.accent(), "#533AFD")
+
+    @override_settings(SUPERAPP_THEME="unfold")
+    def test_the_project_picks_its_theme(self):
+        self.assertEqual(themes.active().name, "unfold")
+        self.assertEqual(themes.accent(), themes.THEMES["unfold"].accent)
+        self.assertEqual(check_theme_settings(), [])
+
+    @override_settings(SUPERAPP_THEME="material", SUPERAPP_THEME_ACCENT="blue")
+    def test_unknown_values_fall_back_and_are_reported(self):
+        self.assertEqual(themes.active().name, "stripe")
+        self.assertEqual(themes.accent(), "#533AFD")
+        self.assertEqual([error.id for error in check_theme_settings()], ["admin_portal.E201", "admin_portal.E202"])
+
+    @override_settings(SUPERAPP_THEME_ACCENT="#0072e9")
+    def test_a_brand_colour_brings_its_tokens(self):
+        context = themes.context(None)
+        self.assertEqual(themes.accent(), "#0072E9")
+        self.assertIn("--primary:#0072E9;", context["ui_accent_css"])
+        self.assertIn(":root[data-theme][data-accent].dark", context["ui_accent_css"])
+
+    def test_the_themes_own_colour_needs_no_css(self):
+        self.assertEqual(themes.context(None)["ui_accent_css"], "")
+
+
+class AccentContrastTests(SimpleTestCase):
+    HUES = [f"#{r:02X}{g:02X}{b:02X}" for r in (0, 96, 200, 255) for g in (0, 128, 230) for b in (0, 120, 255)]
+
+    def colours(self):
+        return [value for _name, value in colors.PRESETS] + self.HUES
+
+    def test_accent_text_reads_on_every_surface(self):
+        for value in self.colours():
+            tokens = colors.accent_tokens(value)
+            with self.subTest(value):
+                for surface in colors.LIGHT_SURFACES:
+                    self.assertGreaterEqual(colors.contrast(tokens["light"]["primary-text"], surface), colors.AA)
+                for surface in colors.DARK_SURFACES:
+                    self.assertGreaterEqual(colors.contrast(tokens["dark"]["primary-text"], surface), colors.AA)
+
+    def test_the_label_on_an_accent_button_reads(self):
+        for value in self.colours():
+            tokens = colors.accent_tokens(value)
+            with self.subTest(value):
+                self.assertGreaterEqual(colors.contrast(tokens["light"]["on-primary"], tokens["light"]["primary"]), colors.AA)
+
+    def test_oklch_round_trip_keeps_the_colour(self):
+        for value in self.colours():
+            with self.subTest(value):
+                self.assertEqual(colors.from_oklch(*colors.to_oklch(value)), value)
+
+    def test_only_hex_colours(self):
+        for value in ("#12345", "123456", "#GGGGGG", None, "red"):
+            with self.subTest(value), self.assertRaises(ValueError):
+                colors.accent_tokens(value)
+
+
+class ThemeOnThePageTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_superuser("theme@example.com", "theme@example.com", "pw-theme-only")
+        self.client.force_login(user)
+
+    def page(self):
+        return self.client.get(reverse("admin:index")).content.decode()
+
+    def test_the_default_theme_is_on_the_page_without_web_fonts(self):
+        html = self.page()
+        self.assertIn('data-theme="stripe"', html)
+        self.assertNotIn("data-accent", html)
+        self.assertNotIn('rel="preload"', html)
+
+    @override_settings(SUPERAPP_THEME="unfold", SUPERAPP_THEME_ACCENT="#0072E9")
+    def test_the_projects_theme_fonts_and_colour(self):
+        html = self.page()
+        self.assertIn('data-theme="unfold"', html)
+        self.assertIn(" data-accent ", html)
+        self.assertIn("Inter-Regular.woff2", html)
+        self.assertIn("--primary:#0072E9;", html)

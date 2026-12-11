@@ -34,11 +34,12 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp
     -v "$root:/component" -v "$work/site/unfold:/unfold:ro" -w /component/frontend "$NODE_IMAGE" sh -c \
     "npm $install --ignore-scripts --no-audit --no-fund --loglevel=error && ./build.sh /unfold /component/static/admin_portal/theme"
 # What the build was made from (tests/test_ui_assets.py recomputes it): every file under frontend/, templates/ and
-# template_overrides/ (their SHA-256, by path) and the unfold pin.
+# template_overrides/, the themes' stylesheets (themes/**/*.css), their SHA-256 by path, and the unfold pin.
 (
     cd "$root"
-    find frontend templates template_overrides -type f ! -path '*/node_modules/*' ! -path '*/.work/*' \
-        ! -name unfold-source.css ! -name sources.generated.css ! -name '*.pyc' ! -name .DS_Store \
+    { find frontend templates template_overrides -type f ! -path '*/node_modules/*' ! -path '*/.work/*' \
+        ! -name unfold-source.css ! -name sources.generated.css ! -name '*.pyc' ! -name .DS_Store; \
+      find themes -type f -name '*.css'; } \
         | LC_ALL=C sort | while IFS= read -r file; do
             printf '%s  %s\n' "$(shasum -a 256 "$file" | cut -c1-64)" "$file"
         done

@@ -10,6 +10,7 @@ class AppConfig(AppConfig):
     def ready(self):
         from . import checks  # noqa: F401  (registers the system checks)
         from .audit import signals as audit_signals
+        from .themes import checks as theme_checks  # noqa: F401  (SUPERAPP_THEME, SUPERAPP_THEME_ACCENT)
         from .ui import checks as ui_checks  # noqa: F401  (the admin theme's)
 
         audit_signals.connect()
