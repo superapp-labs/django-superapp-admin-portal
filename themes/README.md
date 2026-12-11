@@ -17,7 +17,7 @@ warning (`admin_portal.W201`) and means `"dashboard"` until a later version drop
 
 | Theme | Look | Rules for writing pages |
 |---|---|---|
-| `dashboard` | zinc greys, a blue accent, system font ([design system](dashboard/DESIGN_SYSTEM.md), its colours and contrast in §2) | [dashboard/CLAUDE.md](dashboard/CLAUDE.md) |
+| `dashboard` | slate greys (zinc in dark mode), a cobalt accent, system font ([design system](dashboard/DESIGN_SYSTEM.md), its colours and contrast in §2) | [dashboard/CLAUDE.md](dashboard/CLAUDE.md) |
 | `unfold` | django-unfold's defaults: gray, purple, Inter ([design system](unfold/DESIGN_SYSTEM.md)) | [unfold/CLAUDE.md](unfold/CLAUDE.md) |
 
 ## How it works

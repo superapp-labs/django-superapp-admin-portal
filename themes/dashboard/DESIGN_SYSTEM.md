@@ -6,8 +6,8 @@ Open it when you design or build a screen in this theme, or need a value; the sh
 
 Sources: Stripe's live dashboard (layout, type and motion read from its stylesheets, measured at 1512 px wide), its
 Stripe Apps component and pattern docs, the `@stripe/ui-extension-sdk` 9.4 types, and published screenshots of the
-redesign. Measures are taken from there wherever it published or rendered them; the colours are the theme's own
-(§2).
+redesign. Values are Stripe's own wherever it published or rendered them; the dark palette is zinc with Stripe's
+status colours, and the accent is cobalt (§2).
 
 **Contents:** 1 Principles · 2 Tokens · 3 Type · 4 Space and shape · 5 Elevation · 6 Motion · 7 Shell · 8 Page
 templates · 9 Components · 10 Data tables · 11 Forms and inputs · 12 Charts · 13 Feedback and states ·
@@ -20,9 +20,9 @@ templates · 9 Components · 10 Data tables · 11 Forms and inputs · 12 Charts 
 An admin dashboard runs a business: people come to check a number, find a record or fix something. The design
 gets out of the way of that.
 
-- **Quiet surfaces, loud data.** White page, near-black text, a single accent. Colour carries meaning (status, the one
+- **Quiet surfaces, loud data.** White page, slate text, a single accent. Colour carries meaning (status, the one
   primary action, links), never decoration. Numbers and statuses are what the eye lands on.
-- **One primary action per view.** Exactly one blue button is visible: the most likely next step. Everything
+- **One primary action per view.** Exactly one cobalt button is visible: the most likely next step. Everything
   else is secondary (white, bordered) or a link.
 - **Progressive disclosure.** Overview first, then drill down: list, record, detail section. Rare options sit
   behind "…" menus, "Show more" and collapsed sections, so the default view stays short.
@@ -42,129 +42,106 @@ Defined in [tokens.css](tokens.css); components use only these names (Tailwind: 
 
 ### Colour: light / dark
 
-The dashboard theme's colours are near-neutral **zinc** greys and a true **blue** accent (`#2563EB`), with
-Tailwind's green, red, amber and sky for status. Every value below is measured
-with [themes/colors.py](../colors.py)'s own WCAG helper (`contrast()`); the numbers are under "Contrast".
+**Stripe's light palette, a zinc dark, Stripe's status colours, a cobalt accent.** Light mode is Stripe's dashboard
+as measured (slate neutrals and text, its borders, status pairs, notes, code and terminal colours, charts 2-6,
+shadows, rings and scrim). Dark mode is near-neutral zinc for surfaces, text and lines, with Stripe's dark status
+colours on top. Stripe's blurple is replaced in both by cobalt `#314EF4`: OKLCH L 0.521 C 0.247 h 268, against
+blurple's L 0.521 C 0.268 h 277, so the same lightness and nearly the same chroma, moved to a blue; a white label reads
+at 5.95:1 on it (blurple 6.19:1). Every accent token is what `colors.accent_tokens("#314EF4")` derives (a test holds
+tokens.css to it), so a project that sets `SUPERAPP_THEME_ACCENT` gets the same rules for its own colour.
+
+Why: Stripe's light palette is a proven, quiet base for dense business data, and its status colours read as
+professional in both modes; the zinc dark has more contrast than Stripe's navy (text 18.07:1 against 16.39:1) and
+casts no blue onto a project's own colours; cobalt keeps the accent's weight while no longer being Stripe's brand.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--bg` | `#FFFFFF` | `#111113` | the page, the sidebar, cards |
-| `--bg-sub` | `#F4F4F5` | `#18181B` | hover, the search field, panels, the offset container |
-| `--bg-sub2` | `#FAFAFA` | `#141416` | a faint band (table header on hover, code) |
+| `--bg-sub` | `#F4F7FA` | `#18181B` | hover, the search field, panels, the offset container |
+| `--bg-sub2` | `#F9FAFC` | `#141416` | a faint band (table header on hover, code) |
 | `--raised` | `#FFFFFF` | `#1C1C1F` | popovers, dialogs, drawers |
-| `--offset` | `#F4F4F5` | `#141416` | the grey frame around a group of cards (overview modules) |
-| `--row-hover` / `--skeleton` | `#FAFAFA` / `#F4F4F5` | `#141417` / `#27272A` | a hovered table row; a loading block |
-| `--text` | `#18181B` | `#FAFAFA` | headings, values, table cells |
-| `--text-body` | `#27272A` | `#E4E4E7` | running text, form values |
-| `--text-2` | `#3F3F46` | `#D4D4D8` | subdued text, icons in controls, group labels |
-| `--text-3` | `#52525B` | `#A1A1AA` | captions, column headers, timestamps |
-| `--placeholder` | `#6E6E77` | `#83838C` | placeholders only (zinc-500 darkened, light, or lightened, dark, until 4.5:1 on the grey field) |
-| `--border` | `#E4E4E7` | `#27272A` | dividers, card outlines, table rows |
-| `--border-strong` | `#D4D4D8` | `#3F3F46` | controls (inputs, secondary buttons), popovers |
-| `--border-hover` | `#A1A1AA` | `#52525B` | a hovered control |
-| `--control-edge` / `-hover` | `#8C8C94` / `#71717A` | `#676770` / `#83838C` | the edge of a checkbox or radio: it is the control, so 3:1; the Unfold theme uses `--border-strong` / `--border-hover` |
+| `--offset` | `#F4F7FA` | `#141416` | the grey frame around a group of cards (overview modules) |
+| `--text` | `#1A2C44` | `#FAFAFA` | headings, values, table cells |
+| `--text-body` | `#273951` | `#E4E4E7` | running text, form values |
+| `--text-2` | `#3C4F69` | `#D4D4D8` | subdued text, icons in controls, group labels |
+| `--text-3` | `#50617A` | `#A1A1AA` | captions, column headers, timestamps |
+| `--placeholder` | `#667691` | `#83838C` | placeholders only |
+| `--border` | `#E1EAF3` | `#27272A` | dividers, card outlines, table rows |
+| `--border-strong` | `#D4DEE9` | `#3F3F46` | controls (inputs, secondary buttons), popovers |
+| `--border-hover` | `#95A4BA` | `#52525B` | a hovered control |
+| `--control-edge` / `-hover` | `--border-strong` / `--border-hover` | `#676770` / `#83838C` | the edge of a checkbox or radio (dark: 3:1); the Unfold theme uses `--border-strong` / `--border-hover` |
 | `--divider` | `--border` | `--border` | a line inside a raised surface (a dialog's header and footer, a form's sections); the Unfold theme's dark uses `--border-strong` there |
 | `--bg-inset` | `--bg-sub` | `--bg-sub` | the grey body inside a raised surface (a dialog of fields, the locked strip); the Unfold theme's dark uses `--offset` |
-| `--primary` | `#2563EB` | `#2563EB` | the primary button, selected states, focus |
-| `--primary-hover` / `-pressed` | `#1652DA` / `#0745CC` | `#3473FD` / `#1956DD` | |
-| `--primary-text` | `#2563EB` | `#74A2FD` | links, active nav item, accent text (≥ 4.5:1) |
-| `--primary-soft` | `#F3F7FF` | `#132548` | selected row, accent wash |
-| `--danger` / `-hover` / `-text` | `#DC2626` / `#B91C1C` / `#B91C1C` | `#DC2626` / `#EF4444` / `#F87171` | destructive buttons and text |
+| `--primary` | `#314EF4` | `#314EF4` | the primary button, selected states, focus |
+| `--primary-hover` / `-pressed` | `#273BE2` / `#202AD4` | `#4064FB` / `#293FE6` | |
+| `--primary-text` | `#314EF4` | `#7FA0FB` | links, active nav item, accent text (≥ 4.5:1) |
+| `--primary-soft` | `#F3F7FF` | `#182448` | selected row, accent wash |
+| `--danger` / `-text` | `#E61947` / `#C0123C` | `#E61947` / `#FA7E91` | destructive buttons and text |
 
-The accent rows, `--brand-*`, `--focus`, `--ring-primary`, `--term-sel`, `--term-focus` and `--chart-1` are exactly
-what `colors.accent_tokens("#2563EB")` derives (a test holds tokens.css to it), so a project that sets
-`SUPERAPP_THEME_ACCENT` gets the same rules for its own colour.
-
-Feedback (badge, banner, notice): background / text / border.
+Feedback (badge, banner, notice): background / text / border, Stripe's in both modes.
 
 | Kind | Light | Dark | Means |
 |---|---|---|---|
-| `ok` (positive) | `#DCFCE7` / `#15803D` / `#BBF7D0` | `#052E16` / `#4ADE80` / `#14532D` | succeeded, active, paid |
-| `bad` (negative) | `#FEE2E2` / `#B91C1C` / `#FECACA` | `#450A0A` / `#F87171` / `#7F1D1D` | failed, blocked, overdue |
-| `warn` (attention) | `#FEF3C7` / `#B45309` / `#FDE68A` | `#451A03` / `#FBBF24` / `#78350F` | needs a look (action optional) |
-| `info` | `#E0F2FE` / `#0369A1` / `#BAE6FD` | `#082F49` / `#38BDF8` / `#0C4A6E` | neutral news, pending |
-| `neutral` | `#F4F4F5` / `#52525B` / `#D4D4D8` | `#27272A` / `#D4D4D8` / `#3F3F46` | draft, refunded, canceled |
-| `brand` | `#E1ECFF` / `#2260E7` / `#C5D8FC` | `#172C55` / `#74A2FD` / `#2A457D` | new, beta, selected (the accent's tint) |
+| `ok` (positive) | `#D1FAB3` / `#217005` / `#A8F170` | `#112A0D` / `#7CD548` / `#184310` | succeeded, active, paid |
+| `bad` (negative) | `#FDE9EE` / `#C0123C` / `#FBD3DC` | `#3A0A1C` / `#FA7E91` / `#4E0322` | failed, blocked, overdue |
+| `warn` (attention) | `#FCEEB5` / `#B13600` / `#FBD992` | `#3A1E05` / `#FCAF4F` / `#4A0F02` | needs a look (action optional) |
+| `info` | `#CBF5FD` / `#045AD0` / `#A7E7FC` | `#0A2156` / `#6DC9FC` / `#0D3485` | neutral news, pending |
+| `neutral` | `#ECF1F6` / `#50617A` / `#D4DEE9` | `#27272A` / `#D4D4D8` / `#3F3F46` | draft, refunded, canceled |
+| `brand` | `#E3EBFF` / `#314EF4` / `#C8D7FD` | `#1D2A56` / `#7FA0FB` / `#30447D` | new, beta, selected (the accent's tints) |
 
-Status dots, light / dark: `--ok-dot #16A34A / #22C55E`, `--bad-dot #DC2626 / #EF4444`, `--warn-dot #D97706 /
-#F59E0B`, `--info-dot #0284C7 / #0EA5E9`, `--neutral-dot #A1A1AA / #71717A`. A pinned note: `--note-bg #FEFCE8`,
-`--note-border #FDE68A` (dark `#27210D` / `#473D13`). Shadows, rings and the scrim are the darkest text at low
-alpha (`rgba(24, 24, 27, ·)`; black in dark mode), never a tinted grey. Shared by both themes
-([frontend/css/tokens.css](../../frontend/css/tokens.css)): the toast `#27272A` with a `#4ADE80` icon, the approve
-button `#15803D`, and the label colours (Tailwind's 600 steps: gray `#71717A`, blue, teal, green, yellow, orange,
-red, pink, purple `#7C3AED`).
-
-Pick new values from Tailwind's zinc, blue and status scales, never a new colour.
-
-### Why these colours
-
-- **Neutral greys work with any brand.** Zinc carries only a trace of colour (OKLCH chroma 0.001-0.015, where a
-  slate grey is about 0.05, a clear blue), so a project's logo, its own accent (`SUPERAPP_THEME_ACCENT`) and the photos
-  and labels in its data sit on it without a cast.
-- **Blue is the convention for "you can act here".** Links, the primary button and focus are read as such
-  without learning; blue is also the hue most people with colour-vision deficiencies still tell apart from red and
-  green, which status uses.
-- **Status keeps its usual meanings.** Green, red, amber and sky are what people expect in admin tools; their
-  tints are light enough for dense tables and the text on them reads at 4.5:1.
-- **Quiet chrome, loud data.** Greys for surfaces and text, colour only for meaning, so numbers, statuses and the
-  one primary action are what the eye lands on (§1).
+Status dots, light / dark: `--ok-dot #3DA00B / #58BA27`, `--bad-dot #E61947 / #FA4A67`, `--warn-dot #E46602 /
+#F7870F`, `--info-dot #088EF9 / #3BABFD`, `--neutral-dot #95A4BA / #71717A`. A pinned note: `--note-bg #FDF8C9`,
+`--note-border #FBD992` (dark `#2A2410` / `#4D4115`). Shared by both themes
+([frontend/css/tokens.css](../../frontend/css/tokens.css)): the toast `#273951` with a `#7CD548` icon, the approve
+button `#0A7D46`, and the label colours. Stripe's full hue scales (slate, blue, green, orange, red, magenta: steps 0,
+25, 33, 50, 66, 100-1100) and Tailwind's zinc are the sources of these values; pick from them, never a new colour.
 
 ### Contrast
 
 WCAG 2 ratios from `colors.contrast()`; the test `DashboardTokensTests` in
-[tests/test_themes.py](../../tests/test_themes.py) checks the text rows, the badges and the checkbox edge.
+[tests/test_themes.py](../../tests/test_themes.py) checks the text rows, the badges, the placeholders and the dark
+checkbox edge.
 
 | Pair | Light | Dark |
 |---|---|---|
-| `--text` on `--bg` / `--bg-sub` | 17.72 / 16.12 | 18.07 / 16.97 |
-| `--text-body` on `--bg` / `--bg-sub` | 14.89 / 13.55 | 14.86 / 13.96 |
-| `--text-2` on `--bg` / `--bg-sub` | 10.44 / 9.50 | 12.76 / 11.99 |
-| `--text-3` on `--bg` / `--bg-sub` (dark: and `--raised`) | 7.73 / 7.03 | 7.36 / 6.91 / 6.63 |
-| `--placeholder` on `--bg` / `--bg-sub` (dark: and `--raised`) | 5.05 / 4.59 | 5.02 / 4.72 / 4.53 |
-| `--primary-text` on `--bg` / `--bg-sub` | 5.17 / 4.70 | 7.48 / 7.03 |
-| `--danger-text` on `--bg` / `--bg-sub` | 6.47 / 5.89 | 6.82 / 6.40 |
-| white on `--primary` / `--danger` | 5.17 / 4.83 | 5.17 / 4.83 |
-| badge text on its background: ok / bad / warn / info / neutral / brand | 4.57 / 5.30 / 4.51 / 5.17 / 7.03 / 4.53 | 8.55 / 5.84 / 8.97 / 6.48 / 10.08 / 5.45 |
-| `--control-edge` on `--bg` / `--bg-sub` (dark: and `--raised`) | 3.34 / 3.04 | 3.37 / 3.16 / 3.04 |
-| focus and `--ring-primary` line on `--bg` | 5.17 | 7.48 (focus) / 4.51 (ring) |
-| the toast: white / its icon on `#27272A` | 14.89 / 8.55 | same |
+| `--text` on `--bg` / `--bg-sub` (dark: and `--raised`) | 14.12 / 13.13 | 18.07 / 16.97 / 16.29 |
+| `--text-body` on `--bg` / `--bg-sub` | 11.73 / 10.91 | 14.86 / 13.96 |
+| `--text-2` on `--bg` / `--bg-sub` | 8.35 / 7.77 | 12.76 / 11.99 |
+| `--text-3` on `--bg` / `--bg-sub` (dark: and `--raised`) | 6.30 / 5.86 | 7.36 / 6.91 / 6.63 |
+| `--placeholder` on `--bg` / `--bg-sub` (dark: and `--raised`) | 4.60 / **4.28** | 5.02 / 4.72 / 4.53 |
+| `--primary-text` on `--bg` / `--bg-sub` | 5.95 / 5.54 | 7.48 / 7.02 |
+| `--danger-text` on `--bg` / `--bg-sub` | 6.19 / 5.76 | 7.60 / 7.14 |
+| white on `--primary` / `--danger` | 5.95 / 4.57 | 5.95 / 4.57 |
+| badge text on its background: ok / bad / warn / info / neutral / brand | 5.33 / 5.32 / 5.31 / 5.33 / 5.55 / 4.99 | 8.43 / 6.82 / 8.32 / 8.36 / 10.08 / 5.48 |
+| checkbox edge on `--bg` / `--bg-sub` (dark: and `--raised`) | **1.36** / **1.27** | 3.37 / 3.16 / 3.04 |
+| focus ring and `--ring-primary` line on `--bg` | 5.95 | 7.48 (focus) / 3.98 (ring) |
 
-Lines that only separate (`--border`, `--border-strong`, `--divider`: 1.3-1.5:1) stay light on purpose: a field
-is also known by its label and its place, and darker lines would make dense tables noisy. The lines that are the
-only sign of a control (a checkbox's edge) or of its state (focus, an invalid field's red ring) reach 3:1.
+In bold, two light-mode values below WCAG that are Stripe's own and kept for its look: the placeholder on the grey
+search field (4.28:1, 4.60:1 in a white field) and the checkbox edge (`--border-strong`, 1.36:1; WCAG asks 3:1 for a
+control's outline). A project that needs them sets `--placeholder` and `--control-edge` / `--control-edge-hover` to
+darker greys. Lines that only separate (`--border`, `--divider`) stay light on purpose.
 
 ### Charts
 
-The series colours follow the dataviz method (its colour formula and its validator, `validate_palette.js`): a
-fixed order, each mode checked against its own chart surfaces. Slot 1 is the accent
-(`colors.accent_tokens`, moved into the series lightness band: `CHART_BANDS`); slots 2-6 are teal, orange, pink,
-violet and ochre at Tailwind's hues, lightness set per mode.
+`--chart-1` is the accent's series (`colors.accent_tokens`, its lightness moved into the dataviz method's series band:
+`CHART_BANDS`); 2-6 are Stripe's categorical order. Light: `#314EF4`, `#0055BC`, `#00A1C2`, `#ED6804`, `#B3063D`,
+`#3DA00B`; dark: `#4C71FB`, `#3BABFD`, `#22C7E0`, `#F7870F`, `#FA4A67`, `#58BA27`. The comparison series
+`--chart-compare` (`#BAC8DA` / `#52525B`, dashed), gridlines `--chart-grid`, the hovered column's band `--chart-band`.
 
-| Slot | Light | Dark |
-|---|---|---|
-| `--chart-1` (accent) | `#2563EB` | `#3575FE` |
-| `--chart-2` teal | `#08A292` | `#08A292` |
-| `--chart-3` orange | `#B3510D` | `#DC640C` |
-| `--chart-4` pink | `#D83388` | `#D83388` |
-| `--chart-5` violet | `#895AF4` | `#946CF9` |
-| `--chart-6` ochre | `#9F7A18` | `#AE8515` |
-| `--chart-compare` (dashed) / `--chart-grid` / `--chart-band` | `#A1A1AA` / `#E4E4E7` / zinc-400 at 18 % | `#52525B` / `#27272A` / zinc-500 at 16 % |
-
-What the validator reports (OKLab ΔE × 100): light on `#FFFFFF`, every slot inside L 0.43-0.78 with chroma ≥ 0.10,
-worst adjacent pair 12.6 under colour-vision deficiency (target 8) and 17.8 in normal vision (floor 15), every slot
-≥ 3:1 on the surface (3.18-5.17); dark on `#111113` and `#1C1C1F`, inside L 0.48-0.70, worst adjacent 14.6 / 18.1,
-3.84-5.34:1. The first three slots also pass all-pairs (for scatter plots and small multiples: at most three
-series there). No series is closer than ΔE 8 to a status dot of its mode, so a chart never reads as a status;
-when a series *means* good or bad, it takes the status dot colours instead.
+The dataviz validator (OKLab ΔE × 100) on these: light passes the lightness band, chroma and 3:1 on white, and its
+worst neighbours are chart-1 and chart-2 (cobalt and Stripe's blue), ΔE 9.2 in normal vision (floor 15) and 8.8 under
+colour-vision deficiency (target 8); Stripe's own pair, blurple and that blue, measured 14.4 / 11.5. Dark: chart-1 and
+chart-2 are 14.7 / 13.1; Stripe's dark series themselves sit above the dark band (2, 3, 4 and 6), and its cyan and
+blue (ΔE 9.8) and green and red (5.5 under deficiency) are close neighbours. Charts carry legends with words, so no
+series is told by colour alone.
 
 ### Custom colour
 
-`SUPERAPP_THEME_ACCENT = "#RRGGBB"` replaces the blue. [themes/colors.py](../colors.py) derives `--primary`,
-`-hover`, `-pressed`, `-text`, `-soft`, `--on-primary`, `--brand-*`, `--focus`, `--ring-primary`, `--term-sel`,
-`--term-focus` and `--chart-1` for light and dark in OKLCH, and checks each against WCAG: accent text reads at
-4.5:1 on `--bg` and `--bg-sub`, and the button's label at 4.5:1 on the button (a too-light colour is darkened, hue
-kept). The pickers offer `colors.PRESETS` (blue first, then violet, sky, teal, green, orange, red, magenta,
-purple, graphite).
+`SUPERAPP_THEME_ACCENT = "#RRGGBB"` replaces cobalt. [themes/colors.py](../colors.py) derives `--primary`, `-hover`,
+`-pressed`, `-text`, `-soft`, `--on-primary`, `--brand-*`, `--focus`, `--ring-primary`, `--term-sel`, `--term-focus`
+and `--chart-1` for light and dark in OKLCH, and checks each against WCAG: accent text reads at 4.5:1 on `--bg` and
+`--bg-sub`, and the button's label at 4.5:1 on the button (a too-light colour is darkened, hue kept). `--code-key`
+and `--term-src` follow `--primary-text`. The pickers offer `colors.PRESETS` (cobalt first).
 
 ## 3. Type
 
@@ -210,18 +187,18 @@ Flat by default; depth only where something floats.
 
 | Token | Value | Use |
 |---|---|---|
-| `--ring` | `0 0 0 1px #D4D4D8, 0 1px 1px rgba(24,24,27,.12)` | inputs, secondary buttons (a border with a hairline shadow) |
-| `--ring-primary` | `0 0 0 1px #2563EB, 0 1px 1px rgba(24,24,27,.24)` | the primary button |
-| `--ring-hover` | `0 0 0 1px #A1A1AA, 0 1px 1px rgba(24,24,27,.12)` | a field or secondary button under the pointer |
-| `--ring-danger` | `0 0 0 1px #DC2626, 0 1px 1px rgba(24,24,27,.12)` | an invalid field |
-| `--press` | `0 -1px 1px rgba(24,24,27,.12)` | a pressed button (the shadow flips up) |
-| `--lift` | `0 1px 1px rgba(24,24,27,.12)` | the drop under a danger button |
-| `--focus` | `0 0 0 4px rgba(37,99,235,.28)` | keyboard focus, added to the control's own ring |
+| `--ring` | `0 0 0 1px #D4DEE9, 0 1px 1px rgba(16,17,26,.12)` | inputs, secondary buttons (a border with a hairline shadow) |
+| `--ring-primary` | `0 0 0 1px #314EF4, 0 1px 1px rgba(16,17,26,.24)` | the primary button |
+| `--ring-hover` | `0 0 0 1px #95A4BA, 0 1px 1px rgba(16,17,26,.12)` | a field or secondary button under the pointer |
+| `--ring-danger` | `0 0 0 1px #E61947, 0 1px 1px rgba(16,17,26,.12)` | an invalid field |
+| `--press` | `0 -1px 1px rgba(16,17,26,.12)` | a pressed button (the shadow flips up) |
+| `--lift` | `0 1px 1px rgba(16,17,26,.12)` | the drop under a danger button |
+| `--focus` | `0 0 0 4px rgba(49,78,244,.28)` | keyboard focus, added to the control's own ring |
 | `--sh-1` | small | a card that lifts on hover |
-| `--pop` (`--sh-2` + border) | `0 3px 6px rgba(24,24,27,.12), 0 7px 14px rgba(24,24,27,.08)` | menus, popovers, the notification panel, tooltips |
+| `--pop` (`--sh-2` + border) | `0 3px 6px rgba(0,0,0,.12), 0 7px 14px rgba(48,49,61,.08)` | menus, popovers, the notification panel, tooltips |
 | `--sh-3` | large | the floating setup guide, toasts |
-| `--modal` | `… 0 50px 100px rgba(24,24,27,.08)` | dialogs and drawers |
-| `--scrim` | `rgba(24,24,27,.4)` | behind a dialog: a grey veil that keeps the page legible |
+| `--modal` | `… 0 50px 100px rgba(48,49,61,.08)` | dialogs and drawers |
+| `--scrim` | `rgba(186,200,218,.7)` (dark `rgba(9,9,11,.6)`) | behind a dialog: a light slate veil, not black |
 
 ## 6. Motion
 
@@ -664,7 +641,7 @@ row each with an example: [components/README.md](../../components/README.md)). S
 
 - **Order**: loading → error → empty → content. A page never shows blank: the shell and the page's skeleton paint
   first.
-- **Toast** (result of the person's own action, when they can't see it where they are): dark grey, white 14 px, a
+- **Toast** (result of the person's own action, when they can't see it where they are): dark slate, white 14 px, a
   coloured icon (✓ success, ⏱ pending, ⚠ caution), optional action link, bottom centre, under 30 characters
   ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and a change saved on a record's page need none: the
   page re-renders and shows it (a badge, a timeline entry); a dialog opened from a list row says it in a toast.
