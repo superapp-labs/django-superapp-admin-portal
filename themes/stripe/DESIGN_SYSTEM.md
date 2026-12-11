@@ -339,16 +339,39 @@ page.
   completed jobs). Action required sorts first.
 - A full page lists them with the same count cards, read/unread, and a per-kind preference on the settings page
   (in-app, email).
+- **Where it lives.** Apps create them only with `notify(recipients, title, *, body, kind, level, link)`
+  (`notifications/services.py`); `kind` is `action_required` or `update`, `level` `info` / `success` / `warning` /
+  `critical` (a critical "action required" shows its badge red, otherwise amber). The bell is
+  `templates/ui/shell/notifications.html` (Alpine `elBell`, `frontend/js/components/notifications.js`), its body
+  `notifications/panel.html` from `admin:notifications_panel`, rows `notifications/_row.html`, count cards
+  `notifications/_cards.html` (`.el-ncard`), the page `admin:notifications` (`NotificationsPage`). Styles:
+  `frontend/css/components/notifications.css` (`.el-bell`, `.el-bell-dot`, `.el-bell-pop`, `.el-notif-row`).
+- **Live, without websockets.** Every 30 s while the tab is visible the bell asks `admin:notifications_poll` with
+  the state it has as `If-None-Match` (ETag `<unread>-<newest id>`): 304 while nothing changed; otherwise the dot
+  and the button's label out of band, a toast per new one (at most 3), and `ui-notified`, which swings the bell.
+  The poll is not activity (`X-UI-Live`): it never keeps an idle session alive.
+- Opening a row marks it read (a POST that outlives the page, `admin:notifications_read`); a row without a link is
+  a button that marks it read in place. A phone shows the panel as a sheet under the top bar, full width.
 
 ## 15. Settings
 
 - **Index**: the title "Settings", then sections ("Personal", "Account", "Product settings") of cards in a 3-column
   grid: icon, title 14 600, one-line description, the card a link. Search at the top filters cards.
+  Ours: `admin:settings` (`SettingsIndexPage`, `admin_portal/settings_groups/index.html`): "Personal" (Profile,
+  Appearance, Notifications: anchors of the personal page), then each settings group under its `settings_section`;
+  the search filters as you type (`elSettingsSearch`) and is a `?q=` GET without scripts.
 - **A settings page**: breadcrumb "Settings", title, then sections: a 16/24 heading and description on the left
   third, the controls on the right two thirds; rows divided by hairlines. **One Save** at the bottom (sticky when the
   page scrolls) with its status beside it ("Saved", "Couldn't save"); switches only for settings that apply at once.
+  Ours: `admin:settings_group` (`SettingsGroupPage`, `group.html`; sections from the group's `settings_fieldsets`,
+  `_section.html`, `_field.html`), the Save bar `_footer.html` (`.el-set-foot`; "Unsaved changes" once something
+  changed: `elSettingsForm`), styles in `frontend/css/components/settings.css` (`.el-set-*`). Yes/no fields there
+  are checkboxes: they apply with Save.
 - Personal: profile, mode (light / dark / system), density, motion, language, notification preferences.
-  Account-wide settings need the permission and are recorded in the audit trail.
+  Account-wide settings need the permission and are recorded in the audit trail. Ours: `admin:settings_personal`
+  (`PersonalSettingsPage`, `personal.html`): mode as three cards (`.el-set-mode`), density and motion as segmented
+  controls, language, notification preferences as a table of boxes per kind; the project's theme is shown, never
+  chosen here.
 - The personal page never changes how a person signs in: the sign-in name and the email are shown read only, with
   "Change in account settings" to the account pages (which confirm who is asking), so a stolen session can't take
   the account over.
