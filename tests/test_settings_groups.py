@@ -219,9 +219,11 @@ class SettingsPageTests(TestCase):
     def test_the_index_is_cards_linking_to_each_groups_page(self):
         self.client.force_login(self.superuser)
         index = self.client.get(reverse(PAGE))
-        self.assertEqual(
-            [section["title"] for section in index.context["sections"]], ["Personal", "General", "Integrations"]
-        )
+        # The component's own sections, in order; a project's apps may add theirs (the example's showcase does).
+        titles = [str(section["title"]) for section in index.context["sections"]]
+        self.assertEqual(titles[0], "Personal")
+        self.assertEqual([title for title in titles if title in {"Personal", "General", "Integrations"}],
+                         ["Personal", "General", "Integrations"])
         self.assertContains(index, f'href="{group_page("general")}"')
         self.assertContains(index, f'href="{reverse("admin:settings_personal")}#appearance"')
         self.assertEqual(reverse("admin:settings_save", args=["general"]), group_page("general"))
