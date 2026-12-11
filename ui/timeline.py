@@ -136,10 +136,26 @@ def _log(request: HttpRequest, obj: Any, limit: int) -> list[tuple[TimelineEntry
         added = entry.action_flag == ADDITION
         kind: Kind = "created" if added else "change"
         title = _("%(name)s created") % {"name": name} if added else _("%(name)s updated") % {"name": name}
-        body = "" if added else entry.get_change_message()
+        body = "" if added else _log_words(entry)
         by = str(entry.user) if names else _("A person")
         found.append((TimelineEntry(entry.action_time, title, kind, by=by, body=body), entry.user_id))
     return found
+
+
+def _log_words(entry: Any) -> str:
+    """What an edit changed: "Changed amount and description." for the record's own fields (Django capitalises
+    them: "Changed Description."), Django's own words for anything else (inline rows)."""
+    import json  # noqa: PLC0415
+
+    try:
+        parts = json.loads(entry.change_message or "[]")
+    except ValueError:
+        return entry.get_change_message()
+    if isinstance(parts, list) and parts and all(
+        isinstance(part, dict) and set(part) == {"changed"} and set(part["changed"]) == {"fields"} for part in parts
+    ):
+        return _changed([name for part in parts for name in part["changed"]["fields"]])
+    return entry.get_change_message()
 
 
 def _same_save(audit: tuple[TimelineEntry, Any], log: tuple[TimelineEntry, Any]) -> bool:

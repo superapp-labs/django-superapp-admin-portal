@@ -340,7 +340,7 @@ class TimelineTests(TestCase):
         entries = timeline(_request(self.boss), self.group)
         changes = [e for e in entries if e.kind == "change"]
         self.assertEqual(len(changes), 1)  # the audit entry and the LogEntry of one save
-        self.assertIn("Name", str(changes[0].body))
+        self.assertEqual(str(changes[0].body), "Changed name.")  # the field in lower case, as in a sentence
         self.assertEqual([e.kind for e in entries if e.kind == "created"], [])  # no creation timestamp on a group
 
     def test_events_with_their_summary_and_names_only_for_audit_readers(self):
