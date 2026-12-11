@@ -1,0 +1,76 @@
+"""The project's URLs plus an admin site for test_containers: groups (a collapsed section, an inline of members),
+users (archived by is_active, a read-only field), permissions (a foreign key a parent's "+" locks) and content types
+(created from a picker)."""
+
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
+from django.urls import path
+from unfold.sites import UnfoldAdminSite
+
+from superapp.urls import urlpatterns as project_urlpatterns
+
+from ..admin import SuperAppModelAdmin, SuperAppTabularInline
+
+
+class MembersInline(SuperAppTabularInline):
+    model = get_user_model().groups.through
+    extra = 0
+    ui_summary_fields = ("user",)
+
+
+class ContainerGroupAdmin(SuperAppModelAdmin):
+    fieldsets = (
+        ("Group", {"fields": ("name",)}),
+        ("Access", {"fields": ("permissions",), "classes": ("collapse",)}),
+    )
+    inlines = [MembersInline]
+
+
+class ContainerUserAdmin(SuperAppModelAdmin):
+    fieldsets = (
+        ("Account", {"fields": ("username", "email", "is_active", "date_joined")}),
+        ("Name", {"fields": (("first_name", "last_name"),)}),
+    )
+    readonly_fields = ("date_joined",)
+    ui_archive_field = "is_active"
+    ui_archive_text = "Archived people can't sign in."
+
+
+class ContainerPermissionAdmin(SuperAppModelAdmin):
+    fields = ("name", "content_type", "codename")
+
+
+class ContainerContentTypeAdmin(SuperAppModelAdmin):
+    fields = ("app_label", "model")
+
+
+class ScriptedWidget(forms.TextInput):
+    class Media:
+        js = ("shop/widget.js",)
+
+
+class ScriptedGroupAdmin(SuperAppModelAdmin):
+    fields = ("name",)
+    formfield_overrides = {}
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "name":
+            kwargs["widget"] = ScriptedWidget()
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+
+containers_site = UnfoldAdminSite(name="containers_test")
+containers_site.register(Group, ContainerGroupAdmin)
+containers_site.register(get_user_model(), ContainerUserAdmin)
+containers_site.register(Permission, ContainerPermissionAdmin)
+containers_site.register(ContentType, ContainerContentTypeAdmin)
+scripted_site = UnfoldAdminSite(name="scripted_test")
+scripted_site.register(Group, ScriptedGroupAdmin)
+
+urlpatterns = [
+    path("containers-test/", containers_site.urls),
+    path("scripted-test/", scripted_site.urls),
+    *project_urlpatterns,
+]

@@ -1,42 +1,29 @@
 {% load i18n ui %}{% comment %}
 An inline of a record page as a module (ui/record.py InlineModule; themes/stripe/DESIGN_SYSTEM.md §8 Detail): its
-title with the number of rows, "View all" (the inline model's own list, filtered to this record) and "Edit" on the
-right, a divider, then a mini table of its saved rows (the first ten). Edit shows the inline's own form (Unfold's
-template: add, change, delete rows) in the same place; Save stores the page's form as every module does. The
-form's fields are in the page in both modes, so a module's Save elsewhere keeps the rows as they are.
-Context: module, has_change_permission, ui_open_card, ui_card_swap.
-{% endcomment %}{% with card=module.card open=ui_open_card|default_if_none:""|stringformat:"s" %}
-<section class="el-ecard el-module el-inline-module" id="ui-card-{{ card }}" x-bind:class="{ editing: editing === '{{ card }}' }" aria-labelledby="ui-card-{{ card }}-title">
+title with the number of rows and "View all" (the inline model's own list, filtered to this record) on the right, a
+divider, then a read-only mini table of its saved rows (the first ten). Its rows change in the record's edit drawer
+(summary rows there, ui/containers.py).
+Context: module.
+{% endcomment %}{% with card=module.card %}
+<section class="el-ecard el-module el-inline-module" id="ui-card-{{ card }}" aria-labelledby="ui-card-{{ card }}-title">
     <div class="el-module-head">
         <h2 id="ui-card-{{ card }}-title">{{ module.title }}{% if module.count %} <span class="el-module-count el-num">{{ module.count }}</span>{% endif %}</h2>
         {% if module.view_all %}<a class="el-module-link" href="{{ module.view_all }}">{% trans "View all" %}</a>{% endif %}
-        {% if module.editable and has_change_permission %}
-            <span class="el-ecard-btns">
-                <button type="button" class="el-module-link el-ecard-edit" {% if open == card %}hidden {% endif %}x-bind:hidden="editing === '{{ card }}'" x-on:click="edit('{{ card }}')">{% trans "Edit" %}</button>
-                <button type="button" class="el-btn el-btn-sm" {% if open != card %}hidden {% endif %}x-bind:hidden="editing !== '{{ card }}'" x-on:click="cancel()">{% trans "Cancel" %}</button>
-                <button type="submit" name="_continue" value="1" class="el-btn el-btn-sm el-btn-primary" {% if open != card %}hidden {% endif %}x-bind:hidden="editing !== '{{ card }}'"{% if ui_card_swap %} hx-post="{{ request.get_full_path }}" hx-target="#ui-detail" hx-swap="outerHTML"{% endif %}><span class="el-btn-ic">{% icon "check" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Save" %}</button>
-            </span>
-        {% endif %}
     </div>
     <div class="el-module-body">
-        <div class="el-inline-read" {% if open == card %}hidden {% endif %}x-bind:hidden="editing === '{{ card }}'">
-            {% if module.rows %}
-                <div class="el-dt-scroll" data-dt-scroll>
-                    <table class="el-dt el-dt-mini">
-                        <thead><tr>{% for column in module.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
-                        <tbody>
-                            {% for row in module.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% if module.count > module.rows|length %}<p class="el-inline-more">{% blocktrans with shown=module.rows|length total=module.count %}Showing {{ shown }} of {{ total }}.{% endblocktrans %}</p>{% endif %}
-            {% else %}
-                <p class="el-module-empty">{% blocktrans with names=module.title|lower %}No {{ names }} yet.{% endblocktrans %}</p>
-            {% endif %}
-        </div>
-        <div class="el-inline-edit" {% if open != card %}hidden {% endif %}x-bind:hidden="editing !== '{{ card }}'">
-            {% with inline_admin_formset=module.formset %}{% include inline_admin_formset.opts.template %}{% endwith %}
-        </div>
+        {% if module.rows %}
+            <div class="el-dt-scroll" data-dt-scroll>
+                <table class="el-dt el-dt-mini">
+                    <thead><tr>{% for column in module.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                        {% for row in module.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if module.count > module.rows|length %}<p class="el-inline-more">{% blocktrans with shown=module.rows|length total=module.count %}Showing {{ shown }} of {{ total }}.{% endblocktrans %}</p>{% endif %}
+        {% else %}
+            <p class="el-module-empty">{% blocktrans with names=module.title|lower %}No {{ names }} yet.{% endblocktrans %}</p>
+        {% endif %}
     </div>
 </section>
 {% endwith %}

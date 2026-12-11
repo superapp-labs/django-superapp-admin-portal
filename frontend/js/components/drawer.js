@@ -1,5 +1,6 @@
-/* elDrawer (ui/components/drawer.html): a panel over the page, opened by the
- * window event "ui-open" with its id, closed by Esc, × or the scrim.
+/* elDrawer (ui/components/drawer.html): a panel of the page's own content, from the right, opened by the window
+ * event "ui-open" with its id, closed by Esc, × or the scrim. The containers (containers.js) share its pieces: the
+ * page's scroll lock, the focusable controls and the Tab ring.
  *
  * It keeps the keyboard focus itself, not with Alpine's x-trap:
  * on open the focus moves in ([data-autofocus], else the first control), Tab
@@ -18,11 +19,30 @@ const FOCUSABLE = [
   "[tabindex]:not([tabindex='-1'])", "[contenteditable='true']",
 ].join(",");
 
-function focusables(panel) {
-  return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.checkVisibility());
+export function focusables(panel) {
+  return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.checkVisibility() && !el.closest("[inert]"));
 }
 
-const SETTLE_FRAMES = 30; // about half a second: longer than its 140 ms fade
+/* Tab and Shift+Tab go round inside `panel`. */
+export function tabRing(panel, event) {
+  const items = focusables(panel);
+  if (items.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const at = document.activeElement;
+  if (event.shiftKey && (at === first || !panel.contains(at))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (at === last || !panel.contains(at))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+const SETTLE_FRAMES = 30; // about half a second: longer than its slide
 let locked = 0; // open drawers holding the page's scroll
 let before = null;
 
@@ -71,8 +91,8 @@ export function drawer(id, startOpen) {
       this.opener = null;
       if (back?.isConnected) back.focus({ preventScroll: true });
     },
-    // Once it is drawn (x-show), and each frame while its fade runs: opened
-    // again while it was still fading out, the end of that fade hides it for a
+    // Once it is drawn (x-show), and each frame while its slide runs: opened
+    // again while it was still sliding out, the end of that slide hides it for a
     // moment and the focus drops. Only while it is open.
     settle(frames) {
       if (!this.open) return;
@@ -86,24 +106,8 @@ export function drawer(id, startOpen) {
       const target = marked?.checkVisibility() ? marked : focusables(panel)[0];
       (target || panel).focus({ preventScroll: true });
     },
-    // Tab and Shift+Tab go round inside it.
     tab(event) {
-      if (!this.open) return;
-      const items = focusables(this.$refs.panel);
-      if (items.length === 0) {
-        event.preventDefault();
-        return;
-      }
-      const first = items[0];
-      const last = items[items.length - 1];
-      const at = document.activeElement;
-      if (event.shiftKey && (at === first || !this.$refs.panel.contains(at))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (at === last || !this.$refs.panel.contains(at))) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (this.open) tabRing(this.$refs.panel, event);
     },
     // Focus that lands on the page behind it (a click, a script) comes back in;
     // a dialog over it (confirming with the second factor) keeps its own.
