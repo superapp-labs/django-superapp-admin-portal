@@ -605,50 +605,68 @@ class UIChangeListMixin:
 
 
 class UIDetailMixin:
-    """A record's page on Django's change form (README.md "Admin theme"; themes/stripe/DESIGN_SYSTEM.md §8 Detail),
+    """A record's page on Django's change view (README.md "Admin theme"; themes/stripe/DESIGN_SYSTEM.md §8 Detail),
     for every admin (`ui_detail = False` keeps Unfold's plain form, only for a page that truly needs one).
 
-    The header: breadcrumbs of the record's ancestors (its list), the record's name with its status badge (the
-    list's status column, `ui_status_column`) and its ID as a mono chip with copy, then its actions (a primary
-    one first, the rest in "…", destructive last). Two columns from 1200 px: the main one has a module per
-    fieldset (a 16/24 title with "Edit", a divider, the values as property rows) and per inline (a mini table
-    of its rows, "View all", its form behind Edit); the summary rail has "Details" (ID, the admin's rows,
-    timestamps, related records: ui/record.py) and the fieldsets marked `ui-aside`. On a phone the rail comes
-    first, its list cut after three rows.
+    The page is read-only; every change starts from a button that opens a container over it (the drawer, a dialog:
+    the change view answers those requests with its form, `?_edit=1` / `?_fieldset=<slug>`; without JavaScript
+    they are Unfold's form as a page). After a container saves (`HX-Trigger: ui:saved`) the page re-renders its
+    content in place.
 
-    Each module edits in place (Edit -> Save / Cancel in its head; a module of read-only fields has no Edit);
-    the page stays one Django form, so saving is Django's own (validation, save_model, history, audit). With
-    htmx a Save swaps only the page's content (`ui-detail`), and a module with errors opens in edit mode.
+    The header: breadcrumbs (its list), the record's name with its status badge (the list's status column,
+    `ui_status_column`, or get_ui_detail_badges), one line of key facts with copy buttons (get_ui_detail_facts:
+    default the record's ID), and its actions (get_object_actions, ui/record_actions.py: up to three buttons, the
+    rest in "More actions"). Then an optional strip of key facts (get_ui_key_facts), and two columns from 1200 px
+    (a 12-column grid, 9 / 3, 48 px apart; the rail first on narrower screens, never sticky):
 
-    get_ui_details(request, obj)    [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
-                                    ID) replaces the primary key there and in the header's ID chip
-    ui_details                      field names for it (instead of the method)
-    get_ui_next_step(request, obj)  NextStep: the one thing to do, on top
+    - main: a module per fieldset (label / value rows, read-only, a pencil that opens that fieldset's form in a
+      dialog), each inline and each `ui_related` relation as a compact table (five rows, "N results", "+"),
+      "Recent activity" (notes, events and the creation: ui/timeline.py, with "+ Add note" when `ui_notes`) and
+      "Events" (the admin's edits);
+    - rail: the newest pinned note, insights (get_ui_insights), "Details" (ID, the admin's rows, timestamps,
+      related records: ui/record.py, its pencil opens the whole form in the drawer), the fieldsets marked
+      `ui-aside`, and "Metadata" (a JSON field of keys and values, with its own dialog).
+
+    get_object_actions(request, obj)     [ObjectAction]: the header's buttons and menu, the list row's "…"
+    get_ui_details(request, obj)         [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
+                                         ID) replaces the primary key there and in the header
+    ui_details                           field names for it (instead of the method)
+    get_ui_detail_facts(request, obj)    [DetailRow]: the line under the title ("Billed to <link> · €1,500.00";
+                                         copy=True adds a copy button); default the ID
+    get_ui_key_facts(request, obj)       [DetailRow]: a strip of 3-5 facts under the header (none by default)
+    get_ui_insights(request, obj)        [DetailRow]: the rail's "Insights" ("Net spend €1,200.00")
+    get_ui_timeline(request, obj)        [TimelineEntry]: what happened (default ui/timeline.py timeline())
+    get_ui_next_step(request, obj)       NextStep: the one thing to do, on top
     get_ui_detail_title(request, obj)    the record's name (default str(obj))
-    get_ui_detail_summary(request, obj)  one plain sentence under the title
+    get_ui_detail_summary(request, obj)  one plain sentence under the facts
     get_ui_detail_badges(request, obj)   [(tone, text)]: the header's badges (none: the list's status column)
-    get_ui_detail_status(request, obj)   HTML on the right of the header, before
-                                    the actions (a record's health)
+    get_ui_detail_status(request, obj)   HTML on the right of the header, before the actions (a record's health)
     get_ui_detail_crumbs(request, obj)   [Crumb] above the title: the record's ancestors (default: the list)
-    get_ui_cards(request, obj)      [DetailCard]: cards of the admin's own HTML
-                                    between the fieldsets' modules or on the right
-    ui_card_templates               {fieldset title: template}: a module of its own
-                                    rows (same Edit / Save / Cancel)
-    ui_card_after                   {fieldset title: template}: more under a module's
-                                    rows (e.g. a check's result), in both modes
-    ui_card_swap                    False: a Save reloads the page fully (for
-                                    fieldsets with Django's own JS widgets)
+    get_ui_cards(request, obj)           [DetailCard]: cards of the admin's own HTML between the fieldsets'
+                                         modules or in the rail
+    ui_related                           reverse relations shown as tables: ("payments", ("invoices",
+                                         {"columns": ("number", "total"), "title": _("Invoices")}))
+    ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
+    ui_activity                          False: no "Recent activity" and "Events"
+    ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
+    ui_metadata_field                    the JSON field of keys and values ("metadata" by default; False: none)
+    ui_card_templates                    {fieldset title: template}: a module's rows drawn by the admin's own
+                                         template (context: module, fieldset, original)
+    ui_card_after                        {fieldset title: template}: more under a module's rows
     A fieldset with `"classes": ("ui-aside",)` is a module in the rail.
     """
 
     ui_detail: ClassVar[bool | None] = None  # None: the theme's record page unless the admin needs Unfold's
     ui_details: ClassVar[Sequence[str]] = ()
-    # A fieldset drawn by the admin's own template instead of edit_card.html
-    # (by its title): the same Edit / Save / Cancel, rows of its own.
+    # A fieldset drawn by the admin's own template instead of label / value rows (by its title).
     ui_card_templates: ClassVar[dict[Any, str]] = {}
-    # More under a fieldset card's rows (by its title), in read and edit mode.
+    # More under a fieldset module's rows (by its title).
     ui_card_after: ClassVar[dict[Any, str]] = {}
-    ui_card_swap: ClassVar[bool] = True
+    ui_related: ClassVar[Sequence[Any]] = ()
+    ui_notes: ClassVar[bool] = False
+    ui_activity: ClassVar[bool] = True
+    ui_activity_first: ClassVar[bool] = False
+    ui_metadata_field: ClassVar[str | bool | None] = None
 
     model: type[Model]
     opts: Any
@@ -659,14 +677,35 @@ class UIDetailMixin:
             self.ui_detail = policy.wants_detail(self)
         if self.ui_detail:
             self.change_form_template = "ui/admin/detail_form.html"
-            # Leaving a record page drops its half-done edits (no "unsaved" prompt).
-            self.warn_unsaved_form = False
         # Deleting asks in a red dialog over the record (a page when opened
         # directly); the history is the theme's list of what happened.
         if not policy.own(self, "delete_confirmation_template"):
             self.delete_confirmation_template = "ui/admin/delete.html"
         if not policy.own(self, "object_history_template"):
             self.object_history_template = "ui/admin/history.html"
+
+    def get_urls(self) -> list[Any]:
+        """The record page's own views (ui/record_views.py): notes and the metadata dialog. Before the admin's
+        own URLs: its catch-all <path:object_id>/ redirect would swallow them otherwise."""
+        from django.urls import path  # noqa: PLC0415
+
+        from superapp.apps.admin_portal.ui import record_views  # noqa: PLC0415
+
+        def view(function: Any) -> Any:
+            def wrapped(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+                return function(self, request, *args, **kwargs)  # type: ignore[no-any-return]
+
+            return self.admin_site.admin_view(wrapped)  # type: ignore[attr-defined]
+
+        name = f"{self.opts.app_label}_{self.opts.model_name}"
+        own = [
+            path("<path:object_id>/metadata/", view(record_views.metadata), name=f"{name}_metadata"),
+            path("<path:object_id>/notes/", view(record_views.note_add), name=f"{name}_note_add"),
+            path("<path:object_id>/notes/<int:note_id>/pin/", view(record_views.note_pin), name=f"{name}_note_pin"),
+            path("<path:object_id>/notes/<int:note_id>/delete/", view(record_views.note_delete),
+                 name=f"{name}_note_delete"),
+        ]  # fmt: skip
+        return own + super().get_urls()  # type: ignore[misc]
 
     def get_ui_detail_title(self, request: HttpRequest, obj: Any) -> str:
         """The record's name in the header (default: str(obj))."""
@@ -677,6 +716,28 @@ class UIDetailMixin:
 
     def get_ui_next_step(self, request: HttpRequest, obj: Any) -> Any:
         return None
+
+    def get_ui_detail_facts(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """The line of key facts under the title ([DetailRow]); default: the record's ID with a copy button."""
+        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui.pages import DetailRow  # noqa: PLC0415
+
+        return [DetailRow(_("ID"), record.record_id(self, request, obj), mono=True, copy=True)]
+
+    def get_ui_key_facts(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """A strip of 3-5 key facts under the header ([DetailRow]: "Last update", "Customer", "Payment method")."""
+        return []
+
+    def get_ui_insights(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """The rail's "Insights" ([DetailRow]: "Net spend €1,200.00"); none: no module."""
+        return []
+
+    def get_ui_timeline(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """What happened to the record, newest first (ui/timeline.py TimelineEntry): notes, audit events, edits.
+        Add entries derived from the record ("Payment started") and keep the order."""
+        from superapp.apps.admin_portal.ui.timeline import timeline  # noqa: PLC0415
+
+        return timeline(request, obj)
 
     def get_ui_detail_badges(self, request: HttpRequest, obj: Any) -> list[tuple[str, Any]]:
         """Pills after the record's name: [(tone, text)], e.g. ("bad", "Offline")."""
@@ -724,55 +785,56 @@ class UIDetailMixin:
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], *args: Any, **kwargs: Any
     ) -> HttpResponse:
-        from superapp.apps.admin_portal.ui import record, record_actions  # noqa: PLC0415
+        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
 
         obj = context.get("original")
-        if self.ui_detail and obj is not None:
-            form = context["adminform"].form
-            modules = record.inline_modules(self, obj, context.get("inline_admin_formsets"))
-            badges = list(self.get_ui_detail_badges(request, obj))
-            context.update(
-                ui_page=PageHeader(
-                    title=self.get_ui_detail_title(request, obj),
-                    summary=self.get_ui_detail_summary(request, obj),
-                    badges=badges,  # type: ignore[arg-type]
-                    crumbs=list(self.get_ui_detail_crumbs(request, obj)),
-                ),
-                ui_cards=self._ui_cards_by_place(request, obj, context["adminform"]),
-                ui_aside_fieldsets=any("ui-aside" in (fieldset.classes or "") for fieldset in context["adminform"]),
-                ui_card_templates={str(k): v for k, v in self.ui_card_templates.items()},
-                ui_card_after={str(k): v for k, v in self.ui_card_after.items()},
-                ui_details_rows=record.rail_rows(self, request, obj),
-                # The list's status column, unless the admin names its own badges (the same status, often).
-                ui_detail_badge="" if badges else record.status_badge(self, request, obj),
-                ui_detail_id=record.record_id(self, request, obj),
-                ui_inline_modules=modules,
-                ui_next_step=self.get_ui_next_step(request, obj),
-                ui_open_card=self._ui_open_card(request, context["adminform"], modules),
-                ui_first_card=self._ui_first_editable_card(context["adminform"]),
-                ui_card_swap=self.ui_card_swap and not policy.form_scripts(form),
-                ui_header_actions=record_actions.header_actions(record_actions.object_actions(self, request, obj)),
-                ui_detail_status=self.get_ui_detail_status(request, obj),
-            )
+        if self.ui_detail and obj is not None and record.wants_record_page(request):
+            context.update(self.ui_record_context(request, obj, context))
         return super().render_change_form(request, context, *args, **kwargs)  # type: ignore[misc, no-any-return]
 
-    def _ui_open_card(self, request: HttpRequest, adminform: Any, modules: list[Any]) -> str:
-        """The module that opens in edit mode: one with errors, else ?edit=<n> (a page's next step: "Pick one")."""
-        form = adminform.form
-        wanted = request.GET.get("edit", "")
-        open_card = wanted if plain_number(wanted) is not None else ""
-        for index, fieldset in enumerate(adminform, start=1):
-            names = {f for line in fieldset for f in _line_names(line)}
-            if form.errors and names & set(form.errors):
-                return str(index)
-        return next((module.card for module in modules if module.errors), open_card)
+    def ui_record_context(self, request: HttpRequest, obj: Any, context: dict[str, Any]) -> dict[str, Any]:
+        """What the read-only record page draws (detail_form.html)."""
+        from superapp.apps.admin_portal.ui import record, record_actions, record_views  # noqa: PLC0415
 
-    def _ui_first_editable_card(self, adminform: Any) -> str:
-        """The first module with a field to edit (the rail's "Edit" opens it), or ""."""
-        for index, fieldset in enumerate(adminform, start=1):
-            if any(not field.is_readonly for line in fieldset for field in line):
-                return str(index)
-        return ""
+        adminform = context["adminform"]
+        badges = list(self.get_ui_detail_badges(request, obj))
+        metadata = record.metadata_field(self, obj)
+        modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata})
+        can_change = self.has_change_permission(request, obj)  # type: ignore[attr-defined]
+        found = {
+            "ui_record": obj,
+            "ui_page": PageHeader(
+                title=self.get_ui_detail_title(request, obj),
+                summary=self.get_ui_detail_summary(request, obj),
+                badges=badges,  # type: ignore[arg-type]
+                crumbs=list(self.get_ui_detail_crumbs(request, obj)),
+            ),
+            "ui_facts": list(self.get_ui_detail_facts(request, obj)),
+            "ui_key_facts": list(self.get_ui_key_facts(request, obj)),
+            "ui_insights": list(self.get_ui_insights(request, obj)),
+            "ui_cards": self._ui_cards_by_place(request, obj, adminform),
+            "ui_main_modules": [module for module in modules if not module.aside],
+            "ui_rail_modules": [module for module in modules if module.aside],
+            "ui_details_rows": record.rail_rows(self, request, obj),
+            "ui_details_edit": record_actions.edit_url(self, obj) if can_change and any(m.edit for m in modules) else "",
+            # The list's status column, unless the admin names its own badges (the same status, often).
+            "ui_detail_badge": "" if badges else record.status_badge(self, request, obj),
+            "ui_table_modules": [
+                *record.inline_modules(self, request, obj, context.get("inline_admin_formsets")),
+                *record.related_modules(self, request, obj),
+            ],
+            "ui_metadata": metadata,
+            "ui_metadata_rows": record.metadata_rows(obj, metadata) if metadata else [],
+            "ui_metadata_edit": self._ui_detail_url("metadata", obj.pk) if metadata and can_change else "",
+            "ui_next_step": self.get_ui_next_step(request, obj),
+            "ui_header_actions": record_actions.header_actions(record_actions.object_actions(self, request, obj)),
+            "ui_detail_status": self.get_ui_detail_status(request, obj),
+            "ui_activity_on": self.ui_activity,
+            "ui_activity_first": self.ui_activity_first,
+        }
+        if self.ui_activity or self.ui_notes:
+            found.update(record_views.activity_context(self, request, obj))
+        return found
 
     def render_delete_form(self, request: HttpRequest, context: dict[str, Any]) -> HttpResponse:
         """What goes with the record, in words ("3 orders", "1 site"),
@@ -801,7 +863,7 @@ class UIDetailMixin:
         """What happened to the record, newest first (ui/admin/history.html):
         its audit events, and the admin's own log of edits."""
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        events = _history_events(request, self.opts, obj) if obj is not None else []
+        events = history_events(self.get_ui_timeline(request, obj)) if obj is not None else []
         page = None
         if obj is not None:
             back = self._ui_detail_url("change", obj.pk)
@@ -816,8 +878,8 @@ class UIDetailMixin:
         return response
 
     def _ui_cards_by_place(self, request: HttpRequest, obj: Any, adminform: Any) -> dict[str, Any]:
-        """{"before": {fieldset number: [html]}, "end": [html], "aside": [html]}."""
-        numbers = {str(fieldset.name or ""): str(index) for index, fieldset in enumerate(adminform, 1)}
+        """{"before": {"fieldset-<n>": [html]}, "end": [html], "aside": [html]}."""
+        numbers = {str(fieldset.name or ""): f"fieldset-{index}" for index, fieldset in enumerate(adminform, 1)}
         placed: dict[str, Any] = {"before": {}, "end": [], "aside": []}
         for card in self.get_ui_cards(request, obj):
             if card.aside:
@@ -833,12 +895,6 @@ class UIDetailMixin:
             return reverse(f"admin:{self.opts.app_label}_{self.opts.model_name}_{name}", args=args)
         except NoReverseMatch:
             return ""
-
-
-def _line_names(line: Any) -> list[str]:
-    """The field names of one fieldset line (Django's Fieldline)."""
-    fields = line.fields if hasattr(line, "fields") else []
-    return [name for name in fields if isinstance(name, str)]
 
 
 ADD_PREVIEW_VAR = "ui_preview"
@@ -1131,46 +1187,23 @@ def action_nav(
     return buttons, menu
 
 
-HISTORY_SHOWN = 100
+HISTORY_ICONS = {"note": "message", "event": "history", "created": "plus", "change": "edit"}
 
 
-def _history_events(request: HttpRequest, opts: Any, obj: Any) -> list[dict[str, Any]]:
-    """A record's history: its audit events (what, by whom, when; the event's page for whoever may read the audit
-    trail) and Django's log of edits made in the admin, newest first. Names are shown to whoever may read the audit
-    trail (``admin_portal.view_auditevent``), "A person" to everyone else."""
-    from django.contrib.admin.models import LogEntry  # noqa: PLC0415
-    from django.contrib.contenttypes.models import ContentType  # noqa: PLC0415
+def history_events(entries: list[Any]) -> list[dict[str, Any]]:
+    """A record's timeline (ui/timeline.py) as the history page's rows: what (an edit's own words, a note's text),
+    by whom, when, the audit entry's page for whoever may read the audit trail."""
+    from django.utils.html import format_html  # noqa: PLC0415
 
-    from superapp.apps.admin_portal.audit.models import AuditEvent  # noqa: PLC0415
-
-    names = request.user.has_perm("admin_portal.view_auditevent")
-    found: list[dict[str, Any]] = []
-    audit = AuditEvent.objects.filter(object_type=opts.label_lower, object_id=str(obj.pk)).order_by("-at")[
-        :HISTORY_SHOWN
-    ]
-    for event in audit:
-        found.append({
-            "what": event.action,
-            "by": (event.actor_label if names else _("A person")) if event.actor_label else _("System"),
-            "at": event.at,
-            "href": _admin_url(AuditEvent._meta, "change", event.pk) if names else "",
-            "icon": "history",
-        })  # fmt: skip
-    log = (
-        LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(obj), object_id=str(obj.pk))
-        .select_related("user")
-        .order_by("-action_time")[:HISTORY_SHOWN]
-    )
-    for entry in log:
-        found.append({
-            "what": entry.get_change_message() or str(entry),
-            "by": str(entry.user) if names else _("A person"),
-            "at": entry.action_time,
-            "href": "",
-            "icon": "edit",
-        })  # fmt: skip
-    found.sort(key=lambda e: e["at"], reverse=True)
-    return found[:HISTORY_SHOWN]
+    rows = []
+    for entry in entries:
+        if entry.kind == "note":
+            what: Any = format_html("{}: {}", entry.title, entry.body)
+        else:
+            what = entry.body if entry.kind == "change" and entry.body else entry.title
+        rows.append({"what": what, "by": entry.by, "at": entry.at, "href": entry.href,
+                     "icon": HISTORY_ICONS.get(entry.kind, "history")})  # fmt: skip
+    return rows
 
 
 def name_required_fields(fields: Any) -> None:

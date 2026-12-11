@@ -31,6 +31,7 @@ import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
 import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
 import { propertyList } from "./components/property_list.js";
+import { initShortcuts, initTimes, metadataForm, noteComposer } from "./components/record.js";
 
 initBoot();
 initHtmxEvents();
@@ -53,6 +54,8 @@ initDiff();
 initTableEdges();
 initInputs();
 initNotifications();
+initTimes();
+initShortcuts();
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
@@ -74,6 +77,8 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elChipMenu", chipMenu);
   Alpine.data("elNotice", notice);
   Alpine.data("elPropertyList", propertyList);
+  Alpine.data("elNoteComposer", noteComposer);
+  Alpine.data("elMetadataForm", metadataForm);
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);
   Alpine.data("elSettingsForm", settingsForm);

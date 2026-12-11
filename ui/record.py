@@ -1,16 +1,22 @@
-"""A record's page in the theme (themes/stripe/DESIGN_SYSTEM.md §8 Detail): what UIDetailMixin adds to Django's change
-form besides its cards.
+"""A record's page in the theme (themes/stripe/DESIGN_SYSTEM.md §8 Detail): what UIDetailMixin draws, read-only;
+every change starts from a button that opens a container (ui/record_actions.py).
 
 - `status_badge`: the record's status as the list shows it (the admin's `ui_status_column`, else its first
   `@display(label=...)` column), next to the title;
-- `rail_rows`: the summary rail's "Details": the record's ID (mono, with copy), the admin's own rows
-  (`ui_details` / get_ui_details), its timestamps (created / updated fields) and links to the records it belongs
-  to (foreign keys whose admin is on the same site). Only fields the page shows this person (its fieldsets for
-  the request), and only related records their admin lets this person view: nothing else is named;
-- `inline_modules`: each inline as a module: a mini table of its saved rows in read mode, "View all" to its own
-  list filtered to this record, and the inline's own form behind Edit.
+- `fieldset_modules`: each fieldset as a module of label / value rows, with a pencil that opens that fieldset's
+  form (`?_fieldset=<slug>`) for whoever may change the record; `ui-aside` ones in the rail;
+- `rail_rows`: the rail's "Details": the record's ID (mono, with copy), the admin's own rows (`ui_details` /
+  get_ui_details), its timestamps (created / updated fields) and links to the records it belongs to (foreign keys
+  whose admin is on the same site). Only fields the page shows this person (its fieldsets for the request), and
+  only related records their admin lets this person view: nothing else is named;
+- `inline_modules`, `related_modules`: each inline, and each reverse relation the admin names in `ui_related`, as a
+  compact table (five rows, each a link with its "…"), "N results" to the related list filtered to this record and
+  "+" to add one with this record filled in;
+- `metadata_rows`: a JSON field of keys and values (`ui_metadata_field`, else a JSONField named "metadata");
+- `time_html`: a date with a dotted underline whose popover shows it in the project's time zone and in UTC.
 
-All of it reads the record the change view fetched (its foreign keys once each, as the cards do): nothing per row.
+All of it reads the record the change view fetched (its foreign keys once each): nothing per row but what a table
+of five rows asks.
 """
 
 from __future__ import annotations
@@ -19,15 +25,19 @@ import datetime as dt
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from django.contrib.admin.utils import flatten_fieldsets, lookup_field
-from django.core.exceptions import ObjectDoesNotExist
+from django.contrib.admin.utils import display_for_field, display_for_value, flatten_fieldsets, label_for_field, lookup_field
+from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import models
 from django.urls import NoReverseMatch, reverse
-from django.utils.text import capfirst
+from django.utils import formats, timezone
+from django.utils.html import format_html, strip_tags
+from django.utils.text import capfirst, slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from unfold.utils import display_for_label
 
 from superapp.apps.admin_portal.ui.pages import DetailRow
+from superapp.apps.admin_portal.ui.record_actions import edit_url
 from superapp.apps.admin_portal.ui.table import short_date
 
 if TYPE_CHECKING:
@@ -36,8 +46,20 @@ if TYPE_CHECKING:
 
 # Field names that hold a record's timestamps (any DateTimeField with auto_now / auto_now_add counts too).
 TIMESTAMPS = ("created", "created_at", "date_created", "updated", "updated_at", "modified", "modified_at", "date_joined")
-# Rows a module's mini table shows before "View all".
-INLINE_ROWS = 10
+# Rows a table module shows before "N results".
+TABLE_ROWS = 5
+INLINE_ROWS = TABLE_ROWS
+# Columns a related table takes from its admin's list_display.
+RELATED_COLUMNS = 4
+# Record page requests that want the form instead (the containers' fragments, Unfold's form as a page).
+EDIT_PARAMS = ("_edit", "_fieldset")
+
+
+def wants_record_page(request: HttpRequest) -> bool:
+    """The read-only record page: a plain GET (a POST, `?_edit`, `?_fieldset` or a container asks for the form)."""
+    if request.method not in ("GET", "HEAD") or request.headers.get("X-UI-Container"):
+        return False
+    return not any(name in request.GET for name in EDIT_PARAMS)
 
 
 def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString | str:
@@ -65,6 +87,43 @@ def _admin_url(site_name: str, opts: Any, name: str, *args: Any) -> str:
         return ""
 
 
+def time_html(value: dt.datetime | dt.date | None) -> SafeString | str:
+    """A date as the record page shows it ("11 Dec, 09:23"), with a dotted underline; a date and time also has a
+    popover (record.js) with it in the project's time zone and in UTC."""
+    if value is None:
+        return ""
+    if not isinstance(value, dt.datetime) or timezone.is_naive(value):
+        return short_date(value)
+    local = timezone.template_localtime(value)
+    utc = value.astimezone(dt.UTC)
+    zone = timezone.get_current_timezone_name()
+
+    def row(label: str, at: dt.datetime) -> SafeString:
+        time, day = formats.time_format(at, "TIME_FORMAT"), formats.date_format(at, "DATE_FORMAT")
+        return format_html("<span>{}</span><span>{}</span><span>{}</span>", label, time, day)
+
+    project = _("%(zone)s · Project") % {"zone": zone}
+    rows = row(project, local) if zone == "UTC" else format_html("{}{}", row(project, local), row("UTC", utc))
+    return format_html(
+        '<time class="el-time" datetime="{}" tabindex="0">{}<span class="el-time-pop" hidden data-zone="{}"'
+        ' data-browser="{}"><span class="el-time-title">{}</span>{}</span></time>',
+        value.isoformat(),
+        formats.date_format(local, short_format(local)),
+        zone,
+        _("Your computer"),
+        _("Time conversion"),
+        rows,
+    )
+
+
+def short_format(local: dt.date) -> str:
+    """The language's DATETIME_FORMAT without the year when it is this year (as ui.table.short_date)."""
+    from superapp.apps.admin_portal.ui.table import YEAR  # noqa: PLC0415
+
+    full_format = formats.get_format("DATETIME_FORMAT")
+    return YEAR.sub("", full_format) if local.year == timezone.localdate().year else full_format
+
+
 def shown_fields(model_admin: Any, request: HttpRequest, obj: Any) -> set[str]:
     """The fields the record's page shows this person: its fieldsets for this request (readonly fields included
     where the page draws them). A field the admin leaves out (`exclude`, not in fields or fieldsets) is none."""
@@ -81,8 +140,17 @@ def _timestamps(obj: Any, shown: set[str]) -> list[DetailRow]:
             continue
         value = getattr(obj, found.attname, None)
         if isinstance(value, dt.datetime):
-            rows.append(DetailRow(capfirst(str(found.verbose_name)), short_date(value)))
+            rows.append(DetailRow(capfirst(str(found.verbose_name)), time_html(value)))
     return rows
+
+
+def related_link(model_admin: Any, request: HttpRequest, related: Any) -> str:
+    """The page of a related record, when its admin is on the same site and lets this person view it; else ""."""
+    site = model_admin.admin_site
+    related_admin = site._registry.get(type(related))
+    if related_admin is None or not related_admin.has_view_permission(request, related):
+        return ""
+    return _admin_url(site.name, type(related)._meta, "change", related.pk)
 
 
 def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], labels: set[str]) -> list[DetailRow]:
@@ -93,15 +161,15 @@ def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], 
     for found in obj._meta.concrete_fields:
         if not isinstance(found, models.ForeignKey) or found.name not in shown:
             continue
-        related_admin = site._registry.get(found.related_model)
         label = capfirst(str(found.verbose_name))
-        if related_admin is None or label in labels or getattr(obj, found.attname, None) is None:
+        if site._registry.get(found.related_model) is None or label in labels:
+            continue
+        if getattr(obj, found.attname, None) is None:
             continue
         related = getattr(obj, found.name)
-        if not related_admin.has_view_permission(request, related):
-            continue
-        href = _admin_url(site.name, found.related_model._meta, "change", related.pk)
-        rows.append(DetailRow(label, str(related), href=href))
+        href = related_link(model_admin, request, related)
+        if href:
+            rows.append(DetailRow(label, str(related), href=href))
     return rows
 
 
@@ -130,19 +198,199 @@ def rail_rows(model_admin: Any, request: HttpRequest, obj: Any) -> list[DetailRo
     return rows
 
 
-@dataclass
-class InlineModule:
-    """One inline as a module of the record page."""
+# --- Fieldsets as read-only modules -------------------------------------------------------------------------------
 
-    card: str  # its key for elEditCards ("inline-1")
-    title: str
-    formset: Any  # the InlineAdminFormSet: drawn by its own template behind Edit
-    columns: list[str] = field(default_factory=list)
-    rows: list[list[Any]] = field(default_factory=list)
+
+@dataclass
+class Row:
+    """One label / value row of a module."""
+
+    label: Any
+    value: Any
+    help: Any = ""
+    wide: bool = False
+
+
+@dataclass
+class Module:
+    """One fieldset as a module of the record page: its rows, read-only, and the pencil that edits them."""
+
+    key: str  # "fieldset-1": its element's id
+    title: Any
+    rows: list[Row] = field(default_factory=list)
+    description: Any = ""
+    edit: str = ""  # the pencil: this fieldset's form, in a dialog
+    edit_label: str = ""
+    aside: bool = False
+    template: str = ""  # the admin's own template for its rows (ui_card_templates)
+    after: str = ""  # more under its rows (ui_card_after)
+    fieldset: Any = None
+
+
+def _model_field(obj: Any, name: Any) -> Any:
+    if not isinstance(name, str):
+        return None
+    try:
+        return obj._meta.get_field(name)
+    except FieldDoesNotExist:
+        return None
+
+
+def _copyable(value: Any) -> SafeString:
+    return format_html(
+        '<span class="el-copy-value">{}<button type="button" class="el-copy" data-copy="{}" data-copied="{}"'
+        ' title="{}" aria-label="{}">{}</button></span>',
+        value, value, _("Copied"), _("Copy"), _("Copy %(value)s") % {"value": value}, _copy_icon(),
+    )  # fmt: skip
+
+
+def _copy_icon() -> SafeString:
+    from superapp.apps.admin_portal.templatetags.ui import icon  # noqa: PLC0415
+
+    return icon("copy", size=13)
+
+
+def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: Any) -> Any:
+    """A fieldset field's value as the record page shows it: dates with their time popover, related records as
+    links (when this person may view them), emails with a copy button, choices by their label, "—" for none."""
+    from superapp.apps.admin_portal.templatetags.ui import ui_value  # noqa: PLC0415
+
+    found = _model_field(obj, _name(admin_field))
+    raw = getattr(obj, found.attname, None) if found is not None and found.concrete else None
+    if isinstance(found, models.DateTimeField):
+        return time_html(raw) or EMPTY
+    if isinstance(found, models.ForeignKey) and raw is not None and not _masked(admin_field):
+        related = getattr(obj, found.name)
+        href = related_link(model_admin, request, related)
+        return format_html('<a class="el-link" href="{}">{}</a>', href, related) if href else str(related)
+    if isinstance(found, models.EmailField) and raw:
+        return _copyable(raw)
+    value = admin_field.contents() if admin_field.is_readonly else ui_value(admin_field.field)
+    return EMPTY if value is None or strip_tags(str(value)).strip() in ("", "-") else value
+
+
+EMPTY = "—"
+
+
+def _masked(admin_field: Any) -> bool:
+    return not admin_field.is_readonly and admin_field.field.is_hidden
+
+
+def _wide(admin_field: Any) -> bool:
+    """A value that takes the module's whole width: `ui_wide`, or text written in lines (a textarea)."""
+    from superapp.apps.admin_portal.templatetags.ui import ui_wide  # noqa: PLC0415
+
+    if ui_wide(admin_field):
+        return True
+    return not admin_field.is_readonly and "textarea" in type(admin_field.field.field.widget).__name__.lower()
+
+
+def _name(admin_field: Any) -> Any:
+    return admin_field.field["name"] if admin_field.is_readonly else admin_field.field.name
+
+
+def _rows(model_admin: Any, request: HttpRequest, obj: Any, fieldset: Any, skip: set[str]) -> tuple[list[Row], bool]:
+    """A fieldset's rows (a line of several fields is one row) and whether any of its fields can be edited."""
+    rows, editable = [], False
+    for line in fieldset:
+        shown = [f for f in line if not _masked(f) and _name(f) not in skip]
+        editable = editable or any(not f.is_readonly for f in line)
+        if not shown:
+            continue
+        if len(shown) == 1:
+            one = shown[0]
+            label = one.field["label"] if one.is_readonly else one.field.label
+            help_text = one.field.get("help_text", "") if one.is_readonly else one.field.help_text
+            value = field_value(model_admin, request, obj, one)
+            rows.append(Row(capfirst(str(label)), value, help=help_text, wide=_wide(one)))
+            continue
+        labels = " · ".join(capfirst(str(f.field["label"] if f.is_readonly else f.field.label)) for f in shown)
+        values = [field_value(model_admin, request, obj, f) for f in shown]
+        joined = format_html(" · ".join(["{}"] * len(values)), *values)
+        rows.append(Row(labels, joined))
+    return rows, editable
+
+
+def fieldset_slug(name: Any) -> str:
+    """A fieldset's name in a URL (`?_fieldset=billing-information`)."""
+    return slugify(str(name or ""))
+
+
+def fieldset_modules(
+    model_admin: Any, request: HttpRequest, obj: Any, adminform: Any, skip: set[str] | None = None
+) -> list[Module]:
+    """Each fieldset as a read-only module; its pencil opens its own form for whoever may change the record. Fields
+    in `skip` (the metadata field: its own module) aren't rows; a fieldset left without rows isn't a module."""
+    can_change = model_admin.has_change_permission(request, obj)
+    own_templates = {str(k): v for k, v in getattr(model_admin, "ui_card_templates", {}).items()}
+    after = {str(k): v for k, v in getattr(model_admin, "ui_card_after", {}).items()}
+    modules = []
+    for index, fieldset in enumerate(adminform, start=1):
+        rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
+        name = fieldset.name
+        title = capfirst(str(name)) if name else capfirst(str(model_admin.model._meta.verbose_name))
+        template = own_templates.get(str(name), "")
+        if not rows and not template:
+            continue
+        pencil = edit_url(model_admin, obj, fieldset_slug(name) or None) if editable and can_change else ""
+        modules.append(
+            Module(
+                key=f"fieldset-{index}",
+                title=title,
+                rows=rows,
+                description=fieldset.description or "",
+                edit=pencil,
+                edit_label=_("Edit %(name)s") % {"name": str(title).lower()} if pencil else "",
+                aside="ui-aside" in (fieldset.classes or ""),
+                template=template,
+                after=after.get(str(name), ""),
+                fieldset=fieldset,
+            )
+        )
+    return modules
+
+
+# --- Inlines and related records as tables -------------------------------------------------------------------------
+
+
+@dataclass
+class TableRow:
+    cells: list[Any]
+    href: str = ""
+    obj: Any = None  # its "…" menu ({% object_actions_menu %}) when its admin is on the site
+
+
+@dataclass
+class TableModule:
+    """A compact read-only table of related records: an inline, or a reverse relation (`ui_related`)."""
+
+    key: str
+    title: Any
+    columns: list[Any] = field(default_factory=list)
+    numeric: list[bool] = field(default_factory=list)
+    rows: list[TableRow] = field(default_factory=list)
     count: int = 0
-    view_all: str = ""
-    editable: bool = False
-    errors: bool = False
+    more: str = ""  # "N results": the related list filtered to this record
+    add: str = ""  # "+": add one with this record filled in
+    add_label: str = ""
+    add_container: str = "drawer"
+    empty: Any = ""
+    menus: bool = False
+
+    @property
+    def heads(self) -> list[tuple[Any, bool]]:
+        """(label, is a number) per column."""
+        return list(zip(self.columns, self.numeric or [False] * len(self.columns), strict=False))
+
+    @property
+    def body(self) -> list[tuple[TableRow, list[tuple[Any, bool]]]]:
+        """Each row with (value, is a number) per cell."""
+        numeric = self.numeric or [False] * len(self.columns)
+        return [(row, list(zip(row.cells, numeric, strict=False))) for row in self.rows]
+
+    @property
+    def more_label(self) -> str:
+        return ngettext("%(count)d result", "%(count)d results", self.count) % {"count": self.count}
 
 
 def _read_row(inline_form: Any) -> tuple[list[str], list[Any]]:
@@ -159,42 +407,192 @@ def _read_row(inline_form: Any) -> tuple[list[str], list[Any]]:
                 elif not admin_field.field.is_hidden:
                     labels.append(capfirst(str(admin_field.field.label)))
                     value = ui_value(admin_field.field)
-                    values.append(short_date(value) if isinstance(value, dt.date) else value)
+                    values.append(time_html(value) if isinstance(value, dt.date) else value)
     return labels, values
 
 
-def _view_all(model_admin: Any, obj: Any, formset: Any) -> str:
-    """The inline model's own list, filtered to this record (its foreign key), when its admin is on the site."""
+def _filtered_list(model_admin: Any, model: Any, fk: Any, obj: Any) -> str:
+    """The related model's own list filtered to this record (`?customer__id__exact=12`), when its admin is on the
+    site."""
     site = model_admin.admin_site
-    model = formset.formset.model
-    fk = getattr(formset.formset, "fk", None)
     if model not in site._registry or fk is None:
         return ""
     url = _admin_url(site.name, model._meta, "changelist")
+    target = getattr(fk, "target_field", None)
+    lookup = f"{fk.name}__{target.name}__exact" if target is not None else fk.name
+    return f"{url}?{lookup}={obj.pk}" if url else ""
+
+
+def _add_with(model_admin: Any, request: HttpRequest, model: Any, fk: Any, obj: Any) -> str:
+    """The related model's add form with this record filled in (`?customer=12`), for whoever may add one."""
+    site = model_admin.admin_site
+    related_admin = site._registry.get(model)
+    if related_admin is None or fk is None or not related_admin.has_add_permission(request):
+        return ""
+    url = _admin_url(site.name, model._meta, "add")
     return f"{url}?{fk.name}={obj.pk}" if url else ""
 
 
-def inline_modules(model_admin: Any, obj: Any, inline_admin_formsets: Any) -> list[InlineModule]:
+def _row_link(model_admin: Any, request: HttpRequest, row: Any) -> tuple[str, bool]:
+    """A related row's page (when its admin is on the site and lets this person view it), and whether it has an
+    admin at all (its "…" menu)."""
+    related_admin = model_admin.admin_site._registry.get(type(row))
+    if related_admin is None:
+        return "", False
+    return related_link(model_admin, request, row), True
+
+
+def inline_modules(model_admin: Any, request: HttpRequest, obj: Any, inline_admin_formsets: Any) -> list[TableModule]:
+    """Each inline as a compact table of its saved rows (the first five)."""
     modules = []
     for index, formset in enumerate(inline_admin_formsets or (), start=1):
         saved = [form for form in formset if getattr(form, "original", None) is not None]
-        columns, rows = [], []
+        columns: list[Any] = []
+        rows = []
+        menus = False
         for inline_form in saved[:INLINE_ROWS]:
             labels, values = _read_row(inline_form)
             columns = columns or labels
-            rows.append(values)
-        errors = bool(formset.formset.total_error_count()) if formset.formset.is_bound else False
+            href, has_admin = _row_link(model_admin, request, inline_form.original)
+            menus = menus or has_admin
+            rows.append(TableRow(values, href=href, obj=inline_form.original if has_admin else None))
+        model = formset.formset.model
+        fk = getattr(formset.formset, "fk", None)
+        title = capfirst(str(formset.opts.verbose_name_plural))
+        add = _add_with(model_admin, request, model, fk, obj)
+        add_container = "drawer"
+        if not add and formset.has_add_permission:
+            add = edit_url(model_admin, obj)  # the record's whole form: the inline is part of it
         modules.append(
-            InlineModule(
-                card=f"inline-{index}",
-                title=capfirst(str(formset.opts.verbose_name_plural)),
-                formset=formset,
+            TableModule(
+                key=f"inline-{index}",
+                title=title,
                 columns=columns,
+                numeric=[False] * len(columns),
                 rows=rows,
                 count=len(saved),
-                view_all=_view_all(model_admin, obj, formset),
-                editable=bool(formset.has_change_permission or formset.has_add_permission or formset.has_delete_permission),
-                errors=errors,
+                more=_filtered_list(model_admin, model, fk, obj),
+                add=add,
+                add_label=_("Add %(name)s") % {"name": formset.opts.verbose_name},
+                add_container=add_container,
+                empty=_("No %(names)s") % {"names": formset.opts.verbose_name_plural},
+                menus=menus,
             )
         )
     return modules
+
+
+def _reverse_relation(obj: Any, accessor: str) -> Any:
+    for relation in obj._meta.related_objects:
+        if relation.get_accessor_name() == accessor:
+            return relation
+    raise FieldDoesNotExist(f"{type(obj).__name__} has no reverse relation named {accessor!r} (ui_related).")
+
+
+def _related_columns(related_admin: Any, request: HttpRequest, fk: Any, wanted: Any) -> list[Any]:
+    names = list(wanted) if wanted else list(related_admin.get_list_display(request))
+    names = [n for n in names if n not in ("action_checkbox", fk.name, "ui_look")]
+    return names[: len(names) if wanted else RELATED_COLUMNS]
+
+
+def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
+    """A related row's cell as its list shows it (status badges, money, dates), and whether it is a number."""
+    try:
+        found, attr, value = lookup_field(name, row, related_admin)
+    except (AttributeError, ObjectDoesNotExist):
+        return EMPTY, False
+    label = getattr(attr, "label", None)
+    if label:
+        return display_for_label(value, EMPTY, label), False
+    if isinstance(value, dt.datetime):
+        return time_html(value), False
+    numeric = isinstance(value, int | float) and not isinstance(value, bool)
+    if found is not None:
+        if isinstance(found, models.DecimalField | models.IntegerField | models.FloatField):
+            numeric = True
+        return display_for_field(value, found, EMPTY), numeric
+    boolean = getattr(attr, "boolean", False)
+    return display_for_value(value, EMPTY, boolean), numeric
+
+
+def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:
+    """The admin's `ui_related` as tables: each entry a reverse relation's accessor ("payments"), or (accessor,
+    {"columns": [...], "title": ...}). One with no admin on the site, or whose admin doesn't let this person view
+    its records, isn't shown."""
+    site = model_admin.admin_site
+    modules = []
+    for index, entry in enumerate(getattr(model_admin, "ui_related", ()) or (), start=1):
+        accessor, options = (entry, {}) if isinstance(entry, str) else entry
+        relation = _reverse_relation(obj, accessor)
+        model, fk = relation.related_model, relation.field
+        related_admin = site._registry.get(model)
+        if related_admin is None or not related_admin.has_view_permission(request):
+            continue
+        names = _related_columns(related_admin, request, fk, options.get("columns"))
+        queryset = related_admin.get_queryset(request).filter(**{fk.name: obj})
+        joined = [n for n in names if isinstance(_model_field_of(model, n), models.ForeignKey)]
+        if joined:
+            queryset = queryset.select_related(*joined)
+        found = list(queryset[:TABLE_ROWS])
+        count = len(found) if len(found) < TABLE_ROWS else queryset.count()
+        rows, numeric = [], [False] * len(names)
+        for row in found:
+            cells = []
+            for at, name in enumerate(names):
+                value, is_number = _cell(related_admin, name, row)
+                cells.append(value)
+                numeric[at] = numeric[at] or is_number
+            rows.append(TableRow(cells, href=related_link(model_admin, request, row), obj=row))
+        plural = model._meta.verbose_name_plural
+        modules.append(
+            TableModule(
+                key=f"related-{index}",
+                title=options.get("title") or capfirst(str(plural)),
+                columns=[capfirst(str(label_for_field(n, model, related_admin))) for n in names],
+                numeric=numeric,
+                rows=rows,
+                count=count,
+                more=_filtered_list(model_admin, model, fk, obj),
+                add=_add_with(model_admin, request, model, fk, obj),
+                add_label=_("Add %(name)s") % {"name": model._meta.verbose_name},
+                empty=_("No %(names)s") % {"names": plural},
+                menus=True,
+            )
+        )
+    return modules
+
+
+def _model_field_of(model: Any, name: Any) -> Any:
+    if not isinstance(name, str):
+        return None
+    try:
+        return model._meta.get_field(name)
+    except FieldDoesNotExist:
+        return None
+
+
+# --- Metadata -------------------------------------------------------------------------------------------------------
+
+
+def metadata_field(model_admin: Any, obj: Any) -> str:
+    """The record's JSON field of keys and values (`ui_metadata_field`; else a JSONField named "metadata"), or ""."""
+    wanted = getattr(model_admin, "ui_metadata_field", None)
+    if wanted is False:
+        return ""
+    name = wanted or "metadata"
+    found = _model_field(obj, name)
+    return name if isinstance(found, models.JSONField) else ""
+
+
+def metadata_rows(obj: Any, name: str) -> list[DetailRow]:
+    """Its pairs as label / value rows (keys in their order)."""
+    value = getattr(obj, name, None)
+    if not isinstance(value, dict):
+        return []
+    return [DetailRow(str(key), item if isinstance(item, str) else _json(item)) for key, item in value.items()]
+
+
+def _json(value: Any) -> str:
+    import json  # noqa: PLC0415
+
+    return json.dumps(value, ensure_ascii=False)

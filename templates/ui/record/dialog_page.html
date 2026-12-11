@@ -1,0 +1,6 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% comment %}A small dialog's form as a page (no JavaScript, a new tab): the dialog's card on the page, Cancel back to the record.{% endcomment %}
+{% block content %}
+    <div class="el-page-body el-rdialog-page">{% include "ui/record/dialog.html" %}</div>
+{% endblock %}

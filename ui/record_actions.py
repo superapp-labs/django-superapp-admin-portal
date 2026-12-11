@@ -204,7 +204,7 @@ def default_object_actions(model_admin: Any, request: HttpRequest, obj: Any) -> 
     if getattr(model_admin, "ui_archive_field", None) and model_admin.has_change_permission(request, obj):
         if url := admin_url(model_admin, "archive", obj.pk):
             actions.append(ObjectAction(capfirst(_("Archive %(name)s") % {"name": name}), url, container="dialog",
-                                        size="sm", icon="archive", group=record_group))  # fmt: skip
+                                        size="sm", icon="box", group=record_group))  # fmt: skip
     if url := admin_url(model_admin, "history", obj.pk):
         label = getattr(model_admin, "ui_history_label", None) or _("View history")
         actions.append(ObjectAction(str(label), url, icon="history", group=record_group))

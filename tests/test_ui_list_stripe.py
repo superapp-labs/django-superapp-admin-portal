@@ -264,7 +264,9 @@ class RecordPageTests(TestCase):
         response = self.client.get(reverse("aside_test:admin_logentry_change", args=[entry.pk]))
         self.assertEqual(response.status_code, 200)
         rail = response.content.decode().split('class="el-record-rail"')[1]
-        self.assertIn('title="24 Feb 2001, 10:44">24 Feb 2001, 10:44</time>', rail)  # ui.table.short_date
+        # As cells show it (the year: not this one), with its time conversion (UTC an hour earlier in Berlin).
+        self.assertIn('datetime="2001-02-24T09:44:00+00:00" tabindex="0">24 Feb 2001, 10:44<span class="el-time-pop"', rail)
+        self.assertIn("<span>UTC</span><span>09:44</span><span>24 Feb 2001</span>", rail)
         self.assertIn("Dates", rail)
 
     def test_header_crumbs_status_and_id(self):
@@ -273,7 +275,7 @@ class RecordPageTests(TestCase):
         crumbs = response.context["ui_page"].crumbs
         self.assertEqual([str(crumb.label) for crumb in crumbs], ["Groups"])  # ancestors only
         self.assertIn("Editor", str(response.context["ui_detail_badge"]))  # the list's status column
-        self.assertContains(response, f'<code class="el-mono">{self.group.pk}</code>')
+        self.assertContains(response, f'<span class="el-mono">{self.group.pk}</span>')  # the line of key facts
         self.assertContains(response, "el-record-rail")
 
 

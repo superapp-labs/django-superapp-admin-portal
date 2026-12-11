@@ -17,6 +17,8 @@
   --ok-bg: #D1FAB3; --ok-fg: #217005; --ok-border: #A8F170;
   --bad-bg: #FDE9EE; --bad-fg: #C0123C; --bad-border: #FBD3DC;
   --warn-bg: #FCEEB5; --warn-fg: #B13600; --warn-border: #FBD992;
+  /* A pinned note on a record (a sticky note): its paper and edge. */
+  --note-bg: #FDF8C9; --note-border: #FBD992;
   --info-bg: #CBF5FD; --info-fg: #045AD0; --info-border: #A7E7FC;
   --neutral-bg: #ECF1F6; --neutral-fg: #50617A; --neutral-border: #D4DEE9;
   --brand-bg: #EFECFC; --brand-fg: #533AFD; --brand-border: #E0D9FB;
@@ -72,6 +74,7 @@
   --ok-bg: #112A0D; --ok-fg: #7CD548; --ok-border: #184310;
   --bad-bg: #3A0A1C; --bad-fg: #FA7E91; --bad-border: #4E0322;
   --warn-bg: #3A1E05; --warn-fg: #FCAF4F; --warn-border: #4A0F02;
+  --note-bg: #2A2410; --note-border: #4D4115;
   --info-bg: #0A2156; --info-fg: #6DC9FC; --info-border: #0D3485;
   --neutral-bg: #22314A; --neutral-fg: #BAC8DA; --neutral-border: #2D3E5A;
   --brand-bg: #2F0E63; --brand-fg: #C3B6FB; --brand-border: #44139F;

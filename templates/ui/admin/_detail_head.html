@@ -1,9 +1,32 @@
-{% load i18n ui unfold %}{% comment %}
+{% load i18n ui ui_shell %}{% comment %}
 A record page's header (detail_form.html; themes/stripe/DESIGN_SYSTEM.md §8 Detail): breadcrumbs of its ancestors,
-the record's name, its status badge (the list's status column) and its ID as a mono chip with a copy button, then
-its actions (ui/record_actions.py: up to three buttons, the primary one first, the rest in "More actions",
-destructive last). Drawn with the page, and again out of band (oob) when the page's content re-renders, so a new name
-or status shows at once.
-{% endcomment %}{% capture as ui_actions silent %}{{ ui_detail_status }}{% include "ui/record/actions.html" with header=ui_header_actions %}{% endcapture %}
-{% capture as ui_badges silent %}{{ ui_detail_badge }}{% for tone, text in ui_page.badges %}{% pill tone text %}{% endfor %}{% if ui_detail_id is not None %}<span class="el-id-chip"><code class="el-mono">{{ ui_detail_id }}</code><button type="button" class="el-copy" data-copy="{{ ui_detail_id }}" data-copied="{% trans 'Copied' %}" title="{% trans 'Copy ID' %}" aria-label="{% trans 'Copy ID' %}">{% icon "copy" size=13 %}</button></span>{% endif %}{% endcapture %}
-<div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>{% component "ui/components/page_header.html" with title=ui_page.title summary=ui_page.summary crumbs=ui_page.crumbs badges=ui_badges actions=ui_actions %}{% endcomponent %}</div>
+the record's name (28/36) with its status badge (the list's status column, or the admin's badges), one line of key
+facts (get_ui_detail_facts: links, mono IDs, copy buttons; the record's ID by default), the admin's sentence, and the
+actions on the right (ui/record/actions.html: up to three buttons, "More actions"). Drawn with the page, and again out
+of band (oob) when its content re-renders, so a new name or status shows at once.
+{% endcomment %}<div id="ui-detail-head"{% if oob %} hx-swap-oob="true"{% endif %}>
+    <header class="el-page-header el-record-head">
+        {% with ancestors=ui_page.crumbs|ui_ancestors %}{% if ancestors %}
+            <nav class="el-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+                {% for crumb in ancestors %}
+                    {% if crumb.href %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}
+                    {% if not forloop.last %}{% icon "chevron" size=12 css="el-crumb-sep" %}{% endif %}
+                {% endfor %}
+            </nav>
+        {% endif %}{% endwith %}
+        <div class="el-ph">
+            <div class="el-ph-title">
+                <h1 class="el-title" data-guide="page-title">{{ ui_page.title }}</h1>
+                {{ ui_detail_badge }}{% for tone, text in ui_page.badges %}{% pill tone text %}{% endfor %}
+            </div>
+            {% if ui_header_actions or ui_detail_status %}<div class="el-ph-actions">{{ ui_detail_status }}{% include "ui/record/actions.html" with header=ui_header_actions %}</div>{% endif %}
+        </div>
+        {% if ui_facts %}
+            <p class="el-facts">
+                {% for fact in ui_facts %}{% if fact.value is not None and fact.value != "" %}<span class="el-fact" title="{{ fact.label }}">{% if fact.href %}<a class="el-link" href="{{ fact.href }}">{% endif %}<span{% if fact.mono %} class="el-mono"{% endif %}>{{ fact.value }}</span>{% if fact.href %}</a>{% endif %}{% if fact.copy %}<button type="button" class="el-copy" data-copy="{{ fact.value|striptags }}" data-copied="{% trans 'Copied' %}" aria-label="{% blocktrans with label=fact.label %}Copy {{ label }}{% endblocktrans %}" data-tip="{% blocktrans with label=fact.label %}Copy {{ label }}{% endblocktrans %}">{% icon "copy" size=13 %}</button>{% endif %}</span>{% endif %}{% endfor %}
+            </p>
+        {% endif %}
+        {% if ui_page.summary %}<p class="el-ph-desc">{{ ui_page.summary }}</p>{% endif %}
+        {% ui_unfold_tabs %}
+    </header>
+</div>

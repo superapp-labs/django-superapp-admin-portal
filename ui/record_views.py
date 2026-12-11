@@ -1,0 +1,243 @@
+"""The record page's own views (README.md "Admin theme"; UIDetailMixin.get_urls): notes and the metadata dialog, and
+the two answers a small dialog of an object action gives (`dialog_response`, `saved_response`).
+
+Every view is the admin's (`admin_site.admin_view`: signed in, staff, CSRF), reads the record through the admin's
+`get_object` (its queryset, so its scoping) and checks the admin's permissions on it. Changes are POSTs only.
+
+- notes (`ui_notes = True`): `<id>/notes/` adds one, `<id>/notes/<note>/pin/` pins or unpins it,
+  `<id>/notes/<note>/delete/` deletes it. Writing needs the right to change the record; deleting is its author's (or
+  `admin_portal.delete_note`'s). With htmx the answer is "Recent activity" again, with the rail's pinned note out of
+  band; without, back to the record page.
+- metadata: `<id>/metadata/` shows the keys and values in a dialog and saves them through the admin's own
+  `save_model` and `log_change` (the audit trail and history see it as any edit); the answer is 204 with `HX-Trigger:
+  ui:saved` (the dialog closes, the page re-renders its content), or back to the record page without JavaScript.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from django import forms
+from django.contrib.admin.utils import unquote
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+from django.views.decorators.http import require_POST
+
+from superapp.apps.admin_portal.ui import timeline
+from superapp.apps.admin_portal.ui.htmx import is_htmx
+from superapp.apps.admin_portal.ui.record_actions import admin_url
+
+if TYPE_CHECKING:
+    from django.http import HttpRequest
+
+# Entries "Recent activity" and "Events" show before "View all".
+SHOWN = 10
+METADATA_MAX_PAIRS = 50
+METADATA_KEY_MAX = 40
+METADATA_VALUE_MAX = 500
+
+
+def record_or_404(model_admin: Any, request: HttpRequest, object_id: str) -> Any:
+    obj = model_admin.get_object(request, unquote(object_id))
+    if obj is None or not model_admin.has_view_permission(request, obj):
+        raise Http404
+    return obj
+
+
+def back_to(model_admin: Any, obj: Any, anchor: str = "") -> HttpResponseRedirect:
+    return HttpResponseRedirect(admin_url(model_admin, "change", obj.pk) + (f"#{anchor}" if anchor else ""))
+
+
+def saved_response(model_admin: Any, request: HttpRequest, obj: Any) -> HttpResponse:
+    """A dialog's form saved: 204 with `HX-Trigger: ui:saved` (the container closes and the page re-renders its
+    content), or back to the record page without JavaScript."""
+    if is_htmx(request):
+        return HttpResponse(status=204, headers={"HX-Trigger": "ui:saved"})
+    return back_to(model_admin, obj)
+
+
+def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateResponse:
+    """A small dialog's form (ui/record/dialog.html): only its body inside a container (`X-UI-Container`) or an htmx
+    request, else a page of the admin with it. Context: title, form, url (where it posts), submit (the primary's
+    words), notice (what it will do), danger, cancel (the record page), template (the form's own rows)."""
+    container = bool(request.headers.get("X-UI-Container")) or is_htmx(request)
+    status = 422 if request.method == "POST" else 200  # a POST that comes back has errors
+    page = "ui/record/dialog.html" if container else "ui/record/dialog_page.html"
+    return TemplateResponse(request, page, context, status=status)
+
+
+# --- Notes ------------------------------------------------------------------------------------------------------------
+
+
+class NoteForm(forms.Form):
+    body = forms.CharField(label=gettext_lazy("Note"), max_length=5000, strip=True)
+
+
+def can_note(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
+    return bool(getattr(model_admin, "ui_notes", False)) and model_admin.has_change_permission(request, obj)
+
+
+def can_delete_note(request: HttpRequest, note: Any) -> bool:
+    return note.author_id == request.user.pk or request.user.has_perm("admin_portal.delete_note")
+
+
+def activity_context(model_admin: Any, request: HttpRequest, obj: Any) -> dict[str, Any]:
+    """What "Recent activity", "Events" and the rail's pinned note show."""
+    entries = list(model_admin.get_ui_timeline(request, obj))
+    shown = timeline.activity(entries)
+    notes_on = bool(getattr(model_admin, "ui_notes", False))
+    writer = can_note(model_admin, request, obj)
+    pinned = next((e.note for e in entries if e.note is not None and e.note.pinned), None)
+    return {
+        "ui_activity": shown[:SHOWN],
+        "ui_activity_more": len(shown) > SHOWN,
+        "ui_edits": timeline.edits(entries)[:SHOWN],
+        "ui_history_url": admin_url(model_admin, "history", obj.pk),
+        "ui_notes_on": notes_on,
+        "ui_note_url": admin_url(model_admin, "note_add", obj.pk) if writer else "",
+        "ui_note_writer": writer,
+        "ui_pinned_note": pinned if notes_on else None,
+        "ui_note_admin": model_admin,
+        "ui_record": obj,
+    }
+
+
+def _activity_response(model_admin: Any, request: HttpRequest, obj: Any, **extra: Any) -> HttpResponse:
+    if not is_htmx(request):
+        return back_to(model_admin, obj, "ui-activity")
+    context = {**activity_context(model_admin, request, obj), "ui_oob": True, **extra}
+    return TemplateResponse(request, "ui/record/activity_response.html", context)
+
+
+@require_POST
+def note_add(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResponse:
+    from superapp.apps.admin_portal.ui.notes import Note  # noqa: PLC0415
+
+    obj = record_or_404(model_admin, request, object_id)
+    if not can_note(model_admin, request, obj):
+        raise PermissionDenied
+    form = NoteForm(request.POST)
+    if not form.is_valid():
+        return _activity_response(model_admin, request, obj, ui_note_form=form)
+    Note.objects.create(record=obj, author=request.user, body=form.cleaned_data["body"])
+    return _activity_response(model_admin, request, obj)
+
+
+@require_POST
+def note_pin(model_admin: Any, request: HttpRequest, object_id: str, note_id: int) -> HttpResponse:
+    from superapp.apps.admin_portal.ui.notes import Note  # noqa: PLC0415
+
+    obj = record_or_404(model_admin, request, object_id)
+    if not can_note(model_admin, request, obj):
+        raise PermissionDenied
+    note = get_object_or_404(Note.objects.on(obj), pk=note_id)
+    note.pinned = not note.pinned
+    note.save(update_fields=["pinned"])
+    return _activity_response(model_admin, request, obj)
+
+
+def note_delete(model_admin: Any, request: HttpRequest, object_id: str, note_id: int) -> HttpResponse:
+    """"Delete this note?" in a small dialog; its POST deletes it (its author, or `admin_portal.delete_note`)."""
+    from superapp.apps.admin_portal.ui.notes import Note  # noqa: PLC0415
+
+    obj = record_or_404(model_admin, request, object_id)
+    note = get_object_or_404(Note.objects.on(obj), pk=note_id)
+    if not getattr(model_admin, "ui_notes", False) or not can_delete_note(request, note):
+        raise PermissionDenied
+    if request.method == "POST":
+        note.delete()
+        return saved_response(model_admin, request, obj)
+    context = {
+        **model_admin.admin_site.each_context(request),
+        "title": _("Delete this note?"),
+        "notice": _("It goes from the record's activity for everyone. This can't be undone."),
+        "quote": note.html,
+        "url": admin_url(model_admin, "note_delete", obj.pk, note.pk),
+        "cancel": admin_url(model_admin, "change", obj.pk),
+        "submit": _("Delete note"),
+        "danger": True,
+        "size": "sm",
+        "opts": model_admin.model._meta,
+        "original": obj,
+    }
+    return dialog_response(request, context)
+
+
+# --- Metadata ---------------------------------------------------------------------------------------------------------
+
+
+class PairForm(forms.Form):
+    key = forms.CharField(label=gettext_lazy("Key"), max_length=METADATA_KEY_MAX, required=False, strip=True)
+    value = forms.CharField(
+        label=gettext_lazy("Value"),
+        max_length=METADATA_VALUE_MAX,
+        required=False,
+        strip=True,
+        widget=forms.Textarea(attrs={"rows": 1}),
+    )
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean()
+        if data.get("value") and not data.get("key"):
+            self.add_error("key", _("Give this value a key."))
+        return data
+
+
+class BasePairFormSet(forms.BaseFormSet):
+    def clean(self) -> None:
+        keys = [form.cleaned_data.get("key") for form in self.forms if form.cleaned_data.get("key")]
+        if len(keys) != len(set(keys)):
+            raise forms.ValidationError(_("Each key can be used once."))
+
+    def pairs(self) -> dict[str, str]:
+        return {form.cleaned_data["key"]: form.cleaned_data.get("value", "") for form in self.forms
+                if form.cleaned_data.get("key")}  # fmt: skip
+
+
+PairFormSet = forms.formset_factory(
+    PairForm, formset=BasePairFormSet, extra=0, max_num=METADATA_MAX_PAIRS, validate_max=True, absolute_max=100
+)
+
+
+def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResponse:
+    from django.forms import modelform_factory  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.record import metadata_field  # noqa: PLC0415
+
+    obj = record_or_404(model_admin, request, object_id)
+    name = metadata_field(model_admin, obj)
+    if not name:
+        raise Http404
+    if not model_admin.has_change_permission(request, obj):
+        raise PermissionDenied
+    current = getattr(obj, name, None) or {}
+    initial = [{"key": key, "value": value if isinstance(value, str) else str(value)} for key, value in current.items()]
+    formset = PairFormSet(request.POST or None, initial=initial or [{}], prefix="meta")
+    errors: list[str] = []
+    if request.method == "POST" and formset.is_valid():
+        form_class = modelform_factory(type(obj), fields=[name])
+        form = form_class(data={name: formset.pairs()}, instance=obj)
+        if form.is_valid():
+            saved = form.save(commit=False)
+            model_admin.save_model(request, saved, form, change=True)
+            if form.changed_data:
+                model_admin.log_change(request, saved, model_admin.construct_change_message(request, form, None))
+            return saved_response(model_admin, request, saved)
+        errors = [str(error) for error in form.errors.get(name, [])]
+    context = {
+        **model_admin.admin_site.each_context(request),
+        "title": _("Edit metadata"),
+        "url": admin_url(model_admin, "metadata", obj.pk),
+        "cancel": admin_url(model_admin, "change", obj.pk),
+        "submit": _("Save"),
+        "formset": formset,
+        "errors": errors or [str(error) for error in formset.non_form_errors()],
+        "template": "ui/record/metadata_form.html",
+        "opts": model_admin.model._meta,
+        "original": obj,
+    }
+    return dialog_response(request, context)
