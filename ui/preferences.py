@@ -9,10 +9,14 @@
     save(user, **values) change some of them; Settings > Appearance saves theme, density, motion, page width and
                          language
     save_view            POST theme=light|dark|system, language=<code> and/or shortcuts=on|off: the account menu's
-                         buttons and the keyboard shortcuts drawer's switch
+                         buttons and the keyboard shortcuts drawer's switch (`admin:ui_preferences`,
+                         <admin>/ui/preferences/, signed in); a value it doesn't know is a 400 and nothing is saved
 
 A language saved here is the person's language: LanguagePreferenceMiddleware activates it on every request (after
-Django's LocaleMiddleware, which it overrides only for a signed-in person who chose one).
+Django's LocaleMiddleware, which it overrides only for a signed-in person who chose one). admin_portal's settings put
+it after LocaleMiddleware and AuthenticationMiddleware (settings.py insert_language_middleware; not without
+LocaleMiddleware). A project that sets MIDDLEWARE after the apps' settings ran lists it there itself; `manage.py
+check` warns when it is missing (admin_portal.W104) or before either of them (W105).
 """
 
 from __future__ import annotations

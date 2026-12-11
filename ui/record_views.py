@@ -1,5 +1,10 @@
-"""The record page's own views (README.md "Admin theme"; UIDetailMixin.get_urls): notes and the metadata dialog, and
-the two answers a small dialog of an object action gives (`dialog_response`, `saved_response`).
+"""The record page's own views (ui/model_admin.py; UIDetailMixin.get_urls): notes, the metadata dialog, one
+field in a dialog (`<id>/field/<name>/`, `field_edit`), a list row's "…" menu (`<id>/row-menu/`), and the two
+answers a small dialog of an object action gives (`dialog_response`, `saved_response`).
+
+An object action's own dialog is a view of the admin (its `get_urls`, before super()'s) that answers with
+`dialog_response(request, context)` and, once its form is saved, `saved_response(model_admin, request, obj,
+toast=...)`. The showcase's payment refund and cancel do it: example/superapp/apps/showcase/admin/payment.py.
 
 Every view is the admin's (`admin_site.admin_view`: signed in, staff, CSRF), reads the record through the admin's
 `get_object` (its queryset, so its scoping) and checks the admin's permissions on it. Changes are POSTs only.
@@ -105,7 +110,7 @@ def _on_record_page(model_admin: Any, request: HttpRequest, obj: Any) -> bool:
 
 
 def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateResponse:
-    """A small dialog's form (ui/record/dialog.html, R1's container frame): only its body inside a container
+    """A small dialog's form (ui/record/dialog.html, in ui/containers/frame.html): only its body inside a container
     (`X-UI-Container`) or an htmx request, else a page of the admin with it; a POST that comes back has errors
     (containers.invalid: 422). Context: title, form, url (where it posts), submit (the primary's words), notice (what
     it will do), danger, cancel (the record page), template (the form's own rows), size ("sm" by default)."""

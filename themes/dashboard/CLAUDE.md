@@ -56,16 +56,16 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - A record that is a document with an output (an invoice, a quote) is created and edited on the editor, not a
   drawer: `ui_editor = "document"`, the key field first (`ui_editor_key_field`), `ui_editor_autosave` for drafts,
   a preview template per output (`get_preview_tabs`), the review's options (`get_review_options`; sending is a
-  choice, never the default) and `review_document` (README.md "Document editor").
+  choice, never the default) and `review_document` (ui/editor.py).
 - A status change with consequences (mark paid, void) is a wizard in the drawer, not a confirm: `ui_wizards` and a
   `Wizard` whose steps are Django forms and whose `done` calls the service; offer it from `get_object_actions` with
-  `wizard_action(...)`, chosen by the record's status (README.md "Status wizards").
+  `wizard_action(...)`, chosen by the record's status (ui/wizard.py).
 - A document made from another (a credit note from an invoice) is a derived-document page (DESIGN_SYSTEM.md §8):
   the source summarised on top, required reason, the items with live totals, errors under the fields and in the
   footer, then back to the source.
 - To tell people about something that happened away from their screen (a failed payout, an export that is ready),
   use `notify()` (`from superapp.apps.admin_portal.notifications import notify`): it reaches their bell and its
-  panel, respecting what they turned off. Never write `Notification` rows yourself (README.md "Notifications").
+  panel, respecting what they turned off. Never write `Notification` rows yourself (notifications/).
 - Loading: the page's skeleton (same shape as the result) immediately; spinners only inside a section, after 200 ms.
   Slow parts load as fragments with their own skeleton (`hx-get` + `hx-trigger="load"` or `revealed`).
 - Keyboard: `/` or `⌘K` search, `N` the page's create action (give its button `data-hotkey="n"`), `[` collapses the
@@ -80,8 +80,8 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 ## Overview pages (dashboards)
 
 - An overview's numbers are widgets: `register_widget(slug, title, compute=..., span=2|3, kind="metric"|"chart"|
-  "list", permission=..., group=..., default=True)` in `AppConfig.ready()`, on a `DashboardPage` (README.md
-  "Dashboards"). Don't draw KPI cards by hand: the widget gets its fragment, cache, ETag, skeleton, "No data" state,
+  "list", permission=..., group=..., default=True)` in `AppConfig.ready()`, on a `DashboardPage` (ui/dashboard/).
+  Don't draw KPI cards by hand: the widget gets its fragment, cache, ETag, skeleton, "No data" state,
   the toolbar's date range and a place in each person's arrangement for free.
 - `compute` does one aggregate query (no query per row) and returns plain data; give the widget `version` (a callable
   that changes with the data) so a save shows at once, and a `permission` so nobody computes what they can't see.
@@ -107,9 +107,9 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
 - Export: `resource_classes` and `ui_export_date_field` (the field its date range applies to; default the first date
   field in `list_filter`, else `date_hierarchy`; `""` for none).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
-- Documents: `ui_editor*`, `ui_review_form`, `ui_duplicate` (README.md "Document editor"); status changes:
-  `ui_wizards` (README.md "Status wizards").
-- Record page (read-only; README.md "Record pages"): fieldsets (one module each with a pencil: its dialog; class
+- Documents: `ui_editor*`, `ui_review_form`, `ui_duplicate` (ui/editor.py); status changes:
+  `ui_wizards` (ui/wizard.py).
+- Record page (read-only; ui/record.py): fieldsets (one module each with a pencil: its dialog; class
   `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"),
   `get_object_actions` (state-dependent `ObjectAction`s: never a button that can't apply; a disabled one says why),
   `get_ui_detail_facts` / `get_ui_key_facts` (the line and strip under the title), `get_ui_details` (the rail's

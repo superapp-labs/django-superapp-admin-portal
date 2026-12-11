@@ -1,5 +1,5 @@
 """admin_portal.E004: a setting still names a module that moved from the component's top folder (the middleware to
-middleware/, the search palette to ui/; README.md "Upgrading"): Django would fail to import it on the first request.
+middleware/, the search palette to ui/; CHANGELOG.md): Django would fail to import it on the first request.
 """
 
 from django.conf import settings

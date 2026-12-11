@@ -77,7 +77,8 @@ def extend_superapp_settings(main_settings):
         }
     )
 
-    # Projects set SUPERAPP_SITE_NAME in their own settings instead of editing this file.
+    # Projects set SUPERAPP_SITE_NAME in their own settings, before they call extend_superapp_settings (it is read
+    # here), instead of editing this file. A site name set in Settings > General wins (settings_groups/general.py).
     site_name = main_settings.get("SUPERAPP_SITE_NAME", _("SuperApp"))
     # Merged into an UNFOLD dict that may exist already, never replacing it: see merge_unfold_settings. Apps add their
     # sidebar entries with main_settings.setdefault("UNFOLD", {}).setdefault("SIDEBAR", {})
@@ -232,7 +233,7 @@ def _with_theme_loader(loaders):
 
 
 def _theme(main_settings):
-    """The admin theme (README.md "Admin theme"): which one (SUPERAPP_THEME, the import path of a Theme: ours or
+    """The admin theme (ui/model_admin.py): which one (SUPERAPP_THEME, the import path of a Theme: ours or
     another mini app's, themes/README.md), its templates, its middleware and context processors."""
     from .themes import DEFAULT, PATHS  # noqa: PLC0415
 

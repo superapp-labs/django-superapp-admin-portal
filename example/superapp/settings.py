@@ -64,7 +64,9 @@ TEMPLATES = [
     },
 ]
 WSGI_APPLICATION = None
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+CSRF_FAILURE_VIEW = "superapp.apps.admin_portal.errors.csrf_failure"
+# DATABASE_PATH: another SQLite file, e.g. a copy for the README screenshots (docs/screenshots/take.mjs).
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": environ.get("DATABASE_PATH", BASE_DIR / "db.sqlite3")}}
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 

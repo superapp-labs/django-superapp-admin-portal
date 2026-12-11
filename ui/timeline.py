@@ -6,7 +6,7 @@ events and the admin's own log of edits, merged into one list.
 Each entry has a `kind`:
 - "note"     a note the team wrote on the record (ui/notes.py), with its text;
 - "event"    something that happened to it: an audit event a service or an admin action recorded ("Payment refunded",
-             "Invoice marked as paid"; README.md "Audit trail": a registered label names it), with its
+             "Invoice marked as paid"; audit/labels.py: a registered label names it), with its
              `details["summary"]` under it when it has one ("€50.00 · Requested by customer");
 - "created"  its creation (an admin add, else its own created timestamp);
 - "change"   an edit made in the admin ("Changed amount and description."): Django's LogEntry. The audit trail writes

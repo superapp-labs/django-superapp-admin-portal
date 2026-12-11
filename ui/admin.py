@@ -1,4 +1,4 @@
-"""List pages on Django's ChangeList (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 List, §10): the
+"""List pages on Django's ChangeList (ui/model_admin.py; themes/dashboard/DESIGN_SYSTEM.md §8 List, §10): the
 theme's list page for every ModelAdmin unless `ui_list = False`.
 
 Django keeps doing the work (search_fields, list_filter, ordering, actions,
@@ -696,7 +696,7 @@ class UIChangeListMixin:
 
 
 class UIDetailMixin:
-    """A record's page on Django's change view (README.md "Admin theme"; themes/dashboard/DESIGN_SYSTEM.md §8 Detail),
+    """A record's page on Django's change view (ui/model_admin.py; themes/dashboard/DESIGN_SYSTEM.md §8 Detail),
     for every admin (`ui_detail = False` keeps Unfold's plain form, only for a page that truly needs one).
 
     The page is read-only; every change starts from a button that opens a container over it (ui/containers.py: the
@@ -1065,8 +1065,8 @@ ADD_PREVIEW_VAR = "ui_preview"
 
 
 class UIAddDialogMixin:
-    """Adding a record in a dialog over the list (README.md "Add dialogs"),
-    as the theme's "Add an order". On for every admin.
+    """The theme's add form ("Add order"), on for every admin. The add button opens it in the container the
+    admin's `ui_add_container` names (ui/containers.py: the drawer by default, a dialog, or a page).
 
     ui_add_dialog       False: the add button opens Unfold's add page
     ui_add_fields       ask only these fields (the rest: the model's defaults)
@@ -1084,12 +1084,12 @@ class UIAddDialogMixin:
                         obj, next, add_url): what happened, what comes next and
                         a button to its page. Opened as a page: its page.
 
-    An admin with an add_view of its own (a change request form, ...) gets
-    no dialog unless it sets ui_add_dialog = True or ui_add_form.
+    An admin with an add_view of its own (a change request form, ...) keeps
+    it unless it sets ui_add_dialog = True or ui_add_form (ui/policy.py).
 
-    The dialog posts to the add page itself: with the ModelForm it is
+    The form posts to the add page itself: with the ModelForm it is
     Django's add_view (validation, save_model, history, audit, permissions);
-    errors come back in the dialog. Opened directly (a new tab, no
+    errors come back in the container. Opened directly (a new tab, no
     JavaScript) the add page shows the same form as a page.
     """
 
@@ -1413,7 +1413,7 @@ def _own_add_view(cls: type) -> bool:
 
 def look_attrs(obj: Any) -> dict[str, str]:
     """A record named on another page opens its quick look over that page
-    (README.md "Lists"): the attributes for its link, whose href
+    (themes/dashboard/DESIGN_SYSTEM.md): the attributes for its link, whose href
     stays the record's page (Ctrl/⌘, Shift, Alt or the middle button open
     it as a page). {} when its admin has no quick look. The look is its
     list's (?look=<pk>, HX-Target modal-content); it keeps ?look in the

@@ -1,11 +1,17 @@
 """Error pages in the admin's look: 400, 403, 404, 413, 429, 500, 503 and a refused form (CSRF).
 
 Django's own error pages are unstyled, and its default handlers render a project's ``404.html`` with
-whatever context processors are set up. These render ``admin_portal/errors/<status>.html``, a
-standalone page with unfold's stylesheet and the admin's colours, each with a way back (the admin's
-start page, the page the person came from, or the sign-in page). They render without the database,
+whatever context processors are set up. These render ``admin_portal/errors/<status>.html`` (and
+``csrf.html``): the sign-in page's card (``admin_portal/layouts/auth.html``) in the project's theme,
+each with a way back (the page the person came from, only when it is this site; the admin's start
+page; or the sign-in page with ``next`` when the session ended). They render without the database,
 the session or context processors, so the 500 page also renders while the database is down; when
-even that fails the answer is the status in plain words, never a second error or a traceback.
+even that fails the answer is the status in plain words. They never show a traceback, the
+exception's text or the requested path. A request that accepts JSON gets JSON for 413, 429 and 503.
+
+A project's own ``404.html`` (Django's default handler renders it) or ``429.html`` (allauth renders it
+for its rate limits) gets this look from one line: ``{% extends "admin_portal/errors/404.html" %}``
+(or ``429.html``).
 
 Opt-in: nothing changes until the project wires them, in its root URLconf (``superapp/urls.py``)::
 

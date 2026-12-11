@@ -1,5 +1,5 @@
 """A record's actions: what its page header and its list row's "…" menu offer (themes/dashboard/DESIGN_SYSTEM.md §8
-Detail, §9 "Object actions"; README.md "Admin theme").
+Detail, §9 "Object actions"; ui/model_admin.py).
 
     ModelAdmin.get_object_actions(request, obj) -> list[ObjectAction]
 

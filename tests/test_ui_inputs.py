@@ -1,6 +1,6 @@
-"""The theme's inputs and helpers (README.md "Your preferences", "Columns", "Structured input", "Diff view", "Site URL",
-"Date formats"): the preference and column models, the language middleware, the account menu's save view, the column
-chooser, the structured input widget, the diff view, links and the date formats."""
+"""The theme's inputs and helpers (ui/preferences.py, ui/columns.py, ui/structured_input.py, ui/diffs.py,
+ui/links.py, ui/formats/): the preference and column models, the language middleware, the account menu's save view,
+the column chooser, the structured input widget, the diff view, links and the date formats."""
 
 import datetime as dt
 import json

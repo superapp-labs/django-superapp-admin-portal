@@ -1,4 +1,4 @@
-"""Invoices, the way Stripe's dashboard does them (README.md "Document editor", "Status wizards"):
+"""Invoices, the way Stripe's dashboard does them (ui/editor.py, ui/wizard.py):
 
 - "Create invoice" opens the full-page editor (ui/editor.py): customer first (it creates the draft: autosave), then
   currency, the items (summary rows, "Find or add an item" from the catalogue, a sub-form with live maths), payment

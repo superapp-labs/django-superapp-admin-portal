@@ -1,5 +1,5 @@
-"""The showcase's admin pages: the overview and its fragments, reports and new pricing (README.md "Pages of your
-own"); its models' lists and records are the admins in admin/."""
+"""The showcase's admin pages: the overview and its fragments, reports and new pricing (admin_portal's ui/views.py);
+its models' lists and records are the admins in admin/."""
 
 from superapp.apps.admin_portal.ui.views import ui_page
 

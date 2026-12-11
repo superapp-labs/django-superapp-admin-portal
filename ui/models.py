@@ -1,4 +1,4 @@
-"""What the admin theme remembers per person (README.md "Your preferences", "Columns").
+"""What the admin theme remembers per person (ui/preferences.py, ui/columns.py).
 
 UserPreference   one row per person: theme, table density, motion, page width, language and keyboard shortcuts; blank = not
                  chosen (the browser's or the project's default applies). Saved by the account menu, Settings and the
@@ -142,7 +142,7 @@ class SavedView(models.Model):
 
 
 class ExchangeUpload(models.Model):
-    """An import's file, kept between the preview and Confirm (README.md "Import and export"): in the database, so
+    """An import's file, kept between the preview and Confirm (ui/data_exchange.py): in the database, so
     every web container reads it."""
 
     # Random (uuid4 hex): the name the confirm form carries.

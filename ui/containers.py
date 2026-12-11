@@ -1,5 +1,5 @@
 """Containers: the right drawer and the small dialog that add, edit, quick-create and confirm open in, over the page
-(README.md "Drawers and dialogs"; themes/dashboard/DESIGN_SYSTEM.md §9 "Drawer and dialog"; js/components/containers.js).
+(themes/dashboard/DESIGN_SYSTEM.md §9 "Drawer and dialog"; js/components/containers.js).
 
 The contract, for every view:
 
@@ -33,8 +33,10 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
   dialog with the accent button, `ui_archive_text` says what archiving hides); such a record that others use can
   only be archived (`delete_blocked`).
 
-Options (on the admin): ui_add_container ("drawer", "dialog", "page"), ui_archive_field, ui_archive_text; on an
-inline: ui_summary_fields, ui_inline_table.
+Options (on the admin, UIContainersMixin): ui_add_container ("drawer", "dialog", "page"), ui_archive_field,
+ui_archive_text, ui_native_dates. On an inline: `ui_summary_fields` (what a summary row shows: field names, a tuple
+for values on one line, `(("amount", "currency"), "interval")`; default its first two fields) and
+`ui_inline_table = True` (an editable table instead, for rows of a few short fields).
 """
 
 from __future__ import annotations

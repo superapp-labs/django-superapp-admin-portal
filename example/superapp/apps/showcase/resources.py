@@ -1,4 +1,4 @@
-"""What "Export" writes for the lists that export (django-import-export, README.md "Import and export")."""
+"""What "Export" writes for the lists that export (django-import-export, ui/data_exchange.py)."""
 
 from django.utils.translation import gettext_lazy as _
 from import_export import fields, resources

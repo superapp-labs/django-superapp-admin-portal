@@ -1,4 +1,4 @@
-"""The column chooser on every admin list (README.md "Columns"): "Table settings" on the theme's list, "Columns" on
+"""The column chooser on every admin list: "Table settings" on the theme's list, "Columns" on
 Unfold's.
 
 A box per column of the table; the person's choice is saved for them and this list (admin_portal.ColumnChoice) and

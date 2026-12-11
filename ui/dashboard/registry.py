@@ -1,4 +1,4 @@
-"""The widgets a dashboard can show (README.md "Dashboards"): each app registers its own from its ``ready()``, and each
+"""The widgets a dashboard can show: each app registers its own from its ``ready()``, and each
 person picks and orders them on the page ("+ Add", "Edit").
 
     register_widget(
@@ -60,8 +60,9 @@ class WidgetQuery:
 class Widget:
     """One widget of one dashboard. ``compute(query)`` returns its data (cached: plain values, dataclasses, model
     instances); ``render(data, query)`` turns it into what the card shows (a chart object) and ``template`` draws the
-    body from ``data`` / ``chart`` instead (a list's rows). A "metric" widget's ``render`` returns a MetricCard: the
-    whole card. ``empty(data)`` says when to show the dashed "No data" box instead."""
+    body from ``data`` / ``chart`` instead (a list's rows; its context: fragments.py ``WidgetFragment.context``). A
+    "metric" widget's ``render`` returns a MetricCard: the whole card. ``empty(data)`` says when to show the dashed
+    "No data" box instead."""
 
     slug: str
     title: str | Promise
@@ -72,9 +73,9 @@ class Widget:
     render: Callable[[Any, WidgetQuery], Any] | None = None
     template: str = ""
     skeleton: str = ""
-    permission: Permission = None
-    group: str | Promise = field(default_factory=lambda: _("Other"))
-    info: str | Promise = ""
+    permission: Permission = None  # ui/views.py: a permission, several, or a callable(request)
+    group: str | Promise = field(default_factory=lambda: _("Other"))  # its heading in "Add charts"
+    info: str | Promise = ""  # the (i) tooltip beside its title
     href: str | Callable[[WidgetQuery], str] = ""  # a URL name or path ("View more"), or a callable
     link_label: str | Promise = ""  # default: "View more" (a list of Rows: "3 of 12 results")
     empty: Callable[[Any], bool] | None = None
@@ -114,7 +115,8 @@ class Widget:
 @dataclass(frozen=True)
 class Rows:
     """A list widget's data: the rows it shows and how many there are in all; its card's foot then reads "3 of 12
-    results", the count a link to the widget's ``href``. Iterates, counts and tests empty as its rows do."""
+    results", the count a link to the widget's ``href``. Iterates, counts and tests empty as its rows do. Its template
+    draws the rows with the ``el-wlist`` classes (example/superapp/apps/showcase/templates/showcase/widgets/)."""
 
     rows: Sequence[Any]
     total: int

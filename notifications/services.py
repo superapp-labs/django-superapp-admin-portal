@@ -1,4 +1,4 @@
-"""The one way to tell people about something (README.md "Notifications"), and what the bell reads.
+"""The one way to tell people about something, and what the bell reads.
 
     notify(recipients, title, *, body="", kind="update", level="info", link="")   make them (skips who muted the kind)
     mark_read(user, ids=None)       mark some (or all) of a person's notifications read
@@ -132,9 +132,10 @@ def notify(
     level: str = Level.INFO,
     link: str = "",
 ) -> list[Notification]:
-    """Tell each recipient about something: one notification each, in one insert. People who turned this kind off
-    in the app get none. ``link`` is a path on this site ("/portal/orders/12/"); a title over 140 characters, an
-    unknown kind or level, or a link to another site raises ValidationError before anything is written."""
+    """Tell each recipient (a user, a queryset or any iterable of users) about something: one notification each, in
+    one insert. People who turned this kind off in the app get none. ``link`` is a path on this site
+    ("/portal/orders/12/"); a title over 140 characters, an unknown kind or level, or a link to another site raises
+    ValidationError before anything is written."""
     pks = _user_pks(recipients)
     Notification(title=title, body=body, kind=kind, level=level, link=link).full_clean(exclude=["recipient"])
     if not pks:

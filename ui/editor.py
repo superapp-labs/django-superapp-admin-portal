@@ -1,6 +1,23 @@
-"""The document editor (README.md "Document editor"; themes/dashboard/DESIGN_SYSTEM.md §8 Editor): records that are
+"""The document editor (themes/dashboard/DESIGN_SYSTEM.md §8 Editor): records that are
 documents with an output (an invoice: its PDF, its email) are created and edited on a full-page focus editor with a
-live preview, then reviewed in a dialog before they go out. Opt in per ModelAdmin with `ui_editor = "document"`.
+live preview, then reviewed in a dialog before they go out. Opt in per ModelAdmin with `ui_editor = "document"`; the
+showcase's invoices use every part (example/superapp/apps/showcase/admin/invoice.py):
+
+    class InvoiceAdmin(SuperAppModelAdmin):
+        ui_editor = "document"
+        ui_editor_key_field = "customer"
+        ui_editor_autosave = True
+        inlines = [InvoiceLineInline]           # ui_line_fields = ("description", "quantity", "unit_amount")
+
+        def get_preview_tabs(self, request, obj):
+            return [PreviewTab("pdf", _("PDF"), "shop/invoice/preview_pdf.html")]
+
+        def get_review_options(self, request, obj):
+            return [ReviewOption("finalize", _("Finalise only"), _("Finalise")),
+                    ReviewOption("send", _("Finalise and send"), _("Finalise and send"))]
+
+        def review_document(self, request, obj, mode, data):
+            invoices.finalize(obj.pk, send=mode == "send", request=request)
 
 The editor is the admin's own add and change view (`changeform_view`) drawn by another template, so validation,
 permissions, `save_model` / `save_related`, the change log, the audit trail and `ui_seen` work as on every page:
@@ -8,17 +25,20 @@ permissions, `save_model` / `save_related`, the change log, the audit trail and 
 - `add/` and `<pk>/edit/` (`<app>_<model>_editor`): a 68 px top bar (✕ | "Create invoice" … the autosave status,
   "Hide preview", the primary "Review invoice"), the form (the editor's fieldsets as sections, centred, at most
   608 px) and the preview pane (`get_preview_tabs`: one server template per tab, drawn in an iframe from what the
-  form holds, again ~500 ms after each committed change). The record page (`<pk>/change/`) stays the record's page.
+  form holds, again ~500 ms after each committed change; nothing is saved). A preview template extends
+  `ui/editor/document.html` and draws with the `el-doc-*` classes. The record page (`<pk>/change/`) stays the
+  record's page.
 - Fields after `ui_editor_key_field` wait (inert, dimmed) until it has a value. With `ui_editor_autosave` the first
   valid key field creates the record (a draft), the address becomes its editor's, and every committed change saves
   it ("Draft saved at 14:20"); ✕ goes to the record's page without asking. Without autosave the form is guarded
   (js/components/dirty_form.js): leaving with changes asks first.
-- Line items: the first inline with `ui_line_fields = (title, quantity, price)` is edited as summary rows ("Design
+- Line items: an inline with `ui_line_fields = (title, quantity, price)` is edited as summary rows ("Design
   retainer × 1 …… €1,200.00 ✎"), a "Find or add an item" search (`get_editor_catalogue`) and a sub-form that opens in
   place with live maths while the other sections fade behind it. Under the hood it stays Django's inline formset.
 - Review (`<pk>/review/`, `<app>_<model>_review`): a 944 px dialog, the choices on the left as a segmented control
   (`get_review_options`; the primary's words follow the choice), the preview on the right; `review_document` does the
-  work, then the record's page. Opened directly it is a page.
+  work, then the record's page. Opened directly it is a page. It starts on the first option, or on `?mode=<value>`
+  (a draft's "Send invoice"): list the one that sends after one that doesn't, so sending is never the default.
 - Duplicate (`<pk>/duplicate/`, `<app>_<model>_duplicate`, POST, with `ui_duplicate`): `duplicate_object`, then the
   copy's editor (or its page).
 
@@ -33,6 +53,7 @@ Options and hooks:
     ui_editor_submit_label  the primary's words (default "Review <name>", or "Save <name>" without a review)
     ui_editor_currency_field  the field whose currency the line items' live maths use ("currency")
     ui_editor_edit_label    the record's "Edit <name>" action, which opens the editor while it may ("Edit draft")
+    ui_editor_template      the editor's page ("ui/editor/editor.html")
     ui_review_form          the review dialog's Form (a "mode" choice field and the options' own fields)
     ui_duplicate            offer "Duplicate <name>" (POST <pk>/duplicate/)
     get_preview_tabs(request, obj)              [PreviewTab(slug, label, template)]
@@ -42,7 +63,8 @@ Options and hooks:
     format_line_amount(request, obj, quantity, price)   a line's amount as text ("€1,200.00")
     get_review_options(request, obj)            [ReviewOption(value, label, primary, description, fields)]
     get_review_title(request, obj)              "Review €1,500.00 invoice for Orbit Labs"
-    review_document(request, obj, mode, data)   do it (finalise, send): a ValidationError is shown in the dialog
+    review_document(request, obj, mode, data)   do it (finalise, send), in one transaction on the record locked and
+                                                read again; a ValidationError is shown in the dialog
     duplicate_object(request, obj)              the copy (default: the model's fields and the line items)
 """
 

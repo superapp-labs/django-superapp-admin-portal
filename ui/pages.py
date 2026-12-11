@@ -1,4 +1,4 @@
-"""Plain data the theme's components take (README.md "Components"): a view
+"""Plain data the theme's components take (themes/dashboard/DESIGN_SYSTEM.md): a view
 builds these, a component template draws them. Labels are already
 translated strings (or lazy translations)."""
 
