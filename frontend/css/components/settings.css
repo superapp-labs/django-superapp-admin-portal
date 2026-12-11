@@ -49,6 +49,9 @@
   .el-set-label { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text); }
   .el-set-row-control { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 480px; }
   .el-set-row-control > :is(a, button, .el-hint) { align-self: flex-start; }
+  /* A locked row: its disabled controls let the pointer through to the row's tooltip (data-tip), which says why. */
+  .el-set-row-control[data-tip] :disabled { pointer-events: none; }
+  .el-set-row-control .el-cb:disabled { background: var(--bg-sub); color: var(--text-3); cursor: not-allowed; }
   .el-set-row-control > .el-set-value { padding-top: 6px; }
   .el-set-value { color: var(--text); overflow-wrap: anywhere; }
   .el-set-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 2px; }
