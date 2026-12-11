@@ -13,6 +13,9 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from superapp.apps.admin_portal.audit.models import AuditEvent
+from superapp.apps.admin_portal.sites import superapp_admin_site
+
+from ..admin.invoice import InvoiceAdmin
 
 from ..models import CreditNote, Invoice, InvoiceLine, InvoiceStatus
 from ..services import invoices
@@ -300,3 +303,90 @@ class CreditNotePageTests(fixtures.FreshCache, TestCase):
     def test_only_who_may_change_invoices(self):
         self.client.force_login(fixtures.staff("viewer@example.com", "showcase.view_invoice"))
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+class RecordPageTests(fixtures.FreshCache, TestCase):
+    """The invoice's page: its actions by status (as Stripe's), the lines with their currency, the timeline."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+
+    def actions(self, invoice):
+        from superapp.apps.admin_portal.ui.record_actions import header_actions, object_actions, row_menu
+
+        request = self.client.get(reverse("admin:showcase_invoice_change", args=(invoice.pk,))).wsgi_request
+        admin = InvoiceAdmin(Invoice, superapp_admin_site)
+        found = object_actions(admin, request, invoice)
+        header = header_actions(found)
+        menu = {str(section.heading): [str(a.label) for a in section.actions] for section in header.menu}
+        rows = [str(a.label) for section in row_menu(admin, request, invoice) for a in section.actions]
+        return {str(a.label): a for a in found}, [str(b.label) for b in header.buttons], menu, rows
+
+    def test_a_draft(self):
+        invoice = draft("10.00")
+        found, buttons, menu, rows = self.actions(invoice)
+        self.assertEqual(buttons, ["Edit draft", "Send invoice"])
+        self.assertEqual(found["Edit draft"].url, reverse("admin:showcase_invoice_editor", args=(invoice.pk,)))
+        self.assertEqual((found["Send invoice"].container, found["Send invoice"].size), ("dialog", "lg"))
+        self.assertTrue(found["Send invoice"].url.endswith("/review/?mode=send"))
+        self.assertEqual(menu["Actions"], ["Duplicate invoice", "View history"])
+        self.assertEqual(found["Duplicate invoice"].attrs["data-ui-pending"], "Duplicating…")
+        self.assertIn("Delete draft invoice", rows)  # the row's "…" offers the same
+
+    def test_an_open_invoice(self):
+        invoice = invoices.finalize(draft("10.00").pk)
+        found, buttons, menu, rows = self.actions(invoice)
+        self.assertEqual(buttons, ["Edit invoice", "Send invoice"])
+        self.assertEqual(found["Edit invoice"].container, "drawer")  # the memo and the footer
+        self.assertEqual(menu["Change invoice status"], ["Mark as paid", "Void invoice", "Mark uncollectible"])
+        self.assertEqual(menu["Issue credit"], ["Issue a credit note"])
+        self.assertEqual(found["Void invoice"].container, "drawer")
+        self.assertNotIn("Delete invoice", found)  # a finalised invoice is voided, never deleted
+        self.assertIn("Mark as paid", rows)
+
+    def test_paid_and_void(self):
+        paid = invoices.finalize(draft("10.00").pk)
+        invoices.pay(paid.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        found, buttons, menu, _rows = self.actions(Invoice.objects.get(pk=paid.pk))
+        self.assertEqual(buttons, ["Edit invoice"])
+        self.assertEqual(found["Edit invoice"].disabled_reason, "A paid invoice can't be edited.")
+        self.assertNotIn("Change invoice status", menu)
+        void = invoices.void(invoices.finalize(draft("10.00").pk).pk)
+        found, buttons, menu, _rows = self.actions(void)
+        self.assertEqual(buttons, [])
+        self.assertEqual(list(menu), ["Actions"])
+
+    def test_edit_on_a_draft_opens_the_editor_and_only_drafts_are_deleted(self):
+        invoice = draft("10.00")
+        url = reverse("admin:showcase_invoice_change", args=(invoice.pk,))
+        answer = self.client.get(f"{url}?_edit=1", headers=DRAWER)
+        self.assertEqual(answer["HX-Redirect"], reverse("admin:showcase_invoice_editor", args=(invoice.pk,)))
+        opened = invoices.finalize(invoice.pk)
+        self.assertEqual(self.client.get(reverse("admin:showcase_invoice_delete", args=(opened.pk,))).status_code, 403)
+
+    def test_the_lines_show_their_currency(self):
+        invoice = invoices.finalize(draft("290.00").pk)
+        page = self.client.get(reverse("admin:showcase_invoice_change", args=(invoice.pk,)))
+        self.assertGreaterEqual(page.content.decode().count("€290.00"), 2)  # the unit price and the amount
+
+    def test_status_changes_show_in_the_timeline(self):
+        from superapp.apps.admin_portal.ui.timeline import timeline
+
+        invoice = invoices.finalize(draft("100.00").pk)
+        invoices.pay(invoice.pk, invoices.Payment(amount=Decimal("100.00"), method="Cash", reference="0042"))
+        request = self.client.get("/").wsgi_request
+        entries = {entry.title: str(entry.body) for entry in timeline(request, invoice)}
+        self.assertEqual(entries["Payment applied to invoice"], "€100.00 · Cash · Ref. 0042")
+        self.assertIn("Invoice paid", entries)
+        self.assertTrue(entries["Invoice finalised"].startswith("ACME-0001 · €100.00 due "))
+
+    def test_create_invoice_from_a_customer_opens_the_editor(self):
+        owner = fixtures.customer()
+        page = self.client.get(reverse("admin:showcase_customer_change", args=(owner.pk,))).content.decode()
+        add = reverse("admin:showcase_invoice_add") + f"?customer={owner.pk}"
+        self.assertIn(f'href="{add}" data-no-prefetch', page)  # the invoices module's "+": a page, not the drawer
+        editor = self.client.get(add)
+        self.assertTemplateUsed(editor, "ui/editor/editor.html")
+        self.assertContains(editor, f'<option value="{owner.pk}" selected>')
+        self.assertFalse(editor.context["adminform"].form.fields["customer"].disabled)  # still a choice: saves post it

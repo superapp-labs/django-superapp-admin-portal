@@ -56,9 +56,12 @@ class InvoiceLineForm(forms.ModelForm):
 
     def __init__(self, *args: Any, currency: str = "EUR", **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["unit_amount"].widget = CurrencyInput(currency=currency, attrs={"step": "0.01", "min": "0"})
-        self.fields["unit_amount"].error_messages["required"] = _("Enter a price (0 is fine).")
-        self.fields["quantity"].widget.attrs.update({"min": "1", "inputmode": "numeric"})
+        price = self.fields.get("unit_amount")  # only the editor edits the price
+        if price is not None:
+            price.widget = CurrencyInput(currency=currency, attrs={"step": "0.01", "min": "0"})
+            price.error_messages["required"] = _("Enter a price (0 is fine).")
+        if "quantity" in self.fields:
+            self.fields["quantity"].widget.attrs.update({"min": "1", "inputmode": "numeric"})
 
 
 # ------------------------------------------------------------------------------------------------- status wizard
