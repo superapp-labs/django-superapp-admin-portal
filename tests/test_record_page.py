@@ -1,4 +1,4 @@
-"""The record page (themes/stripe/DESIGN_SYSTEM.md §8 Detail; ui/record.py, ui/record_actions.py, ui/timeline.py):
+"""The record page (themes/dashboard/DESIGN_SYSTEM.md §8 Detail; ui/record.py, ui/record_actions.py, ui/timeline.py):
 its actions (the default list, permissions, the header's split, the row menu), and the page that renders them."""
 
 import datetime as dt

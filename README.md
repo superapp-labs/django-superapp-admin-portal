@@ -67,9 +67,10 @@ A site name set in Settings > General (below) wins over it.
 
 ### Themes
 
-`SUPERAPP_THEME = "stripe"` (the default: the dashboard theme, neutral greys with a blue accent) or
-`"unfold"` (django-unfold's own look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead
-of the theme's), in the project's settings. Each theme's design system and the rules
+`SUPERAPP_THEME = "dashboard"` (the default: neutral greys with a blue accent) or `"unfold"` (django-unfold's own
+look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead of the theme's), in the
+project's settings. `"stripe"`, the dashboard theme's former name, still works and is reported by a system check
+warning (`admin_portal.W201`). Each theme's design system and the rules
 for writing pages in it are in [themes/README.md](themes/README.md).
 
 ### Admin theme
@@ -148,7 +149,7 @@ in `list_filter` as `("created", DateFilter)`); any other filter shows its own l
 ### Drawers and dialogs
 
 Adding and editing happen in a container over the page, the way Stripe's dashboard does it (`ui/containers.py`;
-the look and the rules: [DESIGN_SYSTEM.md](themes/stripe/DESIGN_SYSTEM.md) §8 Form):
+the look and the rules: [DESIGN_SYSTEM.md](themes/dashboard/DESIGN_SYSTEM.md) §8 Form):
 
 - **Drawer** (from the right, full height, 673 px): "Add customer" from the list and "Edit customer" (the whole
   form, `<change url>?_edit=1`). After adding, the new record's page opens; after editing, the drawer closes and the
@@ -206,7 +207,7 @@ after a save the page loads its content again. Without JavaScript each is a page
   "Metadata". A `DetailRow` can carry a small `icon` and an `edit` link: `edit=self.ui_field_edit_url(request,
   obj, "description")` puts "Edit ✎" after the value, that one field in a dialog (the admin's form for it; only
   where the field is shown, not read-only, and the record theirs to change).
-- **The Stripe touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
+- **The record header's touches**: the eyebrow over the title (the model's icon and name, "PAYMENT"; `ui_eyebrow = False`,
   `ui_eyebrow_icon`); header buttons without key chips (the shortcut is in the tooltip); `ui_edit_action = "menu"`
   puts "Edit <name>" in "More actions" (False: nowhere) for records changed by their actions and one-field
   dialogs; `ui_activity_title = _("Timeline")`; `ui_events = False` folds the edits into the timeline; a fieldset

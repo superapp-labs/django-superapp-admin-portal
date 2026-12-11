@@ -6,8 +6,8 @@ from django.utils.translation import gettext_lazy as _
 from ..base import Theme
 
 THEME = Theme(
-    name="stripe",
-    label=_("Stripe"),
+    name="dashboard",
+    label=_("Dashboard"),
     description=_("Neutral greys and a blue accent, the system font, quiet surfaces and dense tables."),
     accent="#2563EB",
 )

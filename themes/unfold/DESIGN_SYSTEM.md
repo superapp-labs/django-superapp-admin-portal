@@ -1,14 +1,14 @@
 # Unfold theme: design system
 
 The Unfold theme's look: django-unfold's own defaults drawn through the admin's components. Open it when you design
-for a project on `SUPERAPP_THEME = "unfold"`; it lists only where it differs from the Stripe theme, whose
-[DESIGN_SYSTEM.md](../stripe/DESIGN_SYSTEM.md) covers everything else (structure, patterns, behaviour, copy).
+for a project on `SUPERAPP_THEME = "unfold"`; it lists only where it differs from the dashboard theme, whose
+[DESIGN_SYSTEM.md](../dashboard/DESIGN_SYSTEM.md) covers everything else (structure, patterns, behaviour, copy).
 
 ## What changes
 
 Only tokens ([tokens.css](tokens.css)): the same templates, components, patterns and copy rules apply.
 
-| | Unfold | Stripe |
+| | Unfold | Dashboard |
 |---|---|---|
 | Neutrals | Tailwind gray (`--color-base-*`: unfold's oklch scale) | Tailwind zinc |
 | Accent | purple `#9333EA` (`--color-primary-600`) | blue `#2563EB` |
@@ -26,5 +26,5 @@ Dark mode is unfold's: gray-900 page, gray-800 panels and borders, purple-400 li
 
 ## Custom colour
 
-`SUPERAPP_THEME_ACCENT` works the same as in the Stripe theme ([themes/colors.py](../colors.py)) and also sets
+`SUPERAPP_THEME_ACCENT` works the same as in the dashboard theme ([themes/colors.py](../colors.py)) and also sets
 unfold's `--color-primary-50` … `950`, so unfold's own pages follow it.

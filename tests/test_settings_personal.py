@@ -55,7 +55,7 @@ class PersonalPagesTests(TestCase):
         self.assertNotContains(profile, "Change in account settings")  # the example has no account pages
         self.assertContains(profile, 'name="first_name"')
         appearance = self.client.get(reverse(APPEARANCE))
-        for text in ("Mode", "Density", "Motion", "Language", "Stripe", "Set by the project for everyone."):
+        for text in ("Mode", "Density", "Motion", "Language", "Dashboard", "Set by the project for everyone."):
             self.assertContains(appearance, text)
         self.assertContains(appearance, 'name="theme" value="system"')  # nothing chosen yet: System
         notifications = self.client.get(reverse(NOTIFICATIONS))

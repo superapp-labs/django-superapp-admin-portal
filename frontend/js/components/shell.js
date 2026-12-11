@@ -1,5 +1,5 @@
 /* The shell's behaviour (admin/base.html, admin/nav_sidebar.html, unfold/helpers/header.html;
- * themes/stripe/DESIGN_SYSTEM.md §7).
+ * themes/dashboard/DESIGN_SYSTEM.md §7).
  *
  *   elShell        on #page: the phone's sidebar drawer (sideOpen: the scrim, Esc, focus kept in it, the page
  *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), also the "["

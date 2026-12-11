@@ -1,4 +1,4 @@
-"""The theme's data table tags (`{% load ui_table %}`, themes/stripe/DESIGN_SYSTEM.md §10).
+"""The theme's data table tags (`{% load ui_table %}`, themes/dashboard/DESIGN_SYSTEM.md §10).
 
 - `{% ui_table_row_menu cl instance as items %}`: a row's "…" menu on Unfold's own list (ui/table.py row_menu);
   the theme's list builds its rows in Python (UIChangeList.ui_table).

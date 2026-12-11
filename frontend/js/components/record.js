@@ -1,4 +1,4 @@
-/* The record page (ui/admin/detail_form.html, templates/ui/record/; themes/stripe/DESIGN_SYSTEM.md §8 Detail, §9).
+/* The record page (ui/admin/detail_form.html, templates/ui/record/; themes/dashboard/DESIGN_SYSTEM.md §8 Detail, §9).
  *
  *   elNoteComposer   "+ Add note" opens the composer above the timeline (the button off while it is open), the
  *                    cursor in it; Esc or Cancel closes it and puts the focus back on the button; ⌘/Ctrl+Enter

@@ -1,4 +1,4 @@
-"""A record's actions: what its page header and its list row's "…" menu offer (themes/stripe/DESIGN_SYSTEM.md §8
+"""A record's actions: what its page header and its list row's "…" menu offer (themes/dashboard/DESIGN_SYSTEM.md §8
 Detail, §9 "Object actions"; README.md "Admin theme").
 
     ModelAdmin.get_object_actions(request, obj) -> list[ObjectAction]

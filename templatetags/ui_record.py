@@ -1,4 +1,4 @@
-"""The record page's tags (`{% load ui_record %}`; themes/stripe/DESIGN_SYSTEM.md §8 Detail, §9).
+"""The record page's tags (`{% load ui_record %}`; themes/dashboard/DESIGN_SYSTEM.md §8 Detail, §9).
 
 - `{% object_actions_menu obj %}`: the record's "…" menu (ui/record_actions.py row_menu: Open, its actions, Copy ID,
   destructive last), for a list row or any table of records; nothing when its admin offers none.

@@ -1,6 +1,6 @@
-# Stripe theme: design system
+# Dashboard theme: design system
 
-The full reference of the Stripe theme: every token, layout measure, component, pattern, motion and copy rule.
+The full reference of the dashboard theme: every token, layout measure, component, pattern, motion and copy rule.
 Open it when you design or build a screen in this theme, or need a value; the short working rules are in
 [CLAUDE.md](CLAUDE.md).
 
@@ -17,7 +17,7 @@ templates · 9 Components · 10 Data tables · 11 Forms and inputs · 12 Charts 
 
 ## 1. Principles
 
-Stripe's dashboard runs businesses: people come to check a number, find a record or fix something. The design
+An admin dashboard runs a business: people come to check a number, find a record or fix something. The design
 gets out of the way of that.
 
 - **Quiet surfaces, loud data.** White page, near-black text, a single accent. Colour carries meaning (status, the one
@@ -111,7 +111,7 @@ Pick new values from Tailwind's zinc, blue and status scales, never a new colour
 
 ### Contrast
 
-WCAG 2 ratios from `colors.contrast()`; the test `StripeTokensTests` in
+WCAG 2 ratios from `colors.contrast()`; the test `DashboardTokensTests` in
 [tests/test_themes.py](../../tests/test_themes.py) checks the text rows, the badges and the checkbox edge.
 
 | Pair | Light | Dark |
@@ -559,7 +559,7 @@ Where each one is (the gallery shows them with their arguments):
   and rows, at most five, no toolbar, no pager; "N results" under it opens the full list filtered by the record, the
   "…" shows on hover or focus. Its rows come from the related admin's own queryset, in one query, with its columns.
 
-**Built as** (every list of a `SuperAppModelAdmin`; options in themes/stripe/CLAUDE.md "Lists and records"):
+**Built as** (every list of a `SuperAppModelAdmin`; options in themes/dashboard/CLAUDE.md "Lists and records"):
 
 - `ui/admin.py` `UIChangeList`: `ui_tabs` (alias `ui_views`: "All", `ui_quick_filters`, `ui_views`, the person's
   `SavedView`s; `ui_current_tab`, `ui_dirty`; with `ui_view_counts` every view's count in one conditional-aggregation

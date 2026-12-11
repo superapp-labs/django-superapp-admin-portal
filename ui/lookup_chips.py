@@ -1,4 +1,4 @@
-"""Chips for the lookups a list accepted that no list filter covers (themes/stripe/DESIGN_SYSTEM.md §9 Chip).
+"""Chips for the lookups a list accepted that no list filter covers (themes/dashboard/DESIGN_SYSTEM.md §9 Chip).
 
 A link such as a customer's "View all payments" opens the payments list with `?customer__id__exact=12`: Django's
 ChangeList filters by it (ModelAdmin.lookup_allowed), but no filter spec shows it. Each such lookup gets a chip

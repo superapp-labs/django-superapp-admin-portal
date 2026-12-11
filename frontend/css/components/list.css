@@ -1,4 +1,4 @@
-/* List pages (ui/admin/change_list.html; themes/stripe/DESIGN_SYSTEM.md §8 List, §9, §10): saved views as tabs (and
+/* List pages (ui/admin/change_list.html; themes/dashboard/DESIGN_SYSTEM.md §8 List, §9, §10): saved views as tabs (and
  * the count cards of `ui_view_counts`), the toolbar (instant search, Filter: filters.css, Table settings: columns.css),
  * the theme's table (results.html, ui/table.py) with its hover quick actions, wrapped cells and marked search words,
  * its loading, empty, "No results" and failed states, the pagination and the floating bulk bar; phones get stacked
@@ -448,7 +448,7 @@
     .el-xp-radio { min-height: 44px; grid-template-columns: 16px minmax(0, 1fr) auto; }
     .el-xp-zone { min-height: 44px; }
   }
-  /* Touch screens: 44 px hit areas that never overlap (themes/stripe/CLAUDE.md "Mobile"; buttons: components.css).
+  /* Touch screens: 44 px hit areas that never overlap (themes/dashboard/CLAUDE.md "Mobile"; buttons: components.css).
    * The tabs (38 px) reach 44 inside the scroller's 3 px padding; the pager's 28 px chevrons and the row's quick
    * actions sit 16 px apart; rows and the header are 44 px tall, the tick box's label filling 44 × 44 of its cell. */
   @media (pointer: coarse) {

@@ -1,5 +1,5 @@
 """Unfold's colour scales, chosen so that Unfold's own markup lands on the
-Stripe theme's tokens (themes/stripe/tokens.css; the Unfold theme sets Unfold's own scales in
+dashboard theme's tokens (themes/dashboard/tokens.css; the Unfold theme sets Unfold's own scales in
 themes/unfold/tokens.css). Unfold doesn't swap its scale
 in dark mode: its templates pick other steps (`bg-white dark:bg-base-900`,
 `border-base-200 dark:border-base-800`), so the steps below are the

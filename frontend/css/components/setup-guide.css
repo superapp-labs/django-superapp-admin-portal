@@ -1,4 +1,4 @@
-/* The floating setup guide (ui/components/setup_guide.html; themes/stripe/DESIGN_SYSTEM.md §8, §9): a card at the
+/* The floating setup guide (ui/components/setup_guide.html; themes/dashboard/DESIGN_SYSTEM.md §8, §9): a card at the
  * bottom right (--raised, --sh-3, radius 8), the title, "2 of 5 done", the progress bar in the accent, "Next:"
  * and, expanded, the steps as a task list. Full width above the bottom edge on a narrow screen; on a phone,
  * collapsed, a one-line pill (the title and the bar; a tap anywhere on it opens the card). Above the safe area, and

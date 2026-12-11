@@ -1,5 +1,5 @@
 {% load i18n ui %}{% comment %}
-The list's pagination (themes/stripe/DESIGN_SYSTEM.md §10), Stripe's: under the table on the left, "‹ ›" (ghost 28 px
+The list's pagination (themes/dashboard/DESIGN_SYSTEM.md §10), Stripe's: under the table on the left, "‹ ›" (ghost 28 px
 buttons, disabled where there is no previous or next page), then "1 – 20 of 844 results" in --text-2; no page
 numbers. Django's paginator, the admin's list_per_page (rows per page: Table settings). Context: cl.
 {% endcomment %}{% with pager=cl.ui_pager %}{% if pager.total %}

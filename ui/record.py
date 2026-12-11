@@ -1,4 +1,4 @@
-"""A record's page in the theme (themes/stripe/DESIGN_SYSTEM.md §8 Detail): what UIDetailMixin draws, read-only;
+"""A record's page in the theme (themes/dashboard/DESIGN_SYSTEM.md §8 Detail): what UIDetailMixin draws, read-only;
 every change starts from a button that opens a container (ui/record_actions.py).
 
 - `status_badge`: the record's status as the list shows it (the admin's `ui_status_column`, else its first

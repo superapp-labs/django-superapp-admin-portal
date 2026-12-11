@@ -3,7 +3,7 @@
  * every text pair at 4.5:1 or more (DESIGN_SYSTEM.md §2). It is also the admin's default, so it sits on :root as
  * well: a page without data-theme looks the same. Every token a theme sets is set again in its dark block, so
  * nothing of light mode stays in dark. */
-:root, :root[data-theme="stripe"] {
+:root, :root[data-theme="dashboard"] {
   /* Surfaces: the page, panels and hover (offset), a raised card or popover. */
   --bg: #FFFFFF; --bg-sub: #F4F4F5; --bg-sub2: #FAFAFA; --raised: #FFFFFF; --offset: #F4F4F5;
   /* Text: headings and values, body, subdued, captions; placeholders. */
@@ -69,7 +69,7 @@
   --dur-1: 80ms; --dur-2: 120ms; --dur-3: 160ms; --dur-4: 240ms; --dur-5: 320ms; --dur-6: 400ms;
 }
 
-:root.dark, :root[data-theme="stripe"].dark {
+:root.dark, :root[data-theme="dashboard"].dark {
   --bg: #111113; --bg-sub: #18181B; --bg-sub2: #141416; --raised: #1C1C1F; --offset: #141416;
   --text: #FAFAFA; --text-body: #E4E4E7; --text-2: #D4D4D8; --text-3: #A1A1AA; --placeholder: #83838C;
   --border: #27272A; --border-strong: #3F3F46; --border-hover: #52525B;

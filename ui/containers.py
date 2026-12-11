@@ -1,5 +1,5 @@
 """Containers: the right drawer and the small dialog that add, edit, quick-create and confirm open in, over the page
-(README.md "Drawers and dialogs"; themes/stripe/DESIGN_SYSTEM.md §9 "Drawer and dialog"; js/components/containers.js).
+(README.md "Drawers and dialogs"; themes/dashboard/DESIGN_SYSTEM.md §9 "Drawer and dialog"; js/components/containers.js).
 
 The contract, for every view:
 

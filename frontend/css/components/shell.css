@@ -1,6 +1,6 @@
-/* The shell (themes/stripe/DESIGN_SYSTEM.md §7): the sidebar and its rail, the top bar, the page's frame, the
+/* The shell (themes/dashboard/DESIGN_SYSTEM.md §7): the sidebar and its rail, the top bar, the page's frame, the
  * tooltip and the keyboard shortcuts dialog (admin/base.html, admin/nav_sidebar.html, unfold/helpers/header.html,
- * ui/shell/*). Every measure is a theme token (--side-*, --nav-*, --top-*, --page-*), so the Stripe and the Unfold
+ * ui/shell/*). Every measure is a theme token (--side-*, --nav-*, --top-*, --page-*), so the dashboard and the Unfold
  * theme draw the same markup their own way. */
 @layer components {
   /* The frame: the sidebar's column (its width animates only while it is toggled: shell.js), then the page. */
@@ -48,7 +48,7 @@
   .el-nav-group { display: flex; flex-direction: column; gap: 2px; }
   .el-nav-label { display: flex; align-items: center; height: 26px; padding: 0 8px; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 20px; font-weight: var(--nav-label-weight); color: var(--nav-label-fg); }
   /* An item: --nav-h tall, radius 6, a 16 px icon, 12 px gap, the 14/20 label. Hover: a --nav-hover-bg pill.
-     Active: --nav-active-fg text and icon in --nav-active-weight, on --nav-active-bg (none in the Stripe theme). */
+     Active: --nav-active-fg text and icon in --nav-active-weight, on --nav-active-bg (none in the dashboard theme). */
   .el-nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: var(--nav-h); padding: 0 8px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--nav-fg); font: inherit; font-size: 14px; line-height: 20px; font-weight: var(--nav-weight); text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-2) var(--ease-ui), color var(--dur-2) var(--ease-ui), padding var(--dur-4) var(--ease-ui); }
   .el-nav-item > .el-ic { flex: none; color: var(--nav-icon); transition: color var(--dur-2) var(--ease-ui); }
   .el-nav-item:hover { background: var(--nav-hover-bg); }
@@ -108,7 +108,7 @@
   .el-top-in { display: flex; align-items: center; gap: 8px; height: 100%; max-width: var(--page-max); margin: 0 auto; padding: 0 max(var(--page-px), env(safe-area-inset-right, 0px)) 0 var(--page-px); }
   .el-top-actions { display: flex; align-items: center; gap: 4px; }
   /* The search field: 360 x 36, --bg-sub, radius 8, no border, the icon 12 px in, the ⌘K hint. */
-  /* Its outline is the top bar's line: none in the Stripe theme, Unfold's grey border in the Unfold theme. */
+  /* Its outline is the top bar's line: none in the dashboard theme, Unfold's grey border in the Unfold theme. */
   .el-search { display: flex; align-items: center; gap: 8px; width: 360px; min-width: 0; flex: 0 1 360px; height: 36px; padding: 0 8px 0 12px; border: 0; border-radius: var(--r-card); background: var(--bg-sub); box-shadow: inset 0 0 0 1px var(--top-border); color: var(--placeholder); font: inherit; font-size: 14px; text-align: left; cursor: text; transition: box-shadow var(--dur-2) var(--ease-ui); }
   .el-search:hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
   .el-search > .el-ic { flex: none; color: var(--text-3); }

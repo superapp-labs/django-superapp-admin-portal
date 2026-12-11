@@ -1,7 +1,7 @@
 /* Sign-in, its second step and the error pages (admin_portal/layouts/auth.html: the admin's login.html and
  * errors/base.html; the authentication app's allauth/layouts/base.html uses the same classes): one card in the
  * middle of a --bg-sub page, the site's mark and name above it, the way back below. The title is the theme's page
- * title (--title-*: 28/36 bold in the Stripe theme), labels sit above the fields, the primary button is full width.
+ * title (--title-*: 28/36 bold in the dashboard theme), labels sit above the fields, the primary button is full width.
  * Tokens only; at phone width the card is the page itself. */
 @layer components {
   body.el-auth { background: var(--bg-sub) !important; }
