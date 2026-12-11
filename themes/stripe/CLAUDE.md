@@ -53,7 +53,8 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   here".
 - Empty state: "No customers yet." / "Customers appear here after their first payment." / [Add customer].
 - Error: what happened + what to do, no blame. Toast: past tense, under 4 words.
-- Dates "Jan 3, 3:25 PM" (year only when not this one); relative times in feeds ("5 min ago").
+- Dates in the project's formats ("3 Jan, 15:25" by default), the year only when not this one; relative times in
+  feeds ("5 min ago").
 - Wrap every text in `gettext` / `{% trans %}`.
 
 ## Backend: Django's own way, and safe
