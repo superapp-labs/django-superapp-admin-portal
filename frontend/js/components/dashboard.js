@@ -7,8 +7,9 @@
  * follows the pointer, a dashed place shows where it lands, the others make room). With the keys: Space picks the
  * focused card up, the arrows move it, Space drops it, Esc puts it back; each step is read out (the live region).
  * Every drop and removal is kept at once (LayoutView, mode "arrange"), so "Done" only leaves edit mode; Esc leaves it
- * too. Nothing animates with reduced motion. No library: pointer events and the DOM. Methods read the section as
- * this.$root: called from a card's ×, this.$el would be that button. */
+ * too. Nothing animates with reduced motion. No library: pointer events and the DOM. Methods read the section kept
+ * at init (`root`): Alpine's $root and $refs are found from the element the expression is on, so a card's × that
+ * was just removed would find neither. */
 import { reducedMotion } from "./common.js";
 
 const SAVE_DELAY_MS = 250;
@@ -42,6 +43,8 @@ function rects(cells) {
 }
 
 export function dashboard() {
+  let root = null; // the section (overview.html), kept at init; its own refs are named dash* (nested components have theirs)
+  const ref = (name) => root?.querySelector(`[x-ref="${name}"]`);
   return {
     editing: false,
     lifted: null, // the cell picked up with the keys
@@ -53,20 +56,21 @@ export function dashboard() {
         down: (event) => this.pointerDown(event),
         key: (event) => this.handleKey(event),
       };
-      this.$root.addEventListener("pointerdown", this.listeners.down);
-      this.$root.addEventListener("keydown", this.listeners.key);
+      root = this.$root;
+      root.addEventListener("pointerdown", this.listeners.down);
+      root.addEventListener("keydown", this.listeners.key);
     },
     destroy() {
       this.endDrag(false);
     },
     cells() {
-      return [...this.$root.querySelectorAll(CELL)];
+      return [...root.querySelectorAll(CELL)];
     },
     say(name, cell) {
-      const live = this.$refs.live;
+      const live = ref("dashLive");
       if (!live) return;
       const cells = this.cells();
-      const text = format(this.$root.dataset[`label${name}`], {
+      const text = format(root.dataset[`label${name}`], {
         title: cell?.dataset.title || "",
         position: cells.indexOf(cell) + 1,
         count: cells.length,
@@ -81,13 +85,13 @@ export function dashboard() {
     edit() {
       this.editing = true;
       this.say("Editing");
-      this.$nextTick(() => this.$root.querySelector(`${CELL} .el-dash-handle`)?.focus({ preventScroll: true }));
+      this.$nextTick(() => root.querySelector(`${CELL} .el-dash-handle`)?.focus({ preventScroll: true }));
     },
     done() {
       if (this.lifted) this.drop();
       this.editing = false;
       this.flush();
-      this.$nextTick(() => this.$refs.edit?.focus({ preventScroll: true }));
+      this.$nextTick(() => ref("dashEdit")?.focus({ preventScroll: true }));
     },
     escape(event) {
       if (this.lifted || this.drag) return;
@@ -105,7 +109,7 @@ export function dashboard() {
       const before = rects(cells.filter((other) => other !== cell));
       cell.remove();
       slide(this.cells(), before);
-      (next?.querySelector(".el-dash-handle") || this.$refs.add || this.$refs.done)?.focus({ preventScroll: true });
+      (next?.querySelector(".el-dash-handle") || ref("dashAdd") || ref("dashDone"))?.focus({ preventScroll: true });
       this.save(this.cells().length === 0);
     },
 
@@ -124,8 +128,8 @@ export function dashboard() {
       this.reload = false;
       const widgets = this.cells().map((cell) => cell.dataset.widget);
       window.htmx
-        ?.ajax("POST", this.$root.dataset.layoutUrl, {
-          source: this.$root,
+        ?.ajax("POST", root.dataset.layoutUrl, {
+          source: root,
           swap: "none",
           values: { mode: "arrange", widgets },
         })

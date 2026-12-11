@@ -24,13 +24,13 @@ only leaves edit mode. Argument: dashboard (Board).
         {% endwith %}{% endif %}
         <span class="el-grow"></span>
         <div class="el-dash-tools">
-            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" x-ref="add" data-ui-dialog data-ui-size="lg" data-ui-title="{% trans 'Add charts' %}" data-no-prefetch aria-haspopup="dialog">{% icon "plus" size=14 stroke=2 %}{% trans "Add" %}</a>{% endif %}
-            <button type="button" class="el-btn el-btn-sm" x-ref="edit" x-cloak x-show="!editing" x-on:click="edit()">{% icon "edit" size=14 %}{% trans "Edit" %}</button>
-            <button type="button" class="el-btn el-btn-sm el-btn-primary" x-ref="done" x-cloak x-show="editing" x-on:click="done()">{% trans "Done" %}</button>
+            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" x-ref="dashAdd" data-ui-dialog data-ui-size="lg" data-ui-title="{% trans 'Add charts' %}" data-no-prefetch aria-haspopup="dialog">{% icon "plus" size=14 stroke=2 %}{% trans "Add" %}</a>{% endif %}
+            <button type="button" class="el-btn el-btn-sm" x-ref="dashEdit" x-cloak x-show="!editing" x-on:click="edit()">{% icon "edit" size=14 %}{% trans "Edit" %}</button>
+            <button type="button" class="el-btn el-btn-sm el-btn-primary" x-ref="dashDone" x-cloak x-show="editing" x-on:click="done()">{% trans "Done" %}</button>
         </div>
     </div>
     <p id="ui-dash-help-{{ dashboard.page }}" class="el-sr">{% trans "To pick up a chart, press Space. While it is picked up, use the arrow keys to move it. Press Space again to drop it in its new place, or Escape to cancel." %}</p>
-    <div class="el-sr" role="status" aria-live="assertive" x-ref="live"></div>
+    <div class="el-sr" role="status" aria-live="assertive" x-ref="dashLive"></div>
 
     {% include "ui/dashboard/grid.html" %}
 </section>
