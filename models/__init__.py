@@ -4,7 +4,7 @@ which belong to this app."""
 
 from ..audit.models import AuditEvent, AuditOutbox
 from ..notifications.models import Notification, NotificationPreference
-from ..ui.models import ColumnChoice, ExchangeUpload, SavedView, UserPreference
+from ..ui.models import ColumnChoice, DashboardLayout, ExchangeUpload, SavedView, UserPreference
 from ..ui.notes import Note
 from .base import SuperAppBaseModel
 
@@ -12,6 +12,7 @@ __all__ = [
     "AuditEvent",
     "AuditOutbox",
     "ColumnChoice",
+    "DashboardLayout",
     "ExchangeUpload",
     "Notification",
     "Note",

@@ -1,0 +1,15 @@
+{% load i18n ui %}{% comment %}
+One recommendation of the overview (overview.html): what to do and its link, and × to dismiss it, which swaps in the
+next one (views/overview.py DismissRecommendationView). Argument: recommendation (services/guidance.py).
+{% endcomment %}{% url 'admin:showcase_dismiss_recommendation' as dismiss_url %}<article class="el-card el-card-pad el-stack-sm bg-bg-sub" id="rec-{{ recommendation.key }}">
+    <div class="el-row">
+        <h3 class="el-strong">{{ recommendation.title }}</h3>
+        <span class="el-grow"></span>
+        <form method="post" action="{{ dismiss_url }}" hx-post="{{ dismiss_url }}" hx-target="#rec-{{ recommendation.key }}" hx-swap="outerHTML" hx-select="unset">
+            {% csrf_token %}<input type="hidden" name="recommendation" value="{{ recommendation.key }}">
+            <button type="submit" class="el-btn el-btn-sm el-btn-ghost el-btn-icon" aria-label="{% blocktrans with title=recommendation.title %}Dismiss “{{ title }}”{% endblocktrans %}" title="{% trans 'Dismiss' %}">{% icon "x" size=14 stroke=2 %}</button>
+        </form>
+    </div>
+    <p class="el-muted">{{ recommendation.text }}</p>
+    <a class="el-link" href="{{ recommendation.href }}">{{ recommendation.link_label }}</a>
+</article>

@@ -101,7 +101,8 @@ class InstantApplyTests(TestCase):
         self.assertContains(response, "Saved")
         self.assertContains(response, 'hx-swap-oob="beforeend"')
         self.assertEqual(
-            preferences.stored(self.ada), {"theme": "dark", "density": "compact", "motion": "reduced", "language": ""}
+            preferences.stored(self.ada),
+            {"theme": "dark", "density": "compact", "motion": "reduced", "language": "", "shortcuts": ""},
         )
 
     def test_a_get_none_or_several_choices_or_a_wrong_one_change_nothing(self):

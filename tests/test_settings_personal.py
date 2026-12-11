@@ -105,7 +105,7 @@ class PersonalPagesTests(TestCase):
     def test_appearance_without_scripts_saves_every_value(self):
         response = self.client.post(reverse(APPEARANCE), APPEARANCE_DATA)
         self.assertRedirects(response, reverse(APPEARANCE), fetch_redirect_response=False)
-        self.assertEqual(preferences.stored(self.ada), APPEARANCE_DATA)
+        self.assertEqual(preferences.stored(self.ada), {**APPEARANCE_DATA, "shortcuts": ""})
         self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "de")
         page = self.client.get(reverse(APPEARANCE))
         self.assertContains(page, 'data-ui-theme="dark"')  # the next page starts dark

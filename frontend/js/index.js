@@ -41,6 +41,7 @@ import { views } from "./components/list_views.js";
 import { tableSettings } from "./components/table_settings.js";
 import { propertyList } from "./components/property_list.js";
 import { initShortcuts, initTimes, metadataForm, noteComposer } from "./components/record.js";
+import { dashCatalogue, dashboard } from "./components/dashboard.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
 initBoot();
@@ -110,5 +111,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elDerivedTotals", derivedTotals);
   Alpine.data("elChart", chart);
   Alpine.data("elGalleryNav", galleryNav);
+  Alpine.data("elDashboard", dashboard);
+  Alpine.data("elDashCatalogue", dashCatalogue);
   registerInputs(Alpine);
 });

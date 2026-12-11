@@ -1,11 +1,12 @@
 """The account menu's theme and language (ui/shell/account.html) as the person's own preferences: saved server side
 (admin_portal.UserPreference), so they follow the person to every browser.
 
-    prefs_of(request)    the stored theme (Unfold's value), table density and motion; {} for nobody
+    prefs_of(request)    the stored theme (Unfold's value), table density, motion and shortcuts; {} for nobody
     theme_of(request)    the stored theme, for the page before its first paint (skeleton.html data-ui-theme, boot.js)
-    stored(user)         every stored value as saved (theme, density, motion, language; "" = not chosen)
-    save(user, **values) change some of them (theme, density, motion, language); Settings > Personal saves all four
-    save_view            POST theme=light|dark|system and/or language=<code>: the account menu's buttons
+    stored(user)         every stored value as saved (theme, density, motion, language, shortcuts; "" = not chosen)
+    save(user, **values) change some of them; Settings > Appearance saves theme, density, motion and language
+    save_view            POST theme=light|dark|system, language=<code> and/or shortcuts=on|off: the account menu's
+                         buttons and the keyboard shortcuts drawer's switch
 
 A language saved here is the person's language: LanguagePreferenceMiddleware activates it on every request (after
 Django's LocaleMiddleware, which it overrides only for a signed-in person who chose one).
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
 
 # Our preference -> Unfold's adminTheme value.
 THEMES = {"light": "light", "dark": "dark", "system": "auto"}
-FIELDS = ("theme", "density", "motion", "language")
+FIELDS = ("theme", "density", "motion", "language", "shortcuts")
 SESSION_KEY = "admin_portal_language"  # kept in sessions: fixed
 
 
@@ -45,17 +46,20 @@ def _model() -> Any:
 
 
 def prefs_of(request: HttpRequest) -> dict[str, str]:
-    """The signed-in person's stored theme (Unfold's value), density and motion; {} for nobody. Read once per
-    request."""
+    """The signed-in person's stored theme (Unfold's value), density, motion and shortcuts ("on" or "off"); {} for
+    nobody. Read once per request."""
     user = getattr(request, "user", None)
     model = _model()
     if user is None or not user.is_authenticated or model is None:
         return {}
     memo: dict[str, str] = request.__dict__.setdefault("_ui_prefs", {})
     if not memo:
-        stored = model.objects.filter(user=user).values_list("theme", "density", "motion").first()
-        theme, density, motion = stored or ("", "", "")
-        memo.update(theme=THEMES.get(theme or "", ""), density=density or "", motion=motion or "", loaded="1")
+        stored = model.objects.filter(user=user).values_list("theme", "density", "motion", "shortcuts").first()
+        theme, density, motion, shortcuts = stored or ("", "", "", "")
+        memo.update(
+            theme=THEMES.get(theme or "", ""), density=density or "", motion=motion or "",
+            shortcuts=shortcuts or "on", loaded="1",
+        )  # fmt: skip
     return memo
 
 
@@ -121,9 +125,9 @@ class LanguagePreferenceMiddleware:
 
 @require_POST
 def save_view(request: HttpRequest) -> HttpResponse:
-    """POST theme=light|dark|system and/or language=<code>; then back where it was (an htmx request gets 204: the
-    page already shows the new theme)."""
-    values = {name: request.POST[name] for name in ("theme", "language") if name in request.POST}
+    """POST theme=light|dark|system, language=<code> and/or shortcuts=on|off; then back where it was (an htmx
+    request gets 204: the page already shows the change)."""
+    values = {name: request.POST[name] for name in ("theme", "language", "shortcuts") if name in request.POST}
     try:
         save(request.user, request=request, **values)
     except (ValueError, ValidationError):  # a value it doesn't know: nothing saved

@@ -2,6 +2,7 @@
 
     notify(recipients, title, *, body="", kind="update", level="info", link="")   make them (skips who muted the kind)
     mark_read(user, ids=None)       mark some (or all) of a person's notifications read
+    dismiss(user, ids)              remove some of a person's notifications (the × on a row)
     unread_count(user)              how many are unread (kept per person in the shell's cache)
     recent(user, kind=None, limit=20)   the newest, unread "action required" ones first
 
@@ -157,6 +158,14 @@ def mark_read(user: Any, ids: Iterable[Any] | None = None) -> int:
     if changed:
         forget([user.pk])
     return changed
+
+
+def dismiss(user: Any, ids: Iterable[Any]) -> int:
+    """Remove these of the person's notifications (others' ids are passed over); how many were removed."""
+    removed, _by_model = Notification.objects.for_user(user).filter(pk__in=list(ids)).delete()
+    if removed:
+        forget([user.pk])
+    return removed
 
 
 def recent(user: Any, kind: str | None = None, limit: int = 20) -> list[Notification]:

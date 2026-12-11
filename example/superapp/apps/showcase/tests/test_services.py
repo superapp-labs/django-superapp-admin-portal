@@ -5,9 +5,11 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
+from superapp.apps.admin_portal.ui.dashboard import periods
+from superapp.apps.admin_portal.ui.dashboard.periods import Window, local_midnight
+
 from ..models import Currency, Invoice, InvoiceLine, InvoiceStatus, PaymentMethod, PaymentStatus, SubscriptionStatus
-from ..services import dashboard, invoices, payments, periods
-from ..services.periods import Window, local_midnight
+from ..services import dashboard, invoices, payments
 from ..services.reports import payments_report
 from . import fixtures
 
@@ -83,6 +85,28 @@ class MetricTests(fixtures.FreshCache, TestCase):
         counts = {key: n for key, _label, n in dashboard.subscription_statuses(EUR).segments}
         self.assertEqual(counts[SubscriptionStatus.ACTIVE], 1)
         self.assertEqual(counts[SubscriptionStatus.CANCELED], 1)
+
+    def test_top_customers_by_what_they_paid_in_the_window(self):
+        with self.assertNumQueries(1):
+            top = dashboard.top_customers(self.window, EUR)
+        self.assertEqual([(s.name, s.total) for s in top], [("Jane Diaz", Decimal("150.00"))])  # captured only
+
+    def test_outstanding_invoices_by_days_overdue(self):
+        today = timezone.localdate()
+        jane = fixtures.customer("Ada Owes")
+        for due, total in ((today + timedelta(days=3), "10.00"), (None, "5.00"), (today - timedelta(days=1), "20.00"),
+                           (today - timedelta(days=45), "40.00"), (today - timedelta(days=200), "80.00")):  # fmt: skip
+            invoice = Invoice.objects.create(customer=jane, status=InvoiceStatus.OPEN, due_date=due, currency=EUR)
+            Invoice.objects.filter(pk=invoice.pk).update(total=Decimal(total))
+        Invoice.objects.create(customer=jane, status=InvoiceStatus.PAID, due_date=today - timedelta(days=9))
+        with self.assertNumQueries(1):
+            aging = dashboard.outstanding_invoices(EUR, today)
+        self.assertEqual(
+            [(key, total, n) for key, _label, total, n in aging.buckets],
+            [("not_due", Decimal("15.00"), 2), ("1_30", Decimal("20.00"), 1), ("31_60", Decimal("40.00"), 1),
+             ("61_90", Decimal("0.00"), 0), ("91", Decimal("80.00"), 1)],
+        )  # fmt: skip
+        self.assertEqual((aging.total, aging.count), (Decimal("155.00"), 5))
 
     def test_payments_report_by_day(self):
         start = timezone.localtime(self.day0).date()

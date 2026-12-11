@@ -33,6 +33,7 @@ from .display import id_cell, money_cell, muted_cell
 
 @admin.register(Payment, site=superapp_admin_site)
 class PaymentAdmin(SuperAppModelAdmin):
+    ui_create_description = _("Charge a customer once")  # the Create menu's line
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
     list_display = (
         "amount_cell", "status_badge", "description_cell", "customer_email", "method_cell", "created",

@@ -6,7 +6,8 @@ Alpine logic (searchCommand: ⌘K / Ctrl K, arrows, Enter) and ids stay. Before
 anything is typed it suggests the sidebar's pages and the actions (in the
 place Unfold keeps its history, so the keys work on them too). The first row
 is always the active one, so Enter opens it at once; a
-record's row says what the search callback adds to it.
+record's row says what the search callback adds to it. Once results come in, shell.js points the keys at them and
+hides the suggestions (Unfold's handleContentLoaded expects htmx 1's events).
 {% endcomment %}
 {% ui_held as held %}{% if request.user.is_staff and not held %}
     {% palette_suggestions as suggestions %}
@@ -43,10 +44,10 @@ record's row says what the search callback adds to it.
                 <kbd>Esc</kbd>
             </div>
 
-            <div class="el-pop-list el-palette-list" x-on:htmx:after-swap="handleContentLoaded($event)" x-effect="currentIndex = openCommandResults && totalItems && currentIndex === 0 ? 1 : currentIndex">
+            <div class="el-pop-list el-palette-list" x-effect="currentIndex = openCommandResults && totalItems && currentIndex === 0 ? 1 : currentIndex">
                 <div id="command-results" role="listbox" aria-label="{% trans 'Results' %}"></div>
                 <div id="command-history" x-show="!hasResponse">
-                    {% include "ui/shell/palette_list.html" with results=suggestions offset=0 %}
+                    {% include "ui/shell/palette_list.html" with results=suggestions offset=0 search_term="" %}
                 </div>
             </div>
 

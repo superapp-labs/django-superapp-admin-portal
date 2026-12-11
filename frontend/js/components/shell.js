@@ -11,9 +11,12 @@
  *   elCreateMenu   the top bar's Create menu: marks the entry of the page's own create action (N) on opening.
  *   elSetupGuide   the floating setup guide: expanded, collapsed or closed, kept per guide (localStorage).
  *   initShell()    the keys ("/" search, "[" the rail, "N" the page's create action, "?" the shortcuts
- *                  dialog; never while typing or under a dialog),
- *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac.
+ *                  drawer, "g" then a key: a sidebar page, "c" then a key: a Create menu entry; never while
+ *                  typing or under a dialog; with the drawer's switch off only "?" works),
+ *                  the accordions' chevrons, the top bar's hairline once the page scrolls, ⌘ on a Mac, the
+ *                  settings gear's aria-current after a boosted page change.
  */
+import { openContainer } from "./containers.js";
 import { lockScroll, unlockScroll } from "./drawer.js";
 import { hideTip } from "./tooltip.js";
 
@@ -25,6 +28,9 @@ const PHONE = "(max-width: 899.98px)";
 const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
 // The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
 const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
+const CHORD_MS = 1500; // how long "g" or "c" waits for its second key
+// The single keys the shortcuts drawer's switch turns off (other scripts' too: list.js's "/" and "N", Unfold's "f").
+const SINGLE_KEYS = new Set(["/", "[", "n", "N", "g", "c", "f"]);
 
 function stored(storage, key, fallback) {
   try {
@@ -245,9 +251,72 @@ function visible(element) {
   return element && !element.disabled && element.checkVisibility();
 }
 
+// The person's switch (their saved preference: #ui-keys, unfold/helpers/shortcuts.html); on without the map.
+function shortcutsOn() {
+  return document.getElementById("ui-keys")?.dataset.enabled !== "off";
+}
+
+// The drawer's switch (#ui-keys-on, saved by its own form) turns the keys on or off at once.
+function onSwitch(event) {
+  const map = document.getElementById("ui-keys");
+  if (event.target.id === "ui-keys-on" && map) map.dataset.enabled = event.target.checked ? "on" : "off";
+}
+
+// "?": the shortcuts drawer, in R1's small drawer (a page without the containers).
+function openShortcuts() {
+  const url = document.getElementById("ui-keys")?.dataset.url;
+  if (!url) return false;
+  if (document.querySelector("[data-ui-host='drawer']")) openContainer("drawer", url, { size: "sm" });
+  else window.location.assign(url);
+  return true;
+}
+
+function samePath(href, other) {
+  return new URL(href, window.location.href).pathname === new URL(other, window.location.href).pathname;
+}
+
+// A chord's target: a Create menu entry (clicked: it opens as the menu opens it, in the add drawer) or a page of
+// the sidebar (the map's link: the sidebar's own link is clicked, so the page change is the sidebar's).
+function runChord(chord) {
+  const found = [...document.querySelectorAll("[data-chord]")].find((el) => el.dataset.chord === chord);
+  if (!found) return false;
+  if (!found.closest("#ui-keys")) {
+    found.click();
+    return true;
+  }
+  const link = [...document.querySelectorAll("#nav-sidebar a[href]")].find((a) => samePath(a.href, found.href));
+  if (link) link.click();
+  else window.location.assign(found.href);
+  return true;
+}
+
+let chord = "";
+let chordTimer = 0;
+
+// With the switch off, the single keys stop here (capture), before any script sees them; "?" still opens the drawer.
+function guardWhenOff(event) {
+  if (shortcutsOn() || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (!SINGLE_KEYS.has(event.key) || typing(event.target) || typing(document.activeElement)) return;
+  chord = "";
+  event.stopImmediatePropagation();
+}
+
 function onKey(event) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   if (typing(event.target) || typing(document.activeElement) || layerOpen()) return;
+  if (chord) {
+    const first = chord;
+    chord = "";
+    window.clearTimeout(chordTimer);
+    if (event.key.length === 1 && runChord(`${first} ${event.key.toLowerCase()}`)) event.preventDefault();
+    return;
+  }
+  if ((event.key === "g" || event.key === "c") && shortcutsOn()) {
+    event.preventDefault();
+    chord = event.key;
+    chordTimer = window.setTimeout(() => { chord = ""; }, CHORD_MS);
+    return;
+  }
   if (event.key === "[") {
     event.preventDefault();
     toggleRail();
@@ -257,13 +326,10 @@ function onKey(event) {
     event.preventDefault();
     window.dispatchEvent(new CustomEvent("opencommand"));
   } else if (event.key === "?") {
-    // The shortcuts dialog (Unfold's shortcutsOpen, on <html>); on every keyboard layout, so Unfold's own
-    // Shift+? handler doesn't see it too.
-    const root = window.Alpine?.$data(document.documentElement);
-    if (!root || !("shortcutsOpen" in root)) return;
+    // The shortcuts drawer, on every keyboard layout; Unfold's own Shift+? handler (its dialog) never sees it.
     event.preventDefault();
     event.stopImmediatePropagation();
-    root.shortcutsOpen = true;
+    openShortcuts();
   } else if (event.key === "n" || event.key === "N") {
     const action = [...document.querySelectorAll(CREATE_ACTION)].find(visible);
     if (!action) return;
@@ -286,10 +352,41 @@ function watchScroll() {
   update();
 }
 
+// The search palette's results came in (htmx 2 fires afterSettle on the swapped list, not on the field Unfold's
+// searchCommand listens to): the keys move over them, the first is active, the suggestions hide; with the field
+// emptied the suggestions come back.
+function onPaletteResults(event) {
+  if (event.detail.target?.id !== "command-results") return;
+  const palette = window.Alpine?.$data(event.detail.target.closest("[x-data]"));
+  if (!palette) return;
+  const typed = Boolean(document.getElementById("search-input-command")?.value.trim());
+  const list = typed ? document.getElementById("command-results-list") : document.getElementById("command-history");
+  palette.hasResponse = typed;
+  palette.items = list ? list.querySelectorAll("li") : undefined;
+  palette.totalItems = palette.items?.length || 0;
+  palette.currentIndex = palette.totalItems ? 1 : 0;
+  if (!typed) document.getElementById("command-results-note")?.replaceChildren();
+}
+
+// The settings gear is in the accent on every settings page; a boosted page change keeps the top bar, so it is
+// marked here again.
+function markSettings() {
+  const gear = document.querySelector(".el-top-settings");
+  if (!gear) return;
+  const path = new URL(gear.href, window.location.href).pathname;
+  if (window.location.pathname.startsWith(path)) gear.setAttribute("aria-current", "page");
+  else gear.removeAttribute("aria-current");
+}
+
 export function initShell() {
   // On window, after the document's listeners: a key a page's own script took (list.js: "/" and "N" on a
   // list) is left to it (defaultPrevented); this runs before Unfold's own key bindings on <html>.
+  window.addEventListener("keydown", guardWhenOff, true);
   window.addEventListener("keydown", onKey);
+  document.addEventListener("change", onSwitch);
+  document.addEventListener("htmx:afterSettle", markSettings);
+  document.addEventListener("htmx:afterSettle", onPaletteResults);
+  window.addEventListener("popstate", () => window.setTimeout(markSettings, 0));
   document.addEventListener("click", onTreeToggle);
   document.addEventListener("DOMContentLoaded", () => {
     watchScroll();

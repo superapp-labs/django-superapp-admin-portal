@@ -22,6 +22,7 @@ from .display import ACTIVE_LABELS, id_cell, money_cell
 @admin.register(Price, site=superapp_admin_site)
 class PriceAdmin(SuperAppModelAdmin):
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
+    ui_create_description = _("What a product costs, once or every interval")  # the Create menu's line
     list_display = ("amount_cell", "product", "interval", "nickname", "active_badge", "created", "public_id_cell")
     default_hidden_columns = ("public_id_cell",)
     list_filter = ("interval", "active", "currency")

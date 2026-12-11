@@ -1,0 +1,7 @@
+{% load i18n ui showcase %}{% comment %}
+"Recent payments" (widgets.py): the latest charges, each row a link to its payment: the amount and status, the
+customer and when. Context: data (payments).
+{% endcomment %}<ul class="el-wlist">{% for payment in data %}<li>
+    <span class="el-wlist-main"><a href="{% url 'admin:showcase_payment_change' payment.pk %}"><span class="el-num">{{ payment.amount|money:payment.currency }}</span> <span class="el-muted">{{ payment.currency }}</span></a><span class="el-wlist-sub">{{ payment.customer.email }} · {{ payment.created|short }}</span></span>
+    <span class="el-wlist-end">{% pill payment.status|tone:"payment" payment.get_status_display %}</span>
+</li>{% endfor %}</ul>

@@ -1,9 +1,0 @@
-{% load i18n unfold %}{% comment %}Recent payments (views/modules.py "recent"): the latest charges, each row opens its payment.{% endcomment %}
-{% capture as all_link silent %}<a class="el-link" href="{% url 'admin:showcase_payment_changelist' %}">{% trans "View all" %}</a>{% endcapture %}
-{% component "unfold/components/card.html" with title=module.title action=all_link flush=1 %}
-    {% if data %}
-        {% include "showcase/includes/payments_table.html" with payments=data %}
-    {% else %}
-        <div class="el-card-body">{% component "ui/components/empty_state.html" with icon="receipt" title=_("No payments yet.") text=_("Payments appear here after your first charge.") %}{% endcomponent %}</div>
-    {% endif %}
-{% endcomponent %}

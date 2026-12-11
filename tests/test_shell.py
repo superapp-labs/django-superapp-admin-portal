@@ -44,7 +44,9 @@ class CreateMenuTests(TestCase):
     def test_a_superuser_may_create_a_group(self):
         entries = self._entries(_user("root", is_staff=True, is_superuser=True))
         add = reverse("search_test:auth_group_add")
-        self.assertEqual(entries, [{"title": "New group", "link": add, "description": "Groups"}])
+        self.assertEqual(
+            entries, [{"title": "New group", "link": add, "key": "g", "container": "drawer", "description": ""}]
+        )
 
     def test_without_the_add_permission_nothing(self):
         self.assertEqual(self._entries(_user("viewer", "view_group", is_staff=True)), [])
@@ -133,7 +135,7 @@ class ShellPageTests(TestCase):
         body = self._body()
         self.assertIn('class="el-search"', body)
         self.assertIn('aria-keyshortcuts="Meta+K Control+K /"', body)
-        self.assertIn('class="el-keys-wrap"', body)  # the shortcuts dialog ("?")
+        self.assertIn('<div id="ui-keys" hidden', body)  # the keys' map ("?" opens the shortcuts drawer)
         self.assertIn('id="ui-skel-table"', body)
 
     def test_a_boosted_page_change_leaves_the_shell_out(self):

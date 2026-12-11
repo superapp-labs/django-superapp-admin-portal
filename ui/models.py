@@ -1,13 +1,15 @@
 """What the admin theme remembers per person (README.md "Your preferences", "Columns").
 
-UserPreference   one row per person: theme, table density, motion and language; blank = not chosen (the browser's
-                 or the project's default applies). Saved by the account menu (ui/preferences.py).
+UserPreference   one row per person: theme, table density, motion, language and keyboard shortcuts; blank = not
+                 chosen (the browser's or the project's default applies). Saved by the account menu, Settings and the
+                 shortcuts drawer (ui/preferences.py).
 ColumnChoice     one person's table settings of one admin list (ui/columns.py): the columns they hid, the order they
                  put them in, wrapped cells; one row per person and list.
 SavedView        a list's view a person saved ("+ Save as": its search and filters as a query string), shown as a tab
                  (ui/list_views.py); their own only, in the order they dragged them to.
 ExchangeUpload   an import's file between its preview and Confirm (ui/upload_store.py), removed by Confirm or once
                  it expired.
+DashboardLayout  the widgets one person keeps on one dashboard, in their order (ui/dashboard/).
 """
 
 from __future__ import annotations
@@ -44,6 +46,11 @@ class Motion(models.TextChoices):
     REDUCED = "reduced", _("Reduced")
 
 
+class Shortcuts(models.TextChoices):
+    ON = "on", _("On")
+    OFF = "off", _("Off")
+
+
 class UserPreference(models.Model):
     """One person's own settings: they save at once and follow the person to every browser. The language also
     decides the admin's language (LanguagePreferenceMiddleware)."""
@@ -64,6 +71,8 @@ class UserPreference(models.Model):
         validators=[validate_language],
         help_text=_("Empty: the browser's language."),
     )
+    # The single-key shortcuts (g then p, c then i, N, [, /); blank = on. "?" and ⌘K always work.
+    shortcuts = models.CharField(_("keyboard shortcuts"), max_length=3, choices=Shortcuts.choices, blank=True)
     updated_at = models.DateTimeField(_("last changed"), auto_now=True)
 
     class Meta:
@@ -141,3 +150,26 @@ class ExchangeUpload(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class DashboardLayout(models.Model):
+    """The widgets one person keeps on one dashboard (ui/dashboard/), in their order: a list of widget slugs. No row:
+    the dashboard's default widgets."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name=_("user")
+    )
+    # The dashboard, e.g. "home" (DashboardPage.dashboard, register_widget(page=...)).
+    page = models.CharField(_("dashboard"), max_length=100)
+    layout = models.JSONField(_("widgets"), default=list, blank=True)
+    updated_at = models.DateTimeField(_("last changed"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("dashboard layout")
+        verbose_name_plural = _("dashboard layouts")
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["user", "page"], name="admin_portal_dashboard_once"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} {self.page}"

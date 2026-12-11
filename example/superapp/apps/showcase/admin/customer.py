@@ -41,6 +41,7 @@ def recent_q() -> Q:
 
 @admin.register(Customer, site=superapp_admin_site)
 class CustomerAdmin(SuperAppModelAdmin):
+    ui_create_description = _("Someone you charge or bill")  # the Create menu's line
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
     list_display = (
         "name",

@@ -193,8 +193,12 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   and closing animates the width (240 ms) without reflowing the page twice.
 - **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it. Search: 360 px, 36 px tall,
   `--bg-sub`, radius 8, no border, icon at 12 px, `⌘K` hint; it opens the palette. Right: help, notifications,
-  settings as 32 px icon buttons (20 px icons), then the **create button**: a 28 px accent circle with "+" opening
-  the "Create" menu (New customer, New invoice, …, each with its shortcut).
+  settings as 32 px icon buttons (20 px icons; the gear in the accent on every settings page), then the **create
+  button**: a 28 px accent circle with "+" opening the "Create" menu (New customer, New invoice, …, each with a
+  one-line description and its chord, `c c`, `c i`).
+- **Keys**: `?` opens the keyboard shortcuts drawer (385 px, from the right): an "Enable keyboard shortcuts" switch
+  kept per person, then Application, Navigation (`g` then a key: generated from the sidebar), Create (`c` then a key)
+  and In search; each row the action on the left, its keys on the right as kbd chips with "then" between.
 - **Phone** (< 900 px): the sidebar becomes a drawer from the left over a scrim (hamburger in the top bar); search
   becomes an icon; the create button stays.
 
@@ -209,10 +213,12 @@ item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `f
 | Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
 | Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; `.el-side-anim` only while toggling (240 ms); labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
-| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's width), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`admin:settings`), then the create button |
-| Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop`: "New <model>" for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), the page's own create action marked with `N`, "Search all" opens the palette |
+| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's width), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
+| Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
 | Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: 14 500, active 600 with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
-| Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), `?` the shortcuts dialog (`.el-keys`); never while typing in a field or under a dialog |
+| Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
+| Search palette | `template_overrides/unfold/helpers/command.html`, `command_results.html`, `templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
+| Favicon | `ui/favicon.py`, `SuperAppAdminSite.each_context` | without `SITE_FAVICONS`: `admin:ui_favicon`, the switcher's mark as an SVG (`SITE_SYMBOL` stroked in `--on-primary` on a radius 7 tile in `--primary`), cached a day |
 | Page change | `templates/ui/shell/skeletons.html`, `motion.js` | a boosted link's page answers within 120 ms, or the content shows the skeleton of that kind of page (`data-skeleton` = `table`, `detail` or `overview`, the sidebar's from `ui_skeleton_for`; else `page`), then a 120 ms fade (view transition `page`) |
 | Sign-in, errors | `templates/admin_portal/layouts/auth.html`, `login.html`, `errors/base.html` | `.el-auth-wrap`, `.el-auth-col`, `.el-auth-brand`, `.el-auth-card` (on `--bg-sub`), `.el-auth-title` (`--title-*`), labels above `.el-input.el-input-lg`, `.el-auth-submit` (full width); the card is the page under 640 px |
 
@@ -225,6 +231,20 @@ title + one primary action → optional banner (setup, an incident) → KPI stri
 Last 7 days ▾", "Daily ▾", "Compare | Previous period ▾") → modules in an offset frame (`--offset`, radius 8,
 8 px gap, white cards radius 8, padding 16) → a right rail (≈ 30 %) of supporting modules (balance, payouts,
 recommendations on `--bg-sub`).
+Built as a **dashboard** (`ui/dashboard/`, `templates/ui/dashboard/`, `frontend/{css,js}/components/dashboard.*`):
+"Your overview" 16/24 700, a toolbar that sticks under the top bar (`.el-dash-bar`: the shared date range control,
+the interval and Compare chips, then "+ Add" and "Edit" small buttons on the right), then the person's widgets in a
+6-column grid (`.el-dash-grid`, each cell `.el-span-2` or `.el-span-3`, 8 px gaps; 2 columns when the well is under
+760 px, 1 under 520: container queries) in an offset well (`.el-dash-well`, `--offset`, radius 12, padding 8).
+**Edit** → **Done**: the cards lift (`--sh-1`), each gets a 28 px × top right and becomes one sortable handle (`aria-roledescription="sortable"`): drag
+it (it follows the pointer with `--sh-3` and a slight tilt, a dashed `--bg-sub2` place shows where it lands, the
+others slide 160 ms), or Space, the arrows, Space (Esc puts it back), each step read out. Every change is kept at once,
+so Done only leaves edit mode. **+ Add** opens "Add charts" in the large container dialog (944 px; a sheet on a
+phone): a grey (`--offset`) body of live preview cards, three a row (280 px tall, `.el-dcat-card`), grouped by app
+under 14/20 600 headings, each with a 22 px tick top right (⊕ outlined; ✓ accent filled with a 2 px accent ring on
+the card); Cancel / Apply, the leave guard while ticks changed. An empty dashboard: a dashed well with "No charts on
+your overview." / "Add the numbers you check most." / [Add charts]. The showcase's Overview puts its Today strip and
+balance rail above it.
 
 **List** (Stripe's current list): title + header actions (export and import as 30 px icon buttons, "…", then the
 create button with its `N` hint) → optional dismissible promo/notice → saved views as tabs ("All", the list's own,
@@ -344,7 +364,8 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Skeleton** | `--skeleton` blocks with radius 4 (text: 12 px tall, rounded) shaped like the real layout; the shimmer moves over all of them together. |
 | **Spinner** [Spinner] | small 12 (cells, buttons), medium 20 (a section), large 32 (a page); appears only after 200-300 ms. |
 | **Avatar** | initials on `--brand-bg`, 24 / 32 px, radius full (people) or 6 (accounts). |
-| **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. |
+| **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. A chord: its keys side by side ("c" "i"), or "g then h" in a list. |
+| **Widget card** | a dashboard's card (`.el-wcard` on `.el-mcard`: white, radius 8, padding 16): title 14 600 with an (i) tooltip, the body (a metric card's value and chart, a chart, or rows: `.el-wlist`, 40 px rows), foot "Updated 11:05" caption + "More details" / "View all" link. Loading: the skeleton of its kind (metric, chart, list) at its final size; no data: a dashed "No data" pill centred in the body. |
 | **Toast** (§13) | dark, bottom centre. |
 | **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer), over a light scrim; header 20/28 700 with a divider, body scrolls, sticky footer: actions right, Cancel left of the primary, `⌘↵` presses the primary. Focus moves in (the first error, else the first field), stays in (Tab goes round) and returns to the trigger. Sizes, behaviour and when to use which: §8 Form. The delete confirmation: "Delete customer Jane Diaz?", what goes with it ("This also deletes 3 invoices."), "This can't be undone.", Cancel focused, red "Delete customer"; a record in use of an archivable admin says "Products that are in use can only be archived." and offers Archive. |
 | **Wizard** (status change) | A change with consequences, step by step in the right drawer: 385 px, 730 px on the last step with the summary column (345 px on `--bg-sub`, full height: the record, what it adds "✓ €1,200.00 payment applied", "Status: [Open] to [Paid]", rows "Unpaid balance €0.00"). Header: the eyebrow 12/16 `--text-3` "Change invoice status · Step 2 of 3", the step's title 20/28 700, ×. Choices as radio cards with a line each; a caution (warn banner) above the footer where it can't be undone ("Voiding is permanent."). Footer right: Cancel on the first step, then Back; Next, and Confirm on the last (⌘↵). After Confirm the drawer closes and the record page shows the change and its timeline event; no toast. On a phone the whole screen, the summary under the fields. |
@@ -369,7 +390,8 @@ Where each one is (the gallery shows them with their arguments):
 | Empty state | `ui/components/empty_state.html`: `icon`, `title`, `text`, `learn_more`, `action`; `section=1` for the dashed kind. |
 | Spinner | `ui/components/spinner.html` `size="sm\|md\|lg"`; in a button, `aria-busy="true"` or htmx's request turns its icon into one. |
 | Avatar | `ui/components/avatar.html`: `name`, `size=24`, `account=1`. |
-| Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`. |
+| Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`; a chord `<span class="el-chord"><kbd>c</kbd><kbd>i</kbd></span>`. |
+| Widget card | `ui.dashboard.register_widget(...)` (README.md "Dashboards"); drawn by `templates/ui/dashboard/widget.html`, skeletons `templates/ui/dashboard/skeletons/{metric,chart,list}.html`, rows `.el-wlist`. |
 | Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
 | Dialog / drawer | A link opens its href in one: `<a href="…" data-ui-drawer>` or `data-ui-dialog` (`data-ui-size="sm\|md\|lg"`; `ui.containers.opens(kind, size)` gives the attributes; a new tab or no JS gets the page). The view answers `X-UI-Container` requests with `{% component "ui/containers/frame.html" with title= summary= eyebrow= size= action= submit= danger= foot= guard= %}` (body as children) and a form post with the form again (422), `saved()` (close + re-render), `created(obj)` (a picker selects it) or `go(url)`. In JS: `openContainer(kind, url, {opener})` (`js/components/containers.js`). Unfold's modal (`#modal-content.el-dialog`) stays for import and export; `ui/components/drawer.html` for a static drawer. |
 | Editor | `ui_editor = "document"` on the admin (README.md "Document editor"): `ui/editor/editor.html`, `form.html`, `lines.html`, `line.html`, `preview_frame.html`, `review_dialog.html`; previews extend `ui/editor/document.html`. |
@@ -535,6 +557,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
   offers no Next; the record's action shows disabled with that reason as its tooltip.
 - **No results** (a search or filters that leave nothing): a quiet grey panel where the content was, "No results",
   what to try, and one way back ("Clear all"); never an empty-state illustration or a create action.
+- **Dashboard widgets** load one by one as fragments: each shows the skeleton of its kind at its final size until its
+  numbers arrive (the first six with the page, the rest as they scroll into view); one with nothing to show keeps its
+  card and title with a dashed "No data" in the body; one the person may not see is never drawn.
 
 ## 14. Notifications
 
@@ -558,7 +583,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
   and the button's label out of band, a toast per new one (at most 3), and `ui-notified`, which swings the bell.
   The poll is not activity (`X-UI-Live`): it never keeps an idle session alive.
 - Opening a row marks it read (a POST that outlives the page, `admin:notifications_read`); a row without a link is
-  a button that marks it read in place. A phone shows the panel as a sheet under the top bar, full width.
+  a button that marks it read in place. A × beside each row (28 px, on hover or focus; always, 40 px, on a touch
+  screen; `.el-notif-item`, `.el-notif-x`) dismisses it: `admin:notifications_dismiss` removes it and draws the panel
+  (with the bell's new state) or the page again. A phone shows the panel as a sheet under the top bar, full width.
 
 ## 15. Settings
 
