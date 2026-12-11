@@ -196,8 +196,8 @@ font or image from another host (`admin_portal.E003`, `offline_assets.py`; links
 
 The account menu at the bottom of the sidebar saves the person's theme (Light, Dark, System) and language on the
 server (`admin_portal.UserPreference`, one row per person; blank means not chosen), so they follow the person to every
-browser. Settings > Personal (`admin:settings_personal`, see "Settings") changes the same values, plus density and
-motion. The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
+browser. Settings > Appearance (`admin:settings_appearance`, see "Settings") changes the same values, plus density
+and motion. The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
 know is refused (400) and nothing is saved.
 
 `LanguagePreferenceMiddleware` makes a signed-in person's saved language win over the browser's. admin_portal's
@@ -643,20 +643,52 @@ The table is `admin_portal.Notification`, with the preferences `admin_portal.Not
 ### Settings
 
 **Settings** (`admin:settings`, `/portal/settings/`, the top bar's gear and Administration > Settings) is an index of
-cards: the person's own settings under "Personal" (open to everyone the admin lets in), then every settings group they
-may see under its heading. A search filters the cards as you type (`?q=` without scripts). Each card opens a page:
+cards: the person's own settings under "Personal settings" (open to everyone the admin lets in), then every settings
+group they may see under its heading. A search filters the cards as you type (`?q=` without scripts); the search
+palette (Cmd/Ctrl+K) also lists each page the person may open under "Go to" ("Settings › Mail"). Each card opens a
+page of its own, with the breadcrumb "Settings" (its ancestors only) above its title:
 
 - **A group's page** (`admin:settings_group`, `/portal/settings/<key>/`; `admin:settings_save` is the same URL under
-  its older name, and `?open=<key>` links go to it): the breadcrumb "Settings", the group's sections (heading and
-  description on the left, fields on the right; `settings_fieldsets` below) and one Save at the bottom with "Saved",
-  "Couldn't save" or "Unsaved changes" beside it.
-- **Personal settings** (`admin:settings_personal`, `/portal/settings/personal/`): the first and last name (the
-  user model's own fields, when it has them; a change is audited as `account.profile_changed`), mode, density,
-  motion and language (the same preferences as the account menu), and per kind of notification: in the app and by
-  email. The sign-in name and the email address are only shown, never changed there: they are how people sign in,
-  so a stolen session must not change them. "Change in account settings" links to the first
-  `UNFOLD["ACCOUNT"]["navigation"]` page (the authentication component's), when there is one. The theme is the
+  its older name, and `?open=<key>` links go to it): a section per fieldset (`settings_fieldsets` below), each a form
+  of its own: its heading, rows with the label on the left, then **Cancel** and **Save**, both disabled until that
+  section changes. Save posts only that section (`_section=<n>`; a POST without it saves every field, as older forms
+  did): its fields are validated alone (a `ModelForm` of that fieldset's fields, the model's `clean()` included),
+  its errors show in that section, and a saved change goes through the change handler, audited, with a toast. With
+  htmx only that section comes back, so the other sections keep what was typed in them. Leaving the page with a
+  changed section asks first ("Leave without saving changes?"). Without the change permission the controls are
+  disabled, each with a tooltip saying why, under "You can view these settings. Ask an administrator to change
+  them."; a POST is refused (403).
+- **Profile** (`admin:settings_profile`, `/portal/settings/personal/profile/`): the first and last name (the user
+  model's own fields, when it has them; saved with the section's Save; a change is audited as
+  `account.profile_changed`). The sign-in name and the email address are only shown, never changed there: they are
+  how people sign in, so a stolen session must not change them. "Change in account settings" links to the first
+  `UNFOLD["ACCOUNT"]["navigation"]` page (the authentication component's), when there is one.
+- **Appearance** (`admin:settings_appearance`, `/portal/settings/personal/appearance/`): mode (Light / Dark / System),
+  density and motion as tiles, and the language; the same preferences as the account menu. The theme is the
   project's (`SUPERAPP_THEME`) and only shown.
+- **Notifications** (`admin:settings_notifications`, `/portal/settings/personal/notifications/`): per kind of
+  notification, in the app and by email.
+
+Appearance and Notifications apply each choice at once: htmx posts that one value to
+`admin:settings_appearance_apply` / `admin:settings_notifications_apply` (POST only, exactly one field, validated by
+the same form), the page takes it before the answer, and a toast says "Saved", or "Couldn't save" and the choice goes
+back. Without scripts these pages show a Save that posts every value. `admin:settings_personal`
+(`/portal/settings/personal/`, the older one-page address) goes to Profile.
+
+A page of your own with a form to guard against leaving unsaved: mark the form and include the dialog once.
+
+```html
+<form method="post" data-dirty-guard x-data="elDirtyForm" ...>
+    ...
+    <button type="reset" class="el-btn" data-dirty-cancel>{% translate "Cancel" %}</button>
+    <button type="submit" class="el-btn el-btn-primary" data-dirty-save>{% translate "Save" %}</button>
+</form>
+{% include "ui/components/leave_guard.html" %}
+```
+
+The buttons are enabled only while the form has changes; Cancel puts the starting values back; a link, the sidebar,
+Back or another form that loads a page asks first, and a reload or closing the tab gets the browser's own question
+(DESIGN_SYSTEM.md §9 "Dirty form" has the details, and `confirmLeave()` for a component's own close button).
 
 #### Settings groups
 
@@ -708,10 +740,12 @@ BillingSettings.load().payment_days
   The sidebar item is shown to staff users who may see at least one group.
 - **Audited.** Every saved change writes an audit entry `settings.changed` (Audit trail > Changes) with the changed
   fields' labels, and the old and new values of `audit_values`; a secret's value never.
-- **The form** is made from the fields of `settings_fieldsets` (else `settings_fields`, else every field) with the
-  admin's widgets (yes/no fields as checkboxes: they apply with Save) and the model's own checks (`clean()`,
-  validators). `settings_form` takes a `ModelForm` of your own (subclass `settings_groups.forms.SettingsGroupForm` to
-  keep the secret fields' handling). `state()` returns a word shown next to the title (e.g. "On"), `is_shown()` hides
+- **The forms**: one per section, made from that fieldset's fields (without `settings_fieldsets`, one section with
+  `settings_fields`, else every field) with the admin's widgets (yes/no fields as checkboxes: they apply with the
+  section's Save) and the model's own checks (`clean()`, validators: the model's `clean()` sees the whole row, the
+  section's new values and the others as saved). `settings_form` takes a `ModelForm` of your own (subclass
+  `settings_groups.forms.SettingsGroupForm` to keep the secret fields' handling); it is made per section too, so a
+  check across fields belongs in the model's `clean()`, or its fields in one fieldset. `state()` returns a word shown next to the title (e.g. "On"), `is_shown()` hides
   a group, `applied(request)` runs after a change was saved. A group can't be called `personal`, the personal page's
   address.
 
