@@ -1,19 +1,13 @@
-{% load i18n ui %}{% comment %}The list's pager: "1–50 of 312", pages, rows per page.{% endcomment %}
-{% if cl.result_count > 25 %}
-    {% with range=cl.ui_range pages=cl.ui_pages %}
-        <nav class="el-pager" aria-label="{% trans 'Pages' %}">
-            <span class="el-hint el-num">{% blocktrans with start=range.0 end=range.1 total=cl.result_count %}{{ start }}–{{ end }} of {{ total }}{% endblocktrans %}</span>
-            <span class="el-grow"></span>
-            {% if pages %}
-                {% if cl.page_num > 1 %}<a class="el-btn el-btn-ghost el-btn-sm el-btn-icon" href="{% querystring p=cl.page_num|add:-1 look=None %}" hx-get="{% querystring p=cl.page_num|add:-1 look=None %}" title="{% trans 'Previous page' %}" aria-label="{% trans 'Previous page' %}">{% icon "back" size=14 stroke=2 %}</a>{% endif %}
-                {% for n in pages %}
-                    {% if n == cl.paginator.ELLIPSIS %}<span class="el-pager-gap">…</span>{% else %}<a class="el-pager-n el-num" href="{% querystring p=n look=None %}" hx-get="{% querystring p=n look=None %}"{% if n == cl.page_num %} aria-current="page"{% endif %}>{{ n }}</a>{% endif %}
-                {% endfor %}
-                {% if cl.page_num < cl.paginator.num_pages %}<a class="el-btn el-btn-ghost el-btn-sm el-btn-icon" href="{% querystring p=cl.page_num|add:1 look=None %}" hx-get="{% querystring p=cl.page_num|add:1 look=None %}" title="{% trans 'Next page' %}" aria-label="{% trans 'Next page' %}">{% icon "arrow" size=14 stroke=2 %}</a>{% endif %}
-            {% endif %}
-            <span class="el-pager-per"><span class="el-hint">{% trans "Rows per page" %}</span>
-                <span class="el-seg el-seg-mono">{% for per in ui_per_choices %}<a class="el-seg-opt" href="{{ per.href }}" hx-get="{{ per.href }}"{% if per.current %} aria-current="true"{% endif %}>{{ per.n }}</a>{% endfor %}</span>
-            </span>
-        </nav>
-    {% endwith %}
-{% endif %}
+{% load i18n ui %}{% comment %}
+The list's pagination (themes/stripe/DESIGN_SYSTEM.md §10): "Viewing 1–20 of 844 results" on the left, Previous and
+Next (small secondary buttons, disabled at the ends) on the right; no page numbers. Django's paginator, the
+admin's list_per_page (rows per page: "Edit columns"). Context: cl.
+{% endcomment %}{% with pager=cl.ui_pager %}{% if pager.total %}
+<nav class="el-dt-pager" aria-label="{% trans 'Pages' %}">
+    <p class="el-dt-viewing el-num">{% with start=pager.start|floatformat:"g" end=pager.end|floatformat:"g" total=pager.total|floatformat:"g" %}{% blocktrans count counter=pager.total %}Viewing <b>{{ start }}–{{ end }}</b> of <b>{{ total }}</b> result{% plural %}Viewing <b>{{ start }}–{{ end }}</b> of <b>{{ total }}</b> results{% endblocktrans %}{% endwith %}</p>
+    <div class="el-dt-pages">
+        {% if pager.previous %}<a class="el-btn el-btn-sm" href="{{ pager.previous }}" hx-get="{{ pager.previous }}" rel="prev">{% trans "Previous" %}</a>{% else %}<button type="button" class="el-btn el-btn-sm" disabled>{% trans "Previous" %}</button>{% endif %}
+        {% if pager.next %}<a class="el-btn el-btn-sm" href="{{ pager.next }}" hx-get="{{ pager.next }}" rel="next">{% trans "Next" %}</a>{% else %}<button type="button" class="el-btn el-btn-sm" disabled>{% trans "Next" %}</button>{% endif %}
+    </div>
+</nav>
+{% endif %}{% endwith %}
