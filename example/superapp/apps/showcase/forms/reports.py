@@ -9,8 +9,9 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from superapp.apps.admin_portal.ui.dashboard import periods
+
 from .. import inputs
-from ..services import periods
 
 GROUPS = [(periods.DAY, _("Daily")), (periods.WEEK, _("Weekly")), (periods.MONTH, _("Monthly"))]
 DEFAULT_DAYS = 30

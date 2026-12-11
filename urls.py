@@ -24,11 +24,14 @@ def extend_superapp_admin_urlpatterns(main_admin_urlpatterns):
     from .notifications.urls import admin_urlpatterns as notifications_urlpatterns
     from .settings_groups.urls import admin_urlpatterns as settings_groups_urlpatterns
     from .sites import superapp_admin_site
+    from .ui.dashboard.urls import admin_urlpatterns as dashboard_urlpatterns
 
     main_admin_urlpatterns += [
         *settings_groups_urlpatterns(superapp_admin_site),
         # The bell, its panel and the Notifications page (README.md "Notifications").
         *notifications_urlpatterns(superapp_admin_site),
+        # Dashboards' widgets, their catalogue and each person's arrangement (README.md "Dashboards").
+        *dashboard_urlpatterns(superapp_admin_site),
     ]
     # The admin theme's component gallery (README.md "Component gallery") and the account menu's theme and language
     # (README.md "Your preferences"): a POST, signed in.

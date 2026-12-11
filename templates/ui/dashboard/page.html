@@ -1,0 +1,4 @@
+{% extends "ui/layouts/page.html" %}{% comment %}
+A DashboardPage (ui/dashboard/views.py) with nothing but its dashboard. A page with more (a "Today" strip) uses its
+own template and includes ui/dashboard/overview.html where the dashboard goes.
+{% endcomment %}{% block page %}{% include "ui/dashboard/overview.html" %}{% endblock %}

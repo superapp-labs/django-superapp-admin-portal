@@ -1,6 +1,7 @@
 {% load i18n ui %}{% comment %}
-A filter chip of the overview ("Date range | Last 7 days ▾"): the chip opens a menu of its options, each a link to
-the overview with that option (OverviewFilterForm.chips). Argument: chip ({name, label, value, options}).
+A chip of a dashboard's toolbar ("Date range | Last 7 days ▾"; ui/dashboard/overview.html): it opens a menu of its
+options, each a link to the page with that option (ui/dashboard/filters.py DashboardFilters.chips). Argument: chip
+({name, label, value, options}).
 {% endcomment %}<div class="el-menu" x-data="elMenu">
     <span class="el-chip">
         <button type="button" class="el-chip-main" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()">

@@ -33,6 +33,7 @@ import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
 import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
 import { propertyList } from "./components/property_list.js";
+import { dashboard } from "./components/dashboard.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
 initBoot();
@@ -86,5 +87,6 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elDirtyForm", dirtyForm);
   Alpine.data("elChart", chart);
   Alpine.data("elGalleryNav", galleryNav);
+  Alpine.data("elDashboard", dashboard);
   registerInputs(Alpine);
 });

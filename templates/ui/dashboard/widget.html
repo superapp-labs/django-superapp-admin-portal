@@ -1,0 +1,17 @@
+{% load i18n ui %}{% comment %}
+One widget's card (ui/dashboard/views.py WidgetView; DESIGN_SYSTEM.md §12 "Metric card"): a metric widget's
+MetricCard is the whole card; a chart or a list gets this frame: the title with its (i), the chart or the widget's
+template, "Updated 11:05" and "More details" / "View all". Nothing to show: the dashed "No data" box.
+Context: widget, data, chart, empty, link, updated, query.
+{% endcomment %}{% if widget.kind == "metric" and chart and not widget.template %}{{ chart }}{% else %}<article class="el-mcard el-wcard" aria-labelledby="ui-w-{{ widget.slug }}">
+    <header class="el-mcard-head">
+        <h3 id="ui-w-{{ widget.slug }}" class="el-mcard-title">{{ widget.title }}</h3>
+        {% if widget.info %}<span class="el-mcard-info" tabindex="0" role="img" aria-label="{{ widget.info }}" data-tip="{{ widget.info }}">{% icon "info" size=14 %}</span>{% endif %}
+    </header>
+    <div class="el-wcard-body">
+        {% if empty %}<div class="el-wcard-empty"><span class="el-wcard-pill">{% trans "No data" %}</span></div>
+        {% elif widget.template %}{% include widget.template %}
+        {% else %}{{ chart }}{% endif %}
+    </div>
+    <footer class="el-mcard-foot"><span>{% blocktrans with time=updated|date:"TIME_FORMAT" %}Updated {{ time }}{% endblocktrans %}</span>{% if link %}<a class="el-link el-mcard-more" href="{{ link }}">{{ widget.link_text }}</a>{% endif %}</footer>
+</article>{% endif %}

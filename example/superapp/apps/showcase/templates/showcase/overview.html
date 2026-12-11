@@ -1,77 +1,27 @@
 {% extends "ui/layouts/page.html" %}
 {% load i18n ui unfold %}
 {% comment %}
-The overview (views/overview.py, DESIGN_SYSTEM.md §8 Overview): Today, then "Your overview" with its filter chips
-and the metric cards in an offset frame, the period's charts and the latest payments; the right rail has the balance,
-payouts, recommendations and the setup guide. Every module is a fragment that loads after the page with a skeleton
-of its size (includes/slot.html): "load" above the fold, "revealed" below.
+The overview (views/overview.py, DESIGN_SYSTEM.md §8 Overview): "Today" (today's gross volume against yesterday, and
+beside it the balance and one recommendation at a time: dismissing it brings the next), then "Your overview": the person's dashboard of widgets
+(ui/dashboard/overview.html: the toolbar's date range, interval and comparison, "+ Add", "Edit"). Every module and
+widget is a fragment that loads after the page with a skeleton of its size (includes/slot.html, ui/dashboard/grid.html).
+The setup steps are the floating setup guide (setup_guide in the context).
 {% endcomment %}
 {% block page %}
-<div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
-    <div class="el-stack-lg lg:col-span-2">
-        {% if today %}{% include "showcase/includes/slot.html" with slot=today %}{% endif %}
-
-        <section class="el-stack" aria-labelledby="ov-overview">
-            <div class="el-sec-head"><h2 id="ov-overview" class="el-sec-title">{% trans "Your overview" %}</h2></div>
-            <div class="el-filter-row" role="group" aria-label="{% trans 'Filters' %}">
-                {% for chip in chips %}{% include "showcase/includes/filter_chip.html" with chip=chip %}{% endfor %}
-                <noscript>
-                    <form method="get" class="el-row">
-                        {% for field in filter_form %}<label class="el-row">{{ field.label }} {{ field }}</label>{% endfor %}
-                        <button type="submit" class="el-btn el-btn-sm">{% trans "Apply filters" %}</button>
-                    </form>
-                </noscript>
-            </div>
-            {% if metrics %}
-                <div class="bg-offset rounded-card p-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-                    {% for slot in metrics %}{% if forloop.counter0 < 4 %}{% include "showcase/includes/slot.html" with slot=slot trigger="load" %}{% else %}{% include "showcase/includes/slot.html" with slot=slot trigger="revealed" %}{% endif %}{% endfor %}
-                </div>
+<div class="el-stack-lg">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div class="min-w-0 lg:col-span-2">{% if today %}{% include "showcase/includes/slot.html" with slot=today %}{% endif %}</div>
+        <aside class="el-stack min-w-0" aria-label="{% trans 'Balance and recommendations' %}">
+            {% if balance %}{% include "showcase/includes/slot.html" with slot=balance %}{% endif %}
+            {% if recommendations %}
+                <section class="el-stack-sm" aria-labelledby="ov-recommendations">
+                    <h2 id="ov-recommendations" class="el-sec-title">{% trans "Recommendations" %}</h2>
+                    {% include "showcase/includes/recommendation.html" with recommendation=recommendations.0 %}
+                </section>
             {% endif %}
-            <div class="bg-offset rounded-card p-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-                {% if methods %}<div class="md:col-span-2">{% include "showcase/includes/slot.html" with slot=methods trigger="revealed" %}</div>{% endif %}
-                {% if method_share %}{% include "showcase/includes/slot.html" with slot=method_share trigger="revealed" %}{% endif %}
-                {% if subscriptions %}{% include "showcase/includes/slot.html" with slot=subscriptions trigger="revealed" %}{% endif %}
-            </div>
-        </section>
-
-        {% if recent %}{% include "showcase/includes/slot.html" with slot=recent trigger="revealed" %}{% endif %}
+        </aside>
     </div>
 
-    <aside class="el-stack" aria-label="{% trans 'Balance, payouts and recommendations' %}">
-        {% if balance %}{% include "showcase/includes/slot.html" with slot=balance %}{% endif %}
-        {% if payouts %}{% include "showcase/includes/slot.html" with slot=payouts %}{% endif %}
-
-        {% if recommendations %}
-            <section class="el-stack-sm" aria-labelledby="ov-recommendations">
-                <h2 id="ov-recommendations" class="el-sec-title">{% trans "Recommendations" %}</h2>
-                {% for recommendation in recommendations %}
-                    <article class="el-card el-card-pad el-stack-sm bg-bg-sub" id="rec-{{ recommendation.key }}">
-                        <div class="el-row">
-                            <h3 class="el-strong">{{ recommendation.title }}</h3>
-                            <span class="el-grow"></span>
-                            <form method="post" action="{% url 'admin:showcase_dismiss_recommendation' %}" hx-post="{% url 'admin:showcase_dismiss_recommendation' %}" hx-target="#rec-{{ recommendation.key }}" hx-swap="outerHTML" hx-select="unset">
-                                {% csrf_token %}<input type="hidden" name="recommendation" value="{{ recommendation.key }}">
-                                <button type="submit" class="el-btn el-btn-sm el-btn-ghost el-btn-icon" aria-label="{% blocktrans with title=recommendation.title %}Dismiss “{{ title }}”{% endblocktrans %}" title="{% trans 'Dismiss' %}">{% icon "x" size=14 stroke=2 %}</button>
-                            </form>
-                        </div>
-                        <p class="el-muted">{{ recommendation.text }}</p>
-                        <a class="el-link" href="{{ recommendation.href }}">{{ recommendation.link_label }}</a>
-                    </article>
-                {% endfor %}
-            </section>
-        {% endif %}
-
-        <section class="el-card el-card-pad el-stack-sm" aria-labelledby="ov-setup">
-            <h2 id="ov-setup" class="el-sec-title">{% trans "Setup guide" %}</h2>
-            <ol class="el-stack-sm">
-                {% for step in setup_steps %}
-                    <li class="el-row">
-                        {% if step.done %}<span class="text-ok-fg">{% icon "check" size=16 stroke=2.2 label=_("Done") %}</span><span class="el-muted">{{ step.title }}</span>
-                        {% else %}<span class="el-muted">{% icon "clock" size=16 label=_("To do") %}</span><a class="el-link" href="{{ step.href }}">{{ step.title }}</a>{% endif %}
-                    </li>
-                {% endfor %}
-            </ol>
-        </section>
-    </aside>
+    {% include "ui/dashboard/overview.html" %}
 </div>
 {% endblock %}

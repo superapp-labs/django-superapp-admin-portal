@@ -1,5 +1,10 @@
-"""The overview's time window: a date range, its buckets (hours, days, weeks or months) and the period it is compared
-with, all in the current time zone."""
+"""A dashboard's time window (the toolbar's Date range, interval and Compare: filters.py): a date range, its buckets
+(hours, days, weeks or months) and the period it is compared with, all in the current time zone. A widget gets it as
+``query.window`` and counts per bucket with it:
+
+    rows = Payment.objects.filter(window.created_q()).annotate(bucket=Trunc("created", window.interval))
+    points = [(bucket, totals.get(bucket, 0)) for bucket in window.buckets()]
+"""
 
 from __future__ import annotations
 
@@ -121,6 +126,21 @@ def window_for(range_key: str, interval: str, compare: str, now: datetime | None
     start = local_midnight(starts.get(range_key, starts[LAST_7_DAYS]))
     if compare == PREVIOUS_PERIOD:
         length = tomorrow - start  # whole days: today compares with yesterday up to the same hour
+        return Window(start, end, interval, start - length, end - length)
+    if compare == PREVIOUS_YEAR:
+        return Window(start, end, interval, shift_year(start), shift_year(end))
+    return Window(start, end, interval)
+
+
+def window_between(first: date, last: date, interval: str, compare: str, now: datetime | None = None) -> Window:
+    """The window of the days ``first`` to ``last`` (both included: the date range control's Start and End), bucketed
+    by ``interval``; an hourly window that ends today stops at the current hour (the chart ends at "now")."""
+    now = timezone.localtime(now or timezone.now())
+    start = local_midnight(first)
+    after = local_midnight(last + timedelta(days=1))
+    end = bucket_start(now, HOUR) + timedelta(hours=1) if interval == HOUR and last == now.date() else after
+    if compare == PREVIOUS_PERIOD:
+        length = after - start  # whole days: today compares with yesterday up to the same hour
         return Window(start, end, interval, start - length, end - length)
     if compare == PREVIOUS_YEAR:
         return Window(start, end, interval, shift_year(start), shift_year(end))

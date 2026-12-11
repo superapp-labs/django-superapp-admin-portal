@@ -1,0 +1,7 @@
+{% load i18n showcase %}{% comment %}
+"Top customers by spend" (widgets.py): who paid the most in the period, each a link to the customer. Context: data
+(services/dashboard.py Spender list).
+{% endcomment %}<ul class="el-wlist">{% for spender in data %}<li>
+    <span class="el-wlist-main"><a href="{% url 'admin:showcase_customer_change' spender.pk %}">{{ spender.name|default:spender.email }}</a>{% if spender.name %}<span class="el-wlist-sub">{{ spender.email }}</span>{% endif %}</span>
+    <span class="el-wlist-end">{{ spender.total|money:spender.currency }}</span>
+</li>{% endfor %}</ul>

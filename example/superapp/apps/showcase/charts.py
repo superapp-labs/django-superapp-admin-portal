@@ -21,8 +21,8 @@ from superapp.apps.admin_portal.components.charts import (
     MetricCard,
     Series,
 )
+from superapp.apps.admin_portal.ui.dashboard import periods
 
-from .services import periods
 from .services.dashboard import Metric, Share, Stacked, Today
 
 PALETTE = COLORS[:6]

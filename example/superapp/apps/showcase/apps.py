@@ -14,6 +14,9 @@ class ShowcaseConfig(AppConfig):
         from superapp.apps.admin_portal.audit import register_action_labels
 
         from . import signals  # noqa: F401  (cache invalidation on every save)
+        from . import widgets
+
+        widgets.register()  # the overview's dashboard widgets
 
         register_action_labels(
             {

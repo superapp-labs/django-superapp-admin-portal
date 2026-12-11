@@ -9,10 +9,11 @@ from decimal import Decimal
 from django.db.models import Count, Q
 from django.db.models.functions import Trunc
 
+from superapp.apps.admin_portal.ui.dashboard.periods import Window, local_midnight
+
 from ..models import Payment
 from ..models.payment import NET
 from .dashboard import _sum
-from .periods import Window, local_midnight
 
 
 @dataclass(frozen=True)

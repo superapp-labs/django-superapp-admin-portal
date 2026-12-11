@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -15,9 +15,13 @@ from django.db.models.functions import Coalesce, Trunc
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from superapp.apps.admin_portal.ui.dashboard.periods import HOUR, Window, bucket_start, local_midnight, next_bucket
+
 from ..models import (
     Customer,
     Interval,
+    Invoice,
+    InvoiceStatus,
     Payment,
     PaymentMethod,
     PaymentStatus,
@@ -29,7 +33,6 @@ from ..models.money import ZERO
 from ..models.payment import NET
 from ..models.payout import UPCOMING
 from ..models.subscription import EARNING
-from .periods import HOUR, Window, bucket_start, local_midnight, next_bucket
 
 type Number = Decimal | int
 type Points = list[tuple[datetime, Number]]
@@ -37,6 +40,15 @@ type Points = list[tuple[datetime, Number]]
 MONEY = DecimalField(max_digits=14, decimal_places=2)
 SETTLING_DAYS = 2  # a payment reaches the available balance after this many days
 RECENT_PAYMENTS = 6
+TOP_CUSTOMERS = 5
+# Outstanding invoices by how late they are: (label, fewest days overdue, most), None for no bound.
+AGING = (
+    ("not_due", _("Not yet due"), None, 0),
+    ("1_30", _("1–30 days overdue"), 1, 30),
+    ("31_60", _("31–60 days overdue"), 31, 60),
+    ("61_90", _("61–90 days overdue"), 61, 90),
+    ("91", _("Over 90 days overdue"), 91, None),
+)
 
 
 def _sum(expression: Any, **filters: Any) -> Coalesce:
@@ -392,3 +404,69 @@ def subscription_statuses(currency: str) -> Share:
 def recent_payments(currency: str, shown: int = RECENT_PAYMENTS) -> list[Payment]:
     """The latest payments with their customers (one query)."""
     return list(Payment.objects.select_related("customer").order_by("-created")[:shown])
+
+
+@dataclass(frozen=True)
+class Spender:
+    """A customer and what they paid in the window."""
+
+    pk: int
+    name: str
+    email: str
+    total: Decimal
+    currency: str
+
+
+def top_customers(window: Window, currency: str, shown: int = TOP_CUSTOMERS) -> list[Spender]:
+    """The customers who paid the most in the window (one query)."""
+    rows = (
+        _payments(currency)
+        .captured()
+        .filter(created__gte=window.start, created__lt=window.end)
+        .values("customer_id", "customer__name", "customer__email")
+        .annotate(total=_sum("amount"))
+        .order_by("-total", "customer_id")[:shown]
+    )
+    return [
+        Spender(row["customer_id"], row["customer__name"], row["customer__email"], row["total"], currency)
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class Aging:
+    """Open invoices by how late they are: (key, label, total, count) per bucket."""
+
+    currency: str
+    buckets: list[tuple[str, Any, Decimal, int]]
+
+    @property
+    def total(self) -> Decimal:
+        return sum((total for _key, _label, total, _n in self.buckets), start=ZERO)
+
+    @property
+    def count(self) -> int:
+        return sum(n for _key, _label, _total, n in self.buckets)
+
+
+def _overdue(today: date, fewest: int | None, most: int | None) -> Q:
+    """Invoices ``fewest`` to ``most`` days overdue today (None: no bound); not yet due also takes those without a due
+    date."""
+    if fewest is None:
+        return Q(due_date__gte=today) | Q(due_date__isnull=True)
+    q = Q(due_date__lte=today - timedelta(days=fewest))
+    if most is not None:
+        q &= Q(due_date__gte=today - timedelta(days=most))
+    return q
+
+
+def outstanding_invoices(currency: str, today: date | None = None) -> Aging:
+    """Open invoices in the currency by days overdue today (one query: a sum and a count per bucket)."""
+    today = today or timezone.localdate()
+    aggregates: dict[str, Any] = {}
+    for key, _label, fewest, most in AGING:
+        q = _overdue(today, fewest, most)
+        aggregates[f"{key}_total"] = Coalesce(Sum("total", filter=q), Value(ZERO), output_field=MONEY)
+        aggregates[f"{key}_n"] = Count("pk", filter=q)
+    found = Invoice.objects.filter(status=InvoiceStatus.OPEN, currency=currency).aggregate(**aggregates)
+    return Aging(currency, [(key, label, found[f"{key}_total"], found[f"{key}_n"]) for key, label, _f, _m in AGING])
