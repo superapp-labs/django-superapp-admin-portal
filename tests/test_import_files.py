@@ -3,20 +3,15 @@ resource or a project's own: a cell that names another record's stored file leav
 django-cleanup never deletes that file. An export imported back keeps each row's file; imports of models without files
 work as before."""
 
-import tempfile
-
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.contrib.contenttypes.models import ContentType
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection, models
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django_cleanup import cache, handlers
 
-from .file_models import Expense, Receipt
+from .file_models import Expense, FileModelsTestCase, Receipt
 
 URLS = "superapp.apps.admin_portal.tests.urls"
 SITES = ("import_files_test", "import_files_resource_test")  # the default resource, then a project's own
@@ -37,38 +32,10 @@ def _import(client, admin, data):
     return client.post(reverse(f"{admin}_process_import"), {name: confirm[name].value() for name in confirm.fields})
 
 
-def _clean_up_files_of(*test_models):
-    """django-cleanup's handlers on these models, as its ready() connects them for a project's models."""
-    for model in test_models:
-        for field in model._meta.concrete_fields:
-            if isinstance(field, models.FileField):
-                cache.add_field_for_model(cache.get_model_name(model), field.name, field)
-    handlers.connect()
-
-
 @override_settings(ROOT_URLCONF=URLS)
-class ImportFileColumnTests(TestCase):
-    @classmethod
-    def setUpClass(cls):
-        # Committed before the class's transaction, as migrate would: the admin log caches the content type's ID.
-        with connection.schema_editor() as editor:
-            editor.create_model(Receipt)
-            editor.create_model(Expense)
-        ContentType.objects.get_for_models(Receipt, Expense)
-        _clean_up_files_of(Receipt, Expense)
-        super().setUpClass()
-
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        ContentType.objects.filter(app_label="admin_portal", model__in=("receipt", "expense")).delete()
-        ContentType.objects.clear_cache()
-        with connection.schema_editor() as editor:
-            editor.delete_model(Expense)
-            editor.delete_model(Receipt)
-
+class ImportFileColumnTests(FileModelsTestCase):
     def setUp(self):
-        self.enterContext(override_settings(MEDIA_ROOT=self.enterContext(tempfile.TemporaryDirectory())))
+        super().setUp()
         self.client.force_login(_superuser("importer"))
         self.receipt = Receipt.objects.create(title="Q3", scan=ContentFile(b"receipt", name="q3.txt"))
 

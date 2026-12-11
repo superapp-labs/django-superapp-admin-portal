@@ -1,10 +1,16 @@
-"""Models with a FileField for test_import_files, and their admins: the component has none of its own. They have no
-migration: the tests create their tables, and connect django-cleanup to them as its ready() does for a project's."""
+"""Models with a FileField, their admins, and FileModelsTestCase, for test_import_files and test_duplicate_files: the
+component has no such model of its own. They have no migration: FileModelsTestCase creates their tables, and connects
+django-cleanup to them as its ready() does for a project's models."""
 
-from django.db import models
+import tempfile
+
+from django.contrib.contenttypes.models import ContentType
+from django.db import connection, models
+from django.test import TestCase, override_settings
+from django_cleanup import cache, handlers
 from import_export import resources
 
-from ..admin import SuperAppModelAdmin
+from ..admin import SuperAppModelAdmin, SuperAppTabularInline
 
 
 class Receipt(models.Model):
@@ -15,10 +21,23 @@ class Receipt(models.Model):
 
 
 class Expense(models.Model):
-    """What the importer imports: a row with a file of its own."""
+    """What the importer imports, and what Duplicate copies: a row with a file of its own, and line items."""
 
     subject = models.CharField(max_length=50)
     attachment = models.FileField(upload_to="expenses/", blank=True)
+
+
+class ExpenseLine(models.Model):
+    """A line item with its own file."""
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="lines")
+    title = models.CharField(max_length=50)
+    quantity = models.DecimalField(max_digits=8, decimal_places=2, default=1)
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    attachment = models.FileField(upload_to="lines/", blank=True)
+
+
+FILE_MODELS = (Receipt, Expense, ExpenseLine)
 
 
 class ExpenseResource(resources.ModelResource):
@@ -35,3 +54,44 @@ class ExpenseAdmin(SuperAppModelAdmin):
 
 class ExpenseWithResourceAdmin(SuperAppModelAdmin):
     resource_classes = [ExpenseResource]
+
+
+class ExpenseLineInline(SuperAppTabularInline):
+    model = ExpenseLine
+    ui_line_fields = ("title", "quantity", "price")
+
+
+class DuplicatedExpenseAdmin(SuperAppModelAdmin):
+    ui_duplicate = True
+    inlines = [ExpenseLineInline]
+
+
+class FileModelsTestCase(TestCase):
+    """These models' tables and content types (made before the class's transaction, as migrate would: the admin log
+    caches a content type's ID), django-cleanup on them, and their files in a temporary MEDIA_ROOT."""
+
+    @classmethod
+    def setUpClass(cls):
+        with connection.schema_editor() as editor:
+            for model in FILE_MODELS:
+                editor.create_model(model)
+        ContentType.objects.get_for_models(*FILE_MODELS)
+        for model in FILE_MODELS:
+            for field in model._meta.concrete_fields:
+                if isinstance(field, models.FileField):
+                    cache.add_field_for_model(cache.get_model_name(model), field.name, field)
+        handlers.connect()
+        super().setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        names = [model._meta.model_name for model in FILE_MODELS]
+        ContentType.objects.filter(app_label="admin_portal", model__in=names).delete()
+        ContentType.objects.clear_cache()
+        with connection.schema_editor() as editor:
+            for model in reversed(FILE_MODELS):
+                editor.delete_model(model)
+
+    def setUp(self):
+        self.enterContext(override_settings(MEDIA_ROOT=self.enterContext(tempfile.TemporaryDirectory())))

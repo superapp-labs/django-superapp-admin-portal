@@ -65,7 +65,7 @@ Options and hooks:
     get_review_title(request, obj)              "Review €1,500.00 invoice for Orbit Labs"
     review_document(request, obj, mode, data)   do it (finalise, send), in one transaction on the record locked and
                                                 read again; a ValidationError is shown in the dialog
-    duplicate_object(request, obj)              the copy (default: the model's fields and the line items)
+    duplicate_object(request, obj)              the copy (default: the model's fields and the line items, no files)
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.admin.utils import flatten_fieldsets, unquote
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.http import HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect, JsonResponse
 from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
@@ -215,10 +215,12 @@ class UIEditorMixin:
         raise NotImplementedError(msg)
 
     def duplicate_object(self, request: HttpRequest, obj: Any) -> Any:
-        """A copy of the record (its editable fields that needn't be unique) and of its line items, saved."""
+        """A copy of the record (its editable fields that needn't be unique) and of its line items, saved. The copy
+        and its lines start without files: a stored name in two rows would be deleted (django-cleanup) as soon as
+        either row's file changes, while the other still names it."""
         copy = self.model(**{
             f.attname: getattr(obj, f.attname) for f in self.opts.concrete_fields
-            if f.editable and not f.primary_key and not f.unique
+            if f.editable and not f.primary_key and not f.unique and not isinstance(f, models.FileField)
         })  # fmt: skip
         copy.save()
         for inline in self._ui_line_inlines(request, obj):
@@ -227,6 +229,7 @@ class UIEditorMixin:
                 row.pk = None
                 row._state.adding = True
                 setattr(row, fk.name, copy)
+                _drop_files(row)
                 row.save()
         return copy
 
@@ -760,6 +763,13 @@ class UIEditorMixin:
             self.log_addition(request, copy, [{"added": {}}])  # type: ignore[attr-defined]
         target = self.editor_url(copy) if self.ui_editor else self.ui_editor_url("change", copy.pk)
         return go(target) if is_htmx(request) else HttpResponseRedirect(target)
+
+
+def _drop_files(row: Any) -> None:
+    """The row's FileFields and ImageFields emptied."""
+    for field in row._meta.concrete_fields:
+        if isinstance(field, models.FileField):
+            setattr(row, field.attname, "")
 
 
 class _Refused(Exception):
