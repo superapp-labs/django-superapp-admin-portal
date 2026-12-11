@@ -12,6 +12,7 @@
   #modal-content.el-dialog:has(> .el-dialog-body) { overflow-y: hidden; }
   #modal-content .el-dialog-head, #modal-content .el-dialog-foot { flex: none; }
   .el-shake { animation: el-shake 400ms var(--ease-ui) both; }
+  .el-shaken { animation: none; }
   @keyframes el-dialog-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
   @keyframes el-dialog-in-centred { from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
   @keyframes el-shake {

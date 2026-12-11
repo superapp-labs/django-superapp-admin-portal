@@ -23,8 +23,15 @@ const ERRORS = '[aria-invalid="true"], .errorlist, .el-err, .el-field-bad';
 
 function shake(box) {
   if (reducedMotion() || box.classList.contains("el-shake")) return;
+  box.classList.remove("el-shaken");
   box.classList.add("el-shake");
-  box.addEventListener("animationend", () => box.classList.remove("el-shake"), { once: true });
+  // el-shaken (no animation) rather than none: dropping the class would replay the dialog's entrance.
+  const done = (event) => {
+    if (event.target !== box) return; // a child's animation
+    box.classList.replace("el-shake", "el-shaken");
+    box.removeEventListener("animationend", done);
+  };
+  box.addEventListener("animationend", done);
 }
 
 export function initDialogFocus() {
@@ -33,10 +40,11 @@ export function initDialogFocus() {
     if (box && box.contains(event.target)) shake(box);
   }, true);
   document.addEventListener("htmx:afterSettle", (event) => {
+    // event.target: what was swapped in (an outerHTML swap leaves detail.target detached).
     const box = document.getElementById("modal-content");
-    const target = event.detail.target;
+    if (box && event.detail.target === box) box.classList.remove("el-shaken"); // a new dialog: its entrance again
     const sent = (event.detail.requestConfig?.verb || "").toLowerCase() === "post";
-    if (box && target && sent && (target === box || box.contains(target)) && box.querySelector(ERRORS)) shake(box);
+    if (box && sent && box.contains(event.target) && box.querySelector(ERRORS)) shake(box);
   });
   // A dialog that took the person to another page (an add dialog's new record,
   // loaded into #main-content) closes: the page is what they see now.
