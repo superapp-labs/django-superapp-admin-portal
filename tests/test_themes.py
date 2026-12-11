@@ -90,3 +90,6 @@ class ThemeOnThePageTests(TestCase):
         self.assertIn(" data-accent ", html)
         self.assertIn("Inter-Regular.woff2", html)
         self.assertIn("--primary:#0072E9;", html)
+
+    def test_apexcharts_never_holds_up_the_first_paint(self):
+        self.assertRegex(self.page(), r'<script src="[^"]*admin_portal/js/apex\.min\.js" defer></script>')

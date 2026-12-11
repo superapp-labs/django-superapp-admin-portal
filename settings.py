@@ -111,7 +111,8 @@ def extend_superapp_settings(main_settings):
         "COMMAND": {"search_callback": "superapp.apps.admin_portal.search.search_callback"},
         # The theme draws the page itself (ui.css in the skeleton): Unfold's shipped stylesheet is not needed.
         "STYLES": [],
-        # ApexCharts for dashboards that draw charts of their own (window.ApexCharts).
+        # ApexCharts for dashboards that draw charts of their own (window.ApexCharts), loaded with defer so it never
+        # holds up the first paint: use it from DOMContentLoaded on (the theme's own charts are SVG: components/charts).
         "SCRIPTS": [lambda request: static("admin_portal/js/apex.min.js")],
     }
     main_settings["UNFOLD"] = merge_unfold_settings(unfold_defaults, main_settings.get("UNFOLD") or {})
