@@ -5,8 +5,10 @@ Requires Python 3.13, Django 6.0 and django-unfold 0.111 (exact versions in `req
 
 ### What you get
 
-Screenshots from a demo project: the API connections, Inventory and Organizations entries are its own apps, and the
-Audit trail sidebar link is added as shown under "Audit trail" below.
+The theme's screenshots (lists, records, drawers, dialogs, the gallery, settings) come from the example project's
+showcase (`example/`, a sample business). The first ones come from another demo project: its API connections,
+Inventory and Organizations entries are its own apps, and the Audit trail sidebar link is added as shown under "Audit
+trail" below.
 
 ![Search palette](docs/screenshots/search-palette.png)
 **Search palette** (Cmd/Ctrl+K): finds sidebar pages, "New …" for the models you may add, and list actions.
@@ -80,7 +82,7 @@ filter sheet and a row menu, read-only record pages, adding and editing in a dra
 confirmations in small dialogs), toasts, and Roboto with inline SVG icons (Lucide's). It is unfold underneath: the
 same `ModelAdmin` options, actions, filters, inlines and widgets work, and nothing has to change in a project's admins.
 
-![Items list](docs/screenshots/theme-list.png)
+![Payments list](docs/screenshots/theme-list.png)
 **Lists**, as Stripe's: saved views as tabs (the person's own ones too: "+ Save as"), one "Filter" button whose
 popover filters by each `list_filter` field and applied filters as pills, instant search, Table settings (columns,
 their order, wrapped cells, rows per page), sortable columns, "Edit" and a "…" menu per row (Open, the admin's row
@@ -1123,7 +1125,7 @@ BillingSettings.load().payment_days
   nothing is sent (tests, harness projects and dev never mail real people; tests use Django's in-memory backend). The
   password is stored as typed: protect the database and its backups like the rest of the project's secrets.
 
-![The groups opened, dark mode](docs/screenshots/settings-groups-dark.png)
+![A settings group's page (Mail), dark mode](docs/screenshots/settings-groups-dark.png)
 
 **Changes that need approval.** The page hands every change to the class named in `SUPERAPP_SETTINGS_CHANGES`
 (default `settings_groups.changes.DirectChanges`, which applies it at once). A project that wants a second person to
