@@ -26,6 +26,8 @@ import { initDiff } from "./components/diff.js";
 import { bell, initNotifications } from "./components/notifications.js";
 import { settingsForm, settingsSearch } from "./components/settings.js";
 import { chart } from "./components/charts/chart.js";
+import { galleryNav } from "./components/gallery.js";
+import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
 import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
 import { propertyList } from "./components/property_list.js";
@@ -49,6 +51,7 @@ initKeepInPlace();
 initStructuredInput();
 initDiff();
 initTableEdges();
+initInputs();
 initNotifications();
 
 document.addEventListener("alpine:init", () => {
@@ -75,4 +78,6 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elSettingsSearch", settingsSearch);
   Alpine.data("elSettingsForm", settingsForm);
   Alpine.data("elChart", chart);
+  Alpine.data("elGalleryNav", galleryNav);
+  registerInputs(Alpine);
 });

@@ -19,71 +19,103 @@
   /* The page header: components/page-header.css. */
   .el-sec-title { @apply text-[16px] leading-6 font-semibold text-text; }
   .el-sec-head { @apply flex flex-wrap items-center justify-between gap-2 min-h-7; }
-  /* Buttons */
-  .el-btn { @apply relative inline-flex items-center justify-center gap-1.5 h-8 py-0 px-3 rounded-md border-0 bg-raised text-text font-semibold cursor-pointer whitespace-nowrap transition-[background-color,box-shadow,color] duration-120 ease-[ease] flex-none; box-shadow: var(--ring); }
-  .el-btn svg { @apply flex-none text-text-3; }
+  /* Buttons (DESIGN_SYSTEM.md §9): secondary (raised, the control ring), primary (accent, its ring), destructive (red),
+     ghost and link; small 28 / medium 32 / large 40, radius 6, 14/20 600, a 16 px icon left. Hover strengthens the
+     ring or the fill, pressed flips the shadow up (--press), keyboard focus adds the halo. */
+  .el-btn { @apply relative inline-flex items-center justify-center gap-1.5 h-8 py-0 px-3 rounded-control border-0 bg-raised text-text text-[14px] leading-5 font-semibold cursor-pointer whitespace-nowrap select-none transition-[background-color,box-shadow,color] duration-120 ease-ui flex-none; box-shadow: var(--ring); }
+  .el-btn svg { @apply flex-none text-text-2; }
   /* A trailing arrow says "this takes you to its page". */
-  .el-btn .el-btn-ic-end { @apply -mr-0.5 transition-[color] duration-120 ease-[ease]; }
+  .el-btn .el-btn-ic-end { @apply -mr-0.5 transition-[color] duration-120 ease-ui; }
   .el-btn:hover .el-btn-ic-end { @apply text-primary-text; }
-  .el-btn:hover { @apply bg-bg-sub2; }
-  .el-btn:active { @apply bg-bg-sub; }
+  .el-btn:hover { box-shadow: var(--ring-hover); }
+  .el-btn:active { box-shadow: 0 0 0 1px var(--border-strong), var(--press); @apply bg-bg-sub2; }
+  .el-btn:focus-visible { @apply outline-none; box-shadow: var(--ring), var(--focus); }
   .el-btn-primary { @apply bg-primary text-on-primary; box-shadow: var(--ring-primary); }
   .el-btn-primary svg { @apply text-current opacity-90; }
-  .el-btn-primary:hover { @apply bg-primary-hover text-on-primary; }
-  .el-btn-primary:active { @apply bg-primary-hover; }
-  .el-btn-danger { @apply bg-danger text-(--white); box-shadow: 0 0 0 1px var(--danger-hover), 0 1px 1px rgba(0,0,0,0.1); }
+  .el-btn-primary:hover { @apply bg-primary-hover text-on-primary; box-shadow: var(--ring-primary); }
+  .el-btn-primary:active { @apply bg-primary-pressed; box-shadow: 0 0 0 1px var(--primary-pressed), var(--press); }
+  .el-btn-primary:focus-visible { box-shadow: var(--ring-primary), var(--focus); }
+  .el-btn-danger { @apply bg-danger text-(--white); box-shadow: 0 0 0 1px var(--danger-hover), 0 1px 1px rgba(16,17,26,0.12); }
   .el-btn-danger svg { @apply text-current; }
-  .el-btn-danger:hover { @apply bg-danger-hover; }
+  .el-btn-danger:hover { @apply bg-danger-hover; box-shadow: 0 0 0 1px var(--danger-hover), 0 1px 1px rgba(16,17,26,0.12); }
+  .el-btn-danger:active { @apply bg-danger-hover; box-shadow: 0 0 0 1px var(--danger-hover), var(--press); }
+  .el-btn-danger:focus-visible { box-shadow: 0 0 0 1px var(--danger-hover), 0 0 0 4px color-mix(in srgb, var(--danger) 28%, transparent); }
   .el-btn-ghost { @apply bg-transparent text-body; box-shadow: none; }
-  .el-btn-ghost:hover { @apply bg-bg-sub; }
+  .el-btn-ghost:hover { @apply bg-bg-sub; box-shadow: none; }
+  .el-btn-ghost:active { @apply bg-bg-sub; box-shadow: none; }
+  .el-btn-ghost:focus-visible { box-shadow: var(--focus); }
+  .el-btn-link { @apply h-auto p-0 bg-transparent text-primary-text font-semibold; box-shadow: none; }
+  .el-btn-link svg { @apply text-current; }
+  .el-btn-link:hover { @apply bg-transparent text-primary-hover underline underline-offset-2; box-shadow: none; }
+  .el-btn-link:active { @apply bg-transparent; box-shadow: none; }
+  .el-btn-link:focus-visible { @apply rounded-sm; box-shadow: var(--focus); }
   .el-btn-dangerous { @apply text-danger-text; }
   .el-btn-dangerous svg { @apply text-current; }
   .el-btn-sm { @apply h-7 py-0 px-2.5 text-[13px] gap-[5px]; }
+  .el-btn-lg { @apply h-10 py-0 px-4 gap-2; }
   .el-btn-icon { @apply w-8 p-0; }
   .el-btn-sm.el-btn-icon { @apply w-7; }
-  .el-btn[disabled] { @apply opacity-50 cursor-not-allowed; }
+  .el-btn-lg.el-btn-icon { @apply w-10; }
+  .el-btn[disabled], .el-btn[aria-disabled="true"] { @apply opacity-50 cursor-not-allowed; }
   .el-btn[aria-busy="true"] { @apply cursor-progress; }
   .el-btn .el-spinner { @apply hidden; }
   .el-btn[aria-busy="true"] .el-spinner { @apply inline-block; }
   .el-btn[aria-busy="true"] .el-btn-ic { @apply hidden; }
   .el-spinner { @apply w-3.5 h-3.5 rounded-[50%]; border: 2px solid currentColor; @apply border-r-transparent animate-[spin_.7s_linear_infinite] flex-none opacity-80; }
   .el-btn-group { @apply inline-flex gap-2 flex-wrap; }
-  /* Inputs */
+  /* Inputs (DESIGN_SYSTEM.md §11; the components/inputs/ widgets are in components/inputs.css): 32 px, radius 6,
+     the control ring; hover the stronger ring, focus the accent ring and its halo, invalid red, disabled grey. */
   .el-field { @apply flex flex-col gap-1.5 min-w-0; }
-  .el-field > label, .el-label { @apply text-[13px] leading-4 font-semibold text-text; }
+  .el-field > label, .el-label { @apply text-[14px] leading-5 font-medium text-text; }
   .el-hint { @apply text-[12px] leading-4 text-text-3; }
   .el-err { @apply text-[12px] leading-4 text-danger-text font-medium flex gap-1 items-center; }
   .el-msg-slot { @apply min-h-4; }
-  .el-input, .el-textarea { @apply w-full h-8 py-1.5 px-2.5 rounded-md border-0 bg-raised text-text transition-[box-shadow] duration-120 ease-[ease]; box-shadow: var(--ring); }
-  .el-input::placeholder, .el-textarea::placeholder { @apply text-text-3 opacity-80; }
-  .el-input:focus, .el-textarea:focus { @apply outline-none; box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+  .el-input, .el-textarea { @apply w-full h-8 py-1.5 px-2.5 rounded-control border-0 bg-raised text-body transition-[box-shadow] duration-120 ease-ui; box-shadow: var(--ring); }
+  .el-input:hover, .el-textarea:hover { box-shadow: var(--ring-hover); }
+  .el-input::placeholder, .el-textarea::placeholder { color: var(--placeholder); opacity: 1; }
+  .el-input:focus, .el-textarea:focus { @apply outline-none; box-shadow: var(--ring-primary), var(--focus); }
+  .el-input:disabled, .el-textarea:disabled { @apply bg-bg-sub text-text-3 cursor-not-allowed; box-shadow: var(--ring); }
   .el-pop-search input:focus, .el-pop-search input:focus-visible, .el-palette input:focus, .el-palette input:focus-visible { @apply outline-none rounded-none; box-shadow: none; }
   .el-pop-search:focus-within { @apply bg-bg-sub2; }
-  .el-ufsearch .el-input:focus, .el-search-field .el-input:focus, .el-snav-search .el-input:focus { box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
-  .el-cb[aria-expanded="true"] { box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+  .el-ufsearch .el-input:focus, .el-search-field .el-input:focus, .el-snav-search .el-input:focus { box-shadow: var(--ring-primary), var(--focus); }
+  .el-cb[aria-expanded="true"] { box-shadow: var(--ring-primary), var(--focus); }
   input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { @apply outline-offset-2; box-shadow: none; outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent); }
-  .el-toggle:focus-visible { @apply outline-offset-2 shadow-none; outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent); }
-  .el-input[aria-invalid="true"], .el-textarea[aria-invalid="true"] { box-shadow: 0 0 0 1px var(--danger); }
+  .el-toggle:focus-visible { @apply outline-none; box-shadow: var(--focus); }
+  .el-input[aria-invalid="true"], .el-textarea[aria-invalid="true"] { box-shadow: var(--ring-danger); }
+  .el-input[aria-invalid="true"]:focus, .el-textarea[aria-invalid="true"]:focus { box-shadow: var(--ring-danger), var(--focus); }
   .el-textarea { @apply h-auto min-h-16 resize-y leading-5; }
   .el-input.el-mono, .el-textarea.el-mono { @apply font-mono text-[13px]; }
   .el-input-wrap { @apply relative flex items-center; }
   .el-input-wrap > svg { @apply absolute left-2.5 text-text-3 pointer-events-none; }
   .el-input-wrap > .el-input { @apply pl-8; }
-  .el-toggle { @apply relative w-8 h-4.5 flex-none appearance-none; -webkit-appearance: none; @apply rounded-[9px] bg-border-strong cursor-pointer transition-[background-color] duration-150 ease-[ease] m-0; }
-  .el-toggle::after { @apply content-[''] absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-[7px] bg-(--white) shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[transform] duration-150 ease-[ease]; }
+  /* The switch: 32 x 18, the accent when on, the knob slides 120 ms. */
+  .el-toggle { @apply relative w-8 h-4.5 flex-none appearance-none; -webkit-appearance: none; @apply rounded-full bg-border-strong cursor-pointer transition-[background-color,box-shadow] duration-120 ease-ui m-0; }
+  .el-toggle::after { @apply content-[''] absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-(--white) shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-[transform] duration-120 ease-ui; }
+  .el-toggle:hover { @apply bg-border-hover; }
   .el-toggle:checked { @apply bg-primary; }
+  .el-toggle:checked:hover { @apply bg-primary-hover; }
   .el-toggle:checked::after { @apply transform-[translateX(14px)]; }
-  .el-check { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded cursor-pointer align-middle; background: var(--raised) center / 12px 12px no-repeat; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background-color,box-shadow] duration-120 ease-[ease]; }
-  .el-check:hover { box-shadow: inset 0 0 0 1.5px var(--text-3); }
+  .el-toggle:disabled { @apply opacity-50 cursor-not-allowed; }
+  /* Checkbox and radio: 16 px, a 1.5 px ring, the accent when chosen. */
+  .el-check { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded cursor-pointer align-middle; background: var(--raised) center / 12px 12px no-repeat; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background-color,box-shadow] duration-120 ease-ui; }
+  .el-check:hover { box-shadow: inset 0 0 0 1.5px var(--border-hover); }
   .el-check:checked { @apply bg-primary; box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
   .el-check:indeterminate { @apply bg-primary; box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
-  .el-check:focus-visible { @apply outline-2 outline-solid outline-primary outline-offset-2; }
-  .el-radio { @apply w-4 h-4 accent-primary cursor-pointer m-0 flex-none; }
+  .el-check:focus-visible, .el-radio:focus-visible { @apply outline-none; box-shadow: inset 0 0 0 1.5px var(--primary), var(--focus); }
+  .el-check:checked:focus-visible { box-shadow: var(--focus); }
+  .el-check[aria-invalid="true"]:not(:checked), .el-radio[aria-invalid="true"]:not(:checked) { box-shadow: inset 0 0 0 1.5px var(--danger); }
+  .el-check:disabled, .el-radio:disabled { @apply opacity-50 cursor-not-allowed; }
+  .el-radio { -webkit-appearance: none; @apply appearance-none w-4 h-4 m-0 flex-none rounded-full cursor-pointer bg-raised align-middle; box-shadow: inset 0 0 0 1.5px var(--border-strong); @apply transition-[background,box-shadow] duration-120 ease-ui; }
+  .el-radio:hover { box-shadow: inset 0 0 0 1.5px var(--border-hover); }
+  .el-radio:checked { background: radial-gradient(circle, var(--on-primary) 0 3px, transparent 3.5px), var(--primary); box-shadow: none; }
+  .el-radio:checked:focus-visible { box-shadow: var(--focus); }
   /* Combobox (searchable select) */
-  .el-cb { @apply w-full h-8 flex items-center gap-2 py-0 pr-2 pl-2.5 border-0 rounded-md bg-raised text-text cursor-pointer text-left transition-[box-shadow] duration-120 ease-[ease]; box-shadow: var(--ring); }
-  .el-cb:hover { box-shadow: 0 0 0 1px var(--border-strong), 0 1px 1px rgba(0,0,0,0.06); }
+  .el-cb { @apply w-full h-8 flex items-center gap-2 py-0 pr-2 pl-2.5 border-0 rounded-control bg-raised text-body cursor-pointer text-left transition-[box-shadow] duration-120 ease-ui; box-shadow: var(--ring); }
+  .el-cb:hover { box-shadow: var(--ring-hover); }
+  .el-cb:focus-visible { @apply outline-none; box-shadow: var(--ring-primary), var(--focus); }
+  .el-cb[aria-invalid="true"] { box-shadow: var(--ring-danger); }
   .el-cb .el-cb-val { @apply flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis; }
-  .el-cb .el-cb-ph { @apply text-text-3; }
+  .el-cb .el-cb-ph { color: var(--placeholder); }
   .el-cb svg { @apply flex-none text-text-3; }
   .el-cb-sm { @apply h-7 text-[13px]; }
   .el-pop { @apply fixed z-85 min-w-[220px] max-w-[min(360px,calc(100vw_-_32px))] bg-raised rounded-lg shadow-pop animate-[fade_.1s_ease-out] overflow-hidden; }
@@ -105,8 +137,11 @@
   .el-pop-head { @apply px-2.5 pt-2 pb-1 text-[12px] font-semibold text-text-3; }
   .el-pop-sep { @apply h-px bg-border my-1 mx-0; }
   /* Pills, dots */
-  .el-pill { @apply inline-flex items-center gap-1 h-5 py-0 px-1.5 rounded text-[12px] leading-4 font-semibold whitespace-nowrap; }
-  .el-pill svg { @apply flex-none; }
+  /* Badges (DESIGN_SYSTEM.md §9): 20 px, radius 4, 12/16 500, sentence case; positive, negative, warning (action
+     optional), urgent (action required: solid), info, neutral, brand; an optional 12 px icon after the word. */
+  .el-pill { @apply inline-flex items-center gap-1 h-5 py-0 px-1.5 rounded-badge text-[12px] leading-4 font-medium whitespace-nowrap normal-case tracking-normal align-middle; }
+  .el-pill svg { @apply flex-none -mr-0.5; }
+  .el-p-urgent { @apply bg-danger text-(--white); }
   .el-p-ok { @apply bg-ok-bg text-ok-fg; }
   .el-p-bad { @apply bg-bad-bg text-bad-fg; }
   .el-p-warn { @apply bg-warn-bg text-warn-fg; }
@@ -123,11 +158,15 @@
   .el-warn-ic { @apply inline-grid place-items-center w-5 h-5 rounded text-warn-fg bg-warn-bg align-middle flex-none; }
   .el-warn-ic.el-bad { @apply text-bad-fg bg-bad-bg; }
   /* Surfaces */
-  .el-card { @apply bg-raised rounded-lg shadow-ring min-w-0; }
-  .el-card-pad { @apply p-5; }
-  .el-card-head { @apply flex items-center justify-between gap-2 min-h-13 py-3 px-5 border-b border-b-border; }
-  .el-card-head h2, .el-card-head h3 { @apply text-[14px] leading-5 font-semibold; }
-  .el-card-body { @apply py-4 px-5; }
+  /* Cards and modules (DESIGN_SYSTEM.md §9): raised, radius 8, a 1 px border and no shadow (none at all inside an
+     offset frame), 16 px inside, the title 16/24 700. */
+  .el-card { @apply bg-raised rounded-card min-w-0; box-shadow: 0 0 0 1px var(--border); }
+  :where(.bg-offset, .el-offset) > .el-card { box-shadow: none; }
+  .el-offset { @apply flex flex-col gap-2 p-2 rounded-card bg-offset; }
+  .el-card-pad { @apply p-4; }
+  .el-card-head { @apply flex items-center justify-between gap-2 min-h-13 py-3 px-4 border-b border-b-border; }
+  .el-card-head h2, .el-card-head h3 { @apply text-[16px] leading-6 font-bold text-text; }
+  .el-card-body { @apply py-4 px-4; }
   .el-grid { @apply grid gap-4; }
   .el-cols-2 { @apply grid-cols-[repeat(2,minmax(0,1fr))]; }
   .el-cols-3 { @apply grid-cols-[repeat(3,minmax(0,1fr))]; }
@@ -163,15 +202,26 @@
   .el-li-link { @apply flex items-center gap-3 w-full py-3 px-5 border-0; @apply border-t border-t-border bg-transparent text-body text-left cursor-pointer transition-[background-color] duration-120 ease-[ease] min-h-12 font-normal; }
   .el-li-link:nth-child(1 of :where(:not(template))) { @apply border-t-0; }
   .el-li-link:hover { @apply bg-bg-sub2 text-body; }
-  .el-empty { @apply flex flex-col items-center text-center gap-2 py-10 px-5 text-text-3; }
-  .el-empty-ic { @apply w-10 h-10 rounded-lg grid place-items-center bg-bg-sub text-text-3 mb-1; }
-  .el-empty b { @apply text-text font-semibold; }
-  .el-note { @apply flex gap-2.5 items-start py-3 px-3.5 rounded-lg bg-bg-sub text-body; }
-  .el-note svg { @apply flex-none text-text-3 mt-0.5; }
-  .el-note.el-warn { @apply bg-warn-bg text-text; }
+  /* Empty state (§9): page level a 52 px tile with an outline icon, the title 20/28 700 (ending in a period), one
+     line, "Learn more", the action; section level a dashed frame with centred caption text. */
+  .el-empty { @apply flex flex-col items-center text-center gap-2 py-12 px-6 text-text-2; }
+  .el-empty-ic { @apply w-13 h-13 rounded-xl grid place-items-center bg-bg-sub text-text-2 mb-2; box-shadow: inset 0 0 0 1px var(--border); }
+  .el-empty b, .el-empty-title { @apply text-text text-[20px] leading-7 font-bold max-w-[40ch]; }
+  .el-empty-text { @apply max-w-[52ch]; }
+  .el-empty-more { @apply inline-flex items-center gap-1; }
+  .el-empty.is-section { @apply gap-1 p-6 rounded-card border border-dashed border-border-strong text-text-3 text-[12px] leading-4; }
+  .el-empty.is-section b, .el-empty.is-section .el-empty-title { @apply text-[14px] leading-5 font-semibold; }
+  .el-empty.is-section .el-empty-action { @apply mt-2; }
+  /* Banners and notes (§9 Banner): default on --bg-sub, caution, critical, positive, info, brand, promo; icon, title
+     14 600, the words, actions at the end, an optional ×. */
+  .el-note { @apply flex gap-3 items-start py-3 px-4 rounded-card bg-bg-sub text-body; }
+  .el-note svg { @apply flex-none text-text-2 mt-0.5; }
+  .el-note.el-warn { @apply bg-warn-bg text-text; box-shadow: inset 0 0 0 1px var(--warn-border); }
   .el-note.el-warn svg { @apply text-warn-fg; }
-  .el-note.el-bad { @apply bg-bad-bg text-text; }
+  .el-note.el-bad { @apply bg-bad-bg text-text; box-shadow: inset 0 0 0 1px var(--bad-border); }
   .el-note.el-bad svg { @apply text-bad-fg; }
+  .el-note.el-info { @apply bg-info-bg text-text; box-shadow: inset 0 0 0 1px var(--info-border); }
+  .el-note.el-info svg { @apply text-info-fg; }
   .el-example { @apply text-[11px] leading-4 font-semibold tracking-[.02em] uppercase text-text-3 py-0 px-1.5 rounded shadow-[0_0_0_1px_var(--border-strong)] whitespace-nowrap; }
   /* Toolbar + filters */
   .el-toolbar { @apply flex flex-col gap-3; }
@@ -361,23 +411,23 @@
   .el-swatch.el-sw-gray[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px var(--border-strong), 0 0 0 2px var(--raised), 0 0 0 4px var(--text-3); }
   .el-swatch:focus-visible { @apply outline-2 outline-solid outline-primary outline-offset-4; }
   /* Side panel and dialogs */
-  .el-scrim { @apply fixed inset-0 z-70 bg-(color:--scrim) animate-[fade_.14s_ease-out]; }
-  .el-drawer { @apply fixed z-75 top-[50%] left-[50%] transform-[translate(-50%,-50%)] w-[min(720px,calc(100vw_-_32px))] max-h-[min(86vh,820px)] bg-raised rounded-xl shadow-modal flex flex-col animate-[fade_.14s_ease-out]; }
+  .el-scrim { @apply fixed inset-0 z-70 bg-(color:--scrim) animate-[fade_.24s_ease-out]; }
+  .el-drawer { @apply fixed z-75 top-[50%] left-[50%] transform-[translate(-50%,-50%)] w-[min(720px,calc(100vw_-_32px))] max-h-[min(86vh,820px)] bg-raised rounded-xl shadow-modal flex flex-col animate-[el-dialog-in-centred_.24s_cubic-bezier(.16,1,.3,1)_both]; }
   .el-drawer.wide { @apply w-[min(880px,calc(100vw_-_32px))]; }
   .el-drawer-body .el-dl { @apply grid-cols-[minmax(140px,max-content)_minmax(0,1fr)]; }
   .el-drawer-head { @apply flex items-start gap-3 px-5 pt-5 pb-4 border-b border-b-border; }
   .el-drawer-head .el-grow { @apply flex flex-col gap-1.5; }
-  .el-drawer-head h2 { @apply text-[18px] leading-6 font-semibold; }
+  .el-drawer-head h2 { @apply text-[20px] leading-7 font-bold; }
   .el-drawer-body { @apply flex-1 overflow-y-auto p-5 flex flex-col gap-6; }
   .el-drawer-foot { @apply flex flex-wrap gap-2 justify-end py-3 px-5 border-t border-t-border; }
   .el-drawer-sec { @apply flex flex-col gap-3; }
   .el-drawer-sec > h3 { @apply text-[13px] leading-4 font-semibold text-text-2; }
   .el-dialog-wrap { @apply fixed inset-0 z-80 grid px-4 pt-[12vh] pb-4 pointer-events-none; place-items: start center; }
-  .el-dialog { @apply pointer-events-auto w-[min(480px,100%)] max-h-[76vh] overflow-y-auto bg-raised rounded-xl shadow-modal animate-[fade_.14s_ease-out]; }
+  .el-dialog { @apply pointer-events-auto w-[min(480px,100%)] max-h-[76vh] overflow-y-auto bg-raised rounded-xl shadow-modal animate-[el-dialog-in_.24s_cubic-bezier(.16,1,.3,1)_both]; }
   .el-dialog.wide { @apply w-[min(640px,100%)]; }
   .el-dialog.xwide { @apply w-[min(880px,100%)]; }
   .el-dialog-head { @apply px-5 pt-5 pb-0 flex flex-col gap-1.5; }
-  .el-dialog-head h2 { @apply text-[18px] leading-6 font-semibold; }
+  .el-dialog-head h2 { @apply text-[20px] leading-7 font-bold; }
   .el-dialog-body { @apply py-4 px-5 flex flex-col gap-4; }
   .el-dialog-foot { @apply px-5 pt-3 pb-4 flex flex-wrap justify-end gap-2; }
   .el-done-ic { @apply w-9 h-9 mb-1 rounded-full grid place-items-center bg-ok-bg text-ok-fg; }
@@ -468,8 +518,11 @@
   .el-sq[aria-selected="true"] .el-sq-count { @apply text-primary-text; }
   .el-chip-plus { @apply text-text-3; }
   .el-chip-sep { @apply w-px h-3 bg-border-strong my-0 mx-0.5; }
-  .el-btn-kbd { @apply ml-1 text-[11px] leading-4 py-0 px-[5px] rounded bg-[rgba(255,255,255,0.2)] text-inherit shadow-none; }
-  .el-btn:not(.el-btn-primary) .el-btn-kbd { @apply bg-bg-sub text-text-3; }
+  /* A key hint on a button ("N"): an 18 px chip, light on the accent, grey on the others. */
+  .el-btn-kbd { @apply inline-grid place-items-center min-w-4.5 h-4.5 ml-1 -mr-1 px-1 rounded-badge bg-[rgba(255,255,255,0.2)] text-inherit text-[11px] leading-4 font-medium font-ui shadow-none; }
+  .el-btn:not(.el-btn-primary, .el-btn-danger) .el-btn-kbd { @apply bg-bg-sub text-text-3; box-shadow: inset 0 0 0 1px var(--border); }
+  /* A key (DESIGN_SYSTEM.md §9 Kbd): 18 px, --bg-sub, 11/16 500, radius 4. */
+  .el-kbd { @apply inline-grid place-items-center min-w-4.5 h-4.5 px-1 rounded-badge bg-bg-sub text-text-2 text-[11px] leading-4 font-medium font-ui whitespace-nowrap; box-shadow: inset 0 0 0 1px var(--border), 0 1px 0 var(--border); }
   @media (max-width: 900px) {
     .el-sq-row { @apply grid-cols-[repeat(2,minmax(0,1fr))]!; }
   }
@@ -499,7 +552,6 @@
   .el-table th:nth-child(1 of :where(:not(template))), .el-table td:nth-child(1 of :where(:not(template))) { @apply pl-4; }
   .el-table th:nth-last-child(1 of :where(:not(template))), .el-table td:nth-last-child(1 of :where(:not(template))) { @apply pr-3; }
   .el-table tbody tr:nth-last-child(1 of :where(:not(template))) td { @apply border-b-0; }
-  .el-pill { @apply h-5.5 py-0 px-2 rounded-md text-[12px] font-semibold tracking-[.03em] uppercase; }
   .el-p-tag { @apply bg-raised text-text shadow-[inset_0_0_0_1px_var(--border-strong)] normal-case tracking-[0] font-medium; }
   .el-radio-card { @apply flex items-center gap-3 py-3 px-3.5 rounded-lg cursor-pointer transition-[box-shadow,background-color] duration-120 ease-[ease]; box-shadow: var(--ring); }
   .el-radio-card:hover { @apply bg-bg-sub2; }

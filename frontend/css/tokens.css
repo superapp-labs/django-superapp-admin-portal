@@ -30,6 +30,6 @@
   --radius-control: var(--r-control); --radius-card: var(--r-card); --radius-badge: var(--r-badge);
   --shadow-elev-1: var(--sh-1); --shadow-elev-2: var(--sh-2); --shadow-elev-3: var(--sh-3); --shadow-press: var(--press);
   --ease-ui: var(--ease-ui); --ease-out-ui: var(--ease-out);
-  --shadow-ring: var(--ring); --shadow-ring-primary: var(--ring-primary); --shadow-focus: var(--focus); --shadow-pop: var(--pop); --shadow-modal: var(--modal);
+  --shadow-ring: var(--ring); --shadow-ring-primary: var(--ring-primary); --shadow-ring-hover: var(--ring-hover); --shadow-ring-danger: var(--ring-danger); --shadow-focus: var(--focus); --shadow-pop: var(--pop); --shadow-modal: var(--modal);
   --font-ui: var(--font); --font-heading: var(--font-head); --font-mono: var(--mono);
 }

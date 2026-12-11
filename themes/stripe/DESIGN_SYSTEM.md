@@ -127,6 +127,8 @@ Flat by default; depth only where something floats.
 |---|---|---|
 | `--ring` | `0 0 0 1px #D4DEE9, 0 1px 1px rgba(16,17,26,.12)` | inputs, secondary buttons (a border with a hairline shadow) |
 | `--ring-primary` | `0 0 0 1px #533AFD, 0 1px 1px rgba(20,19,78,.32)` | the primary button |
+| `--ring-hover` | `0 0 0 1px #95A4BA, 0 1px 1px rgba(16,17,26,.12)` | a field or secondary button under the pointer |
+| `--ring-danger` | `0 0 0 1px #E61947, 0 1px 1px rgba(16,17,26,.12)` | an invalid field |
 | `--press` | `0 -1px 1px rgba(16,17,26,.12)` | a pressed button (the shadow flips up) |
 | `--focus` | `0 0 0 4px rgba(83,58,253,.24)` | keyboard focus, added to the control's own ring |
 | `--sh-1` | small | a card that lifts on hover |
@@ -281,6 +283,28 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Toast** (§13) | dark, bottom centre. |
 | **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer); header 20/28 700; footer actions right, Cancel left of the primary. The add dialog (`ui/admin/add_body.html`: `.el-add-head`, sticky `.el-add-foot`, a bottom sheet on a phone) and the delete confirmation (`delete_body.html`: "Delete customer Jane Diaz?", red "Delete customer"). |
 
+Where each one is (the gallery shows them with their arguments):
+
+| Component | Template or class |
+|---|---|
+| Button, icon button | `{% component "unfold/components/button.html" with variant="primary\|default\|danger\|ghost\|link" size="sm\|lg" icon= icon_end= kbd= %}`; no text + `title=`: an icon button with its `aria-label` and tooltip. Classes `el-btn el-btn-primary\|-danger\|-ghost\|-link el-btn-sm\|-lg el-btn-icon`. |
+| Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. |
+| Banner | `ui/components/callout.html`: `tone="default\|caution\|critical\|info\|ok\|promo"`, `heading`, `text`, `action`, `dismiss=1`. |
+| Setup banner | `ui/components/setup_banner.html`: `title`, `next_label`, `next_href`, `all_href`, `dismiss`. |
+| Card / module | `unfold/components/card.html`; `.el-card` (`.el-card-head`, `.el-card-body`); cards on grey: `.el-offset`. |
+| Tabs | `<nav class="el-tabs">` of links, the current one `aria-current="page"`. |
+| Segmented control | `ui/components/segmented.html`; in a form `components.inputs.SegmentedControl`. |
+| Menu | `ui/components/menu.html` with `ui.pages.MenuItem(label, href=, icon=, shortcut=, hint=, danger=, separator=)`. |
+| Tooltip | `data-tip="…"` on the element (js/components/tooltip.js: one shared label, below it); name an icon-only one with `aria-label` too. |
+| Accordion | `ui/components/accordion.html` (`items`: title, text, open) or `accordion_item.html` rows. |
+| Task list | `ui/components/task_list.html` (`tasks`: title, status `todo\|doing\|blocked\|done`, text, href, children). |
+| Empty state | `ui/components/empty_state.html`: `icon`, `title`, `text`, `learn_more`, `action`; `section=1` for the dashed kind. |
+| Spinner | `ui/components/spinner.html` `size="sm\|md\|lg"`; in a button, `aria-busy="true"` or htmx's request turns its icon into one. |
+| Avatar | `ui/components/avatar.html`: `name`, `size=24`, `account=1`. |
+| Kbd | `<kbd class="el-kbd">K</kbd>`; on a button `kbd="N"`. |
+| Toast | `ui/components/toast.html` (from Django messages; `ui/utilities/toasts.py` for one with an action). |
+| Dialog / drawer | `#modal-content.el-dialog` (Unfold's modal), `ui/components/drawer.html`. |
+
 ## 10. Data tables
 
 - **Toolbar**: count cards → chips → (search input with "Search by name, email, etc.", "Filter", "Edit columns",
@@ -330,14 +354,18 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 - Label above the field (14/20 500), help text below (12/16 `--text-3`), error below in `--danger-text` with an
   icon, replacing help. "Optional" after the label for optional fields; required fields are the norm, unmarked.
 - **Field**: 32 px (36 in drawers), radius 6, `--ring` (1 px `--border-strong` + hairline shadow), padding 0 10,
-  14/20 `--text-body`; hover border `--border-hover`; focus `--ring-primary` + `--focus`; invalid border
-  `--danger`; disabled `--bg-sub` with `--text-3`.
-- **Inputs in components/inputs/**: affixed text (prefix/suffix "€", "%", "https://"), search (icon, clear, `/`),
-  currency (amount + currency code, right-aligned tabular), percent, date and date range (presets: Today, Last 7
-  days, Last 4 weeks, Last 3 months, Month to date, Year to date, All time), select (native, chevron), searchable
-  combo, switch (instant settings only), checkbox, radio cards and checkbox cards (title + description per choice),
-  segmented control, tags/chips, colour (swatches + hex), one-time code (6 boxes, paste fills all), file drop
-  (dashed zone, list with progress), auto-growing textarea with a counter.
+  14/20 `--text-body`; hover `--ring-hover`; focus `--ring-primary` + `--focus`; invalid `--ring-danger`; disabled
+  `--bg-sub` with `--text-3`. 16 px text and 44 px boxes on touch screens.
+- **Inputs in components/inputs/** (one row each with an example: [components/README.md](../../components/README.md)):
+  affixed text `AffixInput` (prefix/suffix "€", "%", "https://"), search `SearchInput` (icon, clear, `/`), currency
+  `CurrencyInput` and `CurrencyAmountWidget` / `CurrencyAmountField` (amount + currency code, right-aligned
+  tabular), `PercentInput`, `DateInput` and `DateRangeWidget` / `DateRangeField` (presets: Today, Last 7 days, Last 4
+  weeks, Last 3 months, Month to date, Year to date, All time), `SelectInput` (native with a chevron; searchable from
+  12 options), searchable combo `ComboSelect` / `ComboSelectMultiple`, `SwitchInput` (instant settings only),
+  `CheckboxInput`, `RadioCards` and `CheckboxCards` (title + description per choice), `SegmentedControl`, tags
+  `TagsInput` / `TagsField`, colour `ColorInput` / `ColorField` (swatches + hex), one-time code `OTPInput` (6 boxes,
+  paste fills all), `FileDropInput` (dashed zone, list with progress), `AutoTextarea` (grows, with a counter).
+  A field's label, "Optional", error and help: `templates/components/inputs/field.html`.
 - Group related fields in sections with a 16/24 heading; two columns only for short pairs (city / postcode).
 - Validate on blur and on submit, never while typing the first time; keep what was typed.
 - The primary button says what happens ("Create customer"), pending while it saves; Cancel is secondary.
@@ -345,7 +373,10 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 ## 12. Charts
 
 Server-rendered SVG ([components/charts/](../../components/charts)), drawn from tokens, no chart library on the
-page.
+page: `LineChart`, `AreaChart`, `BarChart`, `Sparkline`, `MeterChart`, `DonutChart`, `MetricCard` and
+`ChartSkeleton`, fed `Series` and read through a `Format`; `{% load ui_charts %}{% chart obj %}` or `{{ obj }}` (one
+row each with an example: [components/README.md](../../components/README.md)). Series colours are `chart-1` …
+`chart-6` and `chart-compare`.
 
 - **Line**: 1.5-2 px stroke `--chart-1`, rounded joins; a dashed `--chart-compare` series for the previous period;
   faint horizontal gridlines (`--chart-grid`), y-axis labels on the **right** in caption grey ("$1.5K"), x labels

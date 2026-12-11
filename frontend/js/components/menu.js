@@ -6,7 +6,7 @@ export function menu() {
     open: false,
     items() {
       // The list may be teleported to <body> (a menu inside a scrolling table).
-      return [...(this.$refs.pop || this.$root).querySelectorAll('[role="menuitem"]:not([disabled])')];
+      return [...(this.$refs.pop || this.$root).querySelectorAll('[role^="menuitem"]:not([disabled])')];
     },
     toggle() {
       this.open ? this.close() : (this.open = true);

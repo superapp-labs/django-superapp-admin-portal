@@ -1,0 +1,5 @@
+{% load i18n ui %}{% comment %}The gallery's icons (ui/icons.py): every name {% icon %} takes.{% endcomment %}<section class="el-gallery-sec" aria-labelledby="g-icons">
+    <h2 id="g-icons" class="el-sec-title">{% trans "Icons" %}</h2>
+    <p class="el-hint">{% trans "16 px in controls and tables, 20 in the top bar, 12 in badges; 1.5–1.8 px stroke in the text colour." %}</p>
+    <ul class="el-icon-grid">{% for name in icons %}<li>{% icon name size=18 %}<span class="el-mono">{{ name }}</span></li>{% endfor %}</ul>
+</section>

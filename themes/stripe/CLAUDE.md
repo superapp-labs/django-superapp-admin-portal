@@ -9,8 +9,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 1. Pick the page template: **Overview**, **List**, **Detail**, **Settings** or **Form** (DESIGN_SYSTEM.md §8). A
    model admin already gets List, Detail and the add dialog from `SuperAppModelAdmin`; configure it rather than
    writing templates (`list_display`, `ui_quick_filters`, `ui_summary`, `ui_card_templates`, ... in `ui/admin.py`).
-2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/`,
-   `templates/components/inputs/`, `templates/components/charts/`. Use them; don't restyle them per page.
+2. Find the components in the gallery (`/<admin>/ui/gallery/`): `templates/ui/components/` (names: DESIGN_SYSTEM.md
+   §9), the form inputs and charts in `components/` (one row each with an example: `components/README.md`;
+   DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
 3. Decide the one primary action of the page. Everything else is secondary, a link or in a "…" menu.
 
 ## Look

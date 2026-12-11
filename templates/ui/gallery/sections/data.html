@@ -1,37 +1,59 @@
-{% load i18n ui ui_table unfold %}{% comment %}
-The gallery's "Data tables" section (themes/stripe/DESIGN_SYSTEM.md §10): the list page's parts with sample data
-(templatetags/ui_table.py ui_table_samples), drawn by the same templates: count cards, filter chips, the toolbar and
-the bulk bar, the table with each column kind and its row menu, the pagination, the loading, empty, filtered-empty
-and failed states, and the property list of a record's summary rail.
-{% endcomment %}{% ui_table_samples as samples %}
-<section class="el-gallery-sec el-dt-page" aria-labelledby="g-data">
-    <h2 id="g-data" class="el-sec-title">{% trans "Data tables" %}</h2>
-    <p class="el-hint">{% trans "Every admin list is built from these: saved views as count cards, filters as chips, the toolbar (a bulk bar takes its place while rows are ticked), the table, the pagination and its states." %}</p>
-    {% include "ui/components/count_cards.html" with items=samples.views label=_("Saved views") %}
-    {% include "ui/components/filter_chips.html" with chips=samples.chips active=True clear="#" %}
-    <div class="el-dt-toolbar">
-        <div class="el-dt-tools">
-            <div class="el-dt-search">{% icon "search" size=15 %}<input class="el-input" type="search" placeholder="{% trans 'Search by name, email, etc.' %}" aria-label="{% trans 'Search' %}"><kbd aria-hidden="true">/</kbd></div>
-            <div class="el-dt-tool-btns">
-                <button type="button" class="el-btn el-btn-sm">{% icon "filter" size=14 stroke=2 %}{% trans "Filter" %} <span class="el-nav-badge el-num">1</span></button>
-                <button type="button" class="el-btn el-btn-sm">{% icon "columns" size=14 %}{% trans "Edit columns" %}</button>
-                <button type="button" class="el-btn el-btn-sm">{% icon "download" size=14 stroke=2 %}{% trans "Export" %}</button>
-            </div>
-        </div>
+{% load i18n ui unfold %}{% comment %}The gallery's data views: a table, the column chooser, import and export, a diff, dates and relative times.{% endcomment %}<section class="el-gallery-sec" aria-labelledby="g-table">
+    <h2 id="g-table" class="el-sec-title">{% trans "Table" %}</h2>
+    <p class="el-hint">{% trans "A click anywhere in a row opens its record." %}</p>
+    <div class="el-table-wrap">
+        <table class="el-table">
+            <thead><tr><th scope="col">{% trans "Order" %}</th><th scope="col">{% trans "Status" %}</th><th scope="col">{% trans "Site" %}</th></tr></thead>
+            <tbody>{% for row in table_rows %}<tr><td><a class="el-mono el-link" href="{{ row.href }}">{{ row.name }}</a></td><td>{% pill row.tone row.status %}</td><td>{{ row.site }}</td></tr>{% endfor %}</tbody>
+        </table>
     </div>
-    <div class="el-dt-toolbar">
-        <div class="el-dt-bulk"><span class="el-dt-bulk-count el-num">{% blocktrans with n=3 %}{{ n }} selected{% endblocktrans %}</span><button type="button" class="el-linkish">{% trans "Select all 844" %}</button><span class="el-dt-bulk-sep" aria-hidden="true"></span><button type="button" class="el-btn el-btn-sm">{% trans "Export" %}</button><button type="button" class="el-btn el-btn-sm el-btn-dangerous">{% trans "Delete" %}</button><span class="el-grow"></span><button type="button" class="el-linkish">{% trans "Clear" %}</button></div>
-    </div>
-    <div class="el-dt-results">{% include "ui/admin/results.html" with table=samples.table cl=samples.cl table_id="g-data-table" %}{% include "ui/admin/pager.html" with cl=samples.cl %}</div>
-    <h3 class="el-label">{% trans "Loading (after 150 ms)" %}</h3>
-    <div class="el-dt-results is-loading" aria-busy="true">{% include "ui/admin/results.html" with table=samples.table cl=samples.cl table_id="g-data-loading" %}</div>
-    <div class="el-grid el-cols-2">
-        <div class="el-stack-sm"><h3 class="el-label">{% trans "Nothing yet" %}</h3>{% include "ui/admin/list_empty.html" with cl=samples.cl ui_page=samples.empty_page ui_empty_text=_("Payments appear here after the first charge.") empty_state="" %}</div>
-        <div class="el-stack-sm"><h3 class="el-label">{% trans "Nothing matches" %}</h3>{% include "ui/admin/list_empty.html" with cl=samples.filtered %}</div>
-    </div>
-    <h3 class="el-label">{% trans "Failed" %}</h3>
-    {% capture as retry silent %}<button type="button" class="el-btn el-btn-sm">{% icon "refresh" size=14 %}{% trans "Try again" %}</button>{% endcapture %}
-    {% component "ui/components/callout.html" with tone="bad" icon="error" heading=_("The list didn't load.") text=_("Check your connection, then try again.") action=retry %}{% endcomponent %}
-    <h3 class="el-label">{% trans "Property list (a record's summary rail)" %}</h3>
-    <div class="el-module el-rail-details">{% include "ui/components/property_list.html" with rows=samples.rail %}</div>
 </section>
+
+<section class="el-gallery-sec" aria-labelledby="g-columns">
+    <h2 id="g-columns" class="el-sec-title">{% trans "Columns" %}</h2>
+    <p class="el-hint">{% trans "Every admin list has this chooser next to its search; the first column always stays. Here the choice is kept for this session." %}</p>
+    <div class="el-list-toolbar"><span class="el-grow"></span>{% include "ui/portal/columns.html" %}</div>
+    <div class="el-table-wrap">
+        <table class="el-table">
+            <thead><tr>{% for name, label in sample_columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for row in invoices %}<tr>{% for name, label in sample_columns %}<td>{% if name == "number" %}<span class="el-mono">{{ row.number }}</span>{% elif name == "status" %}{% pill row.status.0 row.status.1 %}{% elif name == "issued" %}{{ row.issued|date:"SHORT_DATE_FORMAT" }}{% elif name == "total" %}<span class="el-num">{{ row.total }}</span>{% else %}{{ row|lookup:name }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</section>
+
+<section class="el-gallery-sec" aria-labelledby="g-exchange">
+    <h2 id="g-exchange" class="el-sec-title">{% trans "Import and export" %}</h2>
+    <p class="el-hint">{% trans "Every list's “…” menu opens these dialogs: the import checks every row and shows a preview before anything is saved; the export takes the list's search and filters. Sample invoices: nothing is imported." %}</p>
+    <div class="el-row">
+        {% capture as open_import silent %}hx-get="{{ import_url }}" hx-target="#modal-content" hx-select="unset" hx-swap="innerHTML" x-on:htmx:after-on-load="openModal = true" data-no-prefetch{% endcapture %}
+        {% component "unfold/components/button.html" with variant="default" icon="upload" extra_attrs=open_import %}{% trans "Import invoices" %}{% endcomponent %}
+        {% capture as open_export silent %}hx-get="{{ export_url }}" hx-target="#modal-content" hx-select="unset" hx-swap="innerHTML" x-on:htmx:after-on-load="openModal = true" data-no-prefetch{% endcapture %}
+        {% component "unfold/components/button.html" with variant="default" icon="download" extra_attrs=open_export %}{% trans "Export invoices" %}{% endcomponent %}
+    </div>
+</section>
+
+<section class="el-gallery-sec" aria-labelledby="g-diff">
+    <h2 id="g-diff" class="el-sec-title">{% trans "Changes" %}</h2>
+    <p class="el-hint">{% trans "What changed between two versions: files line by line, a record's values key by key, secrets only as changed." %}</p>
+    {% include "ui/components/diff.html" with view=diff_view %}
+</section>
+
+<section class="el-gallery-sec" aria-labelledby="g-dates">
+    <h2 id="g-dates" class="el-sec-title">{% trans "Dates" %}</h2>
+    {% component "unfold/components/card.html" %}
+        <div class="el-erows">
+            {% component "ui/components/row.html" with label=_("Date") %}<span class="el-num">{{ now|date }}</span>{% endcomponent %}
+            {% component "ui/components/row.html" with label=_("Date and time") %}<span class="el-num">{{ now|date:"DATETIME_FORMAT" }}</span>{% endcomponent %}
+            {% component "ui/components/row.html" with label=_("Short") hint=_("Tables use this one.") %}<span class="el-num">{{ now|date:"SHORT_DATETIME_FORMAT" }}</span>{% endcomponent %}
+            {% component "ui/components/row.html" with label=_("Relative") hint=_("Feeds; kept current by the page.") %}{% for time in times %}{% when time %}{% if not forloop.last %} · {% endif %}{% endfor %}{% endcomponent %}
+        </div>
+    {% endcomponent %}
+</section>
+
+{% if picker %}<section class="el-gallery-sec" aria-labelledby="g-picker">
+    <h2 id="g-picker" class="el-sec-title">{% trans "Record picker" %}</h2>
+    <form id="g-picker-form" class="el-card el-card-pad" x-data="{ n: 0 }" x-on:ui-picked="n = $event.detail.count">
+        {% component "ui/components/record_picker.html" with picker=picker %}{% endcomponent %}
+        <p class="el-hint" data-picked x-text="n + ' ' + $el.dataset.word" data-word="{% trans 'picked' %}">0 {% trans "picked" %}</p>
+    </form>
+</section>{% endif %}

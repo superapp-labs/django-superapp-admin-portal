@@ -31,6 +31,8 @@
   /* Elevation: a control's outline, the accent's, the focus ring, a popover, a dialog, the backdrop. */
   --ring: 0 0 0 1px #D4DEE9, 0 1px 1px rgba(16, 17, 26, 0.12);
   --ring-primary: 0 0 0 1px #533AFD, 0 1px 1px rgba(20, 19, 78, 0.32);
+  --ring-hover: 0 0 0 1px #95A4BA, 0 1px 1px rgba(16, 17, 26, 0.12);
+  --ring-danger: 0 0 0 1px #E61947, 0 1px 1px rgba(16, 17, 26, 0.12);
   --focus: 0 0 0 4px rgba(83, 58, 253, 0.24);
   --pop: 0 0 0 1px #D4DEE9, 0 3px 6px rgba(0, 0, 0, 0.12), 0 7px 14px rgba(48, 49, 61, 0.08);
   --modal: 0 0 0 1px rgba(26, 44, 68, 0.06), 0 5px 15px rgba(0, 0, 0, 0.12), 0 15px 35px rgba(48, 49, 61, 0.08), 0 50px 100px rgba(48, 49, 61, 0.08);
@@ -82,6 +84,8 @@
   --term-hover: rgba(255, 255, 255, 0.05); --term-sel: rgba(164, 151, 252, 0.34); --term-focus: #A497FC;
   --ring: 0 0 0 1px #2D3E5A, 0 1px 1px rgba(0, 0, 0, 0.3);
   --ring-primary: 0 0 0 1px #7A71FF, 0 1px 1px rgba(0, 0, 0, 0.3);
+  --ring-hover: 0 0 0 1px #50617A, 0 1px 1px rgba(0, 0, 0, 0.3);
+  --ring-danger: 0 0 0 1px #FA4A67, 0 1px 1px rgba(0, 0, 0, 0.3);
   --focus: 0 0 0 4px rgba(164, 151, 252, 0.32);
   --pop: 0 0 0 1px #2D3E5A, 0 3px 6px rgba(0, 0, 0, 0.4), 0 7px 14px rgba(0, 0, 0, 0.35);
   --modal: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 15px 35px rgba(0, 0, 0, 0.5), 0 50px 100px rgba(0, 0, 0, 0.45);

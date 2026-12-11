@@ -1,6 +1,11 @@
 """The component gallery (<admin>/ui/gallery/): every theme component in one
 page, light and dark, English and German, as a review aid and a reference for
-whoever builds pages. Shows sample data only."""
+whoever builds pages. Shows sample data only.
+
+The page is sections (templates/ui/gallery/sections/, one include each in
+index.html) with a nav on the left: SECTIONS lists them. Foundations, charts and
+inputs take their samples from gallery_foundations.py, gallery_charts.py and
+gallery_inputs.py."""
 
 from __future__ import annotations
 
@@ -18,6 +23,8 @@ from django.utils.translation import gettext_lazy
 
 from superapp.apps.admin_portal.ui import diffs, gallery_exchange
 from superapp.apps.admin_portal.ui.gallery_charts import chart_samples
+from superapp.apps.admin_portal.ui.gallery_foundations import foundations
+from superapp.apps.admin_portal.ui.gallery_inputs import WIDE, inputs_form
 from superapp.apps.admin_portal.ui.admin import confirm_dialog
 from superapp.apps.admin_portal.ui.columns import COLUMNS_FIELD
 from superapp.apps.admin_portal.ui.icons import PATHS
@@ -39,6 +46,31 @@ if TYPE_CHECKING:
 
     from superapp.apps.admin_portal.ui.pickers import RecordPicker
 
+
+# The gallery's sections in page order: (anchor, name in the left nav). A section of your own: its template in
+# templates/ui/gallery/sections/, an include line in index.html, and its line here.
+SECTIONS = [
+    ("g-foundations", gettext_lazy("Foundations")),
+    ("g-buttons", gettext_lazy("Buttons")),
+    ("g-badges", gettext_lazy("Badges")),
+    ("g-banners", gettext_lazy("Banners")),
+    ("g-cards", gettext_lazy("Cards")),
+    ("g-menus", gettext_lazy("Menus & overlays")),
+    ("g-feedback", gettext_lazy("Feedback")),
+    ("g-inputs", gettext_lazy("Inputs")),
+    ("g-select", gettext_lazy("Selectors")),
+    ("g-edit", gettext_lazy("Edit in place")),
+    ("g-structured", gettext_lazy("Structured input")),
+    ("g-notifications", gettext_lazy("Notifications")),
+    ("g-charts", gettext_lazy("Charts")),
+    ("g-data", gettext_lazy("Data tables")),
+    ("g-table", gettext_lazy("Table")),
+    ("g-columns", gettext_lazy("Columns")),
+    ("g-exchange", gettext_lazy("Import and export")),
+    ("g-diff", gettext_lazy("Changes")),
+    ("g-dates", gettext_lazy("Dates")),
+    ("g-icons", gettext_lazy("Icons")),
+]
 
 SAMPLE_SITES = [
     (gettext_lazy("Berlin"), [("ber1", "BER1 · Office"), ("ber2", "BER2 · Shop")]),
@@ -251,6 +283,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
             return _dialog(request)
         if request.GET.get("part") in gallery_exchange.PARTS:
             return gallery_exchange.respond(request, request.GET["part"])
+        if "_inputs" in request.POST:  # the inputs' sample form: checked, never stored
+            return self.render_to_response(self.get_context_data())
         if COLUMNS_FIELD in request.POST:  # the sample column chooser: kept in the session
             shown = set(request.POST.getlist("columns"))
             request.session["ui_gallery_columns"] = [n for n, _l in SAMPLE_COLUMNS[1:] if n not in shown]
@@ -268,6 +302,8 @@ class GalleryPage(UIEditCardsMixin, UIPage):
             for index, (name, label) in enumerate(SAMPLE_COLUMNS)
         ]
         context["columns_field"] = COLUMNS_FIELD
+        context["inputs_form"], context["inputs_cleaned"] = inputs_form(self.request)
+        context["inputs_wide"] = WIDE
         context["sample_columns"] = [
             (name, label) for index, (name, label) in enumerate(SAMPLE_COLUMNS) if index == 0 or name not in hidden
         ]
@@ -304,8 +340,9 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
             Action(_("Open the payment settings"), href=here, icon="arrow", variant="primary"),
         ),
         "menu_items": [
-            MenuItem(_("Import"), href=here, icon="upload"),
-            MenuItem(_("Export"), href=here, icon="download"),
+            MenuItem(_("Import"), href=here, icon="upload", shortcut="I"),
+            MenuItem(_("Export"), href=here, icon="download", shortcut="E"),
+            MenuItem(_("Copy ID"), icon="copy", hint="INV-2026-0042"),
             MenuItem(separator=True),
             MenuItem(_("Cancel the order"), icon="trash", danger=True),
         ],
@@ -373,4 +410,19 @@ def _samples(request: HttpRequest) -> dict[str, Any]:
         ],  # fmt: skip
         "now": now,
         "charts": chart_samples(),
+        "gallery_sections": SECTIONS,
+        "disabled_attrs": {"disabled": "disabled"},
+        "tasks": [
+            {"title": _("Verify your business"), "status": "done", "text": _("Done on 3 Dec")},
+            {"title": _("Add a bank account"), "status": "doing", "href": here, "text": _("Waiting for the micro-deposits"),
+             "children": [{"title": _("Confirm the two amounts"), "status": "todo"}]},
+            {"title": _("Turn on payouts"), "status": "blocked", "text": _("Needs the bank account first")},
+            {"title": _("Invite your team"), "status": "todo"},
+        ],  # fmt: skip
+        "faq": [
+            {"title": _("When are payouts sent?"), "text": _("Every working day, for the balance that is available."), "open": True},
+            {"title": _("Can I refund part of a payment?"), "text": _("Yes: open the payment and choose Refund, then the amount.")},
+            {"title": _("Who sees this page?"), "text": _("Everyone with access to the admin.")},
+        ],
+        **foundations(),
     }

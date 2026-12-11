@@ -34,7 +34,10 @@ body { background-color: var(--bg); }
  * taller than one line (text areas, structured inputs, multiple selects)
  * line up at the top in both modes: the value starts where it was. The
  * theme's ring instead of Unfold's border (its shadow utility would hide it). */
-.el-erow-input :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="search"], input:not([type]), select:not([multiple])) { height: 32px; padding: 0 10px; border: 0; box-shadow: var(--ring); }
+.el-erow-input :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="search"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; box-shadow: var(--ring); }
+.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select)):hover { box-shadow: var(--ring-hover); }
+.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
+.el-erow-input :is(input, select, textarea)[aria-invalid="true"]:not(:where(.el-control *, .el-otp-box, .el-native-select)) { box-shadow: var(--ring-danger); }
 .el-erow-input textarea { padding: 6px 10px; border: 0; line-height: 20px; box-shadow: var(--ring); }
 .el-erow:has(.el-erow-input :is(textarea, .structured-input, select[multiple])) { align-items: start; }
 .el-erow:has(.el-erow-input :is(textarea, .structured-input, select[multiple])) .el-erow-v { align-items: flex-start; }
@@ -46,10 +49,10 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 
 /* Unfold's widgets in the add dialog (ui/admin/add_body.html): the
  * theme's 32 px input, full width of its column. */
-.el-add .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
+.el-add .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
 .el-add .el-field textarea { field-sizing: content; min-height: 52px; max-height: 240px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; line-height: 20px; }
-.el-add .el-field :is(input, select, textarea):focus { outline: none; box-shadow: 0 0 0 1px var(--primary), 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
-.el-add .el-field-bad :is(input, select, textarea, .el-cb) { box-shadow: 0 0 0 1px var(--danger); }
+.el-add .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
+.el-add .el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
 .el-add .el-field .el-cb { max-width: 100%; }
 
 /* A fieldset line of several fields (ui/admin/edit_card.html el-erow-parts):

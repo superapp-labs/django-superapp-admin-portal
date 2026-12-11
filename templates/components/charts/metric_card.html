@@ -5,7 +5,7 @@ selected: the 2 px accent border of the chosen card.
 {% endcomment %}<article class="el-mcard{% if card.selected %} is-selected{% endif %}">
     <header class="el-mcard-head">
         <h3 class="el-mcard-title">{{ card.title }}</h3>
-        {% if card.info %}<span class="el-mcard-info el-tip" tabindex="0" role="img" aria-label="{{ card.info }}" data-tip="{{ card.info }}">{% icon "info" size=14 %}</span>{% endif %}
+        {% if card.info %}<span class="el-mcard-info" tabindex="0" role="img" aria-label="{{ card.info }}" data-tip="{{ card.info }}">{% icon "info" size=14 %}</span>{% endif %}
     </header>
     <div class="el-mcard-figures">
         <span class="el-mcard-value el-num">{{ value_text }}</span>
