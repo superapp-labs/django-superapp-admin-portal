@@ -17,6 +17,7 @@
   .el-filter-q.is-boxed { margin: 0; }
   .el-filter-q-input { flex: 1 1 auto; min-width: 0; height: 30px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
   .el-filter-q-input::-webkit-search-cancel-button { display: none; }
+  .el-filter-q-input:focus, .el-filter-q-input:focus-visible { outline: none; box-shadow: none; }
   .el-filter-fields { display: flex; flex-direction: column; max-height: min(420px, 60vh); overflow-y: auto; }
   .el-filter-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 32px; padding-right: 4px; border-radius: 6px; }
   .el-filter-row:hover { background: var(--bg-sub); }
@@ -87,7 +88,7 @@
   /* A phone: the popover is a sheet from the bottom. */
   @media (max-width: 639.98px) {
     .el-pop.el-filter-pop {
-      position: fixed !important; inset: auto 0 0 0 !important; width: 100%; max-width: none; max-height: calc(100dvh - 48px);
+      position: fixed !important; inset: auto 0 0 0 !important; width: 100vw; max-width: 100vw; max-height: calc(100dvh - 48px);
       overflow-y: auto; border-radius: 16px 16px 0 0;
     }
     .el-filter-row, .el-filter-row-btn, .el-filter-box { min-height: 44px; }

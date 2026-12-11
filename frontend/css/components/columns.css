@@ -32,7 +32,7 @@
   .el-tset-opt.is-fixed { color: var(--text-3); cursor: default; }
   .el-tset-lock { flex: none; margin-left: auto; color: var(--text-3); }
   .el-tset-per { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
-  .el-tset-per .el-tset-head { padding-right: 0; }
+  .el-tset-per .el-tset-head { padding-right: 0; white-space: nowrap; }
   .el-colpick-per-opts { display: inline-flex; gap: 2px; }
   .el-colpick-per-opt { display: inline-grid; place-items: center; min-width: 36px; height: 28px; padding: 0 6px; border-radius: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; text-decoration: none; }
   .el-colpick-per-opt:hover { background: var(--bg-sub); color: var(--text); }

@@ -77,8 +77,8 @@ export function views() {
   return {
     naming: false,
     named: false,
-    renaming: 0,
-    confirming: 0,
+    renaming: null, // the pk of the view being renamed
+    confirming: null, // the pk of the view whose Delete asks "Delete?"
     init() {
       const tabs = this.$refs.tabs;
       if (!tabs) return;
@@ -121,7 +121,7 @@ export function views() {
       });
     },
     stopRename() {
-      this.renaming = 0;
+      this.renaming = null;
     },
     isConfirming(pk) {
       return this.confirming === pk;
