@@ -48,6 +48,7 @@ export function filterPop() {
     field: "",
     nothing: false,
     init() {
+      window.addEventListener("ui-container-open", () => this.close());
       this.$root.ownerDocument.addEventListener("click", (event) => {
         const pill = event.target instanceof Element ? event.target.closest("[data-open-filter]") : null;
         if (!pill || !this.$root.isConnected) return;

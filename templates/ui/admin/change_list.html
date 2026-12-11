@@ -54,7 +54,7 @@ shows skeleton rows after 150 ms (a search keeps the old rows), a failed one a b
         </div>
 
         {% partialdef ui-results inline %}
-            <div id="ui-results" data-guide="list" class="el-dt-results" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_live %} data-ui-live{% endif %} data-query="{{ cl.query }}">
+            <div id="ui-results" data-guide="list" class="el-dt-results" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if ui_live %} data-ui-live{% endif %} data-query="{{ cl.query }}"{% if ui_export %} data-export-href="{{ ui_export.href }}"{% endif %}>
                 {% if cl.result_count == 0 %}
                     {% include "ui/admin/list_empty.html" %}
                 {% else %}

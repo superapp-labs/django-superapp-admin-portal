@@ -41,7 +41,7 @@ from import_export.results import RowResult
 from unfold.contrib.import_export.forms import ImportForm, SelectableFieldsExportForm
 
 from superapp.apps.admin_portal.audit import Category, Result, record
-from superapp.apps.admin_portal.ui import exchange_formats
+from superapp.apps.admin_portal.ui import exchange_formats, list_export
 from superapp.apps.admin_portal.ui.exchange_formats import FileRefusedError, bounded, max_bytes, max_rows, megabytes
 from superapp.apps.admin_portal.ui.upload_store import DatabaseStorage
 
@@ -588,9 +588,44 @@ class DataExchangeAdminMixin:
         self._allowed(request, "export")
         return self._ui_exchange(request, super().export_action(request), "export")  # type: ignore[misc]
 
+    def get_export_queryset(self, request: HttpRequest) -> Any:
+        """The list's rows (its search, filters and view), within the export's date range (ui/list_export.py)."""
+        queryset = super().get_export_queryset(request)  # type: ignore[misc]
+        return list_export.within_range(self, request, queryset) if request.method == "POST" else queryset
+
+    def get_data_for_export(self, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
+        """The library's table, its date-time columns in UTC and named so ("Created (UTC)")."""
+        form = kwargs.get("export_form")
+        resource_class = self.choose_export_resource_class(form, request)  # type: ignore[attr-defined]
+        resource = resource_class(**self.get_export_resource_kwargs(request, **kwargs))  # type: ignore[attr-defined]
+        fields = self.get_export_resource_fields_from_form(form)  # type: ignore[attr-defined]
+        return list_export.export_in_utc(resource, queryset, fields, **kwargs)
+
     def get_export_data(self, file_format: Any, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
         data = super().get_export_data(file_format, request, queryset, **kwargs)  # type: ignore[misc]
-        form = kwargs.get("export_form")
+        self._record_export(request, file_format, queryset, kwargs.get("export_form"))
+        return data
+
+    def _do_file_export(self, file_format: Any, request: HttpRequest, queryset: Any, export_form: Any = None) -> Any:
+        """CSV streams (rows written as they are read: list_export.csv_rows); the other formats are built whole."""
+        from django.http import StreamingHttpResponse  # noqa: PLC0415
+        from import_export.signals import post_export  # noqa: PLC0415
+
+        resource_class = self.choose_export_resource_class(export_form, request)  # type: ignore[attr-defined]
+        resource = resource_class(**self.get_export_resource_kwargs(request, export_form=export_form))  # type: ignore[attr-defined]
+        if not list_export.streams(resource, file_format):
+            return super()._do_file_export(file_format, request, queryset, export_form=export_form)  # type: ignore[misc]
+        if not self.has_export_permission(request):
+            raise PermissionDenied
+        fields = self.get_export_resource_fields_from_form(export_form)  # type: ignore[attr-defined]
+        rows = list_export.csv_rows(resource, queryset, fields, encoding=self.to_encoding or "utf-8", export_form=export_form)  # type: ignore[attr-defined]
+        response = StreamingHttpResponse(rows, content_type=file_format.get_content_type())
+        response["Content-Disposition"] = f'attachment; filename="{self.get_export_filename(request, queryset, file_format)}"'
+        self._record_export(request, file_format, queryset, export_form)
+        post_export.send(sender=None, model=self.model)  # type: ignore[attr-defined]
+        return response
+
+    def _record_export(self, request: HttpRequest, file_format: Any, queryset: Any, form: Any) -> None:
         fields = self.get_export_resource_fields_from_form(form) if form is not None else None  # type: ignore[attr-defined]
         record_exchange(
             self,
@@ -600,8 +635,8 @@ class DataExchangeAdminMixin:
             rows=queryset.count(),
             fields=list(fields or []),
             filters={key: value for key, value in request.GET.items() if key not in {"p", "look"}},
+            range=str(request.POST.get(list_export.RANGE_FIELD) or "all"),
         )
-        return data
 
     def get_export_filename(self, request: HttpRequest, queryset: Any, file_format: Any) -> str:
         """Named after the list and the day: "orders-2026-10-19.csv"."""
@@ -652,6 +687,7 @@ class DataExchangeAdminMixin:
         """The theme's dialog and page: its header and words (only for the theme's own templates)."""
         from django.template.response import TemplateResponse  # noqa: PLC0415
 
+        from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
         from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
 
         htmx = getattr(request, "htmx", None)
@@ -696,7 +732,24 @@ class DataExchangeAdminMixin:
                 ) % {"count": count}
             else:
                 scope = ngettext("Exports the %(count)d row.", "Exports all %(count)d rows.", count) % {"count": count}
-            exchange.update(count=count, scope=scope, more_fields=self._visible_first(request, context.get("form")))
+            form = context.get("form")
+            hidden = self._visible_first(request, form)
+            boxes = [b for b in (form or ()) if getattr(b.field, "is_selectable_field", False)]
+            date_name = list_export.date_field(self, request)
+            exchange.update(
+                count=count,
+                scope=scope,
+                more_fields=hidden,
+                all_count=len(boxes),
+                default_count=sum(1 for b in boxes if b.field.initial is not False),
+                groups=list_export.column_groups(self, request, form) if form is not None else [],
+                ranges=list_export.range_choices(request) if date_name else [],
+                date_label=capfirst(self.model._meta.get_field(date_name).verbose_name) if date_name else "",
+                picker=list_export.custom_picker(request) if date_name else None,
+                custom=request.POST.get(list_export.RANGE_FIELD) == "custom",
+            )
+            if container_of(request) and request.method == "GET":
+                response.template_name = "ui/admin/export_container.html"
         context.update(
             ui_page=PageHeader(
                 title=capfirst(title % {"things": things}), crumbs=[Crumb(capfirst(things), changelist)]

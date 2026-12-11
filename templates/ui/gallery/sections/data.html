@@ -23,12 +23,11 @@
 
 <section class="el-gallery-sec" aria-labelledby="g-exchange">
     <h2 id="g-exchange" class="el-sec-title">{% trans "Import and export" %}</h2>
-    <p class="el-hint">{% trans "Every list's “…” menu opens these dialogs: the import checks every row and shows a preview before anything is saved; the export takes the list's search and filters. Sample invoices: nothing is imported." %}</p>
+    <p class="el-hint">{% trans "Every list's header opens these dialogs: the import checks every row and shows a preview before anything is saved; the export takes the list's search and filters, a date range and the columns. Sample invoices: nothing is imported." %}</p>
     <div class="el-row">
         {% capture as open_import silent %}hx-get="{{ import_url }}" hx-target="#modal-content" hx-select="unset" hx-swap="innerHTML" x-on:htmx:after-on-load="openModal = true" data-no-prefetch{% endcapture %}
         {% component "unfold/components/button.html" with variant="default" icon="upload" extra_attrs=open_import %}{% trans "Import invoices" %}{% endcomponent %}
-        {% capture as open_export silent %}hx-get="{{ export_url }}" hx-target="#modal-content" hx-select="unset" hx-swap="innerHTML" x-on:htmx:after-on-load="openModal = true" data-no-prefetch{% endcapture %}
-        {% component "unfold/components/button.html" with variant="default" icon="download" extra_attrs=open_export %}{% trans "Export invoices" %}{% endcomponent %}
+        <a class="el-btn" href="{{ export_url }}" data-ui-dialog data-ui-size="md" data-no-prefetch>{% icon "download" size=14 stroke=2 %}{% trans "Export invoices" %}</a>
     </div>
 </section>
 

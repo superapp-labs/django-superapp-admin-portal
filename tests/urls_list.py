@@ -71,12 +71,39 @@ class AsideLogEntryAdmin(RailLogEntryAdmin):
     )
 
 
+class FilterLogEntryAdmin(SuperAppModelAdmin):
+    """Admin log entries with the theme's filters of each kind (date, number, choices, related, text), views and an
+    export by date (test_ui_list_views)."""
+
+    list_display = ("object_repr", "action_flag", "user", "action_time")
+    list_filter = ("action_time", "id", "action_flag", "user", "object_repr")
+    search_fields = ("object_repr",)
+    ui_views = (
+        ("All", {}),
+        ("Additions", {"action_flag__exact": "1"}),
+        ("Deletions", {"action_flag__exact": "3"}, {"key": "gone", "more": True}),
+    )
+    ui_export_date_field = "action_time"
+    fieldsets = (
+        ("Entry", {"fields": ("object_repr", "action_flag", "change_message")}),
+        ("Who and when", {"fields": ("user", "action_time")}),
+    )
+
+
+class SearchUserAdmin(SuperAppModelAdmin):
+    search_fields = (get_user_model().USERNAME_FIELD,)
+
+
 list_site = UnfoldAdminSite(name="list_test")
 list_site.register(Group, ListGroupAdmin)
 tenant_site = UnfoldAdminSite(name="tenant_list_test")
 tenant_site.register(Group, TenantGroupAdmin)
 unfold_list_site = UnfoldAdminSite(name="unfold_list_test")
 unfold_list_site.register(Group, UnfoldListGroupAdmin)
+
+filter_site = UnfoldAdminSite(name="filter_test")
+filter_site.register(LogEntry, FilterLogEntryAdmin)
+filter_site.register(get_user_model(), SearchUserAdmin)
 
 rail_site = UnfoldAdminSite(name="rail_test")
 rail_site.register(LogEntry, RailLogEntryAdmin)
@@ -91,6 +118,7 @@ aside_site.register(LogEntry, AsideLogEntryAdmin)
 urlpatterns = [
     path("list-test/", list_site.urls),
     path("tenant-list-test/", tenant_site.urls),
+    path("filter-test/", filter_site.urls),
     path("unfold-list-test/", unfold_list_site.urls),
     path("rail-test/", rail_site.urls),
     path("hidden-rail-test/", hidden_rail_site.urls),

@@ -368,4 +368,28 @@
   @media (max-width: 900px) {
     .el-search-btn .el-label-short { display: inline; }
   }
+
+  /* The Export dialog (ui/admin/export_body.html): date range radios with their dates, the columns preset and its
+   * grouped boxes. */
+  .el-xp { display: flex; flex-direction: column; gap: 20px; }
+  .el-xp-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .el-xp-legend { padding: 0 0 4px; color: var(--text); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .el-xp-hint { margin-left: 4px; color: var(--text-3); font-weight: 400; }
+  .el-xp-ranges { display: flex; flex-direction: column; gap: 0; }
+  .el-xp-radio { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding: 4px 0; color: var(--text); font-size: 14px; line-height: 20px; cursor: pointer; }
+  .el-xp-radio .el-radio { flex: none; margin-top: 2px; }
+  .el-xp-radio-label { flex: none; min-width: 112px; }
+  .el-xp-dates { min-width: 0; color: var(--text-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .el-xp-custom { padding: 4px 0 0 26px; }
+  .el-xp-custom .el-drp-fields { flex-direction: row; gap: 8px; }
+  .el-xp-preset { width: 240px; max-width: 100%; }
+  .el-xp-cols { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .el-xp-colgroup { display: flex; flex-direction: column; gap: 2px; }
+  .el-xp-colhead { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 8px; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .el-xp-colboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-left: 18px; }
+  @media (max-width: 639.98px) {
+    .el-xp-colboxes { grid-template-columns: minmax(0, 1fr); }
+    .el-xp-radio { min-height: 44px; align-items: center; }
+    .el-xp-radio .el-radio { margin-top: 0; }
+  }
 }

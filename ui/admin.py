@@ -569,11 +569,13 @@ class UIChangeListMixin:
             url = self._ui_url("import")
             found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=dialog_attrs(url) if self.ui_exchange_dialogs else {})
         if getattr(self, "has_export_permission", lambda r: False)(request):
+            from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
+
             params = request.GET.copy()
             for name in (PAGE_VAR, LOOK_VAR):
                 params.pop(name, None)
             url = self._ui_url("export") + (f"?{params.urlencode()}" if params else "")
-            found[1] = MenuItem(_("Export"), href=url, icon="download", attrs=dialog_attrs(url) if self.ui_exchange_dialogs else {})
+            found[1] = MenuItem(_("Export"), href=url, icon="download", attrs=opens("dialog", "md") if self.ui_exchange_dialogs else {})
         return found[0], found[1]
 
     def _ui_bulk_actions(self, request: HttpRequest) -> list[dict[str, Any]]:

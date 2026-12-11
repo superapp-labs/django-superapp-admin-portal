@@ -168,10 +168,20 @@ export function markMatches(root = document) {
   });
 }
 
+// The header's Export follows the list's current search, filters and view (the results carry its address).
+function followExport() {
+  const href = document.getElementById("ui-results")?.dataset.exportHref;
+  const link = document.querySelector("a[data-ui-export]");
+  if (href && link) link.setAttribute("href", href);
+}
+
 export function initMatches() {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => markMatches());
   else markMatches();
-  document.addEventListener("htmx:afterSettle", () => markMatches());
+  document.addEventListener("htmx:afterSettle", () => {
+    markMatches();
+    followExport();
+  });
 }
 
 export function notice() {
