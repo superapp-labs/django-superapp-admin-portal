@@ -9,10 +9,13 @@ Unfold itself already finds the models whose name (or app name) matches, among t
 - the Settings pages the user may open, under "Go to" as breadcrumb paths ("Settings › Mail"), found by their words.
 
 An action is never run from the palette. Its result links to the action itself only when following the link can't
-run it: the action has a dialog or a page of its own, or the POST-only guard answers a GET with a confirmation page.
-Otherwise it links to the list where the action's button is.
+run it: the action has a dialog or a page of its own (``@shows_own_page``, utils/post_actions.py), or the POST-only
+guard answers a GET with a confirmation page. Otherwise it links to the list where the action's button is.
 
 Unfold caches each user's results per term for five minutes, so a permission change shows up there with that delay.
+
+A ``search_callback`` the project sets before admin_portal's settings run wins (``merge_unfold_settings``); call
+``search_callback(request, term)`` from it to keep these results.
 """
 
 from __future__ import annotations

@@ -77,7 +77,8 @@ def extend_superapp_settings(main_settings):
         }
     )
 
-    # Projects set SUPERAPP_SITE_NAME in their own settings instead of editing this file.
+    # Projects set SUPERAPP_SITE_NAME in their own settings, before they call extend_superapp_settings (it is read
+    # here), instead of editing this file. A site name set in Settings > General wins (settings_groups/general.py).
     site_name = main_settings.get("SUPERAPP_SITE_NAME", _("SuperApp"))
     # Merged into an UNFOLD dict that may exist already, never replacing it: see merge_unfold_settings. Apps add their
     # sidebar entries with main_settings.setdefault("UNFOLD", {}).setdefault("SIDEBAR", {})

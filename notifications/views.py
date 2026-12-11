@@ -1,11 +1,13 @@
-"""The bell's panel, its poll, marking read, and the Notifications page (README.md "Notifications").
+"""The bell's panel, its poll, marking read, and the Notifications page.
 
 Every view is the signed-in person's own: the admin's sign-in check first (``admin_site.admin_view``), then only
 ``request.user``'s rows (another person's id answers 404). Changes are POSTs with the CSRF token.
 
     notifications/              NotificationsPage: count cards, the list, pages of 20
     notifications/panel/        the bell's popover body (htmx, loaded when it first opens)
-    notifications/poll/         the bell's state; 304 while nothing changed (ETag: unread and the newest id)
+    notifications/poll/         the bell's state; 304 while nothing changed (ETag: unread and the newest id). Asked
+                                every 30 s while the tab is visible, as a live region (X-UI-Live, ui/htmx.py): it
+                                doesn't keep an idle session alive
     notifications/<id>/read/    POST: mark one read (a row opened)
     notifications/<id>/dismiss/ POST: remove one (the × on a row; the panel or the page again, without it)
     notifications/read/         POST: mark all read

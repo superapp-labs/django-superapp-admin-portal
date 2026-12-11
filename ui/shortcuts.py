@@ -1,8 +1,8 @@
-"""The keyboard shortcuts drawer (settings-shell.md "Keyboard shortcuts"; DESIGN_SYSTEM.md §7): "?" opens
-<admin>/ui/shortcuts/ in R1's small drawer (385 px: ui/containers.py), a page of its own without JavaScript. It lists
-the Application keys, the "g" chords to the sidebar's pages, the "c" chords of the Create menu and the search's keys,
-with the person's switch ("Enable keyboard shortcuts", UserPreference.shortcuts). shell.js runs the chords from the
-map every page carries (unfold/helpers/shortcuts.html), so the drawer needn't be open.
+"""The keyboard shortcuts drawer (DESIGN_SYSTEM.md §7): "?" opens <admin>/ui/shortcuts/ (admin:ui_shortcuts) in R1's
+small drawer (385 px: ui/containers.py), a page of its own without JavaScript. It lists the Application keys, the "g"
+chords to the sidebar's pages, the "c" chords of the Create menu and the search's keys, with the person's switch
+("Enable keyboard shortcuts", UserPreference.shortcuts; off, only "?" and Cmd/Ctrl+K answer). shell.js runs the keys
+and chords from the map every page carries (unfold/helpers/shortcuts.html), so the drawer needn't be open.
 """
 
 from __future__ import annotations

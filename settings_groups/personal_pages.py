@@ -1,5 +1,5 @@
-"""The personal settings, a page each (README.md "Settings"; DESIGN_SYSTEM.md §15): open to everyone the admin lets in,
-under the breadcrumb "Settings". Their forms are in personal.py.
+"""The personal settings, a page each (DESIGN_SYSTEM.md §15): open to everyone the admin lets in, under the
+breadcrumb "Settings". Their forms are in personal.py.
 
     settings/personal/                      admin:settings_personal: goes to Profile (the older one-page address)
     settings/personal/profile/              ProfileSettingsPage (admin:settings_profile): the name, saved with its

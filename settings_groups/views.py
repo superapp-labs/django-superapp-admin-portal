@@ -1,4 +1,4 @@
-"""The Settings pages (README.md "Settings"; DESIGN_SYSTEM.md §15).
+"""The Settings pages (DESIGN_SYSTEM.md §15).
 
     settings/               SettingsIndexPage (admin:settings): cards under "Personal settings" and each group's
                             heading, a search across them; ?open=<key> (an older link) goes to that group's page
