@@ -215,6 +215,16 @@
   .el-sheet-layer { position: fixed; inset: 0; z-index: 1000; }
   .el-sheet-layer .el-scrim { z-index: 0; }
   .el-sheet-layer .el-sheet { z-index: 1; }
+  /* The content's view-transition name makes it a stacking context below the top bar: while the sheet is open
+     it has none, so the sheet and its scrim cover the top bar too (as html.el-overlay does for drawers). */
+  html:has(.el-sheet-layer.is-open) .el-main { view-transition-name: none; }
+  @media (max-width: 639.98px) {
+    .el-sheet-layer .el-sheet {
+      top: auto; left: 0; width: 100%; max-height: calc(100dvh - 48px); padding-top: 0;
+      border-radius: 16px 16px 0 0; animation: el-sheet-up var(--dur-6) var(--ease-out);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .el-sheet-layer .el-sheet { animation: none; } }
   .el-fp-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .el-fp-sec { padding: 10px 0; border-bottom: 1px solid var(--border); }
   .el-fp-sec:last-child { border-bottom: 0; }
