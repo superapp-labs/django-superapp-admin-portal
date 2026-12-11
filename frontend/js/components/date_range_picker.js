@@ -159,9 +159,12 @@ export function dateRangePicker() {
         new CustomEvent("date-range-apply", { bubbles: true, detail: { start: iso(start), end: iso(end), preset: period?.dataset.key || "" } }),
       );
     },
-    // The range as the server writes it (date_range_picker.range_label), in the language's DATE_FORMAT.
+    // The range as the server writes it (date_range_picker.range_label): the language's DATE_FORMAT, without the
+    // year for a day of this year.
     label(start, end) {
-      const day = (date) => djangoDate(date, root.dataset.format || "Y-m-d", format);
+      const thisYear = parse(root.dataset.today)?.getUTCFullYear();
+      const pattern = (date) => (date.getUTCFullYear() === thisYear && root.dataset.formatYear) || root.dataset.format || "Y-m-d";
+      const day = (date) => djangoDate(date, pattern(date), format);
       if (start && end) return sameDay(start, end) ? day(start) : `${day(start)} → ${day(end)}`;
       return root.dataset.empty || "";
     },

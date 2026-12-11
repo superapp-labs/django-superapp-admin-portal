@@ -167,6 +167,15 @@ def relative(value: dt.datetime, now: dt.datetime | None = None, lang: str = "")
 
 
 @register.filter
+def ui_short_date(value: dt.date | dt.datetime | None) -> SafeString | str:
+    """{{ payment.created|ui_short_date }}: "10 Dec, 14:11" (the year only when it isn't this one; the project's
+    formats) in a <time> with the full date on hover, as tables and record pages write dates (ui.table.short_date)."""
+    from superapp.apps.admin_portal.ui.table import short_date  # noqa: PLC0415
+
+    return short_date(value)
+
+
+@register.filter
 def ago(value: dt.datetime | None) -> str:
     return relative(value) if value else "-"
 

@@ -35,7 +35,7 @@ def tone(status: str, kind: str) -> str:
 
 @register.filter
 def short(value: datetime | date | None) -> str:
-    """ "3 Jan, 15:25" (a date and time) or "3 Jan" (a date), the theme's formats; the year when it isn't this one."""
+    """ "3 Jan, 15:25" (a date and time) or "3 Jan" (a date); the year when it isn't this one."""
     if value is None:
         return ""
     return short_datetime(value) if isinstance(value, datetime) else short_date(value)

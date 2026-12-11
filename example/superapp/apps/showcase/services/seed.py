@@ -82,6 +82,7 @@ CURRENCY_WEIGHTS = ((Currency.EUR, 90), (Currency.USD, 7), (Currency.GBP, 3))
 # Payments per hour of the day, relative (a quiet night, a late-morning peak, an evening bump).
 HOUR_WEIGHTS = (1, 1, 1, 1, 1, 2, 3, 5, 8, 10, 12, 12, 11, 10, 10, 9, 9, 9, 10, 11, 10, 7, 4, 2)
 WEEKDAY_FACTOR = (1.0, 1.05, 1.08, 1.04, 1.0, 0.72, 0.62)  # Monday … Sunday
+RECENT_REFUNDS = 4  # refunds in the last 7 days in the default currency, so the overview's breakdown shows some
 ONE_OFF_DESCRIPTIONS = ("Order #{n}", "Onboarding workshop", "Extra storage", "Consulting hour", "Annual report export")
 # (name, description, unit label, label colour, prices as (interval, amount))
 CATALOGUE = (
@@ -307,7 +308,20 @@ class Seeder:
                 customer = customers[self.rng.randrange(known)]
                 made.append(self._payment(customer, plans.get(customer.pk), moment))
         made.sort(key=lambda payment: payment.created)
+        self._recent_refunds(made)
         return made
+
+    def _recent_refunds(self, made: list[Payment]) -> None:
+        """At least RECENT_REFUNDS refunded payments in the last 7 days in the default currency (the overview's
+        "Payments" breakdown): succeeded ones from before today, picked with the seed's random, so the same seed
+        gives the same data."""
+        since, before = self.now - timedelta(days=7), self.now - timedelta(days=1)
+        recent = [p for p in made if p.created >= since and p.currency == Currency.EUR]
+        missing = RECENT_REFUNDS - sum(p.status == PaymentStatus.REFUNDED for p in recent)
+        candidates = [p for p in recent if p.status == PaymentStatus.SUCCEEDED and p.created <= before]
+        for payment in self.rng.sample(candidates, min(max(missing, 0), len(candidates))):
+            payment.status = PaymentStatus.REFUNDED
+            payment.amount_refunded = payment.amount
 
     def _payment(self, customer: Customer, plan: Subscription | None, moment: datetime) -> Payment:
         method = _weighted(self.rng, METHOD_WEIGHTS)

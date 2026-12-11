@@ -132,19 +132,22 @@ def read_range(params: Mapping[str, Any], start_name: str, end_name: str) -> tup
     return start, end
 
 
-def day_label(day: dt.date) -> str:
-    """A day as the language writes it ("5 Dec 2026", German "05.12.2026")."""
-    return formats.date_format(day, "DATE_FORMAT")
+def day_label(day: dt.date, today: dt.date | None = None) -> str:
+    """A day as the language writes it, the year only when it isn't this one (DESIGN_SYSTEM.md §16: "5 Dec",
+    "5 Dec 2025", German "05.12.")."""
+    from superapp.apps.admin_portal.ui.table import short_text  # noqa: PLC0415
+
+    return short_text(day, today)
 
 
-def range_label(start: dt.date | None, end: dt.date | None) -> str:
-    """"1 Dec 2026 → 8 Dec 2026", one day alone, "From 1 Dec 2026", "Until 8 Dec 2026", or ""."""
+def range_label(start: dt.date | None, end: dt.date | None, today: dt.date | None = None) -> str:
+    """"1 Dec → 8 Dec", one day alone, "From 1 Dec", "Until 8 Dec" (with the year when it isn't this one), or ""."""
     if start and end:
-        return day_label(start) if start == end else f"{day_label(start)} → {day_label(end)}"
+        return day_label(start, today) if start == end else f"{day_label(start, today)} → {day_label(end, today)}"
     if start:
-        return str(_("From %(day)s") % {"day": day_label(start)})
+        return str(_("From %(day)s") % {"day": day_label(start, today)})
     if end:
-        return str(_("Until %(day)s") % {"day": day_label(end)})
+        return str(_("Until %(day)s") % {"day": day_label(end, today)})
     return ""
 
 
@@ -184,7 +187,7 @@ class DateRangePicker:
     def value_label(self) -> str:
         """The chip's value: the period's name, else the dates, else `empty_label`."""
         period = self.period
-        return period.label if period else range_label(self.start, self.end) or self.empty_label
+        return period.label if period else range_label(self.start, self.end, self.today) or self.empty_label
 
     @property
     def max_iso(self) -> str:
@@ -198,6 +201,13 @@ class DateRangePicker:
     def date_format(self) -> str:
         """The language's DATE_FORMAT ("j M Y"): the browser writes an applied range the way the server does."""
         return str(formats.get_format("DATE_FORMAT"))
+
+    @property
+    def date_format_this_year(self) -> str:
+        """DATE_FORMAT without the year ("j M"), for a day of this year (range_label)."""
+        from superapp.apps.admin_portal.ui.table import YEAR  # noqa: PLC0415
+
+        return YEAR.sub("", self.date_format)
 
     @property
     def lang(self) -> str:

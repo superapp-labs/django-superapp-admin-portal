@@ -123,10 +123,20 @@ def short_date(value: dt.date | dt.datetime | None) -> SafeString | str:
         return ""
     is_time = isinstance(value, dt.datetime)
     local = timezone.template_localtime(value) if is_time else value
+    full = formats.date_format(local, formats.get_format("DATETIME_FORMAT" if is_time else "DATE_FORMAT"))
+    return format_html('<time datetime="{}" title="{}">{}</time>', value.isoformat(), full, short_text(value))
+
+
+def short_text(value: dt.date | dt.datetime | None, today: dt.date | None = None) -> str:
+    """short_date's words alone ("10 Dec, 23:59", "10 Dec", "10 Dec 2025, 23:59"), for text that can't hold markup
+    (an attribute, a title, a label)."""
+    if value is None:
+        return ""
+    is_time = isinstance(value, dt.datetime)
+    local = timezone.template_localtime(value) if is_time else value
     full_format = formats.get_format("DATETIME_FORMAT" if is_time else "DATE_FORMAT")
-    shown = YEAR.sub("", full_format) if local.year == timezone.localdate().year else full_format
-    full = formats.date_format(local, full_format)
-    return format_html('<time datetime="{}" title="{}">{}</time>', value.isoformat(), full, formats.date_format(local, shown))
+    this_year = (today or timezone.localdate()).year
+    return formats.date_format(local, YEAR.sub("", full_format) if local.year == this_year else full_format)
 
 
 def _model_field(cl: ChangeList, name: Any) -> models.Field[Any, Any] | None:
