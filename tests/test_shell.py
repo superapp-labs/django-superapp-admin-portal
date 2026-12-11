@@ -143,3 +143,26 @@ class ShellPageTests(TestCase):
         self.assertIn('<nav class="el-crumbs"', header)
         self.assertIn(">Authentication and Authorization<", header)
         self.assertIn('<h1 class="el-title">Groups</h1>', header)
+
+
+class SignInPageTests(TestCase):
+    """The sign-in page and the error pages share the theme's card (admin_portal/layouts/auth.html)."""
+
+    def test_the_sign_in_page(self):
+        body = self.client.get(reverse("admin:login")).content.decode()
+        self.assertIn('<div class="el-auth-card">', body)
+        self.assertIn("Sign in to ", body)
+        self.assertIn('class="el-input el-input-lg"', body)
+        self.assertIn('class="el-btn el-btn-primary el-auth-submit"', body)
+
+    def test_a_failed_sign_in_says_so_above_the_fields(self):
+        response = self.client.post(reverse("admin:login"), {"username": "nobody@example.com", "password": "wrong"})
+        self.assertContains(response, 'class="el-auth-err" role="alert"')
+
+    @override_settings(SUPERAPP_THEME="unfold")
+    def test_error_pages_carry_the_projects_theme(self):
+        from ..errors import page_not_found  # noqa: PLC0415
+
+        body = page_not_found(RequestFactory().get("/missing/")).content.decode()
+        self.assertIn('data-theme="unfold"', body)
+        self.assertIn('<div class="el-auth-card">', body)
