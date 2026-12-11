@@ -7,16 +7,16 @@
 @layer components {
   .el-dash { display: flex; flex-direction: column; min-width: 0; }
   /* "Your overview" as Stripe's Home draws it (payments.md "Home"): the page title's size, then the toolbar. */
-  .el-dash-head { display: flex; align-items: center; min-height: 32px; margin-bottom: 8px; }
+  .el-dash-head { display: flex; align-items: center; min-height: 32px; }
   .el-dash-title { margin: 0; font-family: var(--font-head); font-size: var(--title-fs); line-height: var(--title-lh); font-weight: var(--title-fw); letter-spacing: var(--title-ls); color: var(--text); }
   /* The toolbar sticks under the top bar, a hairline under it: 24 px chips 6 px apart, 28 px buttons, 16 px above
-     and below them. */
+     and below them, the well 8 px under it (Stripe's Home). */
   .el-dash-bar {
     position: sticky; top: var(--top-h, 60px); z-index: 30;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px 0 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 16px 0;
     background: var(--bg); border-bottom: 1px solid var(--border-strong);
   }
-  .el-dash-bar .el-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+  .el-dash-bar .el-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 28px; margin: 0; }
   .el-dash-bar :is(.el-chip, .el-drp-chip) { height: 24px; }
   .el-dash-bar :is(.el-chip-main, .el-drp-chip) { padding-left: 10px; font-weight: 500; }
   .el-dash-bar :is(.el-chip-main b, .el-drp-chip-value) { font-weight: 600; }

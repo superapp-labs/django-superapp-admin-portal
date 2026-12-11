@@ -46,14 +46,19 @@ const SETTLE_FRAMES = 30; // about half a second: longer than its slide
 let locked = 0; // open drawers holding the page's scroll
 let before = null;
 
+/* The page keeps its place: base.css reserves the scrollbar's gutter (scrollbar-gutter: stable), which stays while
+ * the page can't scroll. Only where a stylesheet gave that up does the scrollbar's width become padding instead (as
+ * Alpine's x-trap.noscroll does); both at once would narrow the page by the scrollbar. */
 export function lockScroll() {
   if (locked++ > 0) return;
   const html = document.documentElement;
-  const bar = window.innerWidth - html.clientWidth; // no shift when the scrollbar goes
+  const bar = window.innerWidth - html.clientWidth;
+  const gutter = window.getComputedStyle(html).scrollbarGutter;
+  const gutterKept = Boolean(gutter) && gutter !== "auto";
   before = { overflow: html.style.overflow, paddingRight: html.style.paddingRight };
   html.style.overflow = "hidden";
   html.classList.add("el-overlay");
-  if (bar > 0) html.style.paddingRight = `${bar}px`;
+  if (bar > 0 && !gutterKept) html.style.paddingRight = `${bar}px`;
 }
 
 export function unlockScroll() {

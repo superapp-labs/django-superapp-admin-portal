@@ -4,7 +4,7 @@
  *   elShell        on #page: the phone's sidebar drawer (sideOpen: the scrim, Esc, focus kept in it, the page
  *                  behind inert and still) and the rail (a 64 px sidebar of icons): toggleRail(), also the "["
  *                  key; the choice is a cookie (ui_sidebar=rail) the server reads, so the next page paints at once
- *                  in it. The width animates only while toggling (.el-side-anim): never on load or resize.
+ *                  in it. The column switches at once (no width animation reflowing the page).
  *   elSideNav      the sidebar's links: they keep their scroll position from page to page (sessionStorage) and
  *                  fade at the edge where more are hidden; the accordions open as the person left them
  *                  (localStorage), the current page's always open.
@@ -25,7 +25,6 @@ const TREES_KEY = "ui-nav-open";
 const GUIDE_KEY = "ui-guide:";
 const RAIL_COOKIE = "ui_sidebar";
 const PHONE = "(max-width: 899.98px)";
-const SIDE_ANIMATION_MS = 400; // longer than the width's 240 ms transition
 // The page's create action, which "N" runs: data-hotkey="n", or the list's primary action (ui/admin.py).
 const CREATE_ACTION = '[data-hotkey="n"], [data-ui-primary]';
 const CHORD_MS = 1500; // how long "g" or "c" waits for its second key
@@ -63,9 +62,7 @@ function writeRailCookie(rail) {
 export function setRail(rail) {
   const page = document.getElementById("page");
   if (!page || page.classList.contains("el-rail") === rail) return;
-  page.classList.add("el-side-anim");
   page.classList.toggle("el-rail", rail);
-  window.setTimeout(() => page.classList.remove("el-side-anim"), SIDE_ANIMATION_MS);
   writeRailCookie(rail);
   const button = page.querySelector(".el-rail-btn");
   if (button) {

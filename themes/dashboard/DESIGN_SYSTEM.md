@@ -233,7 +233,7 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 │              ├────────────────────────────────────────────────────────────┤
 │ ⌂ Home       │  Customers                         [⇪] [▥] [+ Add customer N]│  page header
 │ ⇄ Payments   │  ────────────────────────────────────────────────────────── │
-│ ☺ Customers  │  page content (max 1440, 40 px margins)                      │
+│ ☺ Customers  │  page content (40 px margins; lists fill, others max 1280)   │
 │              │                                                            │
 │ Shortcuts    │                                                            │
 │ ☆ Invoices   │                                                            │
@@ -254,9 +254,19 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 - **Groups**: a caption label (12/20, `--text-2`, sentence case, no uppercase) 26 px tall with 16 px above it.
   Product groups expand inline with a chevron (accordion, 160 ms height + fade, remembered per person).
 - **Collapsed sidebar** (`[` key, or the ⟨‹⟩ toggle; remembered per person): a 64 px rail of centred icons;
-  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. Opening
-  and closing animates the width (240 ms) without reflowing the page twice.
-- **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it. Search: 360 px, 36 px tall,
+  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. The
+  column switches at once: an animated width would reflow the page under it on every frame (Stripe's sidebar
+  doesn't collapse at all).
+- **Page width** (Stripe at 1920 px): 40 px gutters (16 on a phone). A **list** (a change list, a history) fills the
+  window, no cap (`--list-max: none`): 1,585 px of content beside the 240 px sidebar. **Every other page** (a record,
+  the overview, settings) stops at a 1280 px content box (`--page-max: 1360px` counts the gutters), centred in the
+  space right of the sidebar; the settings index's cards stop at 1200. The title sits 16 px under the top bar on a
+  list (`--list-pt`), 24 elsewhere (`--page-pt`: the record's eyebrow, the overview's title).
+- **Nothing that opens moves the page**: drawers, dialogs, menus, the palette and the phone's sidebar lock the
+  page's scroll with the scrollbar's gutter kept (`html { scrollbar-gutter: stable }`; no padding on top of it), so
+  the content stays where it was to the pixel (`tests/test_shell_layout.py`).
+- **Top bar** 60 px, `--bg`, sticky, a hairline only once the page scrolls under it, its row in the page's own box:
+  the search starts at the content's left edge and the create button ends at its right one. Search: 360 px, 36 px tall,
   `--bg-sub`, radius 8, no border, icon at 12 px, `⌘K` hint; it opens the palette. Right: help, notifications,
   settings as 32 px icon buttons (20 px icons; the gear in the accent on every settings page), then the **create
   button**: a 28 px accent circle with "+" opening the "Create" menu (New customer, New invoice, …, each with a
@@ -272,15 +282,15 @@ item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `f
 
 | Part | Template | Classes and behaviour |
 |---|---|---|
-| Frame | `template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col`, `#main-content.el-main`, `#content.el-page` (`--page-max`, `--page-px`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
+| Frame | `template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
 | Sidebar | `template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
 | Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
-| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; `.el-side-anim` only while toggling (240 ms); labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
-| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's width), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
+| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
+| Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the page's box: `--page-cap`), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
 | Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
-| Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: 14 500, active 600 with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
+| Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: as Stripe's page tabs, `--tab-gap` under the title (4 px), `--tab-h` tall (36), labels in `--tab-fw` (600), active in `--text` with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |
 | Keys | `shell.js`, `template_overrides/unfold/helpers/shortcuts.html` (the map: `#ui-keys`), `ui/shortcuts.py`, `templates/ui/shell/shortcuts.html` | `/` and ⌘K search, `[` the rail, `N` the page's create action (`data-hotkey="n"`, or the list's `data-ui-primary`), chords within 1.5 s: `g` + a key clicks that sidebar page's link (`{% ui_go_shortcuts %}`: `g h` home, `g ,` Settings, a key per page from its words, `"shortcut"` on a sidebar item names its own; `chord_keys`), `c` + a key the Create menu entry; `?` opens `admin:ui_shortcuts` in the small container drawer (`.el-keys`, `.el-keys-list`; a page without JavaScript), whose switch (`#ui-keys-on`, `UserPreference.shortcuts`, saved at once) turns the single keys off before any script sees them (`?` and ⌘K stay); never while typing in a field or under a dialog |
 | Search palette | `template_overrides/unfold/helpers/command.html`, `command_results.html`, `templates/ui/shell/palette_list.html` | rows grouped by kind (`ui_rows`: "Go to" first, the rest in the order they come, numbered in display order for the keys), a heading per group (`.el-pal-head`), a path title as a breadcrumb (`.el-pal-path`: quiet `.el-pal-crumb`s, a 12 px chevron, the page `.el-pal-name` 500), the words typed in bold (`ui_highlight`, `.el-pal-mark`); `shell.js` points the keys at the results when they come in |
 | Favicon | `ui/favicon.py`, `SuperAppAdminSite.each_context` | without `SITE_FAVICONS`: `admin:ui_favicon`, the switcher's mark as an SVG (`SITE_SYMBOL` stroked in `--on-primary` on a radius 7 tile in `--primary`), cached a day |
@@ -773,9 +783,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
 ## 17. Responsive
 
 Mobile-first, fluid between: `sm 640` · `md 900` (the sidebar becomes a drawer) · `lg 1200` (the detail rail sits
-beside the main column) · `xl 1440` (the page stops growing).
+beside the main column). A list grows with the window; other pages stop at a 1280 px content box (§7).
 
-- Page margins 16 px on a phone, 24 on a tablet, 40 on desktop; titles 24/32 on a phone.
+- Page margins 16 px under 900 px, 40 from there; titles 24/32 on a phone.
 - Tables become cards (§10); count cards scroll sideways in one row; chips wrap; the toolbar becomes search + a
   "Filters" sheet; dialogs become full-height sheets from the bottom; drawers full width.
 - Touch targets 44 px, no hover-only actions (the row menu stays visible), inputs 16 px font (no zoom on iOS),

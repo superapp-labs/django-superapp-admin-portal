@@ -16,6 +16,7 @@
     font-size: 14px;
     line-height: 20px;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-wrap: break-word;
   }
   /* No colour for bare links: Unfold's markup expects them to inherit. Our
