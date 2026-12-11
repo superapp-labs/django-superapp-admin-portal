@@ -26,20 +26,17 @@ def _sidebar(main_settings):
         # Its own page only: unfold marks a link active on every address it is part of (all of /showcase/...).
         "active": lambda request: request.path == reverse("admin:showcase_overview"),
         "permission": allowed("showcase.view_payment"),
+        "active": "superapp.apps.showcase.sidebar.on_overview",
     }, order=10)  # fmt: skip
+    # Stripe's Transactions: Payments, with Payouts as its second tab (the admins' ui_section); current on both.
     add_sidebar_item(main_settings, "showcase", {
-        "title": _("Payments"),
+        "title": _("Transactions"),
         "icon": "transfer",
         "link": reverse_lazy("admin:showcase_payment_changelist"),
         "permission": allowed("showcase.view_payment"),
+        "active": "superapp.apps.showcase.sidebar.in_transactions",
         "count": "superapp.apps.showcase.sidebar.payments_needing_attention",
     }, order=20)  # fmt: skip
-    add_sidebar_item(main_settings, "showcase", {
-        "title": _("Payouts"),
-        "icon": "arrow_circle_up",
-        "link": reverse_lazy("admin:showcase_payout_changelist"),
-        "permission": allowed("showcase.view_payout"),
-    }, order=30)  # fmt: skip
     add_sidebar_item(main_settings, "showcase", {
         "title": _("Customers"),
         "icon": "group",

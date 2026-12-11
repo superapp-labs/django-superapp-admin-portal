@@ -27,7 +27,7 @@ from superapp.apps.admin_portal.ui.timeline import TimelineEntry
 from ..models import Payout, PayoutStatus
 from ..services.dates import short_date
 from ..services.money import format_money
-from .display import PAYOUT_LABELS, id_cell, money_cell
+from .display import PAYOUT_LABELS, TRANSACTIONS, id_cell, money_cell
 from .payment import statement_descriptor
 
 
@@ -39,6 +39,7 @@ class PayoutAdmin(SuperAppModelAdmin):
     search_fields = ("public_id", "destination")
     date_hierarchy = None
 
+    ui_section = TRANSACTIONS
     ui_summary = _("Money sent from your balance to your bank account.")
     ui_quick_filters = (
         QuickFilter("paid", _("Paid"), q=Q(status=PayoutStatus.PAID)),

@@ -56,6 +56,34 @@ class AdminPagesTests(fixtures.FreshCache, TestCase):
             self.assertNotIn(hidden, head)
         self.assertContains(response, 'class="el-dt-clip is-email">buyer0@example.com</span>')
 
+    def test_amounts_are_right_aligned_in_every_list(self):
+        make_rows(1)
+        for name, column in (("customer", "spend_cell"), ("subscription", "price_cell"), ("payout", "amount_cell")):
+            body = self.client.get(reverse(f"admin:showcase_{name}_changelist")).content.decode()
+            self.assertRegex(body, rf'<th scope="col" class="column-{column} el-dt-\w+ is-num', name)
+
+    def test_transactions_are_payments_and_payouts_as_tabs(self):
+        make_rows(1)
+        payments = self.client.get(reverse("admin:showcase_payment_changelist")).content.decode()
+        payouts = self.client.get(reverse("admin:showcase_payout_changelist")).content.decode()
+        for body, current in ((payments, "Payments"), (payouts, "Payouts")):
+            self.assertIn('data-guide="page-title">Transactions</h1>', body)
+            self.assertIn(f'aria-current="page">{current}</a>', body.split('class="el-stabs"')[1].split("</nav>")[0])
+        self.assertIn("Create subscription", payments)  # Stripe's tip above its payments
+        self.assertNotIn("Create subscription", payouts)
+
+    def test_the_sidebar_says_transactions_on_both_tabs(self):
+        from django.test import RequestFactory
+
+        from ..sidebar import in_transactions, on_overview
+
+        factory = RequestFactory()
+        for name in ("payment", "payout"):
+            self.assertTrue(in_transactions(factory.get(reverse(f"admin:showcase_{name}_changelist"))))
+        self.assertFalse(in_transactions(factory.get(reverse("admin:showcase_customer_changelist"))))
+        self.assertTrue(on_overview(factory.get(reverse("admin:showcase_overview"))))
+        self.assertFalse(on_overview(factory.get(reverse("admin:showcase_payment_changelist"))))
+
     def test_lists_cost_the_same_queries_for_3_rows_as_for_12(self):
         def counts() -> dict[str, int]:
             found = {}

@@ -100,7 +100,10 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `{"more": True}` keeps one under "⋯"), `ui_quick_filters` (tabs of a condition in Python), `ui_view_counts`
   (count cards instead; `ui_count_cache` seconds when counting is slow), `list_filter` (bare field names get the
   theme's filters; `ui_filters = False` keeps Django's), `search_fields` (the placeholder and "No results" name
-  them, or `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
+  them, or `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it), `ui_section`
+  (lists shown as one section with tabs under its title, as Stripe's Transactions: `(_("Transactions"),
+  ("shop.payment", "shop.payout"))` on each member's admin; point the sidebar at the first and give it an `active`
+  callable so it stays current on all of them).
 - Export: `resource_classes` and `ui_export_date_field` (the field its date range applies to; default the first date
   field in `list_filter`, else `date_hierarchy`; `""` for none).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.

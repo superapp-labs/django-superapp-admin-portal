@@ -16,7 +16,8 @@ to every column, read from the field or the `@display` options:
   ellipsis, the whole text on hover (the key column too, unless it is a number).
 
 On a phone (< 640 px) the same rows become cards: the key and the status on top, the next two columns
-(`role="fact"`) below, the rest hidden. Every row ends with its "…" menu (`row_menu`).
+(`role="fact"`) below, the rest hidden. Every row ends with its "…" button; its menu (`row_menus`) is built when it
+opens (`row_menu_url`, ui/record_views.py row_menu), into the list's one menu.
 
 Nothing here queries the database per row: values come from the rows the ChangeList fetched (with its
 `list_select_related`), and the row menu's permission checks find the rows already fetched (UIChangeListMixin
@@ -33,7 +34,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.contrib.admin.templatetags.admin_list import _coerce_field_name, result_hidden_fields
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
-from django.contrib.admin.utils import label_for_field, lookup_field
+from django.contrib.admin.utils import label_for_field, lookup_field, quote
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
 from django.db import models
 from django.template.loader import render_to_string
@@ -96,11 +97,12 @@ class Row:
     pk: Any
     url: str
     cells: list[Cell]
-    menu: list[MenuItem] = field(default_factory=list)
+    menu: list[MenuItem] = field(default_factory=list)  # (the list's own menu: now loaded when it opens, menu_url)
     errors: Any = None  # list_editable: the row form's errors that belong to no field
     label: str = ""  # the record's name, for the "…" menu's label
     edit: str = ""  # its change view, for the hovered row's "Edit" (ui_row_edit), for whoever may change it
-    actions: list[Any] = field(default_factory=list)  # the record's object actions (ui/record_actions.py row_menu)
+    actions: list[Any] = field(default_factory=list)  # (the record's object actions: loaded when it opens, menu_url)
+    menu_url: str = ""  # where its "…" menu comes from when it opens (record_views.row_menu); "" for none
 
 
 @dataclass
@@ -405,13 +407,26 @@ def build(cl: ChangeList) -> Table:
                 pk=result.pk,
                 url=url,
                 cells=cells,
-                **row_menus(cl, request, result),
+                menu_url=row_menu_url(cl, request, result),
                 errors=form.non_field_errors() if form is not None else None,
                 label=str(result),
                 edit=row_edit(cl, request, result, url),
             )
         )
     return Table(columns=columns, rows=rows, hidden_fields=list(result_hidden_fields(cl)))
+
+
+def row_menu_url(cl: ChangeList, request: HttpRequest | None, instance: Any) -> str:
+    """Where a row's "…" menu comes from when it opens (one shared menu for the list, filled then: no menu per row
+    in the page). "" when the admin turned the menu off (`ui_row_menu = False`) or has no such view."""
+    admin = cl.model_admin
+    if request is None or not getattr(admin, "ui_row_menu", True):
+        return ""
+    try:
+        name = f"{admin.admin_site.name}:{cl.opts.app_label}_{cl.opts.model_name}_row_menu"
+        return reverse(name, args=[quote(instance.pk)])
+    except NoReverseMatch:
+        return ""
 
 
 def row_menus(cl: ChangeList, request: HttpRequest | None, instance: Any) -> dict[str, list[Any]]:

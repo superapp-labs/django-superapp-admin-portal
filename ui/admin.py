@@ -352,6 +352,9 @@ class UIChangeListMixin:
     admin needs Unfold's own (ui/policy.py).
 
     ui_summary            one plain sentence under the title (or get_ui_summary)
+    ui_section            (title, ("app_label.model_name", ...)): lists shown as one section, Stripe's Transactions
+                          ("Payments | Payouts"): the section's title, then a tab per list the person may view, the
+                          current one underlined (get_ui_section); set it on each member's admin
     ui_quick_filters      [QuickFilter(id, label, q=Q(...))]: saved views whose condition is Python (tabs)
     ui_views              [(label, {lookup: value})]: saved views as plain query parameters; one without any is
                           "All"; a third item {"key": "paid", "more": True} names it in links / keeps it
@@ -390,6 +393,7 @@ class UIChangeListMixin:
 
     ui_list: ClassVar[bool | None] = None  # None: the theme's list unless the admin needs Unfold's (ui/policy.py)
     ui_summary: ClassVar[str | Promise | None] = None
+    ui_section: ClassVar[tuple[str | Promise, tuple[str, ...]] | None] = None
     ui_quick_filters: ClassVar[Sequence[QuickFilter]] = ()
     ui_views: ClassVar[Sequence[tuple[Any, ...]]] = ()
     ui_view_counts: ClassVar[bool] = False
@@ -521,6 +525,31 @@ class UIChangeListMixin:
         """A short note under the table, right of the result count."""
         return ""
 
+    def get_ui_section(self, request: HttpRequest) -> dict[str, Any] | None:
+        """The list's section (`ui_section`): {"title", "tabs": [{"label", "href", "current"}]}, a tab for each member
+        list registered on this site that the person may view; None without a section or with fewer than two tabs."""
+        from django.apps import apps  # noqa: PLC0415
+
+        if not self.ui_section:
+            return None
+        title, members = self.ui_section
+        site = self.admin_site  # type: ignore[attr-defined]
+        tabs = []
+        for label in members:
+            try:
+                model = apps.get_model(label)
+            except (LookupError, ValueError):
+                continue
+            admin = site._registry.get(model)
+            if admin is None or not admin.has_view_permission(request):
+                continue
+            try:
+                href = reverse(f"{site.name}:{model._meta.app_label}_{model._meta.model_name}_changelist")
+            except NoReverseMatch:
+                continue
+            tabs.append({"label": capfirst(model._meta.verbose_name_plural), "href": href, "current": model is self.model})  # type: ignore[attr-defined]
+        return {"title": title, "tabs": tabs} if len(tabs) > 1 else None
+
     def get_ui_callout(self, request: HttpRequest) -> dict[str, Any] | None:
         """A notice above the table (one condition, one fix): {"tone", "icon", "heading", "text", "action": Action
         or None, "dismiss": a key (optional) under which × hides it for the person's next visits too}."""
@@ -618,14 +647,16 @@ class UIChangeListMixin:
         callout = self.get_ui_callout(request)
         if callout and callout.get("dismiss"):
             callout = {**callout, "dismissed": request.COOKIES.get(f"ui-dismissed-{callout['dismiss']}") == "1"}
+        section = self.get_ui_section(request)
         return {
             "ui_page": PageHeader(
-                title=capfirst(self.opts.verbose_name_plural),
-                summary=self.get_ui_summary(request, cl),
+                title=section["title"] if section else capfirst(self.opts.verbose_name_plural),
+                summary=None if section else self.get_ui_summary(request, cl),  # Stripe: the tabs right under the title
                 primary=self._ui_add_action(request),
                 actions=self.get_ui_actions(request),
                 live=self.ui_live,
             ),
+            "ui_section": section,
             "ui_footer": self.get_ui_footer(request),
             "ui_callout": callout,
             "ui_live": self.ui_live,
@@ -779,6 +810,7 @@ class UIDetailMixin:
         name = f"{self.opts.app_label}_{self.opts.model_name}"
         own = [
             path("<path:object_id>/metadata/", view(record_views.metadata), name=f"{name}_metadata"),
+            path("<path:object_id>/row-menu/", view(record_views.row_menu), name=f"{name}_row_menu"),
             path("<path:object_id>/field/<str:field_name>/", view(record_views.field_edit), name=f"{name}_field"),
             path("<path:object_id>/notes/", view(record_views.note_add), name=f"{name}_note_add"),
             path("<path:object_id>/notes/<int:note_id>/pin/", view(record_views.note_pin), name=f"{name}_note_pin"),

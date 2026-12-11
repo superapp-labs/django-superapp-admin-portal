@@ -21,7 +21,7 @@ from unfold.decorators import action, display
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin
 from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui import record_views
-from superapp.apps.admin_portal.ui.pages import DetailRow
+from superapp.apps.admin_portal.ui.pages import Action, DetailRow
 from superapp.apps.admin_portal.ui.record import BreakdownRow, DetailSection, breakdown_card, time_html
 from superapp.apps.admin_portal.ui.record_actions import ObjectAction
 from superapp.apps.admin_portal.ui.timeline import TimelineEntry
@@ -33,7 +33,7 @@ from ..services import payments
 from ..services.dates import short_datetime
 from ..services.money import format_money
 from ..statuses import PAYMENT_LABELS, tone_of
-from .display import id_cell, money_cell
+from .display import TRANSACTIONS, id_cell, money_cell
 
 
 @admin.register(Payment, site=superapp_admin_site)
@@ -52,6 +52,7 @@ class PaymentAdmin(SuperAppModelAdmin):
     list_per_page = 25
     resource_classes = [PaymentResource]
 
+    ui_section = TRANSACTIONS
     ui_summary = _("Every charge your customers made, newest first.")
     ui_add_label = _("Create payment")
     ui_add_form = CreatePaymentForm
@@ -84,6 +85,14 @@ class PaymentAdmin(SuperAppModelAdmin):
         (_("Outcome"), {"fields": ("failure_reason", "fee", "amount_refunded", "net_cell", "payout"),
                         "classes": ("ui-form-only",)}),
     )  # fmt: skip
+
+    def get_ui_callout(self, request: HttpRequest) -> dict[str, Any] | None:
+        """Stripe's tip above its payments: recurring billing without code, for whoever may create subscriptions."""
+        if not request.user.has_perm("showcase.add_subscription"):
+            return None
+        start = Action(_("Create subscription"), href=reverse("admin:showcase_subscription_add"), variant="link")
+        return {"icon": "bulb", "text": _("Set up recurring subscriptions from the dashboard without any code."),
+                "action": start, "dismiss": "showcase-subscriptions"}  # fmt: skip
 
     # ---------------------------------------------------------------- columns
     @display(description=_("Amount"), ordering="amount")

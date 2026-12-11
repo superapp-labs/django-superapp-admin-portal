@@ -60,6 +60,21 @@ def record_or_404(model_admin: Any, request: HttpRequest, object_id: str) -> Any
     return obj
 
 
+def row_menu(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResponse:
+    """A list row's "…" menu, asked for when it opens (js/components/row_menu.js): the record's object actions, or
+    the list's own menu, built as when the list drew every menu (ui/table.py row_menus: each action's own
+    permission), for whoever may see the record in the admin's queryset (else 404)."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.table import row_menus  # noqa: PLC0415
+
+    obj = record_or_404(model_admin, request, object_id)
+    found = row_menus(SimpleNamespace(model_admin=model_admin, opts=model_admin.opts), request, obj)
+    title = _("Actions for %(name)s") % {"name": obj}
+    context = {"actions": found.get("actions"), "items": found.get("menu"), "title": title}
+    return TemplateResponse(request, "ui/list/row_menu.html", context)
+
+
 def back_to(model_admin: Any, obj: Any, anchor: str = "") -> HttpResponseRedirect:
     return HttpResponseRedirect(admin_url(model_admin, "change", obj.pk) + (f"#{anchor}" if anchor else ""))
 
