@@ -120,7 +120,7 @@ class CustomerAdmin(SuperAppModelAdmin):
     def get_ui_key_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         """The strip under the header (a grey band of rows on a phone, as Stripe's app): ID, created, total spend."""
         return [
-            DetailRow(_("ID"), obj.public_id, mono=True),
+            DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
             DetailRow(_("Created"), time_html(obj.created)),
             DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
         ]
