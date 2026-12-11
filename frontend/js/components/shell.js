@@ -352,6 +352,22 @@ function watchScroll() {
   update();
 }
 
+// The search palette's results came in (htmx 2 fires afterSettle on the swapped list, not on the field Unfold's
+// searchCommand listens to): the keys move over them, the first is active, the suggestions hide; with the field
+// emptied the suggestions come back.
+function onPaletteResults(event) {
+  if (event.detail.target?.id !== "command-results") return;
+  const palette = window.Alpine?.$data(event.detail.target.closest("[x-data]"));
+  if (!palette) return;
+  const typed = Boolean(document.getElementById("search-input-command")?.value.trim());
+  const list = typed ? document.getElementById("command-results-list") : document.getElementById("command-history");
+  palette.hasResponse = typed;
+  palette.items = list ? list.querySelectorAll("li") : undefined;
+  palette.totalItems = palette.items?.length || 0;
+  palette.currentIndex = palette.totalItems ? 1 : 0;
+  if (!typed) document.getElementById("command-results-note")?.replaceChildren();
+}
+
 // The settings gear is in the accent on every settings page; a boosted page change keeps the top bar, so it is
 // marked here again.
 function markSettings() {
@@ -369,6 +385,7 @@ export function initShell() {
   window.addEventListener("keydown", onKey);
   document.addEventListener("change", onSwitch);
   document.addEventListener("htmx:afterSettle", markSettings);
+  document.addEventListener("htmx:afterSettle", onPaletteResults);
   window.addEventListener("popstate", () => window.setTimeout(markSettings, 0));
   document.addEventListener("click", onTreeToggle);
   document.addEventListener("DOMContentLoaded", () => {

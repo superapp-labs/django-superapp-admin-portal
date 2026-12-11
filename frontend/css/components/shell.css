@@ -197,7 +197,7 @@
   .el-pal-crumb { color: var(--text-3); }
   .el-pal-sep { flex: none; color: var(--text-3); }
   .el-pal-name { color: var(--text); font-weight: 500; }
-  .el-pal-mark { padding: 0 1px; border-radius: 2px; background: var(--primary-soft); color: inherit; }
+  .el-pal-mark { background: transparent; color: var(--text); font-weight: 600; }
   a.el-pop-opt { color: var(--text); }
   .el-pal-row.active > .el-pop-opt { background: var(--bg-sub); }
   .el-palette-note { text-align: right; }
