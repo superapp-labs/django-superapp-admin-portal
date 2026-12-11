@@ -2,8 +2,8 @@
 
 - `{% icon "search" %}`: one of our icons, inline (size=16 class="" label="");
   the stroke follows the size (icons.stroke_for); Material Symbols names are
-  mapped to ours (icons.MATERIAL). `stroke=` is deprecated: still accepted,
-  ignored (README.md "Deprecated").
+  mapped to ours (icons.MATERIAL). `stroke=` is deprecated: still accepted
+  and ignored; drop it, a later version will refuse it.
 - `{% pill "ok" text %}`: a status pill, word plus colour.
 - `{% when value %}`: a time as "6h ago" in the reader's language, the exact
   time on hover; ui.js keeps it current. `{{ value|ago }}` gives the text alone.
