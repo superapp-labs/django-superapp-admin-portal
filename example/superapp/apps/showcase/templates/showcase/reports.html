@@ -6,7 +6,7 @@ volume chart and the table of the period, with its totals.
 {% endcomment %}
 {% block page %}
 <form method="get" class="el-card el-card-pad" aria-label="{% trans 'Report filters' %}">
-    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div class="lg:col-span-2">{% include "showcase/includes/field.html" with field=form.period %}</div>
         {% include "showcase/includes/field.html" with field=form.group %}
         {% include "showcase/includes/field.html" with field=form.q %}

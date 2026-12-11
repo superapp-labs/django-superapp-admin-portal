@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
 try:
     from superapp.apps.admin_portal.notifications import notify
@@ -14,9 +15,14 @@ except ImportError:  # an admin_portal without notifications
 
 
 def payment_team() -> list[Any]:
-    """Everyone who works with payments: active staff users (superusers included) who may see them."""
-    users = get_user_model().objects.filter(is_active=True, is_staff=True)
-    return [user for user in users if user.has_perm("showcase.view_payment")]
+    """Everyone who works with payments: active staff users who may see them (one query)."""
+    may_see = {"content_type__app_label": "showcase", "codename": "view_payment"}
+    allowed = (
+        Q(is_superuser=True)
+        | Q(**{f"user_permissions__{k}": v for k, v in may_see.items()})
+        | Q(**{f"groups__permissions__{k}": v for k, v in may_see.items()})
+    )
+    return list(get_user_model().objects.filter(allowed, is_active=True, is_staff=True).distinct())
 
 
 def tell_team(title: str, *, body: str = "", kind: str = "update", level: str = "info", link: str = "") -> bool:

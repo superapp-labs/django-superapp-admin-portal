@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandParser
+from django.utils.translation import gettext as _
 
 from superapp.apps.admin_portal.audit import acting, record
 
@@ -44,9 +45,10 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Loaded {summary}."))
 
     def _notify(self, counts: dict[str, int]) -> None:
-        if not tell_team(
-            "Sample data loaded", body=f"{counts['payments']} payments over the last days.", level="success"
-        ):
+        body = _("%(payments)s payments, %(customers)s customers and %(subscriptions)s subscriptions.") % {
+            name: f"{count:,}" for name, count in counts.items()
+        }
+        if not tell_team(_("Sample data loaded"), body=body, level="success"):
             return
         failed = (
             Payment.objects.filter(status=PaymentStatus.FAILED).select_related("customer").order_by("-created").first()
