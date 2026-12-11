@@ -15,7 +15,7 @@ Context: cl, request, ui_oob.
             </nav>
         {% endif %}
         {% if cl.ui_dirty and request.user.is_authenticated %}
-            <button type="button" class="el-vsave-btn" x-show="!naming" x-on:click="startNaming()">{% icon "plus" size=14 stroke=2.2 %}{% trans "Save as" %}</button>
+            <button type="button" class="el-vsave-btn" x-show="!naming" x-on:click="startNaming()">{% icon "plus" size=14 %}{% trans "Save as" %}</button>
             <form class="el-vsave" x-cloak x-show="naming" method="post" action="{{ request.get_full_path|ui_without_drawer }}" hx-post="{{ request.get_full_path|ui_without_drawer }}" hx-swap="none" x-on:keydown.escape.prevent.stop="cancelNaming()">
                 {% csrf_token %}<input type="hidden" name="_ui_view" value="save">
                 <input class="el-vsave-input" type="text" name="name" maxlength="60" required autocomplete="off" placeholder="{% trans 'Name your view' %}" aria-label="{% trans 'Name your view' %}" x-ref="name" x-on:input="typed($event)">
@@ -29,7 +29,7 @@ Context: cl, request, ui_oob.
                 <div class="el-pop-list">
                     {% for tab in tabs %}
                         <div class="el-vmore-row" x-show="!isRenaming({{ tab.pk|default:0 }})">
-                            <a class="el-pop-opt" role="menuitem" tabindex="-1" href="{{ tab.href }}" hx-get="{{ tab.href }}" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if tab.current %} aria-current="page"{% endif %} x-on:click="close()"><span class="el-opt-main"><span>{{ tab.label }}</span></span>{% if tab.current %}{% icon "check" size=14 stroke=2.4 css="el-vmore-tick" %}{% endif %}</a>
+                            <a class="el-pop-opt" role="menuitem" tabindex="-1" href="{{ tab.href }}" hx-get="{{ tab.href }}" hx-target="#ui-results" hx-swap="outerHTML" hx-push-url="true"{% if tab.current %} aria-current="page"{% endif %} x-on:click="close()"><span class="el-opt-main"><span>{{ tab.label }}</span></span>{% if tab.current %}{% icon "check" size=14 css="el-vmore-tick" %}{% endif %}</a>
                             {% if tab.own %}
                                 <button type="button" class="el-vmore-act" x-on:click="startRename({{ tab.pk }})" aria-label="{% blocktrans with name=tab.label %}Rename the view {{ name }}{% endblocktrans %}" data-tip="{% trans 'Rename' %}">{% icon "edit" size=14 %}</button>
                                 <form method="post" action="{{ request.get_full_path|ui_without_drawer }}" hx-post="{{ request.get_full_path|ui_without_drawer }}" hx-swap="none" class="contents">

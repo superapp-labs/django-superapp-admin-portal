@@ -3,7 +3,7 @@ Edit · Duplicate · Delete, and once deleted "Removed" with Undo. row: ui/conta
     <button type="button" class="el-cinl-main" data-inline-act="edit">
         <span class="el-cinl-title" data-inline-title>{{ row.title|default:"—" }}</span>
         <span class="el-cinl-sub" data-inline-sub-line>{{ row.sub }}</span>
-        <span class="el-cinl-bad">{% icon "alert" size=12 stroke=2.2 %}{% translate "Needs a fix" %}</span>
+        <span class="el-cinl-bad">{% icon "alert" size=12 %}{% translate "Needs a fix" %}</span>
     </button>
     <span class="el-cinl-gone">{% translate "Removed" %}</span>
     <button type="button" class="el-btn el-btn-ghost el-btn-sm el-cinl-undo" data-inline-act="undo">{% translate "Undo" %}</button>

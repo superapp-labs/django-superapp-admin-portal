@@ -16,5 +16,5 @@ fieldset with the label as its legend.
         {% if field.help_text %}<p class="el-ff-help" id="{{ id }}_helptext">{{ field.help_text|safe }}</p>{% endif %}
         {{ field|ui_widget }}
     {% endif %}
-    <p class="el-ff-err" id="{{ id }}_error" data-ui-error role="alert"{% if not field.errors %} hidden{% endif %}>{% icon "alert" size=12 stroke=2.2 %}<span data-ui-error-text>{% for error in field.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</span></p>
+    <p class="el-ff-err" id="{{ id }}_error" data-ui-error role="alert"{% if not field.errors %} hidden{% endif %}>{% icon "alert" size=12 %}<span data-ui-error-text>{% for error in field.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</span></p>
 </{{ field.use_fieldset|yesno:"fieldset,div" }}>{% endwith %}

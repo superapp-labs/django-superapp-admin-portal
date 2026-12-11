@@ -31,7 +31,7 @@ shows skeleton rows after 150 ms (a search keeps the old rows), a failed one a b
                     <label class="el-sr" for="searchbar">{% trans "Search" %}</label>
                     {% icon "search" size=15 %}
                     <input class="el-input" type="search" id="searchbar" name="q" value="{{ cl.query }}" placeholder="{{ ui_search_placeholder }}" autocomplete="off" data-list-search x-on:input="typed()">
-                    <button type="button" class="el-dt-search-x" x-cloak x-show="filled" x-on:click="clear()" aria-label="{% trans 'Clear the search' %}" data-tip="{% trans 'Clear' %}">{% icon "x" size=13 stroke=2.2 %}</button>
+                    <button type="button" class="el-dt-search-x" x-cloak x-show="filled" x-on:click="clear()" aria-label="{% trans 'Clear the search' %}" data-tip="{% trans 'Clear' %}">{% icon "x" size=13 %}</button>
                     <kbd aria-hidden="true" x-show="!filled">/</kbd>
                 </form>
             {% endif %}

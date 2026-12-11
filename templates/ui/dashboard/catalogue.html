@@ -17,7 +17,7 @@ Context: groups ([{title, items: [{widget, url, chosen}]}]), layout_url, next, c
                     {% for item in group.items %}
                         <li class="el-dcat-card el-span-{{ item.widget.span }}" x-on:click="pick($event)">
                             <input type="checkbox" class="el-dcat-check el-sr" id="ui-dcat-{{ item.widget.slug }}" name="widgets" value="{{ item.widget.slug }}"{% if item.chosen %} checked{% endif %}>
-                            <label class="el-dcat-tick" for="ui-dcat-{{ item.widget.slug }}"><span class="el-sr">{% if item.chosen %}{% blocktrans with title=item.widget.title %}{{ title }}, on your overview{% endblocktrans %}{% else %}{{ item.widget.title }}{% endif %}</span>{% icon "plus" size=14 stroke=2 css="el-dcat-off" %}{% icon "check" size=14 stroke=2.4 css="el-dcat-on" %}</label>
+                            <label class="el-dcat-tick" for="ui-dcat-{{ item.widget.slug }}"><span class="el-sr">{% if item.chosen %}{% blocktrans with title=item.widget.title %}{{ title }}, on your overview{% endblocktrans %}{% else %}{{ item.widget.title }}{% endif %}</span>{% icon "plus" size=14 css="el-dcat-off" %}{% icon "check" size=14 css="el-dcat-on" %}</label>
                             <div class="el-dcat-preview" inert>
                                 <div hx-get="{{ item.url }}" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML" hx-select="unset" hx-push-url="false">{% include item.widget.skeleton_template with widget=item.widget %}</div>
                             </div>

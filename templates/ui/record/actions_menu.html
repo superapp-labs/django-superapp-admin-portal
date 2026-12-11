@@ -7,7 +7,7 @@ a "…" icon button), size ("sm"), ghost, teleport (the list goes to <body>: a m
 Keyboard: Enter/Space opens, arrows move, Esc closes and returns focus (elMenu).
 {% endcomment %}<div class="el-menu" x-data="elMenu">
     <button type="button" class="el-btn{% if not label %} el-btn-icon{% endif %}{% if size == "sm" %} el-btn-sm{% endif %}{% if ghost %} el-btn-ghost{% endif %}" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()" aria-label="{{ title }}"{% if not label %} data-tip="{{ title }}"{% endif %}>
-        {% if label %}{{ label }}{% icon "chevdown" size=13 stroke=2 %}{% else %}{% icon "dots" size=16 %}{% endif %}
+        {% if label %}{{ label }}{% icon "chevdown" size=13 %}{% else %}{% icon "dots" size=16 %}{% endif %}
     </button>
     {% if teleport %}<template x-teleport="body">{% endif %}
     <div class="el-pop el-menu-pop el-pop-motion el-actions-pop" role="menu" aria-label="{{ title }}" x-ref="pop" x-cloak x-show="open" x-transition:enter="el-pop-in" x-transition:enter-start="el-pop-from" x-transition:leave="el-pop-out" x-transition:leave-end="el-pop-from" x-anchor.bottom-end.offset.4="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">

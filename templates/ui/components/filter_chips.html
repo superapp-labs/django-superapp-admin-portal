@@ -11,13 +11,13 @@ names hx-target).
 {% endcomment %}<div class="el-fchips" role="group" aria-label="{% trans 'Filters' %}">
     {% for chip in chips %}
         <div class="el-fchip{% if chip.active %} is-active{% endif %}"{% if not chip.sheet and not chip.fixed %} x-data="elChipMenu"{% endif %}>
-            {% if chip.active %}<a class="el-fchip-x" href="{{ chip.remove }}"{% if swap %} hx-get="{{ chip.remove }}"{% endif %} aria-label="{% blocktrans with title=chip.title %}Clear the {{ title }} filter{% endblocktrans %}" title="{% trans 'Clear' %}">{% icon "x" size=9 stroke=2.6 %}</a>{% endif %}
+            {% if chip.active %}<a class="el-fchip-x" href="{{ chip.remove }}"{% if swap %} hx-get="{{ chip.remove }}"{% endif %} aria-label="{% blocktrans with title=chip.title %}Clear the {{ title }} filter{% endblocktrans %}" title="{% trans 'Clear' %}">{% icon "x" size=9 %}</a>{% endif %}
             {% if chip.fixed %}<span class="el-fchip-main is-fixed"><span class="el-fchip-title">{{ chip.title }}</span><span class="el-fchip-sep" aria-hidden="true"></span><span class="el-fchip-value">{{ chip.value }}</span></span>{% else %}
             <button type="button" class="el-fchip-main"{% if chip.sheet %} x-on:click="filterOpen = true" aria-haspopup="dialog"{% else %} x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()"{% endif %}>
                 {% if chip.active %}
-                    <span class="el-fchip-title">{{ chip.title }}</span><span class="el-fchip-sep" aria-hidden="true"></span><span class="el-fchip-value">{{ chip.value }}</span>{% icon "chevdown" size=12 stroke=2 css="el-fchip-caret" %}
+                    <span class="el-fchip-title">{{ chip.title }}</span><span class="el-fchip-sep" aria-hidden="true"></span><span class="el-fchip-value">{{ chip.value }}</span>{% icon "chevdown" size=12 css="el-fchip-caret" %}
                 {% else %}
-                    <span class="el-fchip-plus" aria-hidden="true">{% icon "plus" size=10 stroke=2.4 %}</span><span class="el-fchip-title">{{ chip.title }}</span>
+                    <span class="el-fchip-plus" aria-hidden="true">{% icon "plus" size=10 %}</span><span class="el-fchip-title">{{ chip.title }}</span>
                 {% endif %}
             </button>{% endif %}
             {% if not chip.sheet and not chip.fixed %}
@@ -27,7 +27,7 @@ names hx-target).
                         {% for choice in chip.choices %}
                             <a class="el-pop-opt" role="menuitem" tabindex="-1" href="{{ choice.href }}"{% if swap %} hx-get="{{ choice.href }}"{% endif %}{% if choice.selected %} aria-current="true"{% endif %} x-on:click="close()">
                                 <span class="el-opt-main"><span>{{ choice.label }}</span></span>
-                                {% if choice.selected %}{% icon "check" size=14 stroke=2.2 css="el-fchip-tick" %}{% endif %}
+                                {% if choice.selected %}{% icon "check" size=14 css="el-fchip-tick" %}{% endif %}
                             </a>
                         {% endfor %}
                         {% if chip.more %}

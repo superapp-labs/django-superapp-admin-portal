@@ -16,7 +16,7 @@ No widgets: an empty well with "Add charts". Argument: dashboard (Board).
                         </div>
                     </div>
                     <button type="button" class="el-dash-handle" x-cloak x-show="editing" aria-roledescription="{% trans 'sortable' %}" aria-describedby="ui-dash-help-{{ dashboard.page }}" aria-label="{{ cell.widget.title }}"></button>
-                    <button type="button" class="el-dash-remove" x-cloak x-show="editing" x-on:click="remove($event)" aria-label="{% blocktrans with title=cell.widget.title %}Remove {{ title }}{% endblocktrans %}" data-tip="{% trans 'Remove' %}">{% icon "x" size=14 stroke=2 %}</button>
+                    <button type="button" class="el-dash-remove" x-cloak x-show="editing" x-on:click="remove($event)" aria-label="{% blocktrans with title=cell.widget.title %}Remove {{ title }}{% endblocktrans %}" data-tip="{% trans 'Remove' %}">{% icon "x" size=14 %}</button>
                 </li>
             {% endfor %}
         </ul>
@@ -24,7 +24,7 @@ No widgets: an empty well with "Add charts". Argument: dashboard (Board).
         <div class="el-dash-empty">
             <b>{% trans "No charts on your overview." %}</b>
             <span>{% trans "Add the numbers you check most." %}</span>
-            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" data-ui-dialog data-ui-size="lg" data-no-prefetch>{% icon "plus" size=14 stroke=2 %}{% trans "Add charts" %}</a>{% endif %}
+            {% if dashboard.can_add %}<a class="el-btn el-btn-sm" href="{{ dashboard.catalogue_url }}?{{ dashboard.filters.query }}&amp;next={{ dashboard.here|urlencode }}" data-ui-dialog data-ui-size="lg" data-no-prefetch>{% icon "plus" size=14 %}{% trans "Add charts" %}</a>{% endif %}
         </div>
     {% endif %}
 </div>

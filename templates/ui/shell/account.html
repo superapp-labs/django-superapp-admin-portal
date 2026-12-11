@@ -42,7 +42,7 @@ yet.
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <input type="hidden" name="language" value="{{ language.code }}">
                     <button type="submit" role="menuitemradio" tabindex="-1" aria-checked="{% if language.code == LANGUAGE_CODE %}true{% else %}false{% endif %}" class="el-pop-opt{% if language.code == LANGUAGE_CODE %} current{% endif %}" lang="{{ language.code }}">
-                        {% icon "globe" size=15 css="el-opt-ic" %}<span class="el-opt-main">{{ language.name_local|capfirst }}</span>{% if language.code == LANGUAGE_CODE %}{% icon "check" size=14 stroke=2.4 %}{% endif %}
+                        {% icon "globe" size=15 css="el-opt-ic" %}<span class="el-opt-main">{{ language.name_local|capfirst }}</span>{% if language.code == LANGUAGE_CODE %}{% icon "check" size=14 %}{% endif %}
                     </button>
                 </form>
             {% endfor %}

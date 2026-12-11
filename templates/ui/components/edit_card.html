@@ -21,9 +21,9 @@ instance) carries what it showed (`_ui_seen`, utilities/seen.py).
             <h2 id="{{ id }}-title">{{ title }}</h2>
             {% if not read_only %}
                 <span class="el-ecard-btns">
-                    <button type="button" class="el-btn el-btn-sm el-ecard-edit" {% if open %}hidden {% endif %}x-bind:hidden="editing" x-on:click="edit()">{% icon "edit" size=14 stroke=2 %}{% trans "Edit" %}</button>
-                    <button type="button" class="el-btn el-btn-sm el-btn-ghost" {% if not open %}hidden {% endif %}x-bind:hidden="!editing" x-on:click="cancel()">{% icon "x" size=14 stroke=2 %}{% trans "Cancel" %}</button>
-                    <button type="submit" class="el-btn el-btn-sm el-btn-primary" {% if not open %}hidden {% endif %}x-bind:hidden="!editing"><span class="el-btn-ic">{% icon "check" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Save" %}</button>
+                    <button type="button" class="el-btn el-btn-sm el-ecard-edit" {% if open %}hidden {% endif %}x-bind:hidden="editing" x-on:click="edit()">{% icon "edit" size=14 %}{% trans "Edit" %}</button>
+                    <button type="button" class="el-btn el-btn-sm el-btn-ghost" {% if not open %}hidden {% endif %}x-bind:hidden="!editing" x-on:click="cancel()">{% icon "x" size=14 %}{% trans "Cancel" %}</button>
+                    <button type="submit" class="el-btn el-btn-sm el-btn-primary" {% if not open %}hidden {% endif %}x-bind:hidden="!editing"><span class="el-btn-ic">{% icon "check" size=14 %}</span><span class="el-spinner" aria-hidden="true"></span>{% trans "Save" %}</button>
                 </span>
             {% endif %}
         </div>

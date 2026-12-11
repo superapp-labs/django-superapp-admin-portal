@@ -15,7 +15,7 @@ goes back to what opened it (drawer.js keeps it, not x-trap).
                 <h2 id="{{ id }}-title">{{ title }}</h2>
                 {% if sub %}<span class="el-hint">{{ sub }}</span>{% endif %}
             </div>
-            <button type="button" class="el-btn el-btn-ghost el-btn-icon" x-on:click="hide()" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" stroke=2 %}</button>
+            <button type="button" class="el-btn el-btn-ghost el-btn-icon" x-on:click="hide()" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" %}</button>
         </div>
         <div class="el-drawer-body">{{ children }}</div>
         {% if foot %}<div class="el-drawer-foot">{{ foot }}</div>{% endif %}

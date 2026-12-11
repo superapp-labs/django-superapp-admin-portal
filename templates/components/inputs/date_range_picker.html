@@ -12,7 +12,7 @@ Without JavaScript the chip is hidden and two date fields take its place. Contex
     <noscript><span class="el-drp-plain"><input class="el-input el-date" type="date" name="{{ picker.start_name }}" value="{{ picker.start_iso }}" aria-label="{% trans 'Start date' %}"><span aria-hidden="true">–</span><input class="el-input el-date" type="date" name="{{ picker.end_name }}" value="{{ picker.end_iso }}" aria-label="{% trans 'End date' %}"></span></noscript>
     {% if not picker.inline %}
         <button type="button" class="el-drp-chip" hidden x-bind:hidden="false" x-ref="trigger" aria-haspopup="dialog" x-bind:aria-expanded="open" aria-controls="{{ picker.id }}-pop" x-on:click="toggle()">
-            <span class="el-drp-chip-label">{{ picker.label }}</span><span class="el-drp-chip-sep" aria-hidden="true"></span><span class="el-drp-chip-value" x-ref="chipValue">{{ picker.value_label }}</span>{% icon "chevdown" size=12 stroke=2 css="el-drp-caret" %}
+            <span class="el-drp-chip-label">{{ picker.label }}</span><span class="el-drp-chip-sep" aria-hidden="true"></span><span class="el-drp-chip-value" x-ref="chipValue">{{ picker.value_label }}</span>{% icon "chevdown" size=12 css="el-drp-caret" %}
         </button>
         <div class="el-pop el-drp-pop" id="{{ picker.id }}-pop" role="dialog" aria-label="{{ picker.label }}" x-ref="pop" x-cloak x-show="open" x-anchor.bottom-start.offset.6="$refs.trigger" x-on:click.outside="cancel()" x-on:keydown.escape.prevent.stop="cancel(true)">
     {% endif %}

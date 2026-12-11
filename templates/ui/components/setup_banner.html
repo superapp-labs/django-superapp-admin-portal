@@ -9,6 +9,6 @@ next_href (the next step), all_href (the "View all" button; or action: captured 
     <div class="el-setup-text"><b>{{ title }}</b>{% if next_label %}<span>{% trans "Next up:" %} {% if next_href %}<a href="{{ next_href }}">{{ next_label }}</a>{% else %}{{ next_label }}{% endif %}</span>{% endif %}</div>
     <div class="el-setup-acts">
         {% if dismiss %}<button type="button" class="el-setup-dismiss" hidden x-bind:hidden="false" x-on:click="gone = true">{% trans "Dismiss" %}</button>{% endif %}
-        {% if action %}{{ action }}{% elif all_href %}<a class="el-btn el-btn-sm" href="{{ all_href }}">{% trans "View all" %}{% icon "chevron" size=12 stroke=2 %}</a>{% endif %}
+        {% if action %}{{ action }}{% elif all_href %}<a class="el-btn el-btn-sm" href="{{ all_href }}">{% trans "View all" %}{% icon "chevron" size=12 %}</a>{% endif %}
     </div>
 </section>

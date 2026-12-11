@@ -1216,3 +1216,6 @@ the reverse proxy too.
   `tabular_inline_import_export.js`, which `SuperAppTabularInline` now loads. Point your own `Media` at the new name;
   the old copy will be removed in a later version. Load only one of the two: both bind the same import/export handlers.
 - `PasswordToggleWidget`: use `SecretInput`.
+- `{% icon ... stroke=... %}`: the line weight follows the size (`ui/icons.py` `stroke_for`), so `stroke=` is
+  ignored. The tag still accepts it so your templates keep rendering; drop the argument, it will be refused in a
+  later version.

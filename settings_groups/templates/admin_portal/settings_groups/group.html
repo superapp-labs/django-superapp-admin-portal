@@ -20,7 +20,7 @@ form of its own); "Last saved" ends the page once someone saved the group.
                 </div>
                 <div class="el-set-rows">
                     {% component "admin_portal/settings_groups/_row.html" with label=_("Send to") %}
-                        <div class="el-set-inline"><span class="el-set-value">{{ request.user.email|default:"-" }}</span><button type="submit" class="el-btn el-btn-sm">{% icon "mail" size=14 stroke=2 %}{% translate "Send a test mail" %}</button></div>
+                        <div class="el-set-inline"><span class="el-set-value">{{ request.user.email|default:"-" }}</span><button type="submit" class="el-btn el-btn-sm">{% icon "mail" size=14 %}{% translate "Send a test mail" %}</button></div>
                     {% endcomponent %}
                 </div>
             </form>

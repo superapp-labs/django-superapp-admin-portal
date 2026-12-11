@@ -12,7 +12,7 @@ the form back with an error); over the list it opens in a dialog (export_contain
             <div class="el-dialog-body">{% include "ui/admin/export_form.html" %}</div>
             <div class="el-dialog-foot">
                 <a class="el-btn" href="{{ ui_exchange.list_url }}">{% trans "Cancel" %}</a>
-                <button type="submit" form="ui-export-form" class="el-btn el-btn-primary" x-bind:disabled="!ready"{% if not ui_exchange.count %} disabled{% endif %}>{% icon "download" size=14 stroke=2 %}{% trans "Export" %}</button>
+                <button type="submit" form="ui-export-form" class="el-btn el-btn-primary" x-bind:disabled="!ready"{% if not ui_exchange.count %} disabled{% endif %}>{% icon "download" size=14 %}{% trans "Export" %}</button>
             </div>
         </section>
     </div>

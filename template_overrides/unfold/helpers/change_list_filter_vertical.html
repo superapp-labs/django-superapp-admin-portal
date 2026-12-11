@@ -13,7 +13,7 @@ searched (js/components/filter_search.js, its words from data-search-label).
             <aside class="el-sheet el-fp" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title" x-trap.noautofocus.noscroll="filterOpen">
                 <div class="el-sheet-head">
                     <h2 id="filter-sheet-title">{% trans "Filters" %}</h2>
-                    <button type="button" class="el-btn el-btn-ghost el-btn-icon" x-on:click="filterOpen = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" stroke=2 %}</button>
+                    <button type="button" class="el-btn el-btn-ghost el-btn-icon" x-on:click="filterOpen = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" %}</button>
                 </div>
                 <{% if cl.model_admin.list_filter_submit %}form id="filter-form" method="get"{% else %}div{% endif %} class="el-fp-form">
                     {% if cl.model_admin.list_filter_submit %}{% preserve_filters "vertical" %}{% endif %}

@@ -9,5 +9,5 @@ empty row). Save is off until something changed. An empty row is dropped on save
         {% for form in formset %}{% include "ui/record/metadata_row.html" %}{% endfor %}
     </div>
     <template x-ref="empty">{% with form=formset.empty_form %}{% include "ui/record/metadata_row.html" %}{% endwith %}</template>
-    <button type="button" class="el-btn el-btn-link el-meta-add" x-on:click="add()">{% icon "plus" size=14 stroke=2 %}{% trans "Add another item" %}</button>
+    <button type="button" class="el-btn el-btn-link el-meta-add" x-on:click="add()">{% icon "plus" size=14 %}{% trans "Add another item" %}</button>
 </div>

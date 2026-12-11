@@ -9,7 +9,7 @@ dialogs, whose focus trap must keep it).
 Keyboard: Enter/Space opens, arrows move, Esc closes and returns focus.
 {% endcomment %}<div class="el-menu" x-data="elMenu">
     <button type="button" class="el-btn{% if not label %} el-btn-icon{% endif %}{% if size == "sm" %} el-btn-sm{% endif %}{% if ghost %} el-btn-ghost{% endif %}" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()"{% if title or not label %} title="{{ title|default:_('More') }}" aria-label="{{ title|default:_('More') }}"{% endif %}>
-        {% if icon or not label %}{% icon icon|default:"dots" size=16 %}{% endif %}{{ label }}{% if label %}{% icon "chevdown" size=13 stroke=2 %}{% endif %}
+        {% if icon or not label %}{% icon icon|default:"dots" size=16 %}{% endif %}{{ label }}{% if label %}{% icon "chevdown" size=13 %}{% endif %}
     </button>
     {% if teleport %}<template x-teleport="body">{% endif %}
     <div class="el-pop el-menu-pop el-pop-motion" role="menu" x-ref="pop" x-cloak x-show="open" x-transition:enter="el-pop-in" x-transition:enter-start="el-pop-from" x-transition:leave="el-pop-out" x-transition:leave-end="el-pop-from" x-anchor.bottom-{{ align|default:"end" }}.offset.4="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">

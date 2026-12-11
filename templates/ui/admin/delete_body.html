@@ -9,7 +9,7 @@ The delete confirmation (delete.html; themes/stripe/DESIGN_SYSTEM.md §13 Confir
             <h2>{% blocktrans with kind=object_name name=object %}Delete {{ kind }} {{ name }}?{% endblocktrans %}</h2>
             <p class="el-muted">{% blocktrans with kind=object_name %}The {{ kind }} is removed for good. This can't be undone.{% endblocktrans %}</p>
         </div>
-        {% if dialog %}<button type="button" class="el-btn el-btn-ghost el-btn-icon el-btn-sm" x-on:click="openModal = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 stroke=2 %}</button>{% endif %}
+        {% if dialog %}<button type="button" class="el-btn el-btn-ghost el-btn-icon el-btn-sm" x-on:click="openModal = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 %}</button>{% endif %}
     </div>
     <div class="el-dialog-body el-stack-sm">
         {% if perms_lacking or protected %}
@@ -27,6 +27,6 @@ The delete confirmation (delete.html; themes/stripe/DESIGN_SYSTEM.md §13 Confir
         {% else %}
             <a class="el-btn" href="{{ back }}">{% trans "Cancel" %}</a>
         {% endif %}
-        {% if not perms_lacking and not protected %}<button type="submit" class="el-btn el-btn-danger"><span class="el-btn-ic">{% icon "trash" size=14 stroke=2 %}</span><span class="el-spinner" aria-hidden="true"></span>{% blocktrans with kind=object_name %}Delete {{ kind }}{% endblocktrans %}</button>{% endif %}
+        {% if not perms_lacking and not protected %}<button type="submit" class="el-btn el-btn-danger"><span class="el-btn-ic">{% icon "trash" size=14 %}</span><span class="el-spinner" aria-hidden="true"></span>{% blocktrans with kind=object_name %}Delete {{ kind }}{% endblocktrans %}</button>{% endif %}
     </div>
 </form>

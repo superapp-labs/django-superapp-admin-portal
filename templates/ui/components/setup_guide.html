@@ -22,7 +22,7 @@ A page whose context has `setup_guide` gets it from admin/base.html; it shows on
     <ol class="el-guide-steps" id="ui-guide-steps-{{ guide.id|default:'setup'|ui_dom_id }}" x-show="expanded" x-transition:enter="el-fade-in" x-transition:enter-start="el-fade-from" x-transition:leave="el-fade-out" x-transition:leave-end="el-fade-from">
         {% for step in state.steps %}
             <li class="el-guide-step{% if step.done %} done{% elif step == state.next %} next{% endif %}">
-                <span class="el-guide-dot" aria-hidden="true">{% if step.done %}{% icon "check" size=12 stroke=2.6 %}{% endif %}</span>
+                <span class="el-guide-dot" aria-hidden="true">{% if step.done %}{% icon "check" size=12 %}{% endif %}</span>
                 <span class="el-guide-step-main">
                     {% if step.url and not step.done %}<a href="{{ step.url }}">{{ step.title }}</a>{% else %}<span>{{ step.title }}</span>{% endif %}
                     {% if step.done %}<span class="el-sr">{% trans "(done)" %}</span>{% endif %}

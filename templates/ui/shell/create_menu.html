@@ -7,7 +7,7 @@ page for a document editor. The entry for the page's own create action (data-hot
 runs) also shows N (shell.js marks it when the menu opens). The palette finds the rest ("Search all").
 {% endcomment %}
 <div class="el-create" x-data="elCreateMenu">
-    <button type="button" class="el-create-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()" aria-label="{% trans 'Create' %}" data-tip="{% trans 'Create' %}">{% icon "plus" size=16 stroke=2.2 %}</button>
+    <button type="button" class="el-create-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="openAndFocus()" aria-label="{% trans 'Create' %}" data-tip="{% trans 'Create' %}">{% icon "plus" size=16 %}</button>
     <div class="el-pop el-create-pop el-pop-motion" role="menu" aria-label="{% trans 'Create' %}" x-ref="pop" x-cloak x-show="open" x-transition:enter="el-pop-in" x-transition:enter-start="el-pop-from" x-transition:leave="el-pop-out" x-transition:leave-end="el-pop-from" x-anchor.bottom-end.offset.8="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">
         <div class="el-pop-head" role="presentation">{% trans "Create" %}</div>
         <div class="el-pop-list">

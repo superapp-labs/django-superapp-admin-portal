@@ -31,7 +31,7 @@
         <label for="{{ fmt.id_for_label }}">{% trans "Format" %}</label>
         <div class="el-row">
             <span class="el-exchange-format">{{ fmt }}</span>
-            {% for label, url in ui_exchange.templates %}{% if url %}<a class="el-btn el-btn-sm" href="{{ url }}" download data-no-prefetch hx-boost="false">{% icon "download" size=14 stroke=2 %}{% blocktrans %}Template ({{ label }}){% endblocktrans %}</a>{% endif %}{% endfor %}
+            {% for label, url in ui_exchange.templates %}{% if url %}<a class="el-btn el-btn-sm" href="{{ url }}" download data-no-prefetch hx-boost="false">{% icon "download" size=14 %}{% blocktrans %}Template ({{ label }}){% endblocktrans %}</a>{% endif %}{% endfor %}
         </div>
         {% if ui_exchange.templates %}<span class="el-hint">{% trans "Start from a template: it has every column and one example row." %}</span>{% endif %}
     </div>
