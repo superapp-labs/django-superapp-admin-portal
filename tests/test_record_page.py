@@ -639,3 +639,26 @@ class RailTests(TestCase):
         with mock.patch.object(type(self.admin), "get_ui_key_facts", return_value=facts, create=True):
             response = self.client.get(self.url)
         self.assertNotIn("ID", self._labels(response))
+
+    def test_the_status_the_badge_says_isnt_a_row_again(self):
+        from django.contrib.auth.models import User
+
+        from ..ui import record
+
+        class Admin:
+            model = User
+            ui_status_column = "active_badge"
+
+            def get_list_display(self, request):
+                return ("username", "active_badge")
+
+            def active_badge(self, obj):
+                return obj.is_active
+
+            active_badge.admin_order_field = "is_active"
+            active_badge.label = True
+
+        self.assertEqual(record.status_field(Admin(), None), "is_active")
+        Admin.ui_status_column = None
+        Admin.get_list_display = lambda self, request: ("username", "is_staff")
+        self.assertEqual(record.status_field(Admin(), None), "")

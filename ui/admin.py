@@ -892,7 +892,11 @@ class UIDetailMixin:
         adminform = context["adminform"]
         badges = list(self.get_ui_detail_badges(request, obj))
         metadata = record.metadata_field(self, request, obj)
-        modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata})
+        # The list's status column, unless the admin names its own badges (the same status, often); the status it
+        # says isn't a module row again ("Status  Paid").
+        status_badge = "" if badges else record.status_badge(self, request, obj)
+        shown_as_badge = {record.status_field(self, request)} - {""} if status_badge else set()
+        modules = record.fieldset_modules(self, request, obj, adminform, skip={metadata}, elsewhere=shown_as_badge)
         can_change = self.has_change_permission(request, obj)  # type: ignore[attr-defined]
         # An aside fieldset called "Details" joins the rail's "Details" (one, never two).
         merged = [module for module in modules if module.aside and record.is_details(module)]
@@ -926,8 +930,7 @@ class UIDetailMixin:
                 else ""
             ),
             "ui_eyebrow": record.eyebrow(self, context) if self.ui_eyebrow else None,
-            # The list's status column, unless the admin names its own badges (the same status, often).
-            "ui_detail_badge": "" if badges else record.status_badge(self, request, obj),
+            "ui_detail_badge": status_badge,
             "ui_table_modules": [
                 *record.inline_modules(self, request, obj, context.get("inline_admin_formsets")),
                 *record.related_modules(self, request, obj),

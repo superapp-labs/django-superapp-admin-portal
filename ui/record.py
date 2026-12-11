@@ -64,22 +64,49 @@ def wants_record_page(request: HttpRequest) -> bool:
     return not any(name in request.GET for name in EDIT_PARAMS)
 
 
-def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString | str:
-    """The record's status badge, from the list's status column; "" when the list has none."""
-    names = list(model_admin.get_list_display(request))
+def _status_column(model_admin: Any, request: HttpRequest) -> Any:
+    """The list's status column: `ui_status_column`, else the first column drawn as a label; None when none."""
     wanted = getattr(model_admin, "ui_status_column", None)
-    for name in names:
+    for name in model_admin.get_list_display(request):
         attr = getattr(model_admin, name, None) if isinstance(name, str) else name
         if (wanted and name == wanted) or (not wanted and getattr(attr, "label", False)):
-            try:
-                _field, attr, value = lookup_field(name, obj, model_admin)
-            except (AttributeError, ObjectDoesNotExist):
-                return ""
-            label = getattr(attr, "label", None)
-            if value in (None, ""):
-                return ""
-            return status.badge(model_admin, value, label) if label else str(value)
+            return name
+    return None
+
+
+def status_badge(model_admin: Any, request: HttpRequest, obj: Any) -> SafeString | str:
+    """The record's status badge, from the list's status column; "" when the list has none."""
+    name = _status_column(model_admin, request)
+    if name is None:
+        return ""
+    try:
+        _field, attr, value = lookup_field(name, obj, model_admin)
+    except (AttributeError, ObjectDoesNotExist):
+        return ""
+    label = getattr(attr, "label", None)
+    if value in (None, ""):
+        return ""
+    return status.badge(model_admin, value, label) if label else str(value)
+
+
+def status_field(model_admin: Any, request: HttpRequest) -> str:
+    """The model field the header's status badge shows (the status column: a field, or a display ordered by one);
+    "" when none."""
+    name = _status_column(model_admin, request)
+    if isinstance(name, str) and _model_field_of(model_admin.model, name) is not None:
+        return name
+    attr = getattr(model_admin, name, None) if isinstance(name, str) else name
+    order = getattr(attr, "admin_order_field", "")
+    if isinstance(order, str) and "__" not in order and _model_field_of(model_admin.model, order) is not None:
+        return order
     return ""
+
+
+def _model_field_of(model: Any, name: str) -> Any:
+    try:
+        return model._meta.get_field(name)
+    except FieldDoesNotExist:
+        return None
 
 
 def _admin_url(site_name: str, opts: Any, name: str, *args: Any) -> str:
@@ -438,12 +465,19 @@ def fieldset_slug(name: Any) -> str:
     return slugify(str(name or ""))
 
 
-def fieldset_modules(
-    model_admin: Any, request: HttpRequest, obj: Any, adminform: Any, skip: set[str] | None = None
+def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
+    model_admin: Any,
+    request: HttpRequest,
+    obj: Any,
+    adminform: Any,
+    skip: set[str] | None = None,
+    elsewhere: set[str] | None = None,
 ) -> list[Module]:
     """Each fieldset as a read-only module; its pencil opens its own form for whoever may change the record. Fields
     in `skip` (the metadata field: its own module) aren't rows; a fieldset left without rows isn't a module, nor one
-    with the class "ui-form-only" (in the edit form only: the page shows those values its own way)."""
+    with the class "ui-form-only" (in the edit form only: the page shows those values its own way). Fields the page
+    shows elsewhere (`elsewhere`: the header's status badge) aren't rows either, unless they are all a fieldset has
+    (its pencil edits them)."""
     can_change = model_admin.has_change_permission(request, obj)
     own_templates = {str(k): v for k, v in getattr(model_admin, "ui_card_templates", {}).items()}
     after = {str(k): v for k, v in getattr(model_admin, "ui_card_after", {}).items()}
@@ -451,7 +485,9 @@ def fieldset_modules(
     for index, fieldset in enumerate(adminform, start=1):
         if FORM_ONLY in (fieldset.classes or ""):
             continue
-        rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
+        rows, editable = _rows(model_admin, request, obj, fieldset, (skip or set()) | (elsewhere or set()))
+        if not rows and elsewhere:
+            rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
         name = fieldset.name
         title = capfirst(str(name)) if name else capfirst(str(model_admin.model._meta.verbose_name))
         template = own_templates.get(str(name), "")
