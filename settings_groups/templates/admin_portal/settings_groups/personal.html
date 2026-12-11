@@ -2,7 +2,8 @@
 {% load i18n ui unfold %}
 {% comment %}
 Personal settings (settings_groups/personal.py PersonalSettingsPage; DESIGN_SYSTEM.md §15): Profile (the sign-in name
-shown, the name and email fields the user model has), Appearance (the project's theme shown; mode as three cards,
+and email shown read only, with "Change in account settings" when the project has account pages; the first and last
+name the user model has), Appearance (the project's theme shown; mode as three cards,
 density and motion as segmented controls, language), Notifications (per kind, in the app and by email), one form and
 one Save. The sections' ids are the Settings index's anchors (#profile, #appearance, #notifications).
 {% endcomment %}
@@ -11,11 +12,14 @@ one Save. The sections' ids are the Settings index's anchors (#profile, #appeara
         <form id="settings-form" method="post" action="{% url 'admin:settings_personal' %}" novalidate x-on:input="changed()" x-on:change="changed()">
             {% csrf_token %}
             {% component "admin_portal/settings_groups/_section.html" with id="profile" heading=_("Profile") description=_("How you appear to the people you work with.") %}
-                <div class="el-set-row">
-                    <span class="el-set-label">{{ sign_in.label|capfirst }}</span>
-                    <span class="el-set-value">{{ sign_in.value }}</span>
-                    <span class="el-hint">{% translate "What you sign in with. An administrator can change it." %}</span>
-                </div>
+                {% for row in identity %}
+                    <div class="el-set-row">
+                        <span class="el-set-label">{{ row.label|capfirst }}</span>
+                        <span class="el-set-value">{{ row.value|default:"-" }}</span>
+                        {% if row.hint %}<span class="el-hint">{{ row.hint }}</span>{% endif %}
+                        {% if row.change %}<span class="el-hint"><a class="el-link" href="{{ row.change }}">{% translate "Change in account settings" %}</a></span>{% endif %}
+                    </div>
+                {% endfor %}
                 {% if forms.profile %}{% for field in forms.profile %}{% include "admin_portal/settings_groups/_field.html" %}{% endfor %}{% endif %}
             {% endcomponent %}
 
@@ -33,12 +37,13 @@ one Save. The sections' ids are the Settings index's anchors (#profile, #appeara
                                 <label class="el-set-mode">{{ radio.tag }}<span class="el-set-mode-ic">{% if radio.data.value == "light" %}{% icon "sun" size=16 %}{% elif radio.data.value == "dark" %}{% icon "moon" size=16 %}{% else %}{% icon "monitor" size=16 %}{% endif %}</span><span>{{ radio.choice_label }}</span></label>
                             {% endfor %}
                         </div>
+                        {% if form.theme.errors %}<span class="el-set-err" role="alert">{% icon "error" size=14 stroke=2 %}<span>{% for error in form.theme.errors %}{{ error }} {% endfor %}</span></span>{% endif %}
                     </div>
                     {% for field in form %}{% if field.name == "density" or field.name == "motion" %}
                         <div class="el-set-row" role="radiogroup" aria-labelledby="{{ field.name }}-label">
                             <span class="el-set-label" id="{{ field.name }}-label">{{ field.label }}</span>
                             <div class="el-seg">{% for radio in field %}<label class="el-seg-opt">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
-                            {% if field.help_text %}<span class="el-hint">{{ field.help_text }}</span>{% endif %}
+                            {% if field.errors %}<span class="el-set-err" role="alert">{% icon "error" size=14 stroke=2 %}<span>{% for error in field.errors %}{{ error }} {% endfor %}</span></span>{% elif field.help_text %}<span class="el-hint">{{ field.help_text }}</span>{% endif %}
                         </div>
                     {% endif %}{% endfor %}
                     {% include "admin_portal/settings_groups/_field.html" with field=form.language %}

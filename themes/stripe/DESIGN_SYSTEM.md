@@ -349,6 +349,9 @@ page.
   page scrolls) with its status beside it ("Saved", "Couldn't save"); switches only for settings that apply at once.
 - Personal: profile, mode (light / dark / system), density, motion, language, notification preferences.
   Account-wide settings need the permission and are recorded in the audit trail.
+- The personal page never changes how a person signs in: the sign-in name and the email are shown read only, with
+  "Change in account settings" to the account pages (which confirm who is asking), so a stolen session can't take
+  the account over.
 
 ## 16. Copy
 
