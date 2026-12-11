@@ -57,6 +57,8 @@ Defined in [tokens.css](tokens.css); components use only these names (Tailwind: 
 | `--border` | `#E1EAF3` | `#22314A` | dividers, card outlines, table rows |
 | `--border-strong` | `#D4DEE9` | `#2D3E5A` | controls (inputs, secondary buttons), popovers |
 | `--border-hover` | `#95A4BA` | `#50617A` | a hovered control |
+| `--divider` | `--border` | `--border` | a line inside a raised surface (a dialog's header and footer, a form's sections); the Unfold theme's dark uses `--border-strong` there |
+| `--bg-inset` | `--bg-sub` | `--bg-sub` | the grey body inside a raised surface (a dialog of fields, the locked strip); the Unfold theme's dark uses `--offset` |
 | `--primary` | `#533AFD` | `#675DFF` | the primary button, selected states, focus |
 | `--primary-hover` / `-pressed` | `#4A30EE` / `#4E11E2` | `#7A71FF` / `#533AFD` | |
 | `--primary-text` | `#533AFD` | `#A497FC` | links, active nav item, accent text (≥ 4.5:1) |
@@ -293,6 +295,11 @@ with its own Cancel and Save (or choices that apply at once).
   hint. No "Save and continue".
 - **Dialog**, centred (496 px; `sm` 368 for a short confirmation, `md` 648, `lg` 944): one section's edit ("Edit
   billing information" / "Update"), a record added from a picker, small object actions and every confirmation.
+  Anatomy (Stripe's Export payments, Add funds): a white header with the title 16/24 600 and a divider, the body of
+  a form on `--bg-sub`, a white footer with a divider, Cancel + the primary at the right (28 px buttons). A short
+  confirmation is white throughout, without dividers (frame.html `body="sub"|"plain"`; the default follows the
+  form). Option cards in a dialog: full width, a bare icon, the title with its amount at the right, the description
+  under it, the chosen one outlined 2 px in the accent.
 - **Never a second layer** but a dialog above a drawer (a picker's "+ Add “Jane”"). A record's rows (prices of a
   product) are summary rows inside its drawer: "+ Add another price" or a row's Edit swaps the drawer's body to that
   row's form (Back / Next), all saved with the record.
@@ -300,7 +307,8 @@ with its own Cancel and Save (or choices that apply at once).
   where it was and focus goes back to what opened it; a row added from a parent's "+" appears on the parent's page.
 - **Unsaved changes**: Esc, ✕, the scrim or Back on a changed form ask "Your progress will be lost" (Cancel focused,
   Exit red); the footer's Cancel discards at once.
-- **Phones**: the drawer is a full-screen sheet, the dialog a bottom sheet, the footer's buttons full width.
+- **Phones**: the drawer is a full-screen sheet (Stripe's app: the title centred, × at the right, no dividers, one
+  full-width 48 px primary at the bottom, × closes), the dialog a bottom sheet with its buttons full width (48 px).
 - Multi-step: steps in the footer, the last step's button primary.
 
 **Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, README.md "Document
@@ -375,7 +383,7 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Kbd** | 18 px chip, `--bg-sub`, 11/16 500 mono-ish, radius 4. A chord: its keys side by side ("c" "i"), or "g then h" in a list. |
 | **Widget card** | a dashboard's card (`.el-wcard` on `.el-mcard`: white, radius 8, padding 16): title 14 600 with an (i) tooltip, the body (a metric card's value and chart, a chart, or rows: `.el-wlist`, 40 px rows), foot "Updated 11:05" caption + "More details" / "View all" link. Loading: the skeleton of its kind (metric, chart, list) at its final size; no data: a dashed "No data" pill centred in the body. |
 | **Toast** (§13) | dark, bottom centre. |
-| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer), over a light scrim; header 20/28 700 with a divider, body scrolls, sticky footer: actions right, Cancel left of the primary, `⌘↵` presses the primary. Focus moves in (the first error, else the first field), stays in (Tab goes round) and returns to the trigger. Sizes, behaviour and when to use which: §8 Form. The delete confirmation: "Delete customer Jane Diaz?", what goes with it ("This also deletes 3 invoices."), "This can't be undone.", Cancel focused, red "Delete customer"; a record in use of an archivable admin says "Products that are in use can only be archived." and offers Archive. |
+| **Dialog / drawer** [FocusView] | `--raised`, `--modal`, radius 12 (dialog) / 0 on its edge (drawer), over a light scrim; header with a divider (20/28 700 in the drawer, 16/24 600 in a dialog), body scrolls (on `--bg-sub` in a dialog with fields), sticky footer: actions right, Cancel left of the primary, `⌘↵` presses the primary. Focus moves in (the first error, else the first field), stays in (Tab goes round) and returns to the trigger. Sizes, behaviour and when to use which: §8 Form. The delete confirmation: "Delete customer Jane Diaz?", what goes with it ("This also deletes 3 invoices."), "This can't be undone.", Cancel focused, red "Delete customer"; a record in use of an archivable admin says "Products that are in use can only be archived." and offers Archive. |
 | **Wizard** (status change) | A change with consequences, step by step in the right drawer: 385 px, 730 px on the last step with the summary column (345 px on `--bg-sub`, full height: the record, what it adds "✓ €1,200.00 payment applied", "Status: [Open] to [Paid]", rows "Unpaid balance €0.00"). Header: the eyebrow 12/16 `--text-3` "Change invoice status · Step 2 of 3", the step's title 20/28 700, ×. Choices as radio cards with a line each; a caution (warn banner) above the footer where it can't be undone ("Voiding is permanent."). Footer right: Cancel on the first step, then Back; Next, and Confirm on the last (⌘↵). After Confirm the drawer closes and the record page shows the change and its timeline event; no toast. On a phone the whole screen, the summary under the fields. |
 | **Pending toast** | A dark toast with a spinner for a request whose result opens elsewhere ("Duplicating…", under 30 characters); it stays until the next page. |
 | **Dirty form** (unsaved changes) | A form that knows it was changed: its Save and Cancel are disabled until then, Cancel puts the starting values back. While one on the page has changes, leaving (a link, the sidebar, a boosted page change, Back or Forward, another form that loads a page) asks in a small centred dialog (400 px, radius 12, the scrim): "Leave without saving changes?" / "If you leave this page now, you will lose your changes." / "Resume editing" (secondary, focused; also Esc and a click beside it) and "Leave page" (destructive; "Leave settings" on settings pages). A reload or closing the tab gets the browser's own question. A form that comes back with errors starts as changed, and Cancel still returns to what was saved. |
@@ -484,7 +492,8 @@ Where each one is (the gallery shows them with their arguments):
   help between label and input (12/16 `--text-3`), the input, then the error under it: a 1 px red ring (`--ring-danger`),
   ⚠ and a 12/16 message in `--danger-text`, the input `aria-invalid` and `aria-describedby` its message. The
   first error gets focus and scrolls into view; editing a field clears its error; errors that belong to no field
-  are a banner at the top. "(required)" after the label only when a form mixes required and optional fields.
+  are a banner at the top. "(required)" after the label only when a form mixes required and optional fields; on a
+  phone the optional ones carry an "Optional" chip instead (12/16 500, `--bg-sub`, radius 4).
 - A fieldset with `classes=("collapse",)` is an accent "<Name> ▾" disclosure, closed until opened or one of its
   fields has an error. Fields that can't change (read-only on an edit, a parent's locked key) are a locked strip at
   the top (labels and values with a lock), never greyed inputs. Dates and times are the browser's own fields
@@ -499,7 +508,7 @@ Where each one is (the gallery shows them with their arguments):
   tabular), `PercentInput`, `DateInput` and `DateRangeWidget` / `DateRangeField` (presets: Today, Last 7 days, Last 4
   weeks, Last 3 months, Month to date, Year to date, All time), `SelectInput` (native with a chevron; searchable from
   12 options), searchable combo `ComboSelect` / `ComboSelectMultiple`, `SwitchInput` (instant settings only),
-  `CheckboxInput`, `RadioCards` and `CheckboxCards` (title + description per choice), `SegmentedControl`, tags
+  `CheckboxInput`, `RadioCards` and `CheckboxCards` (title + description, an icon and an amount per choice), `SegmentedControl`, tags
   `TagsInput` / `TagsField`, colour `ColorInput` / `ColorField` (swatches + hex), one-time code `OTPInput` (6 boxes,
   paste fills all), `FileDropInput` (dashed zone, list with progress), `AutoTextarea` (grows, with a counter).
   A field's label, "Optional", error and help: `templates/components/inputs/field.html`.

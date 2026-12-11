@@ -69,6 +69,42 @@ class EditorPageTests(TestCase):
 
 
 @override_settings(ROOT_URLCONF=URLS)
+class EditLinkTests(TestCase):
+    """Every link that asks for the record's whole form ("Edit <name>", `?_edit=1`) opens the editor instead."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+
+    def test_edit_goes_to_the_editor(self):
+        group = Group.objects.create(name="Draft")
+        url = _url("change", group.pk) + "?_edit=1"
+        drawer = self.client.get(url, headers=DRAWER)
+        self.assertEqual((drawer.status_code, drawer["HX-Redirect"]), (204, _url("editor", group.pk)))
+        self.assertRedirects(self.client.get(url), _url("editor", group.pk), fetch_redirect_response=False)
+        section = self.client.get(_url("change", group.pk) + "?_fieldset=name", headers=DRAWER)
+        self.assertEqual(section["HX-Redirect"], _url("editor", group.pk))
+
+    def test_a_record_the_editor_refuses_keeps_the_drawer_form(self):
+        group = Group.objects.create(name="final group")
+        response = self.client.get(_url("change", group.pk) + "?_edit=1", headers=DRAWER)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-ui-frame")
+
+    def test_the_record_actions(self):
+        from ..ui.record_actions import object_actions
+        from .urls_editor import editor_site
+
+        group = Group.objects.create(name="Draft")
+        request = self.client.get(_url("change", group.pk)).wsgi_request
+        found = {str(action.label): action for action in object_actions(editor_site._registry[Group], request, group)}
+        self.assertEqual((found["Edit group"].url, found["Edit group"].container), (_url("editor", group.pk), "page"))
+        self.assertEqual(found["Duplicate group"].attrs["data-ui-pending"], "Duplicating…")
+        final = Group.objects.create(name="final group")
+        found = {str(action.label): action for action in object_actions(editor_site._registry[Group], request, final)}
+        self.assertEqual(found["Edit group"].container, "drawer")  # the editor refuses it: the drawer's form
+
+
+@override_settings(ROOT_URLCONF=URLS)
 class AutosaveTests(TestCase):
     def setUp(self):
         self.client.force_login(_user("boss", is_superuser=True))
@@ -160,6 +196,11 @@ class ReviewTests(TestCase):
         response = self.client.post(_url("review", self.group.pk), {"mode": "plain"}, headers=DIALOG)
         self.assertEqual(response.status_code, 422)
         self.assertContains(response, "This group can&#x27;t be reviewed.", status_code=422)
+
+    def test_the_address_can_pick_the_choice(self):
+        response = self.client.get(_url("review", self.group.pk) + "?mode=loud", headers=DIALOG)
+        self.assertContains(response, 'value="loud" checked')
+        self.assertContains(response, "<span>Save loud</span>")  # the primary follows
 
     def test_an_unknown_choice(self):
         response = self.client.post(_url("review", self.group.pk), {"mode": "shout"}, headers=DIALOG)

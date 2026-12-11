@@ -16,6 +16,7 @@ from django.db import transaction
 from django.db.models import DecimalField, F, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from superapp.apps.admin_portal.audit import record
@@ -30,6 +31,11 @@ PAYMENT_TERMS_DAYS = 30
 # Statuses a payment, a void or "uncollectible" may start from.
 PAYABLE = (InvoiceStatus.OPEN, InvoiceStatus.UNCOLLECTIBLE)
 CREDITABLE = (InvoiceStatus.OPEN, InvoiceStatus.PAID)
+
+
+def summary(*parts: Any) -> str:
+    """The line under an event in the record's timeline: its non-empty parts ("€302.00 · Cash · Ref. 0042")."""
+    return " · ".join(str(part) for part in parts if part)
 
 
 def next_number() -> str:
@@ -86,9 +92,12 @@ def finalize(invoice_id: int, *, send: bool = False, request: Any = None) -> Inv
         invoice.due_date = due_date_if_finalised(invoice)
         invoice.finalized_at = timezone.now()
         invoice.save(update_fields=["total", "status", "number", "due_date", "finalized_at"])
-        record("showcase.invoice_finalized", request=request, obj=invoice, details={"number": invoice.number})
+        due = _("%(amount)s due %(date)s") % {"amount": format_money(invoice.total, invoice.currency),
+                                               "date": date_format(invoice.due_date, "j M Y")}  # fmt: skip
+        record("showcase.invoice_finalized", request=request, obj=invoice,
+               details={"number": invoice.number, "summary": summary(invoice.number, due)})  # fmt: skip
         if send:
-            record("showcase.invoice_sent", request=request, obj=invoice, details={"to": invoice.customer.email})
+            _record_sent(invoice, request)
     return invoice
 
 
@@ -103,8 +112,14 @@ def send(invoice_id: int, *, request: Any = None) -> Invoice:
         if invoice.due_date is None:
             invoice.due_date = timezone.localdate() + timedelta(days=PAYMENT_TERMS_DAYS)
             invoice.save(update_fields=["due_date"])
-        record("showcase.invoice_sent", request=request, obj=invoice, details={"to": invoice.customer.email})
+        _record_sent(invoice, request)
     return invoice
+
+
+def _record_sent(invoice: Invoice, request: Any) -> None:
+    to = invoice.customer.email
+    record("showcase.invoice_sent", request=request, obj=invoice,
+           details={"to": to, "summary": _("Emailed to %(email)s") % {"email": to}})  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -149,6 +164,8 @@ def pay(invoice_id: int, payment: Payment, *, request: Any = None) -> Invoice:
             "paid_on": payment.paid_on.isoformat() if payment.paid_on else "",
             "note": payment.note,
         }
+        reference = _("Ref. %(reference)s") % {"reference": payment.reference} if payment.reference else ""
+        details["summary"] = summary(details["amount"], details["method"], reference, payment.note)
         record("showcase.invoice_payment_applied", request=request, obj=invoice, details=details)
         if invoice.status == InvoiceStatus.PAID:
             record("showcase.invoice_paid", request=request, obj=invoice)
@@ -168,7 +185,7 @@ def void(invoice_id: int, *, note: str = "", request: Any = None) -> Invoice:
             raise ValidationError(_("Only open and uncollectible invoices can be voided."))
         invoice.status = InvoiceStatus.VOID
         invoice.save(update_fields=["status"])
-        record("showcase.invoice_voided", request=request, obj=invoice, details={"note": note})
+        record("showcase.invoice_voided", request=request, obj=invoice, details={"note": note, "summary": note})
     return invoice
 
 
@@ -180,7 +197,8 @@ def mark_uncollectible(invoice_id: int, *, note: str = "", request: Any = None) 
             raise ValidationError(_("Only open invoices can be marked uncollectible."))
         invoice.status = InvoiceStatus.UNCOLLECTIBLE
         invoice.save(update_fields=["status"])
-        record("showcase.invoice_uncollectible", request=request, obj=invoice, details={"note": note})
+        record("showcase.invoice_uncollectible", request=request, obj=invoice,
+               details={"note": note, "summary": note})  # fmt: skip
     return invoice
 
 
@@ -197,7 +215,9 @@ def duplicate(invoice: Invoice, *, request: Any = None) -> Invoice:
             for line in invoice.lines.all()
         )
         recalculate_total(copy)
-        record("showcase.invoice_duplicated", request=request, obj=copy, details={"from": str(invoice)})
+        source = invoice.number or _("a draft")
+        record("showcase.invoice_duplicated", request=request, obj=copy,
+               details={"from": str(invoice), "summary": _("Copied from %(source)s") % {"source": source}})  # fmt: skip
     return copy
 
 
@@ -247,6 +267,8 @@ def issue_credit_note(  # noqa: PLR0913 - keyword-only parts of one credit note
         record(
             "showcase.credit_note_issued", request=request, obj=invoice,
             details={"number": note_row.number, "reason": note_row.get_reason_display(),
-                     "amount": format_money(total, invoice.currency)},
+                     "amount": format_money(total, invoice.currency),
+                     "summary": summary(note_row.number, format_money(total, invoice.currency),
+                                        note_row.get_reason_display())},
         )  # fmt: skip
     return note_row

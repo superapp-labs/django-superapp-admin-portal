@@ -403,7 +403,7 @@ class TableModule:
     more: str = ""  # "N results": the related list filtered to this record
     add: str = ""  # "+": add one with this record filled in
     add_label: str = ""
-    add_container: str = "drawer"
+    add_container: str = "drawer"  # "page": a document editor (ui_editor), not a container
     empty: Any = ""
     menus: bool = False
 
@@ -602,6 +602,7 @@ def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[Ta
                 more=_filtered_list(model_admin, model, fk, obj),
                 add=_add_with(model_admin, request, model, fk, obj),
                 add_label=_("Add %(name)s") % {"name": model._meta.verbose_name},
+                add_container="page" if getattr(related_admin, "ui_editor", "") == "document" else "drawer",
                 empty=_("No %(names)s") % {"names": plural},
                 menus=True,
             )

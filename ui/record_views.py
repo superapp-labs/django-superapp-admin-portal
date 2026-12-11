@@ -273,6 +273,8 @@ def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResp
     if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
             obj = record_or_404(model_admin, request, object_id)  # locked for the save (ThemeAdminMixin.get_object)
+            if not metadata_editable(model_admin, request, obj, name):  # the locked record decides, not the first read
+                raise PermissionDenied
             form_class = model_admin.get_form(request, obj, change=True, fields=[name])
             form = form_class(data={name: json.dumps(formset.pairs(), ensure_ascii=False)}, instance=obj)
             if form.is_valid():

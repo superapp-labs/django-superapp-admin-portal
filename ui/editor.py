@@ -64,7 +64,7 @@ from django.utils import formats, timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
-from superapp.apps.admin_portal.ui.containers import container_of, go, invalid
+from superapp.apps.admin_portal.ui.containers import EDIT_VAR, FIELDSET_VAR, container_of, go, invalid
 from superapp.apps.admin_portal.ui.htmx import is_htmx
 
 if TYPE_CHECKING:
@@ -283,6 +283,19 @@ class UIEditorMixin:
                 return self._editor_lines(request, None)
         return super().changeform_view(request, object_id, form_url, extra_context)  # type: ignore[misc, no-any-return]
 
+    def change_view(
+        self, request: HttpRequest, object_id: str, form_url: str = "", extra_context: Any = None
+    ) -> HttpResponse:
+        """"Edit <name>" (`?_edit=1`) and a section's edit (`?_fieldset=`), from any link that asks for the record's
+        form, are the editor while the record may be edited there: a draft is edited in one place."""
+        if self.ui_editor and request.method == "GET" and (EDIT_VAR in request.GET or FIELDSET_VAR in request.GET):
+            obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+            allowed = obj is not None and self.has_change_permission(request, obj)  # type: ignore[attr-defined]
+            if allowed and self.get_editor_disabled_reason(request, obj) is None:
+                url = self.editor_url(obj)
+                return go(url) if container_of(request) else HttpResponseRedirect(url)
+        return super().change_view(request, object_id, form_url, extra_context)  # type: ignore[misc, no-any-return]
+
     def editor_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
         """A record on the editor: whoever may change it, while `get_editor_disabled_reason` has nothing against it
         (else its page, saying why)."""
@@ -305,14 +318,20 @@ class UIEditorMixin:
         return self.changeform_view(request, object_id)  # type: ignore[attr-defined, no-any-return]
 
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
-        """On the editor a related field is its picker alone (no add / change links beside it)."""
+        """On the editor a related field is its picker alone (no add / change links beside it), and one the address
+        fills in (`add/?customer=12`, from the customer's page) starts chosen but stays a choice: the editor's saves
+        post the whole form."""
         form = super().get_form(request, obj, change=change, **kwargs)  # type: ignore[misc]
         if is_editor(request):
             from django.contrib.admin.widgets import RelatedFieldWidgetWrapper  # noqa: PLC0415
 
-            for field in form.base_fields.values():
+            locked = getattr(self, "_ui_locked", None)  # ui/containers.py: what the drawer's add form locks
+            prefilled = set(locked(request)) if locked is not None and obj is None else set()
+            for name, field in form.base_fields.items():
                 if isinstance(field.widget, RelatedFieldWidgetWrapper):
                     field.widget = field.widget.widget
+                if name in prefilled:
+                    field.disabled = False
         return form
 
     def get_fieldsets(self, request: HttpRequest, obj: Any = None) -> Any:
@@ -624,7 +643,9 @@ class UIEditorMixin:
             return HttpResponseRedirect(self.ui_editor_url("change", obj.pk))
         form_class = self.ui_review_form or _mode_form(options)
         posted = request.method == "POST"
-        form = form_class(request.POST if posted else None, initial={"mode": options[0].value})
+        values = [option.value for option in options]
+        asked = request.GET.get("mode")  # "Send invoice" opens the review on its choice
+        form = form_class(request.POST if posted else None, initial={"mode": asked if asked in values else values[0]})
         problem = ""
         if posted and form.is_valid():
             try:
