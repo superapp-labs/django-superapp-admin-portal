@@ -226,6 +226,32 @@ class GroupSectionTests(TestCase):
         self.save(2, username="relay2", password="")
         self.assertEqual((MailSettings.load().username, MailSettings.load().password), ("relay2", "s3cret"))
 
+    def test_a_new_server_port_or_encryption_removes_the_password(self):
+        relay = {"host": "smtp.example.com", "port": "587", "security": "starttls"}
+        for changed in ({"host": "smtp.elsewhere.example"}, {"port": "2525"}, {"security": "none"}):
+            with self.subTest(changed):
+                self.save(1, **relay)
+                self.save(2, username="relay", password="s3cret")
+                self.save(1, **{**relay, **changed})
+                self.assertEqual(MailSettings.load().password, "")
+                event = AuditEvent.objects.filter(action="settings.changed").last()
+                self.assertIn("Password", event.details["fields"])
+                self.assertNotIn("s3cret", str(event.details))
+
+    def test_the_password_stays_while_the_relay_stays(self):
+        self.save(2, username="relay", password="s3cret")
+        self.save(1, enabled="on", host="smtp.example.com", port="587", security="starttls")
+        self.assertEqual((MailSettings.load().enabled, MailSettings.load().password), (True, "s3cret"))
+
+    def test_a_save_that_moves_the_relay_keeps_a_password_it_types(self):
+        self.save(2, username="relay", password="s3cret")
+        whole_page = {"mail-host": "smtp.new.example", "mail-port": "465", "mail-security": "tls",
+                      "mail-username": "relay", "mail-from_address": "from@example.com"}  # fmt: skip
+        self.client.post(group_page("mail"), {**whole_page, "mail-password": "n3w"})
+        self.assertEqual((MailSettings.load().host, MailSettings.load().password), ("smtp.new.example", "n3w"))
+        self.client.post(group_page("mail"), {**whole_page, "mail-host": "smtp.other.example", "mail-password": ""})
+        self.assertEqual((MailSettings.load().host, MailSettings.load().password), ("smtp.other.example", ""))
+
 
 class ReadOnlyGroupTests(TestCase):
     def setUp(self):

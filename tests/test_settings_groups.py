@@ -146,6 +146,7 @@ class ChecksTests(SimpleTestCase):
     @isolate_apps("superapp.apps.admin_portal.settings_groups")
     def test_mistakes_are_named(self):
         class LostMeta(SettingsGroup):
+            secret_destinations = {"value": ("missing",)}
             value = models.CharField(max_length=5, default="")
 
             class Meta:
@@ -173,6 +174,7 @@ class ChecksTests(SimpleTestCase):
             ids,
             [
                 "superapp_settings.E001",
+                "superapp_settings.E004",
                 "superapp_settings.E002",
                 "superapp_settings.E003",
                 "superapp_settings.E004",

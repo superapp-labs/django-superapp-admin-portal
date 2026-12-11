@@ -44,6 +44,10 @@ class SettingsGroup(models.Model):
     settings_form: ClassVar[Any] = None
     # Fields whose value is never shown: the page shows only whether one is set, and an empty input keeps it.
     secret_fields: ClassVar[tuple[str, ...]] = ()
+    # A secret field and the fields that say where it is sent (e.g. {"password": ("host", "port")}): a save that changes
+    # one of them removes the stored secret unless that save sets a new one, so it never goes to a server nobody typed
+    # it for.
+    secret_destinations: ClassVar[dict[str, tuple[str, ...]]] = {}
     # Fields whose old and new values the audit entry of a change shows (others: only their names). Never secrets.
     audit_values: ClassVar[tuple[str, ...]] = ()
     # Django permissions to see and to change the group (default: the model's view_ and change_ permissions).

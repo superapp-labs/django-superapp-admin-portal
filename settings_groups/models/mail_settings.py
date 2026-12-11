@@ -29,12 +29,14 @@ class MailSettings(SettingsGroup):
     settings_order = 10
     settings_icon = "mail"
     secret_fields = ("password",)
+    secret_destinations = {"password": ("host", "port", "security")}
     audit_values = ("enabled", "host", "port", "security", "username", "from_address")
     settings_fieldsets = (
         (_("Relay"), {"fields": ("enabled", "host", "port", "security"),
                       "description": _("The SMTP server every mail of the project goes through.")}),
         (_("Sign-in"), {"fields": ("username", "password"),
-                        "description": _("What the relay asks for, if anything. A saved password is never shown.")}),
+                        "description": _("What the relay asks for, if anything. A saved password is never shown, and "
+                                         "is removed when the server, port or encryption changes.")}),
         (_("Sender"), {"fields": ("from_address",), "description": _("The address people see the mail come from.")}),
     )  # fmt: skip
 
