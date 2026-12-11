@@ -1,5 +1,9 @@
 """The audit trail page: read-only list with tabs (all, changes, sign-ins, failures), filters, search and a CSV export
-of the filtered list (itself audited)."""
+of the filtered list (itself audited).
+
+The page needs ``admin_portal.view_auditevent``, the export ``admin_portal.export_auditevent``. No sidebar entry is
+added: sidebar.py's docstring adds this page as its example.
+"""
 
 import csv
 import json
