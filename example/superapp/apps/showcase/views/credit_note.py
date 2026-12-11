@@ -87,7 +87,8 @@ def credit_note_view(model_admin: Any, request: HttpRequest, object_id: str) -> 
         "status_tone": tone_of("invoice", invoice.status),
         "form": form,
         "items": items,
-        "rows": list(zip(items.forms, lines, strict=True)),
+        "rows": [(line_form, line, format_money(line.unit_amount, invoice.currency))
+                 for line_form, line in zip(items.forms, lines, strict=True)],  # fmt: skip
         "problems": list(dict.fromkeys(problems)),
         "back": back,
         "amount_due": format_money(invoice.amount_due, invoice.currency),
