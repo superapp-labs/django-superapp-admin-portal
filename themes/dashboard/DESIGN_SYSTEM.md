@@ -243,7 +243,7 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 │ ☆ Invoices   │                                                            │
 │ Products     │                                                            │
 │ ▤ Billing  ▾ │                                                            │
-│      ⟨‹⟩     │                                                            │
+│              ╎ (the handle: ‹ / › on hover)                               │
 │ [A] Account ⇕│                                                            │
 └──────────────┴────────────────────────────────────────────────────────────┘
   240 px (64 px collapsed)
@@ -257,10 +257,14 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   things waiting (accent pill, 11 px).
 - **Groups**: a caption label (12/20, `--text-2`, sentence case, no uppercase) 26 px tall with 16 px above it.
   Product groups expand inline with a chevron (accordion, 160 ms height + fade, remembered per person).
-- **Collapsed sidebar** (`[` key, or the ⟨‹⟩ toggle; remembered per person): a 64 px rail of centred icons;
-  labels as tooltips on hover/focus after 300 ms; groups become dividers; the account becomes its avatar. The
-  column switches at once: an animated width would reflow the page under it on every frame (Stripe's sidebar
-  doesn't collapse at all).
+- **Collapsed sidebar** (Stripe's; `[` key, or the handle; remembered per person): a 64 px rail of centred icons,
+  the brand mark on top; labels as tooltips on hover/focus after 300 ms; groups set apart by 24 px of space (no
+  headings); "All applications" last as "…"; the account becomes its avatar. The column switches at once: an
+  animated width would reflow the page under it on every frame.
+- **The handle** ("Toggle navigation menu", Stripe's): a 40 × 56 button on the sidebar's right edge, in the page's
+  gutter, vertically centred; its mark is a 2 × 14 bar (`--control-edge`) 7 px off the edge that bends into a
+  chevron (`--text-3`, 100 ms) on hover and keyboard focus: ‹ to collapse, › (12 px out) to expand, with the
+  tooltip "Collapse" / "Expand" to its right; `aria-expanded` is the full sidebar. Phones keep the sheet.
 - **Page width** (Stripe at 1920 px): 40 px gutters (16 on a phone), and **every page starts at the same left edge**,
   the sidebar + 40, so nothing jumps sideways from page to page (Stripe centres its capped pages; we don't). A
   **list** (a change list, a history) fills the window, no cap (`--list-max: none`): 1,585 px of content beside the
@@ -294,7 +298,7 @@ item on a grey pill; CSS in `frontend/css/components/shell.css`, behaviour in `f
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; open state per browser in `localStorage["ui-nav-open"]`, the current page's group always open |
 | Account switcher | `templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
-| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `.el-rail-btn` or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), labels of groups → 1 px dividers, badges → dots; desktop only |
+| Rail | base.html + `shell.js` | the `ui_sidebar=rail` cookie (`SameSite=Lax`, `path=/`, a year) read by base.html, so the first paint has it; `button.el-rail-handle` (after the sidebar: `aria-expanded`, `data-tip-right`, `.el-rail-handle-bars`) or `[`; switched at once, never animated; labels → `data-tip` tooltips (`data-tip-rail`), group labels hidden (24 px between groups), "All applications" → `.el-nav-rail-ic` "…", badges → dots; desktop only |
 | Top bar | `template_overrides/unfold/helpers/header.html` | `#ui-top.el-top` (`--top-h`, `--top-bg`; `.scrolled` adds the `--border` hairline, `--top-border` always), `.el-top-in` (the window's width, the page's gutters), `.el-menu-btn` (phone), `.el-search` (360 × 36, ⌘K) / `.el-search-icon` (phone), `.el-top-actions`: help (`SUPERAPP_HELP_URL`, else `admin:help`), `{% include "ui/shell/notifications.html" %}`, the Settings gear (`a.el-top-settings`, `admin:settings`; `aria-current="page"` and `--primary-text` under it: `ui_within`, kept by `shell.js` after a boosted page change), then the create button |
 | Create menu | `templates/ui/shell/create_menu.html` | `.el-create-btn` (28 px accent circle), `elCreateMenu`, `.el-create-pop` (296 px): "New <model>" in the accent for every model the person may add (`{% ui_create_entries %}`, `search.creatable`; the sidebar's models first, at most 8), each with its line in `.el-opt-sub` (the admin's `ui_create_description`) and its chord (`.el-chord`, `data-chord="c i"`; hidden on a touch screen), opening in the add drawer (`data-ui-drawer`; a page for `ui_editor = "document"`); the page's own create action marked with `N`, "Search all" opens the palette |
 | Page header | `templates/ui/components/page_header.html`, `templates/ui/shell/page_title.html` (Unfold's pages) | `.el-page-header` (`.el-ph-divided`: the 1 px line under it), `nav.el-crumbs` (ancestors only: `ui_ancestors`, `ui_heading`), `.el-ph`, `h1.el-title` (`--title-*`), `.el-ph-actions`, `.el-ph-desc`, then Unfold's tabs (`#tabs-items`: as Stripe's page tabs, `--tab-gap` under the title (4 px), `--tab-h` tall (36), labels in `--tab-fw` (600), active in `--text` with a 2 px accent underline, a full-width divider; `ui_unfold_tabs` on pages that draw their own header) |

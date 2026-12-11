@@ -131,6 +131,22 @@ class ShellPageTests(TestCase):
         self.client.cookies["ui_sidebar"] = "rail"
         self.assertIn('class="el-app el-rail', self._body())
 
+    def test_stripes_handle_switches_the_rail(self):
+        # On the sidebar's edge instead of a "Collapse [" row: a button naming what it does, its state in
+        # aria-expanded (the full sidebar), "[" too, and the tooltip saying what a click does next.
+        body = self._body()
+        handle = body.split('class="el-rail-handle"')[1].split("</button>")[0]
+        self.assertIn('aria-label="Toggle navigation menu"', handle)
+        self.assertIn('aria-expanded="true"', handle)
+        self.assertIn('aria-controls="nav-sidebar"', handle)
+        self.assertIn('aria-keyshortcuts="["', handle)
+        self.assertIn('data-tip="Collapse"', handle)
+        self.assertNotIn("el-rail-btn", body)
+        self.client.cookies["ui_sidebar"] = "rail"
+        handle = self._body().split('class="el-rail-handle"')[1].split("</button>")[0]
+        self.assertIn('aria-expanded="false"', handle)
+        self.assertIn('data-tip="Expand"', handle)
+
     def test_the_top_bar(self):
         body = self._body()
         self.assertIn('class="el-search"', body)

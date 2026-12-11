@@ -8,10 +8,11 @@ instead of Unfold's resizable one, measured by the theme's tokens (--side-w, --s
 - An item with sub-items (its "items") is an accordion: the chevron opens and closes it (height and fade), the
   person's choice is kept in the browser (shell.js); the group of the current page is always open. A parent
   without a link of its own ("#") is the toggle itself.
-- "All applications" (Unfold's SIDEBAR show_all_applications: the home page lists them).
-- At the bottom: the rail toggle ("[" too) and the person's account (ui/shell/account.html).
-- The rail (64 px of icons, .el-rail on #page, admin/base.html): labels become tooltips (data-tip), group labels
-  dividers, the switcher its mark, the account its avatar.
+- "All applications" (Unfold's SIDEBAR show_all_applications: the home page lists them); "…" in the rail.
+- At the bottom: the person's account (ui/shell/account.html).
+- The rail (64 px of icons, .el-rail on #page, admin/base.html): labels become tooltips (data-tip), groups are set
+  apart by space, the switcher shows its mark, the account its avatar. Stripe's handle on the sidebar's right edge
+  switches it (and "["): a short bar that bends into a chevron on hover, ‹ to collapse, › to expand.
 Links to pages that can be swapped in (UIPages, the theme's lists) are boosted: htmx loads only the page's
 content, showing the skeleton of that kind of page (data-skeleton) meanwhile; the others load fully. At phone
 width it is a drawer: the top bar's menu button opens it, Esc or the scrim closes it. A held account (ui_held: it
@@ -60,20 +61,16 @@ numbers (nav_extras), and no link that could not say why (ui_not_while_held: e.g
         {% if sidebar_show_all_applications %}
             <div class="el-nav-group">
                 {% url 'admin:index' as index_url %}
-                <a class="el-nav-item" href="{{ index_url }}" data-skeleton="overview" data-tip="{% trans 'All applications' %}" data-tip-rail>{% icon "apps" size=16 %}<span class="el-nav-text">{% trans "All applications" %}</span></a>
+                <a class="el-nav-item" href="{{ index_url }}" data-skeleton="overview" data-tip="{% trans 'All applications' %}" data-tip-rail>{% icon "apps" size=16 css="el-nav-full-ic" %}{% icon "dots" size=16 css="el-nav-rail-ic" %}<span class="el-nav-text">{% trans "All applications" %}</span></a>
             </div>
         {% endif %}
     </div>
     <div class="el-side-foot">
-        {% if request.COOKIES.ui_sidebar == "rail" %}{% trans "Expand the sidebar" as rail_label %}{% else %}{% trans "Collapse the sidebar" as rail_label %}{% endif %}
-        <button type="button" class="el-nav-item el-rail-btn" x-on:click="toggleRail()" aria-keyshortcuts="[" aria-label="{{ rail_label }}" data-tip="{{ rail_label }}" data-tip-rail data-label-rail="{% trans 'Expand the sidebar' %}" data-label-full="{% trans 'Collapse the sidebar' %}">
-            {% icon "dock" size=16 css="el-rail-ic" %}
-            <span class="el-nav-text">{% trans "Collapse" %}</span>
-            <kbd class="el-nav-kbd" aria-hidden="true">[</kbd>
-        </button>
         {% include "ui/shell/account.html" %}
     </div>
 </nav>
+{% if request.COOKIES.ui_sidebar == "rail" %}{% trans "Expand" as handle_tip %}{% else %}{% trans "Collapse" as handle_tip %}{% endif %}
+<button type="button" class="el-rail-handle" x-on:click="toggleRail()" aria-controls="nav-sidebar" aria-expanded="{% if request.COOKIES.ui_sidebar == "rail" %}false{% else %}true{% endif %}" aria-keyshortcuts="[" aria-label="{% trans 'Toggle navigation menu' %}" data-tip="{{ handle_tip }}" data-tip-right data-label-rail="{% trans 'Expand' %}" data-label-full="{% trans 'Collapse' %}"><span class="el-rail-handle-bars" aria-hidden="true"><span></span><span></span></span></button>
 {% partialdef nav-item %}{% if not held or not item|ui_not_while_held %}{% nav_extras item as extra %}{% ui_boost_safe item.link_callback|default:item.link as boost %}
 <a class="el-nav-item{% if sub %} el-nav-subitem{% endif %}{% if item.active %} active{% endif %}" href="{% if item.link_callback %}{{ item.link_callback }}{% else %}{{ item.link }}{% endif %}"{% if item.active %} aria-current="page"{% endif %}{% if not boost %} hx-boost="false"{% else %} data-skeleton="{{ item.link_callback|default:item.link|ui_skeleton_for }}"{% endif %}{% if not sub %} data-tip="{{ item.title|striptags }}" data-tip-rail{% endif %}{% attrs item.link_attrs %}>
     {% if not sub %}{% icon item.icon|default:"info" size=16 %}{% endif %}
