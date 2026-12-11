@@ -304,6 +304,43 @@ class KeyHintTests(SimpleTestCase):
         self.assertIn("@media (max-width:639.98px),(hover:none){.el-btn kbd{display:none}}", css)
 
 
+class WideTableTests(SimpleTestCase):
+    """Stripe's Transactions table: natural column widths (long text cut at 300 px, an email at 250, the whole value
+    as the title), the "…" column taking what is left, a 40 px header and 44 px rows (checked in the built CSS)."""
+
+    def setUp(self):
+        from pathlib import Path  # noqa: PLC0415
+
+        self.css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text()
+
+    def test_long_text_is_cut_with_its_whole_value_as_the_title(self):
+        html, title = table._clipped("Annual report export for the whole team")
+        self.assertEqual(str(html), '<span class="el-dt-clip">Annual report export for the whole team</span>')
+        self.assertEqual(title, "Annual report export for the whole team")
+        html, title = table._clipped("ines.rossi54@yahoo.com")
+        self.assertIn('class="el-dt-clip is-email"', str(html))
+        html, _title = table._clipped("<b>x</b>")
+        self.assertIn("&lt;b&gt;", str(html))  # what a person typed stays text
+
+    def test_the_built_table(self):
+        self.assertIn(".el-dt-clip{text-overflow:ellipsis;vertical-align:top;max-width:300px", self.css)
+        self.assertIn(".el-dt-clip.is-email{max-width:250px}", self.css)
+        self.assertIn(".el-dt .el-dt-menu{text-align:right;width:100%", self.css)  # takes what the columns leave
+        self.assertIn("height:40px;color:var(--text-2)", self.css.split(".el-dt thead th{", 1)[1].split("}", 1)[0])
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class ClippedCellTests(LogRows, TestCase):
+    def setUp(self):
+        self.make_rows()
+        self.client.force_login(_user("clipper", is_staff=True, is_superuser=True))
+
+    def test_the_key_cell_is_cut_with_its_title(self):
+        body = self.client.get(self.url()).content.decode()
+        self.assertIn('title="Editors"', body)
+        self.assertIn('<span class="el-dt-clip">Editors</span>', body)
+
+
 class PhoneHeaderTests(SimpleTestCase):
     """The list's header at 390 px: Stripe's one-row header with a compact "+", tabs that fade where more are hidden,
     a search placeholder that ends in "…" (checked in the built files)."""

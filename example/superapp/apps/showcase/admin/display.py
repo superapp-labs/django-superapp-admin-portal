@@ -29,7 +29,3 @@ def money_cell(amount: Decimal | None, currency: str) -> SafeString:
 def id_cell(public_id: str) -> SafeString:
     return format_html('<span class="el-mono">{}</span>', public_id)
 
-
-def muted_cell(text: str) -> SafeString:
-    """Subdued, truncated text with the whole of it as a tooltip (descriptions)."""
-    return format_html('<span class="el-muted truncate" title="{}">{}</span>', text, text) if text else SafeString("")

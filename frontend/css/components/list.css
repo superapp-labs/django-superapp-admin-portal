@@ -166,7 +166,10 @@
   html[data-motion="reduced"] :is(.el-bulk-in, .el-bulk-out) { transition: opacity var(--dur-2) linear; }
   html[data-motion="reduced"] .el-bulk-from { transform: translateX(-50%); }
 
-  /* The table: no frame of its own; header 12/16 600 in --text-3, rows --row-h with a divider. */
+  /* The table (Stripe's Transactions): no frame of its own; a 40 px header 12/20 600 in --text-2, rows --row-h
+   * (44 px) with a divider, cells padded 16 px. Columns keep their natural width (nothing wraps; long text stops at
+   * 300 px, an email at 250, with "…" and the whole value on hover): narrower than the frame, the last column (the
+   * row's "…") takes the rest; wider, the table scrolls sideways with the tick boxes and the key column staying put. */
   .el-dt-results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   /* A table wider than its card scrolls sideways inside it, its scrollbar visible under the rows (Stripe). */
   .el-dt-scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
@@ -178,8 +181,8 @@
   .el-dt-scroll.is-fit { overflow: visible; }
   .el-dt { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--text-body); font-size: 14px; line-height: 20px; }
   .el-dt thead th {
-    height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text);
-    font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; vertical-align: middle;
+    height: 40px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text-2);
+    font-size: 12px; line-height: 20px; font-weight: 600; text-align: left; white-space: nowrap; vertical-align: middle;
   }
   .el-dt-scroll.is-fit .el-dt thead th { position: sticky; top: var(--top-h); z-index: 2; }
   /* A sortable header: ⇅ on hover, ↑ / ↓ on the sorted one. */
@@ -189,7 +192,7 @@
   .el-dt-sort:hover .el-dt-arrow.is-idle, .el-dt-sort:focus-visible .el-dt-arrow.is-idle { opacity: 1; }
   .el-dt-sort:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
   .el-dt tbody > tr > :is(td, th) {
-    height: var(--row-h); padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg);
+    height: var(--row-h); padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg);
     font-weight: 400; text-align: left; white-space: nowrap; vertical-align: middle;
     transition: background-color var(--dur-2) var(--ease-ui);
   }
@@ -201,14 +204,16 @@
   .el-dt .el-dt-link:focus-visible { outline: none; box-shadow: none; }
   .el-dt tbody .el-dt-key { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .el-dt :is(.el-dt-number, .is-num) { text-align: right; font-variant-numeric: tabular-nums; }
-  /* An amount: the value right-aligned, its currency code after it in a fixed width ("€1,200.00 EUR"). */
-  .el-dt tbody .is-num .el-muted { display: inline-block; min-width: 2.25em; color: var(--text-3); text-align: left; }
-  .el-dt tbody .el-dt-date { color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .el-dt tbody .el-dt-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  /* An amount: the value right-aligned, its currency code after it in --text-2, in a fixed width ("€1,200.00 EUR"). */
+  .el-dt tbody .is-num .el-muted { display: inline-block; min-width: 2.25em; color: var(--text-2); font-weight: 400; text-align: left; }
+  .el-dt tbody .el-dt-date { font-variant-numeric: tabular-nums; }
+  /* Long text stops at Stripe's widths with "…"; the cell's title has all of it (ui/table.py). */
+  .el-dt-clip { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+  .el-dt-clip.is-email { max-width: 250px; }
   .el-dt-empty { color: var(--text-3); }
   /* The tick boxes: always there, a 48 px column, the box centred; 16 px, radius 4, --bg-sub with a 1 px
    * --control-edge border (3:1, like every checkbox); ticked: the accent with a white check. */
-  .el-dt .el-dt-check { width: 48px; min-width: 48px; max-width: 48px; padding: 0; text-align: center; }
+  .el-dt .el-dt-check { width: 40px; min-width: 40px; max-width: 40px; padding: 0; text-align: center; }
   .el-dt-box { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; vertical-align: middle; }
   .el-dt-box .el-hit { display: grid; place-items: center; min-width: 24px; min-height: 24px; }
   .el-dt-box input[type="checkbox"] {
@@ -227,7 +232,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
   }
   .el-dt-box input[type="checkbox"]:focus-visible { outline: none; box-shadow: var(--focus); }
-  .el-dt .el-dt-menu { width: 48px; padding: 0 8px 0 4px; text-align: right; }
+  .el-dt .el-dt-menu { width: 100%; min-width: 48px; padding: 0 8px 0 4px; text-align: right; }
   .el-dt tbody .el-dt-menu .el-btn { color: var(--text-3); }
   .el-dt tbody > tr:hover .el-dt-menu .el-btn { color: var(--text); }
   .el-dt-quick { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
@@ -238,13 +243,14 @@
   }
   /* "Wrap cells" (Table settings): long cells wrap instead of being cut. */
   .el-dt.is-wrap tbody > tr > :is(td, th) { height: auto; min-height: var(--row-h); padding-top: 10px; padding-bottom: 10px; white-space: normal; }
-  .el-dt.is-wrap tbody .el-dt-text { max-width: 360px; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .el-dt.is-wrap tbody .el-dt-clip { display: inline; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .el-dt.is-wrap tbody .el-dt-text { min-width: 160px; max-width: 360px; }
   /* The search's words in the rows (data_table.js markMatches). */
   .el-dt mark.el-hl { padding: 0 1px; border-radius: 2px; background: var(--warn-bg); color: inherit; }
   .el-dt-errors td { padding: 8px 12px; color: var(--danger-text); }
   /* Scrolling sideways: the first column and the menu stay put, a soft shadow on the side that has more. */
   .el-dt :is(thead, tbody) .is-sticky { position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-start, 0) * 22%), transparent); }
-  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 48px; }
+  .el-dt.has-check :is(thead, tbody) .is-sticky { left: 40px; }
   .el-dt.has-check :is(thead, tbody) .el-dt-check { position: sticky; left: 0; z-index: 1; }
   .el-dt :is(thead, tbody) .el-dt-menu { position: sticky; right: 0; z-index: 1; box-shadow: -6px 0 6px -6px color-mix(in srgb, var(--text) calc(var(--dt-more-end, 0) * 22%), transparent); }
   .el-dt-scroll.is-fit .el-dt thead :is(.is-sticky, .el-dt-check, .el-dt-menu) { z-index: 3; }
@@ -462,5 +468,7 @@
     .el-dt { --row-h: 44px; }
     .el-dt thead th { height: 44px; }
     .el-dt-box, .el-dt-box .el-hit { min-width: 44px; min-height: 44px; }
+    .el-dt .el-dt-check { width: 48px; min-width: 48px; max-width: 48px; }
+    .el-dt.has-check :is(thead, tbody) .is-sticky { left: 48px; }
   }
 }

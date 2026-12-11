@@ -63,7 +63,7 @@
   --nav-h: 30px; --nav-fg: var(--text); --nav-icon: var(--text-2); --nav-weight: 400; --nav-hover-bg: var(--bg-sub);
   --nav-active-bg: transparent; --nav-active-fg: var(--primary-text); --nav-active-weight: 600; --nav-label-fg: var(--text-2); --nav-label-weight: 400;
   --page-px: 40px; --page-max: 1440px;
-  --row-h: 40px; --row-h-compact: 32px; --row-hover: #FAFAFA;
+  --row-h: 44px; --row-h-compact: 32px; --row-hover: #FAFAFA;
   /* Motion (Sail's durations; controls ease out quickly). */
   --ease-ui: cubic-bezier(0.2, 0, 0.1, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 80ms; --dur-2: 120ms; --dur-3: 160ms; --dur-4: 240ms; --dur-5: 320ms; --dur-6: 400ms;

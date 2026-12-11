@@ -33,18 +33,19 @@ from ..services import payments
 from ..services.dates import short_datetime
 from ..services.money import format_money
 from ..statuses import PAYMENT_LABELS, tone_of
-from .display import id_cell, money_cell, muted_cell
+from .display import id_cell, money_cell
 
 
 @admin.register(Payment, site=superapp_admin_site)
 class PaymentAdmin(SuperAppModelAdmin):
     ui_create_description = _("Charge a customer once")  # the Create menu's line
     show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
+    # Stripe's Transactions columns: wider than most screens, so the table scrolls sideways under its frame.
     list_display = (
-        "amount_cell", "status_badge", "description_cell", "customer_email", "method_cell", "created",
-        "public_id_cell", "fee_cell", "currency",
+        "amount_cell", "status_badge", "method_cell", "description_cell", "customer_name", "customer_email",
+        "date_cell", "fee_cell", "net_column", "refunded_cell", "public_id_cell", "statement_descriptor_cell",
     )  # fmt: skip
-    default_hidden_columns = ("public_id_cell", "fee_cell", "currency")
+    default_hidden_columns = ("refunded_cell", "statement_descriptor_cell")
     list_filter = ("created", "amount", "status", "method", "customer", "currency")
     search_fields = ("public_id", "description", "customer__email", "customer__name", "last4")
     list_select_related = ("customer",)
@@ -95,11 +96,19 @@ class PaymentAdmin(SuperAppModelAdmin):
 
     @display(description=_("Description"))
     def description_cell(self, obj: Payment) -> str:
-        return muted_cell(obj.description)
+        return obj.description
 
-    @display(description=_("Customer"), ordering="customer__email")
+    @display(description=_("Customer name"), ordering="customer__name")
+    def customer_name(self, obj: Payment) -> str:
+        return obj.customer.name
+
+    @display(description=_("Customer email"), ordering="customer__email")
     def customer_email(self, obj: Payment) -> str:
         return obj.customer.email
+
+    @display(description=_("Date"), ordering="created")
+    def date_cell(self, obj: Payment) -> Any:
+        return obj.created
 
     @display(description=_("Payment method"), ordering="method")
     def method_cell(self, obj: Payment) -> str:
@@ -107,13 +116,25 @@ class PaymentAdmin(SuperAppModelAdmin):
             return f"{obj.get_card_brand_display()} •••• {obj.last4}"
         return obj.get_method_display()
 
-    @display(description=_("ID"), ordering="public_id")
+    @display(description=_("Payment ID"), ordering="public_id")
     def public_id_cell(self, obj: Payment) -> str:
         return id_cell(obj.public_id)
 
-    @display(description=_("Fee"), ordering="fee")
+    @display(description=_("Fee"), ordering="fee", formatting="price")
     def fee_cell(self, obj: Payment) -> str:
         return format_money(obj.fee, obj.currency)
+
+    @display(description=_("Net"), formatting="price")
+    def net_column(self, obj: Payment) -> str:
+        return format_money(obj.net, obj.currency)
+
+    @display(description=_("Refunded"), ordering="amount_refunded", formatting="price")
+    def refunded_cell(self, obj: Payment) -> str:
+        return format_money(obj.amount_refunded, obj.currency) if obj.amount_refunded else ""
+
+    @display(description=_("Statement descriptor"))
+    def statement_descriptor_cell(self, obj: Payment) -> str:
+        return statement_descriptor()
 
     @display(description=_("Net"))
     def net_cell(self, obj: Payment) -> str:
