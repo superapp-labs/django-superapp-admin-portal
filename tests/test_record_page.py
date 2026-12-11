@@ -554,6 +554,13 @@ class FieldDialogTests(TestCase):
         self.client.force_login(_user("viewer", "view_columnchoice"))
         self.assertEqual(self.client.post(self._url("record_meta_test", "page"), {"page": "x"}).status_code, 403)
 
+    def test_the_locked_record_is_checked_again_before_the_save(self):
+        with mock.patch("superapp.apps.admin_portal.ui.record.field_editable", side_effect=[True, False]):
+            response = self.client.post(self._url("record_meta_test", "page"), {"page": "shop.invoice"})
+        self.assertEqual(response.status_code, 403)
+        self.choice.refresh_from_db()
+        self.assertEqual(self.choice.page, "shop.order")
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class PageBlocksTests(TestCase):

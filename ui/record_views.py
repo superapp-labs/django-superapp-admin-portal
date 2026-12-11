@@ -302,8 +302,8 @@ def metadata(model_admin: Any, request: HttpRequest, object_id: str) -> HttpResp
 def field_edit(model_admin: Any, request: HttpRequest, object_id: str, field_name: str) -> HttpResponse:
     """One field of the record in a small dialog ("Edit ✎" after a value in the rail: the description): only for a
     field the admin's fieldsets show this person, not read-only for them, on a record they may change (else 404 for
-    a GET, 403 for a POST). Through the admin's own form for that field (its widget and validation), `save_model`
-    and `log_change`, the row locked for the save."""
+    a GET, 403 for a POST), checked again on the locked record right before the save. Through the admin's own form
+    for that field (its widget and validation), `save_model` and `log_change`, the row locked for the save."""
     from django.db import transaction  # noqa: PLC0415
 
     from superapp.apps.admin_portal.ui.record import field_editable  # noqa: PLC0415
@@ -314,11 +314,13 @@ def field_edit(model_admin: Any, request: HttpRequest, object_id: str, field_nam
         if request.method == "POST":
             raise PermissionDenied
         raise Http404
-    form_class = model_admin.get_form(request, obj, change=True, fields=[name])
-    form = form_class(instance=obj)
+    form = model_admin.get_form(request, obj, change=True, fields=[name])(instance=obj)
     if request.method == "POST":
         with transaction.atomic():
             obj = record_or_404(model_admin, request, object_id)  # locked for the save (ThemeAdminMixin.get_object)
+            if not field_editable(model_admin, request, obj, name):  # the locked record decides, not the first read
+                raise PermissionDenied
+            form_class = model_admin.get_form(request, obj, change=True, fields=[name])
             form = form_class(request.POST, request.FILES, instance=obj)
             if form.is_valid():
                 saved = form.save(commit=False)
