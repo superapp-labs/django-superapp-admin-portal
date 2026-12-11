@@ -52,8 +52,9 @@ put unfold-source.css < "$unfold/styles.css"
         [ -n "$dir" ] || continue
         printf '@source "%s";\n' "$dir"
         # Templates, Python and the theme's script sources only: never built or vendored files (a minified
-        # library or a built stylesheet holds every class name there is), Node's packages or migrations.
-        for skip in node_modules static staticfiles tailwind migrations locale .work .venv venv; do
+        # library or a built stylesheet holds every class name there is), Node's packages or migrations, nor an
+        # agent's worktrees of other branches (.claude/worktrees), which would make the build depend on them.
+        for skip in node_modules static staticfiles tailwind migrations locale .work .venv venv .claude; do
             printf '@source not "%s/**/%s";\n' "$dir" "$skip"
         done
         # The component's example project (example/README.md) is a project of its own, not the component.
