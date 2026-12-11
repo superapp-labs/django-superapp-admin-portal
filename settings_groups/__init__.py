@@ -1,5 +1,6 @@
-"""Settings groups: an app keeps its settings in one model with exactly one row, and the admin's Settings page lists
-every group for the users who may see it. See the README's "Settings groups" section.
+"""Settings groups: an app keeps its settings in one model with exactly one row; the admin's Settings index shows a
+card for every group the user may see (after their own personal settings), and each group has a page of its own. See
+the README's "Settings" section.
 
     from superapp.apps.admin_portal.settings_groups.models import SettingsGroup
 

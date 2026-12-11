@@ -1,0 +1,11 @@
+{% comment %}
+One section of a settings page (DESIGN_SYSTEM.md §15): its heading and description on the left third, its rows (the
+children: _field.html rows, or rows of the page's own) on the right two thirds, divided by hairlines. On a phone the
+heading sits above the rows. Arguments: id (the section's, also its heading's), heading, description.
+{% endcomment %}<section class="el-set-section" id="{{ id }}" aria-labelledby="{{ id }}-title">
+    <div class="el-set-aside">
+        <h2 id="{{ id }}-title" class="el-set-heading">{{ heading }}</h2>
+        {% if description %}<p class="el-set-desc">{{ description }}</p>{% endif %}
+    </div>
+    <div class="el-set-rows">{{ children }}</div>
+</section>

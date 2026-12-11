@@ -1,0 +1,13 @@
+{% load ui %}{% comment %}
+One field of a settings page: the label above the control, help under it, or the error (with its sign) in its place; a
+checkbox with its label beside it. Argument: field (a bound field).
+{% endcomment %}<div class="el-set-row{% if field.errors %} el-set-row-bad{% endif %}">
+    {% if field.field.widget.input_type == "checkbox" %}
+        <label class="el-set-check">{{ field }}<span class="el-set-check-text"><span class="el-set-label">{{ field.label }}</span>{% if field.help_text and not field.errors %}<span class="el-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}</span></label>
+    {% else %}
+        <label class="el-set-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text and not field.errors %}<span class="el-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+    {% endif %}
+    {% if field.errors %}<span class="el-set-err" role="alert">{% icon "error" size=14 stroke=2 %}<span>{% for error in field.errors %}{{ error }} {% endfor %}</span></span>{% endif %}
+</div>

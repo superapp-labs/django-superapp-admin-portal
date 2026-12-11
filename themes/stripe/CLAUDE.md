@@ -36,6 +36,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - Create and edit open in a drawer or dialog over the page; destructive actions confirm, naming the thing.
 - Results of a person's action are toasts ("Customer updated"); lasting conditions are banners; field errors sit
   under the field.
+- To tell people about something that happened away from their screen (a failed payout, an export that is ready),
+  use `notify()` (`from superapp.apps.admin_portal.notifications import notify`): it reaches their bell and its
+  panel, respecting what they turned off. Never write `Notification` rows yourself (README.md "Notifications").
 - Loading: the page's skeleton (same shape as the result) immediately; spinners only inside a section, after 200 ms.
   Slow parts load as fragments with their own skeleton (`hx-get` + `hx-trigger="load"` or `revealed`).
 - Keyboard: `/` or `⌘K` search, `N` the page's create action, `[` collapses the sidebar, Esc closes the top layer.

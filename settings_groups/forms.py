@@ -1,16 +1,18 @@
-"""The Settings page's form of a group: a ModelForm with the admin's widgets (unfold's), whose secret fields never
-show their value."""
+"""A settings group's form (its page, views.py): a ModelForm with the admin's widgets (unfold's), whose secret fields
+never show their value. Yes/no fields are checkboxes: they apply with the page's Save, and switches are only for
+settings that apply at once (DESIGN_SYSTEM.md §15)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from django import forms
+from django.db import models
 from django.forms.models import modelform_factory
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin
-from unfold.widgets import UnfoldAdminPasswordWidget, UnfoldBooleanSwitchWidget
+from unfold.widgets import UnfoldAdminPasswordWidget, UnfoldBooleanWidget
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -42,7 +44,7 @@ class SettingsGroupForm(forms.ModelForm):
                 clear = forms.BooleanField(
                     label=_("Remove the stored %(field)s") % {"field": field.label.lower()},
                     required=False,
-                    widget=UnfoldBooleanSwitchWidget,
+                    widget=UnfoldBooleanWidget,
                 )
                 clear.is_clear_box = True
                 self.fields[f"{CLEAR_PREFIX}{name}"] = clear
@@ -72,10 +74,12 @@ def form_class(group: type[SettingsGroup], request: HttpRequest) -> type[forms.M
     if isinstance(base, str):
         base = import_string(base)
     base = base or SettingsGroupForm
-    fields = list(group.settings_fields or group.value_fields())
+    fields = group.page_fields()
     admin = ModelAdmin(group, superapp_admin_site)
 
     def formfield(db_field: Any, **kwargs: Any) -> Any:
+        if isinstance(db_field, models.BooleanField):
+            kwargs.setdefault("widget", UnfoldBooleanWidget)
         return admin.formfield_for_dbfield(db_field, request, **kwargs)
 
     return modelform_factory(group, form=base, fields=fields, formfield_callback=formfield)

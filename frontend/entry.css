@@ -72,4 +72,6 @@
 @import "./css/components/skeleton.css";
 @import "./css/components/auth.css";
 @import "./css/components/log.css";
+@import "./css/components/notifications.css";
+@import "./css/components/settings.css";
 @import "./css/unfold-skin.css";
