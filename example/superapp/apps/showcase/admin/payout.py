@@ -133,8 +133,11 @@ def payout_breakdown(payout: Payout) -> list[BreakdownRow]:
     return [
         BreakdownRow(ngettext("%(n)d payment", "%(n)d payments", count) % {"n": count}, money(totals["gross"] or 0)),
         BreakdownRow(str(_("Refunds")), f"−{money(refunded)}" if refunded else money(refunded)),
-        BreakdownRow(str(_("Fees")), f"−{money(fees)}" if fees else money(fees),
-                     info=str(_("What the payment provider kept for processing these payments."))),  # fmt: skip
+        BreakdownRow(
+            str(_("Fees")),
+            f"−{money(fees)}" if fees else money(fees),
+            info=str(_("What the payment provider kept for processing these payments.")),
+        ),
         BreakdownRow(str(_("Payout amount")), money(payout.amount), total=True),
     ]
 

@@ -128,7 +128,8 @@ class CustomerAdmin(SuperAppModelAdmin):
     def get_ui_insights(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         if not getattr(obj, "payment_count", 0):
             return []
-        return [DetailRow(_("Payments"), obj.payment_count)]
+        # Succeeded ones only: "Payments" would disagree with the payments table's "18 results".
+        return [DetailRow(_("Successful payments"), obj.payment_count)]
 
     def get_object_actions(self, request: HttpRequest, obj: Customer) -> list[ObjectAction]:
         """"Create payment" and "Create invoice" for this customer (filled in), then Edit, history, Delete."""

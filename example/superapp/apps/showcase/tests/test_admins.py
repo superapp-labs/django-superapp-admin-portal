@@ -294,3 +294,14 @@ class RecordPagesTests(fixtures.FreshCache, TestCase):
         self.assertNotIn(">29.00<", prices)
         _response, html = self._page("customer", self.owner.pk)
         self.assertIn("€0.00 EUR", html.split('aria-label="Summary"')[1])  # the balance
+
+    def test_the_status_is_the_badge_not_a_row_again(self):
+        plan = fixtures.price("29.00")
+        held = fixtures.subscription(self.owner, plan, timezone.now())
+        for name, obj in (("subscription", held), ("price", plan), ("product", plan.product)):
+            with self.subTest(name=name):
+                response, _html = self._page(name, obj.pk)
+                labels = [str(row.label) for m in response.context["ui_main_modules"] for row in m.rows]
+                self.assertTrue(labels)
+                self.assertFalse({"Status", "Active"} & set(labels), labels)
+                self.assertTrue(response.context["ui_detail_badge"])
