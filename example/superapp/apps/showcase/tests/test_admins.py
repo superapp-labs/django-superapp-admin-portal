@@ -180,7 +180,7 @@ class PricingPageTests(TestCase):
         url = reverse("admin:showcase_pricing")
         self.assertEqual(self.client.get(url).status_code, 200)
         response = self.client.post(url, {
-            "name": "Team plan", "description": "", "label_color": "#0F766E", "amount_0": "49.00", "amount_1": "EUR",
+            "name": "Team plan", "description": "", "label_color": "#0055BC", "amount_0": "49.00", "amount_1": "EUR",
             "interval": "month", "active": "on",
         })  # fmt: skip
         product = Product.objects.get(name="Team plan")
@@ -190,7 +190,7 @@ class PricingPageTests(TestCase):
     def test_a_taken_name_is_refused(self):
         Product.objects.create(name="Team plan")
         response = self.client.post(reverse("admin:showcase_pricing"), {
-            "name": "team plan", "label_color": "#0F766E", "amount_0": "49.00", "amount_1": "EUR", "interval": "month",
+            "name": "team plan", "label_color": "#0055BC", "amount_0": "49.00", "amount_1": "EUR", "interval": "month",
         })  # fmt: skip
         self.assertContains(response, "exists already")
 
