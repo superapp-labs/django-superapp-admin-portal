@@ -619,6 +619,7 @@
     .el-ob-body { @apply pl-5; }
     .el-qf { @apply min-w-0 flex-[1_1_140px]; }
     .el-btn, .el-cl-item, .el-pop-opt { @apply min-h-10; }
+    .el-btn-icon, .el-btn-sm.el-btn-icon, .el-btn-lg.el-btn-icon, .el-btn-square { @apply w-10 h-10; } /* square at the taller height */
     .el-search-field { @apply flex-[1_1_100%]; }
   }
 }

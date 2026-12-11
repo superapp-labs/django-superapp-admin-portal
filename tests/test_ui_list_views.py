@@ -325,7 +325,7 @@ class WideTableTests(SimpleTestCase):
     def test_the_built_table(self):
         self.assertIn(".el-dt-clip{text-overflow:ellipsis;vertical-align:top;max-width:300px", self.css)
         self.assertIn(".el-dt-clip.is-email{max-width:250px}", self.css)
-        self.assertIn(".el-dt .el-dt-menu{text-align:right;width:100%", self.css)  # takes what the columns leave
+        self.assertIn(".el-dt .el-dt-menu{text-align:right;white-space:nowrap;width:1%", self.css)  # only its own width: the columns share the rest
         self.assertIn("height:40px;color:var(--text-2)", self.css.split(".el-dt thead th{", 1)[1].split("}", 1)[0])
 
 
@@ -354,7 +354,8 @@ class PhoneHeaderTests(SimpleTestCase):
 
     def test_the_header_keeps_title_and_actions_on_one_row(self):
         self.assertIn(".el-dt-page .el-ph{flex-wrap:nowrap", self.css)
-        self.assertIn(".el-dt-page .el-ph-actions [data-ui-primary]{gap:0;width:32px;padding:0;font-size:0}", self.css)
+        self.assertIn(".el-dt-page .el-ph-actions [data-ui-primary]{gap:0;width:40px;padding:0;font-size:0}", self.css)  # square at 40 px
+        self.assertIn(".el-btn-square{width:40px;height:40px}", self.css)  # the header's icon buttons too
 
     def test_tabs_fade_where_more_are_hidden(self):
         for side in ("end", "start", "start\\ end"):
