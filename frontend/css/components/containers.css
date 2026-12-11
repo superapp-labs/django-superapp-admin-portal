@@ -77,9 +77,12 @@
   .el-c[data-overflow] .el-c-foot { border-top-color: var(--border); }
   .el-c-foot-start { margin-right: auto; display: flex; align-items: center; gap: 8px; color: var(--text-3); }
   .el-c-foot [hidden] { display: none; }
+  /* The ⌘↵ hint in the primary (or danger) button: the button's own text colour on a translucent chip of it, none of
+   * the page kbd's grey text and border (base.css). */
   .el-c-kbd {
-    display: inline-flex; align-items: center; height: 16px; padding: 0 4px; margin-left: 2px; border-radius: 4px;
-    background: color-mix(in srgb, currentColor 18%, transparent); font: 500 11px/16px var(--font); opacity: 0.85;
+    display: inline-flex; align-items: center; height: 16px; min-width: 0; padding: 0 4px; margin-left: 2px;
+    border-radius: 4px; color: inherit; background: color-mix(in srgb, currentColor 20%, transparent); box-shadow: none;
+    font: 500 11px/16px var(--font); opacity: 0.8;
   }
   .el-c-wait { display: grid; place-items: center; min-height: 160px; }
   .el-c-spin { width: 20px; height: 20px; opacity: 0; animation: spin 0.7s linear infinite, fade var(--dur-4) var(--ease-out) 200ms forwards; }

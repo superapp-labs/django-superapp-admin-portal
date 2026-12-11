@@ -380,13 +380,13 @@ def delete_blocked(model_admin: Any, request: HttpRequest, obj: Any) -> str:
     using = router.db_for_write(obj._meta.model)
     collector = NestedObjects(using=using, origin=obj)
     collector.collect([obj])
-    plural = capfirst(str(obj._meta.verbose_name_plural))
-    if collector.protected:
-        return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     if getattr(model_admin, "ui_archive_field", None):
         others = sum(len(objs) for model, objs in collector.model_objs.items() if model is not obj._meta.model)
-        if others:
+        if collector.protected or others:
+            plural = capfirst(str(obj._meta.verbose_name_plural))
             return _("%(names)s that are in use can only be archived.") % {"names": plural}
+    if collector.protected:
+        return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     return ""
 
 
@@ -699,8 +699,9 @@ class UIContainersMixin:
     def render_delete_form(self, request: HttpRequest, context: dict[str, Any]) -> HttpResponse:
         obj = context.get("object")
         context["ui_impact"] = deleted_words(dict(context.get("model_count") or {}), self.opts.verbose_name_plural)
-        context["ui_blocked"] = delete_blocked(self, request, obj) if obj is not None and not (
-            context.get("perms_lacking") or context.get("protected")) else ""  # fmt: skip
+        # An archivable admin says "… can only be archived" for protected records too; others list what protects it.
+        asks = obj is not None and not context.get("perms_lacking") and (archive_field(self) or not context.get("protected"))
+        context["ui_blocked"] = delete_blocked(self, request, obj) if asks else ""
         context["ui_archive"] = _admin_url(self, "archive", quote(obj.pk)) if obj is not None and archive_field(self) else ""
         response: Any = super().render_delete_form(request, context)  # type: ignore[misc]
         if container_of(request):
