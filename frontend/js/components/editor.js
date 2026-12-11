@@ -12,7 +12,7 @@
  *   commits it (saved with autosave, else checked and drawn again by the server); "… and add another" then opens
  *   "Find or add an item" again. A line with errors comes back open, the focus on the first error.
  * - "Find or add an item": a combobox. Its first option, highlighted, adds what was typed as a new line (Enter);
- *   then the catalogue's matches (data-catalogue-url, ?q=), each with the line's starting values.
+ *   then the catalogue's matches (data-catalogue-url, ?q=&currency=), each with the line's starting values.
  * - The primary ("Review invoice"), or ⌘/Ctrl+Enter: saves, then opens the review dialog (or goes to the record's
  *   page). ✕ goes to the record's page once a pending save is done; without autosave the page's leave guard asks.
  * - "Hide preview" / "Show preview", remembered in this browser; on a phone the preview is a pane of its own.
@@ -396,7 +396,10 @@ export function editor() {
     if (!url) return;
     searchTimer = setTimeout(async () => {
       const asked = ++searchAsked;
-      const response = await fetch(`${url}?q=${encodeURIComponent(input.value.trim())}`, {
+      const query = new URLSearchParams({ q: input.value.trim() });
+      const currency = form.elements.namedItem(root.dataset.currencyField || "")?.value;
+      if (currency) query.set("currency", currency); // matches in the document's currency
+      const response = await fetch(`${url}?${query}`, {
         credentials: "same-origin",
         headers: { "HX-Request": "true" },
       });
