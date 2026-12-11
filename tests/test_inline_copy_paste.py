@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 from django.contrib.auth.models import Group
 from django.test import TestCase, override_settings
@@ -8,6 +9,7 @@ from ..admin import SuperAppTabularInline
 from .test_post_actions import _user
 
 URLS = "superapp.apps.admin_portal.tests.urls"
+STATIC_JS = Path(__file__).resolve().parents[1] / "static/admin_portal/js/tabular_inline_import_export.js"
 
 
 @override_settings(ROOT_URLCONF=URLS)
@@ -56,3 +58,13 @@ class InlineCopyPasteTests(TestCase):
         response = self.client.get(url, headers={"HX-Request": "true", "X-UI-Container": "drawer"})
         self.assertEqual(response.status_code, 204)
         self.assertEqual(response["HX-Redirect"], url)
+
+    def test_the_script_loads_after_djangos_jquery(self):
+        # It uses django.jQuery, which admin/js/jquery.init.js makes (and takes the global $ away).
+        page = self._change_form("inline_copy_paste_test").content.decode()
+        order = [page.index(f'src="/static/{name}"') for name in (
+            "admin/js/vendor/jquery/jquery.js", "admin/js/jquery.init.js",
+            "admin_portal/js/tabular_inline_import_export.js",
+        )]  # fmt: skip
+        self.assertEqual(order, sorted(order))
+        self.assertIn("django.jQuery(function($)", (STATIC_JS).read_text())
