@@ -68,6 +68,15 @@ class SuperAppAdminSite(UnfoldAdminSite):
         return generator
 
     def get_sidebar_list(self, request: HttpRequest) -> list[dict[str, Any]]:
+        """The sidebar, built once per request and site: the page's shell and the search palette both read it, and
+        building it runs the items' permission checks and counts (queries). Kept on the request only, never in a
+        shared cache, so nothing of one request or tenant reaches another."""
+        memo = request.__dict__.setdefault("_ui_sidebar_lists", {})
+        if self.name not in memo:
+            memo[self.name] = self._build_sidebar_list(request)
+        return memo[self.name]
+
+    def _build_sidebar_list(self, request: HttpRequest) -> list[dict[str, Any]]:
         super_sidebar_list = super().get_sidebar_list(request)
         # Do not display groups which are empty or the items permissions are false. Entries made with the sidebar
         # builder (sidebar.py) are put in their order and get their counts, only for the items the user may see.
