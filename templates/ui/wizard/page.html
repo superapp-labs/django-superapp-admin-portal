@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+A wizard opened directly (ui/wizard.py; no container): the record's crumbs, then the step in a card; Confirm goes back
+to the record's page.
+{% endcomment %}
+{% block content %}
+    <div class="el-page-body">
+        {% component "ui/components/page_header.html" with title=ui_wizard.eyebrow crumbs=ui_page.crumbs %}{% endcomponent %}
+        <section class="el-card el-wizard-card">{% include "ui/wizard/body.html" %}</section>
+    </div>
+{% endblock %}

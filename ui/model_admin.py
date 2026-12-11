@@ -8,7 +8,9 @@
   button; with a search or filter on, "Nothing matches" with "Clear filters";
 - a Save writes only what the person changed, and two Saves of one record take turns (seen.py);
 - "Columns" next to the search: each person picks the list's columns, remembered for them (ui/columns.py,
-  `default_hidden_columns`, `ui_columns`).
+  `default_hidden_columns`, `ui_columns`);
+- documents (`ui_editor = "document"`) are created and edited on the full-page editor with a live preview and a
+  review (ui/editor.py); status changes with a consequence run as drawer wizards (`ui_wizards`, ui/wizard.py).
 """
 
 from __future__ import annotations
@@ -26,14 +28,17 @@ from superapp.apps.admin_portal.ui.admin import (
     UIMessagesMixin,
 )
 from superapp.apps.admin_portal.ui.columns import UIColumnsMixin
+from superapp.apps.admin_portal.ui.editor import UIEditorMixin
 from superapp.apps.admin_portal.ui.seen import SEEN_FIELD, lock_row, seen_form
+from superapp.apps.admin_portal.ui.wizard import UIWizardMixin
 
 if TYPE_CHECKING:
     from django.http import HttpRequest, HttpResponse
 
 
 class ThemeAdminMixin(
-    UIColumnsMixin, UIMessagesMixin, UIChangeListMixin, UIDetailMixin, UIAddDialogMixin, UIComboMixin
+    UIEditorMixin, UIWizardMixin, UIColumnsMixin, UIMessagesMixin, UIChangeListMixin, UIDetailMixin, UIAddDialogMixin,
+    UIComboMixin,
 ):
     """The theme's pages and behaviour on a ModelAdmin (mixed in before unfold's ModelAdmin)."""
 

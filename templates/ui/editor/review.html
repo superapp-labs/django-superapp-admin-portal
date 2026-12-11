@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% load i18n ui unfold %}
+{% comment %}
+The review before a document goes out (ui/editor.py review_view): a 944 px dialog over the editor (htmx asks for the
+modal-content partial), or opened directly a page with the same form in a card.
+{% endcomment %}
+{% block content %}
+    <div class="el-page-body">
+        {% component "ui/components/page_header.html" with title=ui_page.title crumbs=ui_page.crumbs %}{% endcomponent %}
+        <section class="el-card el-review-card">{% include "ui/editor/review_body.html" with dialog=False %}</section>
+    </div>
+    {% partialdef modal-content %}{% include "ui/editor/review_body.html" with dialog=True %}{% endpartialdef %}
+{% endblock %}

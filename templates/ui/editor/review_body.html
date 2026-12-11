@@ -1,0 +1,32 @@
+{% load i18n ui unfold %}{% comment %}
+The review (review.html; DESIGN_SYSTEM.md §8 Editor "Review"): the title names the document ("Review €1,500.00
+invoice for Orbit Labs"); on the left the choices as a segmented control and the chosen one's panel (its line of
+description, its fields), on the right the preview of the saved document; Cancel and the primary, whose words follow
+the choice ("Finalise" / "Finalise and send"; js/components/editor.js elReview). What went wrong (a ValidationError
+from the admin's review_document) shows above the choices. As a page: the same in a card, Cancel back to the editor.
+{% endcomment %}{% with review=ui_review %}<form id="ui-review-form" class="el-review{% if not dialog %} el-review-page{% endif %}" method="post" action="{{ review.url }}" novalidate x-data="elReview"{% if dialog %} hx-post="{{ review.url }}" hx-target="#modal-content" hx-swap="innerHTML" hx-select="unset"{% endif %}>
+    {% csrf_token %}
+    <div class="el-dialog-head el-review-head">
+        <h2 id="ui-review-title">{{ review.title }}</h2>
+        {% if dialog %}<button type="button" class="el-btn el-btn-ghost el-btn-icon el-btn-sm" x-on:click="openModal = false" title="{% trans 'Close' %}" aria-label="{% trans 'Close' %}">{% icon "x" size=16 stroke=2 %}</button>{% endif %}
+    </div>
+    <div class="el-dialog-body el-review-body">
+        <div class="el-review-options">
+            {% if review.problem %}{% component "ui/components/callout.html" with tone="bad" icon="error" role="alert" text=review.problem %}{% endcomponent %}{% endif %}
+            <div class="el-seg el-review-seg" role="radiogroup" aria-labelledby="ui-review-title">
+                {% for panel in review.panels %}<label class="el-seg-opt" for="ui-review-mode-{{ panel.option.value }}"><input type="radio" class="el-sr" name="mode" id="ui-review-mode-{{ panel.option.value }}" value="{{ panel.option.value }}"{% if panel.option.value == review.mode %} checked{% endif %} data-primary="{{ panel.option.primary }}"><span>{{ panel.option.label }}</span></label>{% endfor %}
+            </div>
+            {% for panel in review.panels %}
+                <div class="el-review-panel" data-show-when="mode" data-show-is="{{ panel.option.value }}"{% if panel.option.value != review.mode %} hidden{% endif %}>
+                    {% if panel.option.description %}<p class="el-review-desc">{{ panel.option.description }}</p>{% endif %}
+                    {% for bound in panel.fields %}{% include "ui/editor/input.html" %}{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        {% if review.tabs %}<div class="el-review-preview">{% include "ui/editor/preview_frame.html" with tabs=review.tabs preview_url=review.preview_url saved=original %}</div>{% endif %}
+    </div>
+    <div class="el-dialog-foot el-review-foot">
+        {% if dialog %}<button type="button" class="el-btn" x-on:click="openModal = false">{% trans "Cancel" %}</button>{% else %}<a class="el-btn" href="{{ review.back }}">{% trans "Cancel" %}</a>{% endif %}
+        <button type="submit" class="el-btn el-btn-primary" data-review-primary><span class="el-spinner" aria-hidden="true"></span><span data-review-label>{{ review.primary }}</span></button>
+    </div>
+</form>{% endwith %}

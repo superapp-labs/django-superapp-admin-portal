@@ -27,6 +27,8 @@ import { bell, initNotifications } from "./components/notifications.js";
 import { settingsForm, settingsSearch } from "./components/settings.js";
 import { instantForm } from "./components/settings.js";
 import { dirtyForm, initLeaveGuard } from "./components/dirty_form.js";
+import { derivedTotals, editor, preview, review } from "./components/editor.js";
+import { initWizards } from "./components/wizard.js";
 import { chart } from "./components/charts/chart.js";
 import { galleryNav } from "./components/gallery.js";
 import { initInputs, registerInputs } from "./components/inputs/index.js";
@@ -56,6 +58,7 @@ initTableEdges();
 initInputs();
 initNotifications();
 initLeaveGuard();
+initWizards();
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
@@ -82,6 +85,10 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elSettingsForm", settingsForm);
   Alpine.data("elInstantForm", instantForm);
   Alpine.data("elDirtyForm", dirtyForm);
+  Alpine.data("elEditor", editor);
+  Alpine.data("elPreview", preview);
+  Alpine.data("elReview", review);
+  Alpine.data("elDerivedTotals", derivedTotals);
   Alpine.data("elChart", chart);
   Alpine.data("elGalleryNav", galleryNav);
   registerInputs(Alpine);
