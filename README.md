@@ -478,12 +478,15 @@ class InvoiceAdmin(SuperAppModelAdmin):
   record's page; ✕ goes there. It is the admin's own change form underneath: validation, permissions, `save_model`
   / `save_related`, the history, the audit trail and `ui_seen` work as on every page.
 - Without autosave the editor asks before leaving with changes (the unsaved-changes guard).
+- Every link that asks for the record's form ("Edit <name>" `?_edit=1`, a section's pencil `?_fieldset=`) opens the
+  editor while `get_editor_disabled_reason` allows; a field the address fills in (`add/?customer=12`, a customer's
+  "+" invoices) starts chosen and stays a choice; a related module's "+" for a document opens the editor as a page.
 - An inline with `ui_line_fields = (title, quantity, price)` becomes line items: summary rows, "Find or add an item"
   (`get_editor_catalogue(request, query)` → `CatalogueItem(label, hint, values)`), a sub-form in place with the live
   sum ("€1,200.00 × 1 = €1,200.00") while the rest fades.
 - Review (`<pk>/review/`): a 944 px dialog, the options as a segmented choice, the preview beside it; the primary's
-  words follow the choice; `review_document` does the work, then the record's page. Sending is a choice, never the
-  default.
+  words follow the choice (`?mode=send` starts on one: a draft's "Send invoice"); `review_document` does the work,
+  then the record's page. Sending is a choice, never the default.
 - Duplicate (`<pk>/duplicate/`, POST): `duplicate_object` (default: the fields and the line items), then the copy's
   editor; the record's "Duplicate" action says "Duplicating…" meanwhile.
 
