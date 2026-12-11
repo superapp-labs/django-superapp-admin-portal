@@ -1,31 +1,17 @@
-"""How dates read on the showcase's pages (DESIGN_SYSTEM.md §16): "Jan 3, 3:25 PM" this year, "Jan 3, 2025"
-before; a 24-hour clock where the language prefers it."""
+"""How dates read on the showcase's pages (DESIGN_SYSTEM.md §16): the project's formats, day first with a 24-hour
+clock, the year only when it isn't this one ("10 Dec, 14:11", "10 Dec", "3 Jan 2025"): admin_portal's own
+(ui.table.short_text), so the showcase writes dates as its tables and record pages do."""
 
 from __future__ import annotations
 
 from datetime import date, datetime
 
-from django.utils import timezone, translation
-from django.utils.formats import date_format
-
-# (this year with the time, another year, a day without the time)
-FORMATS = {
-    "en": ("M j, g:i A", "M j, Y", "M j"),
-    "de": ("j. M, H:i", "j. M Y", "j. M"),
-}
-
-
-def _formats() -> tuple[str, str, str]:
-    language = (translation.get_language() or "en")[:2]
-    return FORMATS.get(language, FORMATS["en"])
+from superapp.apps.admin_portal.ui.table import short_text
 
 
 def short_datetime(value: datetime) -> str:
-    local = timezone.localtime(value) if timezone.is_aware(value) else value
-    this_year, other_year, _day = _formats()
-    return date_format(local, this_year if local.year == timezone.localdate().year else other_year)
+    return short_text(value)
 
 
 def short_date(value: date) -> str:
-    _this_year, other_year, day = _formats()
-    return date_format(value, day if value.year == timezone.localdate().year else other_year)
+    return short_text(value)

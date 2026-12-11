@@ -79,12 +79,14 @@ class ChipTests(SimpleTestCase):
             week = date_range_picker("a", "b", dt.date(2026, 12, 5), TODAY, today=TODAY)
             self.assertEqual(week.value_label, "Last 7 days")
             custom = date_range_picker("a", "b", dt.date(2026, 12, 1), dt.date(2026, 12, 8), today=TODAY)
-            self.assertEqual(custom.value_label, "1 Dec 2026 → 8 Dec 2026")
+            self.assertEqual(custom.value_label, "1 Dec → 8 Dec")  # the year only when it isn't this one
+            last_year = date_range_picker("a", "b", dt.date(2025, 12, 1), dt.date(2026, 1, 8), today=TODAY)
+            self.assertEqual(last_year.value_label, "1 Dec 2025 → 8 Jan")
             self.assertEqual(date_range_picker("a", "b", today=TODAY).value_label, "All time")
-            self.assertEqual(range_label(dt.date(2026, 12, 1), None), "From 1 Dec 2026")
-            self.assertEqual(custom.date_format, "j M Y")
+            self.assertEqual(range_label(dt.date(2026, 12, 1), None, TODAY), "From 1 Dec")
+            self.assertEqual((custom.date_format, custom.date_format_this_year), ("j M Y", "j M"))
         with translation.override("de"):
-            self.assertEqual(range_label(TODAY, TODAY), "11.12.2026")
+            self.assertEqual(range_label(TODAY, TODAY, TODAY), "11.12.")
 
     def test_inline_has_no_chip_and_future_days_are_capped_unless_allowed(self):
         inline = render_to_string("components/inputs/date_range_picker.html", {"picker": date_range_picker(inline=True, months=1, today=TODAY)})

@@ -334,3 +334,21 @@ class PageTests(_Dashboard):
         body = response.content.decode()
         self.assertTrue(body.lstrip().startswith('<div id="dashboard-grid"'), body[:200])
         self.assertNotIn("el-dash-bar", body)
+
+
+@override_settings(TIME_ZONE="UTC", FORMAT_MODULE_PATH="superapp.apps.admin_portal.ui.formats", LANGUAGE_CODE="en")
+class DateTests(TestCase):
+    """Widgets write dates as tables and record pages do (DESIGN_SYSTEM.md §16): day first, a 24-hour clock, the year
+    only when it isn't this one."""
+
+    @mock.patch("django.utils.timezone.localdate", return_value=dt.date(2026, 12, 11))
+    def test_ui_short_date(self, _today):
+        from django.template import Context, Template  # noqa: PLC0415
+
+        template = Template("{% load ui %}{{ when|ui_short_date }}")
+        this_year = template.render(Context({"when": dt.datetime(2026, 12, 10, 14, 11, tzinfo=dt.UTC)}))
+        self.assertIn(">10 Dec, 14:11</time>", this_year)
+        self.assertIn('title="10 Dec 2026, 14:11"', this_year)
+        last_year = template.render(Context({"when": dt.datetime(2025, 1, 3, 9, 5, tzinfo=dt.UTC)}))
+        self.assertIn(">3 Jan 2025, 09:05</time>", last_year)
+        self.assertIn(">10 Dec</time>", template.render(Context({"when": dt.date(2026, 12, 10)})))

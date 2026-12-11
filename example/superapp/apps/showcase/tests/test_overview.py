@@ -1,15 +1,20 @@
 import re
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from unittest import mock
 
 from django.db import connection
-from django.test import TestCase
+from django.template.loader import render_to_string
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from superapp.apps.admin_portal.models import DashboardLayout
+from superapp.apps.admin_portal.ui.dashboard import Rows
 from superapp.apps.admin_portal.ui.dashboard.registry import registered
 
+from ..models import Customer, Payment, PaymentStatus
 from ..services import guidance
 from ..views.modules import MODULES
 from ..widgets import DEFAULTS, PAGE
@@ -63,6 +68,14 @@ class OverviewPageTests(fixtures.FreshCache, TestCase):
         response = self.client.get(reverse("admin:showcase_overview"))
         self.assertContains(response, 'data-widget="outstanding_invoices"')
         self.assertNotContains(response, 'data-widget="methods"')
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_list_widgets_write_dates_day_first_with_a_24_hour_clock(self):
+        payment = Payment(pk=1, amount=Decimal("220.00"), currency="EUR", status=PaymentStatus.FAILED,
+                          created=datetime(2026, 12, 10, 14, 11, tzinfo=UTC), customer=Customer(email="ada@example.com"))  # fmt: skip
+        with mock.patch("django.utils.timezone.localdate", return_value=date(2026, 12, 11)), translation.override("en"):
+            html = render_to_string("showcase/widgets/payment_rows.html", {"data": Rows([payment], 1)})
+        self.assertIn(">10 Dec, 14:11</time> · ada@example.com", html)
 
     def test_list_widgets_say_how_many_there_are_in_all(self):
         body = self.client.get(widget_url("recent_payments"), **HTMX).content.decode()
