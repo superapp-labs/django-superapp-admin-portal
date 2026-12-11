@@ -13,8 +13,15 @@ yet.
 {% endcomment %}{% ui_held as held %}{% url_or_empty "account_logout" as own_sign_out %}{% url_or_empty "admin:ui_preferences" as prefs_url %}{% url_or_empty "set_language" as set_language_url %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
 <div class="el-acct" x-data="elMenu">
     <button type="button" class="el-acct-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-up.prevent="openAndFocus()">
-        <span class="el-acct-av" aria-hidden="true">{{ request.user.get_full_name|default:request.user.get_username|slice:":1"|upper }}</span>
-        <span class="el-acct-txt"><b>{{ request.user.get_full_name|default:request.user.get_username }}</b>{% if request.user.email %}<span>{{ request.user.email }}</span>{% endif %}</span>
+        {% with full_name=request.user.get_full_name username=request.user.get_username %}
+        <span class="el-acct-av" aria-hidden="true">{{ full_name|default:username|slice:":1"|upper }}</span>
+        {% comment %}One line each, cut with an ellipsis: the name (the username without one), then the email, or the
+        account's role when the first line already is the email.{% endcomment %}
+        <span class="el-acct-txt" title="{{ full_name|default:username }}{% if request.user.email and request.user.email != username %} · {{ request.user.email }}{% endif %}">
+            <b>{{ full_name|default:username }}</b>
+            {% if full_name and request.user.email %}<span>{{ request.user.email }}</span>{% elif request.user.is_superuser %}<span>{% trans "Administrator" %}</span>{% elif request.user.is_staff %}<span>{% trans "Staff" %}</span>{% endif %}
+        </span>
+        {% endwith %}
         {% icon "updown" size=14 %}
     </button>
     <div class="el-pop el-acct-pop" role="menu" aria-label="{% trans 'Account' %}" x-cloak x-show="open" x-transition.opacity.duration.100ms x-anchor.top-start.offset.6="$refs.trigger" x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.tab="close()">

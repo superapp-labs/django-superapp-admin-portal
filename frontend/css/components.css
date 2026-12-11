@@ -605,8 +605,8 @@
   .el-acct-btn:hover, .el-acct-btn[aria-expanded="true"] { @apply bg-bg-sub; }
   .el-acct-btn > svg { @apply text-text-3 flex-none; }
   .el-acct-av { @apply w-8 h-8 rounded-lg grid place-items-center bg-brand-bg text-brand-fg font-semibold text-[13px] flex-none; }
-  .el-acct-txt { @apply flex-1 min-w-0 flex flex-col leading-4; }
-  .el-acct-txt b { @apply font-semibold text-[13px]; }
+  .el-acct-txt { @apply flex-1 min-w-0 flex flex-col gap-0.5 leading-4; }
+  .el-acct-txt b { @apply font-semibold text-[13px] whitespace-nowrap overflow-hidden text-ellipsis; }
   .el-acct-txt span { @apply text-[12px] text-text-3 whitespace-nowrap overflow-hidden text-ellipsis; }
   .el-theme-seg { @apply grid grid-cols-[repeat(3,minmax(0,1fr))] gap-0.5 p-1; }
   .el-theme-seg button { @apply inline-flex items-center justify-center gap-1.5 h-8 border-0 rounded-md bg-transparent text-text-2 font-medium cursor-pointer; }

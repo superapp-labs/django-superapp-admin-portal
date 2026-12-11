@@ -15,6 +15,9 @@ DEBUG = environ.get("DEBUG", "true") == "true"
 ALLOWED_HOSTS = ["*"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SUPERAPP_SITE_NAME = environ.get("SUPERAPP_SITE_NAME", "") or _("Acme")
+# The demo account the sign-in form fills in (forms/login.py), created by `manage.py seed_showcase`. Local only.
+DEFAULT_LOGIN_EMAIL = environ.get("DEMO_EMAIL", "admin@example.com")
+DEFAULT_LOGIN_PASSWORD = environ.get("DEMO_PASSWORD", "demo-admin-only")
 
 INSTALLED_APPS = [
     "django_superapp",
