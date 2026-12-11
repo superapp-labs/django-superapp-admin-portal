@@ -124,6 +124,7 @@
   .el-create-btn:hover, .el-create-btn[aria-expanded="true"] { background: var(--primary-hover); }
   .el-create-btn:active { box-shadow: var(--press); }
   .el-create-pop { width: 296px; }
+  .el-create-pop .el-pop-list { max-height: min(520px, calc(100dvh - var(--top-h) - 24px)); } /* 8 entries with their lines */
   .el-create-kbd { display: none; flex: none; }
   .el-create-pop .has-hotkey .el-create-kbd { display: inline-block; }
   .el-create-opt .el-opt-main > span:first-child { color: var(--primary-text); font-weight: 500; }
