@@ -274,7 +274,8 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   other page** (a record, the overview, settings) is a 1280 px content box (`--page-max: 1360px` counts the
   gutters), **centred** in the space beside the sidebar (x 433–1713 at 1920, as Stripe's), so a record reads in the
   middle of the screen instead of leaving a wide empty strip on the right; below 1600 px wide the box fills the
-  space and every page starts at the same edge. The settings index's cards stop at 1200. The scrollbar's gutter is
+  space and every page starts at the same edge. A person who prefers it picks Full width in Settings > Appearance
+  (§15): every page then as wide as a list. The settings index's cards stop at 1200. The scrollbar's gutter is
   always kept, so a short page and a long one sit on the same line. The title sits
   16 px under the top bar on a list (`--list-pt`), 24 elsewhere (`--page-pt`: the record's breadcrumbs, the overview's
   title).
@@ -775,8 +776,10 @@ row each with an example: [components/README.md](../../components/README.md)). S
   tiles `.el-set-tiles` / `.el-set-tile` with their pictures `.el-set-art-<value>` (Light, Dark, System half and
   half; Comfortable and Compact lines), the notification matrix `.el-set-table`. Yes/no fields of a group are
   checkboxes: they apply with their section's Save. At once: `elInstantForm` (`js/components/settings.js`), each row
-  `hx-post` to its apply URL with `hx-params` naming its one field; mode, density and motion go on `<html>` at once.
-- Personal: profile, mode (light / dark / system), density, motion, language, notification preferences; the
+  `hx-post` to its apply URL with `hx-params` naming its one field; mode, density, motion and page width go on
+  `<html>` at once.
+- Personal: profile, mode (light / dark / system), density, motion, page width (Centred, Stripe's, the default; or
+  Full width: every page as wide as a list, `html[data-page-width="full"]`), language, notification preferences; the
   project's theme is shown, never chosen here. Account-wide settings need the permission and are recorded in the
   audit trail.
 - Profile never changes how a person signs in: the sign-in name and the email are read-only rows, with "Change in

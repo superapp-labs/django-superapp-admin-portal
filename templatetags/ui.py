@@ -387,7 +387,7 @@ def palette_suggestions(context: Any) -> list[Any]:
 
 @register.simple_tag(takes_context=True)
 def ui_prefs(context: Any) -> dict[str, str]:
-    """The signed-in person's stored theme, density and motion (or {})."""
+    """The signed-in person's stored theme, density, motion and page width (or {})."""
     from superapp.apps.admin_portal.ui.preferences import prefs_of  # noqa: PLC0415
 
     request = context.get("request")

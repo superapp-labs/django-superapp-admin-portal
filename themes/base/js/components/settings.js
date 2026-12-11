@@ -6,9 +6,9 @@
  *
  * elInstantForm: a form whose every choice applies at once (Appearance, Notifications). Each row posts its one value
  * with htmx (hx-post, hx-trigger="change", hx-params="<its name>", hx-swap="none"); the answer is its toast, out of
- * band ("Couldn't save" comes with status 400, swapped in all the same). The page takes a mode, density or motion as
- * soon as it is picked (on <html>, as the account menu and ui/preferences.py do); a refused choice, or one that got no
- * answer, goes back to the saved one.
+ * band ("Couldn't save" comes with status 400, swapped in all the same). The page takes a mode, density, motion or
+ * page width as soon as it is picked (on <html>, as the account menu and ui/preferences.py do); a refused choice, or
+ * one that got no answer, goes back to the saved one.
  *
  * elSettingsForm: the older name of elDirtyForm (dirty_form.js). */
 import { dirtyForm } from "./dirty_form.js";
@@ -59,12 +59,13 @@ function write(root, name, value) {
   }
 }
 
-/* The page as the person sees it, at once: mode, density and motion live on <html>. */
+/* The page as the person sees it, at once: mode, density, motion and page width live on <html>. */
 function show(name, value) {
   const html = document.documentElement;
   if (name === "theme") window.Alpine?.$data(html)?.switchTheme?.(value === "system" ? "auto" : value);
   else if (name === "density") html.dataset.density = value;
   else if (name === "motion") html.dataset.motion = value;
+  else if (name === "page_width") html.dataset.pageWidth = value;
 }
 
 export function instantForm() {

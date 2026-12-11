@@ -1,6 +1,6 @@
 """What the admin theme remembers per person (README.md "Your preferences", "Columns").
 
-UserPreference   one row per person: theme, table density, motion, language and keyboard shortcuts; blank = not
+UserPreference   one row per person: theme, table density, motion, page width, language and keyboard shortcuts; blank = not
                  chosen (the browser's or the project's default applies). Saved by the account menu, Settings and the
                  shortcuts drawer (ui/preferences.py).
 ColumnChoice     one person's table settings of one admin list (ui/columns.py): the columns they hid, the order they
@@ -46,6 +46,11 @@ class Motion(models.TextChoices):
     REDUCED = "reduced", _("Reduced")
 
 
+class PageWidth(models.TextChoices):
+    CENTRED = "centred", _("Centred")
+    FULL = "full", _("Full width")
+
+
 class Shortcuts(models.TextChoices):
     ON = "on", _("On")
     OFF = "off", _("Off")
@@ -64,6 +69,8 @@ class UserPreference(models.Model):
     theme = models.CharField(_("theme"), max_length=10, choices=Theme.choices, blank=True)
     density = models.CharField(_("table density"), max_length=12, choices=Density.choices, blank=True)
     motion = models.CharField(_("motion"), max_length=10, choices=Motion.choices, blank=True)
+    # A record, the overview and settings: centred in a 1280 px box as Stripe's (blank), or as wide as a list.
+    page_width = models.CharField(_("page width"), max_length=8, choices=PageWidth.choices, blank=True)
     language = models.CharField(
         _("language"),
         max_length=15,

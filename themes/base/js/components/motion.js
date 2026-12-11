@@ -79,8 +79,10 @@ function openOnClick(event) {
   rememberTrees();
 }
 
-// A list fills the window; every other page sits in a centred box (shell.css reads the same markup).
+// A list fills the window; every other page sits in a centred box (shell.css reads the same markup), unless the
+// person chose Full width for every page.
 function boxOf(main) {
+  if (document.documentElement.dataset.pageWidth === "full") return "list";
   return main?.querySelector(":scope > .el-page > :is(.el-dt-page, .el-skel-toolbar)") ? "list" : "page";
 }
 

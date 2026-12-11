@@ -388,8 +388,9 @@ font or image from another host (`admin_portal.E003`, `offline_assets.py`; links
 
 The account menu at the bottom of the sidebar saves the person's theme (Light, Dark, System) and language on the
 server (`admin_portal.UserPreference`, one row per person; blank means not chosen), so they follow the person to every
-browser. Settings > Appearance (`admin:settings_appearance`, see "Settings") changes the same values, plus density
-and motion; the keyboard shortcuts drawer its `shortcuts` switch (`on` / `off`, see "Top bar and keys"). The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
+browser. Settings > Appearance (`admin:settings_appearance`, see "Settings") changes the same values, plus density,
+motion and page width (Centred, the default: a record, the overview and settings in a centred 1280 px box as
+Stripe's; or Full width, as wide as a list); the keyboard shortcuts drawer its `shortcuts` switch (`on` / `off`, see "Top bar and keys"). The buttons post to `admin:ui_preferences` (`/<admin>/ui/preferences/`, POST, signed in); a value it doesn't
 know is refused (400) and nothing is saved.
 
 `LanguagePreferenceMiddleware` makes a signed-in person's saved language win over the browser's. admin_portal's
@@ -1041,7 +1042,8 @@ page of its own, with the breadcrumb "Settings" (its ancestors only) above its t
   how people sign in, so a stolen session must not change them. "Change in account settings" links to the first
   `UNFOLD["ACCOUNT"]["navigation"]` page (the authentication component's), when there is one.
 - **Appearance** (`admin:settings_appearance`, `/portal/settings/personal/appearance/`): mode (Light / Dark / System),
-  density and motion as tiles, and the language; the same preferences as the account menu. The theme is the
+  density, motion and page width (Centred or Full width) as tiles, and the language; the same preferences as the
+  account menu. The theme is the
   project's (`SUPERAPP_THEME`) and only shown.
 - **Notifications** (`admin:settings_notifications`, `/portal/settings/personal/notifications/`): per kind of
   notification, in the app and by email.

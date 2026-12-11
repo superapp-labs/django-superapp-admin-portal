@@ -30,7 +30,7 @@ from unfold.widgets import UnfoldAdminSelectWidget, UnfoldBooleanWidget
 from ..notifications.models import Kind
 from ..notifications.services import preferences_of, save_preferences
 from ..ui import preferences
-from ..ui.models import Density, Motion, Theme
+from ..ui.models import Density, Motion, PageWidth, Theme
 
 if TYPE_CHECKING:
     from django.db.models import Model
@@ -114,7 +114,7 @@ HIDDEN_RADIO = forms.RadioSelect(attrs={"class": "el-sr"})
 
 
 class AppearanceForm(forms.Form):
-    """Mode, density, motion and language: the person's preferences (saved by ui/preferences.save)."""
+    """Mode, density, motion, page width and language: the person's preferences (saved by ui/preferences.save)."""
 
     theme = forms.ChoiceField(label=gettext_lazy("Mode"), choices=Theme.choices, widget=HIDDEN_RADIO)
     density = forms.ChoiceField(label=gettext_lazy("Density"), choices=Density.choices, widget=HIDDEN_RADIO)
@@ -123,6 +123,12 @@ class AppearanceForm(forms.Form):
         choices=Motion.choices,
         widget=HIDDEN_RADIO,
         help_text=gettext_lazy("Reduced: no movement that isn't needed, whatever the system says."),
+    )
+    page_width = forms.ChoiceField(
+        label=gettext_lazy("Page width"),
+        choices=PageWidth.choices,
+        widget=HIDDEN_RADIO,
+        help_text=gettext_lazy("For records, the overview and settings. Lists always use the whole width."),
     )
     language = forms.ChoiceField(
         label=gettext_lazy("Language"), choices=(), required=False, widget=UnfoldAdminSelectWidget
@@ -134,12 +140,13 @@ class AppearanceForm(forms.Form):
 
     @staticmethod
     def initial_for(user: Any) -> dict[str, str]:
-        """The stored preferences, a blank one shown as what applies (System, Comfortable)."""
+        """The stored preferences, a blank one shown as what applies (System, Comfortable, Centred)."""
         stored = preferences.stored(user)
         return {
             "theme": stored.get("theme") or Theme.SYSTEM,
             "density": stored.get("density") or Density.COMFORTABLE,
             "motion": stored.get("motion") or Motion.SYSTEM,
+            "page_width": stored.get("page_width") or PageWidth.CENTRED,
             "language": stored.get("language", ""),
         }
 

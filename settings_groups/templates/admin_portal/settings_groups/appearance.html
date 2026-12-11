@@ -2,9 +2,10 @@
 {% load i18n ui unfold %}
 {% comment %}
 Appearance (settings_groups/personal_pages.py AppearanceSettingsPage; DESIGN_SYSTEM.md §15): the project's theme,
-shown; mode (Light / Dark / System, each tile with a small picture of it), density and motion as radio tiles, and the
-language. Each choice applies at once: htmx posts that one value to admin:settings_appearance_apply (hx-params), the
-page takes it before the answer (elInstantForm: mode, density and motion on <html>), and the answer's toast says
+shown; mode (Light / Dark / System, each tile with a small picture of it), density, motion and page width (Centred,
+Stripe's, or Full width) as radio tiles, and the language. Each choice applies at once: htmx posts that one value to
+admin:settings_appearance_apply (hx-params), the page takes it before the answer (elInstantForm: mode, density,
+motion and page width on <html>), and the answer's toast says
 "Saved", or "Couldn't save" and the choice goes back. A new language loads the page again. Without scripts a Save
 posts every value to the page.
 {% endcomment %}
@@ -35,6 +36,13 @@ posts every value to the page.
                     <div class="el-set-tiles el-set-tiles-plain" role="radiogroup" aria-labelledby="motion-label" hx-post="{{ apply }}" hx-trigger="change" hx-params="motion" hx-swap="none">
                         {% for radio in form.motion %}
                             <label class="el-set-tile">{{ radio.tag }}<span class="el-set-tile-label">{% if radio.data.value == "reduced" %}{% icon "pause" size=14 %}{% else %}{% icon "monitor" size=14 %}{% endif %}{{ radio.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                {% endcomponent %}
+                {% component "admin_portal/settings_groups/_row.html" with label=form.page_width.label label_id="width-label" errors=form.page_width.errors hint=form.page_width.help_text %}
+                    <div class="el-set-tiles" role="radiogroup" aria-labelledby="width-label" hx-post="{{ apply }}" hx-trigger="change" hx-params="page_width" hx-swap="none">
+                        {% for radio in form.page_width %}
+                            <label class="el-set-tile">{{ radio.tag }}<span class="el-set-art el-set-art-{{ radio.data.value }}" aria-hidden="true"><i></i><b></b><b></b></span><span class="el-set-tile-label">{{ radio.choice_label }}</span></label>
                         {% endfor %}
                     </div>
                 {% endcomponent %}

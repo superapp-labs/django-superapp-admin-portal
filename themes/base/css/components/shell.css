@@ -14,6 +14,8 @@
      gutter is always kept (base.css), so a short page and a long one centre on the same line. */
   .el-main-col { --page-cap: var(--page-max); --page-top: var(--page-pt); min-width: 0; }
   .el-main-col:has(> .el-main > .el-page > :is(.el-dt-page, .el-skel-toolbar)) { --page-cap: var(--list-max); --page-top: var(--list-pt); }
+  /* A person who chose Full width (Settings > Appearance, ui/preferences.py) gets every page as wide as a list. */
+  html[data-page-width="full"] .el-main-col { --page-cap: var(--list-max); }
   .el-main { min-width: 0; outline: none; }
   .el-main:focus, .el-main:focus-visible { box-shadow: none; outline: none; }
   .el-page { max-width: var(--page-cap); margin: 0 auto; padding: var(--page-top) max(var(--page-px), env(safe-area-inset-right, 0px)) 64px var(--page-px); display: flex; flex-direction: column; gap: 24px; }

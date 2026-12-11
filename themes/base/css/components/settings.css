@@ -108,6 +108,9 @@
   .el-set-art-compact > b:nth-of-type(2) { top: 17px; }
   .el-set-art-compact > b:nth-of-type(3) { top: 26px; }
   .el-set-art-compact > b:nth-of-type(4) { top: 35px; }
+  /* Page width: the lines as a column in the middle of the page, or across it. */
+  .el-set-art-centred > b:nth-of-type(n) { left: 48%; width: 32%; }
+  .el-set-art-full > b:nth-of-type(n) { left: 36%; width: 56%; }
 
   /* Notification preferences: a row per kind, a box per channel. */
   .el-set-table { width: 100%; max-width: 720px; border-collapse: collapse; border-top: 1px solid var(--border); }

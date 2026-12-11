@@ -26,7 +26,7 @@ def _user(name, **flags):
     return user_model.objects.create(**{**fields, **flags})
 
 
-APPEARANCE_DATA = {"theme": "dark", "density": "compact", "motion": "reduced", "language": "de"}
+APPEARANCE_DATA = {"theme": "dark", "density": "compact", "motion": "reduced", "page_width": "full", "language": "de"}
 # Every box, as the page without scripts posts them: a hidden "" before each box, "on" after it when ticked.
 NOTIFICATIONS_DATA = {
     "action_required_in_app": ["", "on"],
@@ -55,7 +55,7 @@ class PersonalPagesTests(TestCase):
         self.assertNotContains(profile, "Change in account settings")  # the example has no account pages
         self.assertContains(profile, 'name="first_name"')
         appearance = self.client.get(reverse(APPEARANCE))
-        for text in ("Mode", "Density", "Motion", "Language", "Dashboard", "Set by the project for everyone."):
+        for text in ("Mode", "Density", "Motion", "Page width", "Language", "Dashboard", "Set by the project for everyone."):
             self.assertContains(appearance, text)
         self.assertContains(appearance, 'name="theme" value="system"')  # nothing chosen yet: System
         notifications = self.client.get(reverse(NOTIFICATIONS))
@@ -110,6 +110,7 @@ class PersonalPagesTests(TestCase):
         page = self.client.get(reverse(APPEARANCE))
         self.assertContains(page, 'data-ui-theme="dark"')  # the next page starts dark
         self.assertContains(page, 'data-density="compact"')
+        self.assertContains(page, 'data-page-width="full"')  # every page as wide as a list
         cleared = self.client.post(reverse(APPEARANCE), {**APPEARANCE_DATA, "language": ""})
         self.assertEqual(cleared.cookies[settings.LANGUAGE_COOKIE_NAME].value, "")  # deleted
 

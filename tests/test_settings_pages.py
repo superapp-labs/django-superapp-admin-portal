@@ -107,8 +107,21 @@ class InstantApplyTests(TestCase):
         self.assertContains(response, 'hx-swap-oob="beforeend"')
         self.assertEqual(
             preferences.stored(self.ada),
-            {"theme": "dark", "density": "compact", "motion": "reduced", "language": "", "shortcuts": ""},
+            {"theme": "dark", "density": "compact", "motion": "reduced", "page_width": "", "language": "", "shortcuts": ""},
         )
+
+    def test_page_width_is_centred_unless_the_person_wants_it_full(self):
+        # Stripe's: a record, the overview and settings sit in a centred 1280 px box; Full width makes every page
+        # as wide as a list (shell.css reads data-page-width on <html>).
+        page = self.client.get(reverse("admin:settings_appearance"))
+        centred = re.search(r'<input[^>]*name="page_width"[^>]*value="centred"[^>]*>', page.content.decode()).group()
+        self.assertIn("checked", centred)  # nothing chosen: centred, as Stripe's
+        self.assertNotContains(page, "data-page-width=")
+        self.assertEqual(self.apply({"page_width": "full"}).status_code, 200)
+        self.assertEqual(preferences.stored(self.ada)["page_width"], "full")
+        self.assertContains(self.client.get(reverse("admin:settings_appearance")), 'data-page-width="full"')
+        self.assertContains(self.apply({"page_width": "wide"}), "Couldn&#x27;t save", status_code=400)
+        self.assertEqual(preferences.stored(self.ada)["page_width"], "full")
 
     def test_a_get_none_or_several_choices_or_a_wrong_one_change_nothing(self):
         self.assertEqual(self.client.get(reverse("admin:settings_appearance_apply")).status_code, 405)
@@ -138,7 +151,7 @@ class InstantApplyTests(TestCase):
     def test_the_pages_post_each_choice_alone(self):
         appearance = self.client.get(reverse("admin:settings_appearance"))
         apply = reverse("admin:settings_appearance_apply")
-        for name in ("theme", "density", "motion", "language"):
+        for name in ("theme", "density", "motion", "page_width", "language"):
             self.assertContains(appearance, f'hx-post="{apply}" hx-trigger="change" hx-params="{name}"')
         notifications = self.client.get(reverse("admin:settings_notifications"))
         self.assertContains(notifications, 'hx-params="update_email"')
