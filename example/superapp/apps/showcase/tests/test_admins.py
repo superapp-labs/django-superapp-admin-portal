@@ -104,14 +104,43 @@ class PaymentActionTests(fixtures.FreshCache, TestCase):
         self.assertContains(response, "Payment refunded")
 
     def test_actions_follow_the_state(self):
+        def labels(payment):
+            response = self.client.get(reverse("admin:showcase_payment_change", args=(payment.pk,)))
+            return [action.label for action in response.context["ui_header_actions"].buttons]
+
         held = fixtures.payment(fixtures.customer(), "40.00", timezone.now(), status=PaymentStatus.UNCAPTURED)
-        page = self.client.get(reverse("admin:showcase_payment_change", args=(held.pk,)))
-        self.assertContains(page, "Capture payment")
-        self.assertContains(page, "Cancel payment")
-        self.assertNotContains(page, "Refund payment")
-        page = self.client.get(reverse("admin:showcase_payment_change", args=(self.paid.pk,)))
-        self.assertContains(page, "Refund payment")
-        self.assertNotContains(page, "Capture payment")
+        self.assertEqual(labels(held), ["Capture payment", "Cancel payment"])
+        self.assertEqual(labels(self.paid), ["Refund"])  # "Edit payment" waits in "More actions", as on Stripe
+
+    def test_the_page_reads_as_stripes_payment(self):
+        self.client.post(reverse("admin:showcase_payment_refund", args=(self.paid.pk,)), {"amount": "5.00",
+                         "reason": "duplicate"})  # fmt: skip
+        response = self.client.get(reverse("admin:showcase_payment_change", args=(self.paid.pk,)))
+        html = response.content.decode()
+        self.assertContains(response, '<span>payment</span>')  # the eyebrow
+        self.assertContains(response, '<h2 id="ui-activity-title">Timeline</h2>')
+        self.assertContains(response, "Add note")
+        breakdown = html.split('id="ui-breakdown-title"')[1].split("</section>")[0]
+        for words in ("Payment amount", "€40.00 EUR", "Processing fees", "Refunded amount", "−€5.00 EUR",
+                      "Net amount"):  # fmt: skip
+            self.assertIn(words, breakdown)
+        self.assertNotIn('id="ui-fieldset-1"', html)  # the raw fieldsets are in the edit form only
+        self.assertContains(response, reverse("admin:showcase_payment_field", args=(self.paid.pk, "description")))
+        rail = html.split('aria-label="Summary"')[1]
+        for words in ("Payment ID", "Statement descriptor", "Risk evaluation", "Source", "Customer"):
+            self.assertIn(words, rail)
+
+    def test_the_description_has_its_own_dialog(self):
+        url = reverse("admin:showcase_payment_field", args=(self.paid.pk, "description"))
+        dialog = self.client.get(url, headers={"X-UI-Container": "dialog"})
+        self.assertContains(dialog, "Edit description")
+        self.assertContains(dialog, 'name="description"')
+        response = self.client.post(url, {"description": "Admin fee"}, headers={"HX-Request": "true"})
+        self.assertEqual(response.status_code, 204)
+        self.paid.refresh_from_db()
+        self.assertEqual(self.paid.description, "Admin fee")
+        self.assertEqual(self.client.get(reverse("admin:showcase_payment_field", args=(self.paid.pk, "fee"))).status_code,
+                         404)  # read-only there  # fmt: skip
 
     def test_cancel_an_uncaptured_payment(self):
         held = fixtures.payment(fixtures.customer(), "40.00", timezone.now(), status=PaymentStatus.UNCAPTURED)
@@ -172,3 +201,22 @@ class ReportsPageTests(TestCase):
         self.assertContains(self.client.get(url), "By period")
         today = timezone.localdate().isoformat()
         self.assertEqual(self.client.get(url, {"period_0": today, "period_1": today, "group": "week"}).status_code, 200)
+
+
+class PolishTests(fixtures.FreshCache, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+
+    def test_a_products_rail_has_one_details(self):
+        product = Product.objects.create(name="Team plan")
+        html = self.client.get(reverse("admin:showcase_product_change", args=(product.pk,))).content.decode()
+        rail = html.split('aria-label="Summary"')[1]
+        self.assertEqual(rail.count(">Details</h2>"), 1)
+        self.assertIn(product.public_id, rail)
+
+    def test_dates_read_as_the_themes(self):
+        from ..services.dates import short_datetime
+
+        moment = timezone.make_aware(timezone.datetime(timezone.localdate().year, 12, 10, 23, 59))
+        self.assertEqual(short_datetime(moment), "10 Dec, 23:59")

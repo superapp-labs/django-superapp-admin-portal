@@ -196,7 +196,9 @@ export function initShortcuts() {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
     if (typing(event.target) || typing(document.activeElement) || layerOpen()) return;
     const key = event.key.toLowerCase();
-    const action = [...document.querySelectorAll(`.el-record-head [data-ui-shortcut="${CSS.escape(key)}"]`)].find(visible);
+    // A button on screen first, else the same action in the closed "More actions" menu.
+    const found = [...document.querySelectorAll(`.el-record-head [data-ui-shortcut="${CSS.escape(key)}"]`)];
+    const action = found.find(visible) || found[0];
     if (!action || action.getAttribute("aria-disabled") === "true") return;
     event.preventDefault();
     action.click();

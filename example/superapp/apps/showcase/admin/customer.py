@@ -21,6 +21,7 @@ from unfold.decorators import display
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin
 from superapp.apps.admin_portal.sites import superapp_admin_site
 from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.record import time_html
 from superapp.apps.admin_portal.ui.record_actions import ObjectAction
 from superapp.apps.admin_portal.ui.structured_input import StructuredInput
 
@@ -123,13 +124,18 @@ class CustomerAdmin(SuperAppModelAdmin):
             DetailRow(_("Customer since"), short_date(timezone.localtime(obj.created).date())),
         ]
 
+    def get_ui_key_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
+        """The strip under the header (a grey band of rows on a phone, as Stripe's app): ID, created, total spend."""
+        return [
+            DetailRow(_("ID"), obj.public_id, mono=True),
+            DetailRow(_("Created"), time_html(obj.created)),
+            DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
+        ]
+
     def get_ui_insights(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         if not getattr(obj, "payment_count", 0):
             return []
-        return [
-            DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
-            DetailRow(_("Payments"), obj.payment_count),
-        ]
+        return [DetailRow(_("Payments"), obj.payment_count)]
 
     def get_object_actions(self, request: HttpRequest, obj: Customer) -> list[ObjectAction]:
         """"Create payment" and "Create invoice" for this customer (filled in), then Edit, history, Delete."""

@@ -55,6 +55,16 @@ class TimelineEntry:
     tone: str = "neutral"
     href: str = ""
     note: Note | None = field(default=None, compare=False)
+    # Its icon (ui/icons.py); none: one for its kind and tone (shown_icon).
+    icon: str = ""
+
+    @property
+    def shown_icon(self) -> str:
+        if self.icon:
+            return self.icon
+        if self.kind != "event":
+            return {"note": "message", "created": "plus", "change": "edit"}[self.kind]
+        return {"ok": "check", "bad": "error", "warn": "warning", "info": "info"}.get(self.tone, "history")
 
 
 def _names_shown(request: HttpRequest) -> bool:
@@ -102,7 +112,9 @@ def _audit(request: HttpRequest, obj: Any, limit: int) -> list[tuple[TimelineEnt
 
 def _changed(fields: list[Any]) -> str:
     """"Changed amount and description." (as Django's log says it)."""
-    return _("Changed %(fields)s.") % {"fields": get_text_list([str(name) for name in fields], _("and"))}
+    from superapp.apps.admin_portal.ui.containers import lower_first  # noqa: PLC0415
+
+    return _("Changed %(fields)s.") % {"fields": get_text_list([lower_first(name) for name in fields], _("and"))}
 
 
 def _log(request: HttpRequest, obj: Any, limit: int) -> list[tuple[TimelineEntry, Any]]:
@@ -124,10 +136,26 @@ def _log(request: HttpRequest, obj: Any, limit: int) -> list[tuple[TimelineEntry
         added = entry.action_flag == ADDITION
         kind: Kind = "created" if added else "change"
         title = _("%(name)s created") % {"name": name} if added else _("%(name)s updated") % {"name": name}
-        body = "" if added else entry.get_change_message()
+        body = "" if added else _log_words(entry)
         by = str(entry.user) if names else _("A person")
         found.append((TimelineEntry(entry.action_time, title, kind, by=by, body=body), entry.user_id))
     return found
+
+
+def _log_words(entry: Any) -> str:
+    """What an edit changed: "Changed amount and description." for the record's own fields (Django capitalises
+    them: "Changed Description."), Django's own words for anything else (inline rows)."""
+    import json  # noqa: PLC0415
+
+    try:
+        parts = json.loads(entry.change_message or "[]")
+    except ValueError:
+        return entry.get_change_message()
+    if isinstance(parts, list) and parts and all(
+        isinstance(part, dict) and set(part) == {"changed"} and set(part["changed"]) == {"fields"} for part in parts
+    ):
+        return _changed([name for part in parts for name in part["changed"]["fields"]])
+    return entry.get_change_message()
 
 
 def _same_save(audit: tuple[TimelineEntry, Any], log: tuple[TimelineEntry, Any]) -> bool:

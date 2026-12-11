@@ -36,7 +36,7 @@ Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a containe
                             {% if adminform.model_admin.change_form_after_template %}{% include adminform.model_admin.change_form_after_template %}{% endif %}
                             {% if ui_activity_on %}
                                 {% if not ui_activity_first %}{% include "ui/record/activity.html" %}{% endif %}
-                                {% include "ui/record/events.html" %}
+                                {% if ui_events_on %}{% include "ui/record/events.html" %}{% endif %}
                             {% elif ui_notes_on %}
                                 {% include "ui/record/activity.html" %}
                             {% endif %}
@@ -54,8 +54,14 @@ Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a containe
                                     <h2 id="ui-rail-details">{% trans "Details" %}</h2>
                                     {% if ui_details_edit %}{% blocktrans asvar edit_all with name=opts.verbose_name %}Edit {{ name }}{% endblocktrans %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ ui_details_edit }}" data-ui-drawer data-no-prefetch aria-label="{{ edit_all }}" data-tip="{{ edit_all }}">{% icon "edit" size=14 stroke=2 %}</a>{% endif %}
                                 </div>
-                                {% include "ui/components/property_list.html" with rows=ui_details_rows %}
+                                {% include "ui/components/property_list.html" with rows=ui_details_rows shown=ui_details_shown %}
                             </section>
+                            {% for section in ui_detail_sections %}
+                                <section class="el-module el-rail-details" aria-labelledby="ui-rail-section-{{ forloop.counter }}">
+                                    <div class="el-module-head"><h2 id="ui-rail-section-{{ forloop.counter }}">{{ section.title }}</h2></div>
+                                    {% include "ui/components/property_list.html" with rows=section.rows %}
+                                </section>
+                            {% endfor %}
                             {% for module in ui_rail_modules %}{% include "ui/record/module.html" with rail=True %}{% endfor %}
                             {% if ui_metadata %}{% include "ui/record/metadata.html" %}{% endif %}
                             {% for html in ui_cards.aside %}{{ html }}{% endfor %}

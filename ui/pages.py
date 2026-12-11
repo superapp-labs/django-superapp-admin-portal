@@ -80,6 +80,8 @@ class DetailRow:
     copy: bool = False
     href: str = ""
     hint: Text = ""
+    icon: str = ""  # a small icon before the value (ui/icons.py)
+    edit: str = ""  # an "Edit ✎" link after the value: a one-field dialog (ui/record.py field_edit_url)
 
 
 @dataclass(frozen=True)

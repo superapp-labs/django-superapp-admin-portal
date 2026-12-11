@@ -107,7 +107,9 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"),
   `get_object_actions` (state-dependent `ObjectAction`s: never a button that can't apply; a disabled one says why),
   `get_ui_detail_facts` / `get_ui_key_facts` (the line and strip under the title), `get_ui_details` (the rail's
-  Details), `get_ui_insights`, `get_ui_timeline`, `ui_notes`, `ui_metadata_field`, `ui_activity_first`. An
+  Details; `edit=self.ui_field_edit_url(...)` for a one-field dialog), `get_ui_detail_sections`, `get_ui_insights`,
+  `get_ui_timeline`, `ui_notes`, `ui_metadata_field`, `ui_activity_first` / `ui_activity_title`, `ui_events`,
+  `ui_edit_action`, `ui_eyebrow`; "ui-form-only" fieldsets; `record.breakdown_card` for amounts. An
   action's own dialog answers with `ui.record_views.dialog_response` / `saved_response`.
 - The drawer's form: fieldsets are its sections (`classes=("collapse",)` for the rarely needed ones), `readonly_fields`
   a locked strip, an inline's rows summary rows (`ui_summary_fields` on the inline: `(("amount", "currency"),

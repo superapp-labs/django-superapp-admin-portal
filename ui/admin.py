@@ -683,6 +683,8 @@ class UIDetailMixin:
                                          copy=True adds a copy button); default the ID
     get_ui_key_facts(request, obj)       [DetailRow]: a strip of 3-5 facts under the header (none by default)
     get_ui_insights(request, obj)        [DetailRow]: the rail's "Insights" ("Net spend €1,200.00")
+    get_ui_detail_sections(request, obj) [DetailSection]: rail sections after "Details" ("Customer")
+    ui_field_edit_url(request, obj, name) a DetailRow's `edit`: that field alone in a dialog ("Edit ✎")
     get_ui_timeline(request, obj)        [TimelineEntry]: what happened (default ui/timeline.py timeline())
     get_ui_next_step(request, obj)       NextStep: the one thing to do, on top
     get_ui_detail_title(request, obj)    the record's name (default str(obj))
@@ -697,13 +699,22 @@ class UIDetailMixin:
     ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
     ui_activity                          False: no "Recent activity" and "Events"
     ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
+    ui_activity_title                    the activity module's title ("Recent activity"; a payment: "Timeline")
+    ui_events                            False: no "Events" module; the admin's edits join the timeline
+    ui_details_shown                     rows of "Details" before "Show more" (6)
+    ui_eyebrow                           False: no "PAYMENT" (icon + the model's name) above the title
+    ui_eyebrow_icon                      its icon (default the sidebar item's of the model's list, else "file")
+    ui_edit_action                       True: "Edit <name>" is a header button (and the Details pencil); "menu":
+                                         an entry of "More actions"; False: none (a record changed only by its
+                                         actions and one-field dialogs)
     ui_metadata_field                    the JSON field of keys and values shown as "Metadata" with its own dialog
                                          ("metadata"; none by default): only when the page shows that field, and
                                          editable only where it isn't read-only for the person
     ui_card_templates                    {fieldset title: template}: a module's rows drawn by the admin's own
                                          template (context: module, fieldset, original)
     ui_card_after                        {fieldset title: template}: more under a module's rows
-    A fieldset with `"classes": ("ui-aside",)` is a module in the rail.
+    A fieldset with `"classes": ("ui-aside",)` is a module in the rail; with "ui-form-only" it is in the edit form
+    only (the page shows those values its own way: a breakdown, the rail).
     """
 
     ui_detail: ClassVar[bool | None] = None  # None: the theme's record page unless the admin needs Unfold's
@@ -717,6 +728,12 @@ class UIDetailMixin:
     ui_activity: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
     ui_metadata_field: ClassVar[str | None] = None
+    ui_activity_title: ClassVar[Any] = None
+    ui_events: ClassVar[bool] = True
+    ui_details_shown: ClassVar[int] = 6
+    ui_eyebrow: ClassVar[bool] = True
+    ui_eyebrow_icon: ClassVar[str | None] = None
+    ui_edit_action: ClassVar[bool | str] = True
 
     model: type[Model]
     opts: Any
@@ -750,6 +767,7 @@ class UIDetailMixin:
         name = f"{self.opts.app_label}_{self.opts.model_name}"
         own = [
             path("<path:object_id>/metadata/", view(record_views.metadata), name=f"{name}_metadata"),
+            path("<path:object_id>/field/<str:field_name>/", view(record_views.field_edit), name=f"{name}_field"),
             path("<path:object_id>/notes/", view(record_views.note_add), name=f"{name}_note_add"),
             path("<path:object_id>/notes/<int:note_id>/pin/", view(record_views.note_pin), name=f"{name}_note_pin"),
             path("<path:object_id>/notes/<int:note_id>/delete/", view(record_views.note_delete),
@@ -801,6 +819,17 @@ class UIDetailMixin:
         from superapp.apps.admin_portal.ui.pages import Crumb  # noqa: PLC0415
 
         return [Crumb(capfirst(self.opts.verbose_name_plural), self._ui_detail_url("changelist"))]
+
+    def get_ui_detail_sections(self, request: HttpRequest, obj: Any) -> list[Any]:
+        """More sections of the rail after "Details" (ui.record.DetailSection: a title and DetailRows), e.g. a
+        payment's "Customer" (ID, name, email)."""
+        return []
+
+    def ui_field_edit_url(self, request: HttpRequest, obj: Any, name: str) -> str:
+        """A DetailRow's `edit`: that field in its own dialog, for whoever may change it there ("" otherwise)."""
+        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+
+        return record.field_edit_url(self, request, obj, name)
 
     def get_ui_cards(self, request: HttpRequest, obj: Any) -> list[Any]:
         """Cards of the admin's own HTML (ui.pages.DetailCard): read-only
@@ -864,11 +893,18 @@ class UIDetailMixin:
             "ui_facts": list(self.get_ui_detail_facts(request, obj)),
             "ui_key_facts": list(self.get_ui_key_facts(request, obj)),
             "ui_insights": list(self.get_ui_insights(request, obj)),
+            "ui_detail_sections": list(self.get_ui_detail_sections(request, obj)),
             "ui_cards": self._ui_cards_by_place(request, obj, adminform),
             "ui_main_modules": [module for module in modules if not module.aside],
             "ui_rail_modules": [module for module in modules if module.aside],
             "ui_details_rows": record.rail_rows(self, request, obj),
-            "ui_details_edit": record_actions.edit_url(self, obj) if can_change and any(m.edit for m in modules) else "",
+            "ui_details_shown": self.ui_details_shown,
+            "ui_details_edit": (
+                record_actions.edit_url(self, obj)
+                if can_change and self.ui_edit_action is True and any(m.edit for m in modules)
+                else ""
+            ),
+            "ui_eyebrow": record.eyebrow(self, context) if self.ui_eyebrow else None,
             # The list's status column, unless the admin names its own badges (the same status, often).
             "ui_detail_badge": "" if badges else record.status_badge(self, request, obj),
             "ui_table_modules": [

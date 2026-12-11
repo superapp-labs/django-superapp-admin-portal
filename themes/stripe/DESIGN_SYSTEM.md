@@ -260,11 +260,12 @@ across, then "Filter" and the Table settings icon) → the applied filters as pi
 "Viewing 1–20 of 844 results" with Previous / Next; a dark bar floats at the bottom while rows are ticked. A review
 queue keeps count cards in place of the tabs (`ui_view_counts`). See §10.
 
-**Detail** (a record; read-only: every change opens a container over it): breadcrumbs of ancestors only
-("Customers") → title (the record's name, 28/36; an amount as "€102.94" with a lighter "EUR") with its status badge →
+**Detail** (a record; read-only: every change opens a container over it): the eyebrow (a 14 px icon and the
+record's kind in capitals, "PAYMENT", 12/16 600 `--text-3`, a link to its list; breadcrumbs only for deeper
+ancestors) → title (the record's name, 28/36; an amount as "€102.94" with a lighter "EUR") with its status badge →
 one line of key facts in 14/20 `--text-2` ("Charged to <customer> · pi_3N… ⧉", copy buttons on IDs and emails) →
 actions on the right (up to three 28 px buttons, the primary first, then "…" "More actions": the rest, grouped under
-headings, destructive last in red; a shortcut chip on a button: `E` edit) → an optional strip of 3-5 key facts
+headings, destructive last in red; no key chips on them: the shortcut is in the tooltip and in the menu) → an optional strip of 3-5 key facts
 (label 12/16 over value 14/20, divided) → a 12-column grid from 1200 px, **main** 9 / **rail** 3, 48 px apart (948 /
 284 at 1280+); below 1200 px one column with the rail first, never sticky.
 Main: a module per fieldset (title 20/28 700, a pencil on the right that opens that fieldset in a dialog; label
@@ -272,9 +273,14 @@ Main: a module per fieldset (title 20/28 700, a pencil on the right that opens t
 (five rows, the first cell links, "…" on hover with the row's actions, "N results" to the list filtered by the
 record, "+" to add one for it; none: an 84 px dashed box "No payments"), "Recent activity" (a timeline: notes,
 events, the creation; "+ Add note" opens an inline composer: "Cancel [Esc]" / "Add note [⌘↵]") and "Events" (the
-admin's edits). Rail (titles 16/24): the newest pinned note as a yellow card, "Insights", "Details" (label over
-value, a pencil that opens the whole form in the drawer, "Show more" after 6), the `ui-aside` fieldsets, "Metadata"
-(keys and values, its own dialog).
+admin's edits). Rail (titles 20/28 with a rule under them): the newest pinned note as a yellow card, "Insights", "Details" (label
+14/20 600 over value, a small icon before an ID, "Edit ✎" after a value with its own one-field dialog, a pencil
+that opens the whole form in the drawer, "Show more" after 6), more sections ("Customer"), the `ui-aside`
+fieldsets, "Metadata" (keys and values, its own dialog). A payment (Stripe's "Payment detail"): "Timeline" first
+(notes and every edit), then "Payment breakdown" (amount, processing fees with an info tooltip, the refunded
+amount opening to its refunds, the net amount bold under a rule); only "Refund" and "…" in the header.
+On a phone: the rail first, the key facts as a grey `--bg-sub` band of rows (label left, value right, 600), and
+the actions in a bar stuck to the bottom above the safe area (the first action wide and filled, then "…").
 Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:saved`; `.el-record-cols` >
 `.el-record-main` + `aside.el-record-rail`) with `_detail_head.html` (`.el-record-head`, `.el-facts`),
 `ui/record/` (`module.html` `.el-module`, `table_module.html` `.el-dt-related`, `key_facts.html` `.el-keyfacts`,
@@ -368,7 +374,9 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Setup guide** | the floating card bottom right (`.el-guide`, `--sh-3`, radius 8): title, "1 of 4 done", a `<progress class="el-guide-bar">` in the accent, "Next: <link>", expand (the steps as a task list, `.el-guide-step` `.done` / `.next`) and close; the choice kept per guide (`localStorage["ui-guide:<id>"]`, `elSetupGuide`). Shown only while a step is left. `{% include "ui/components/setup_guide.html" with guide=guide %}`, or put `setup_guide` in a page's context (admin/base.html draws it). `guide = {"id": "billing", "title": _("Set up billing"), "steps": [{"title": _("Add a product"), "url": "...", "done": True, "description": _("optional")}, ...]}`. |
 | **Property list** [PropertyList] | label (14/20 600 `--text`) above value (14/20 `--text-body`), or side by side in a 2-column grid on wide cards; "—" for nothing; IDs mono with copy; "Show more" after 6 (3 on a phone). `ui/components/property_list.html` (`.el-plist`, `elPropertyList`), rows of `DetailRow`. |
 | **Object actions** | A record's actions, the same in its header and its list row's "…": up to three buttons (primary first), then "More actions" with group headings (12/16 600 `--text-3`) and destructive items last in red. They follow the record's state: Refund only while it can be refunded, Capture / Cancel only while uncaptured; one that can't apply now is disabled with the reason (tooltip, and under its label in the menu). `ui/record_actions.py` `ObjectAction`; `{% object_actions_menu obj %}` (`ui_record`). |
-| **Timeline** | "Recent activity": a 1 px line with a 10 px ring per entry, the newest filled in its tone (green ok, red bad, amber warn, blue info, grey neutral; a failure's ring stays red), title 14/20 600 (a link when it has a page), body 14/20 (a note's on `--bg-sub`), "by <name>" 12/16 `--text-3`, its date on the right. Newest first. `ui/timeline.py` `TimelineEntry`; `ui/record/activity.html` (`.el-timeline`, `.el-tl-*`). |
+| **Timeline** | "Recent activity" or "Timeline": a 14 px icon per entry on a 1 px line, coloured by its tone (green ok, red bad, amber warn, blue info, grey neutral), title 14/20 400, body 14/20 (a note's on `--bg-sub`), "View details" (600, dotted underline) when it has a page, then "<name> · <date>" 12/16 `--text-3`. Newest first. The composer: the text box, then "@mention **bold** _italic_" on the left, Cancel [Esc] / Add note [⌘ + ↵] on the right, a rule under it. `ui/timeline.py` `TimelineEntry` (`icon`); `ui/record/activity.html` (`.el-timeline`, `.el-tl-*`). |
+| **Breakdown** | An amount and what made it: title with a rule under it, rows of label and amount (right, tabular) split by hairlines, an info icon with a tooltip, a row that opens with its chevron to its own lines (`<details>`), the total 600. `ui/record.py` `breakdown_card`, `BreakdownRow`; `ui/record/breakdown.html` (`.el-bd*`). |
+| **Card brand mark** | The brand's short name as a neutral chip before "•••• 0722": 16 px tall, 9 px 700 capitals, `--bg-sub` with a `--border-strong` ring; never a brand's own logo. `.el-brand-mark`. |
 | **Note card** | The newest pinned note in the rail: `--note-bg` with a 1 px `--note-border`, radius 8, the text 14/20, "Note by <name> · <date>" 12/16, "View in activity". Tokens in both themes, light and dark. `ui/record/rail_note.html` (`.el-note-card`). |
 | **Date with its conversion** | A date in a record has a dotted underline; hovering or focusing it shows a small popover: "Time conversion", then the time and date in the project's zone, in UTC and on the person's computer. `{% ui_time value %}` (`ui_record`), `ui/record.py` `time_html`; one shared `.el-time-popover` (`record.js`). |
 | **Accordion** [Accordion] | chevron + 14 600 title rows separated by dividers; opens with height + fade. |

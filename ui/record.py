@@ -174,10 +174,15 @@ def _related(model_admin: Any, request: HttpRequest, obj: Any, shown: set[str], 
 
 
 def own_id(rows: list[DetailRow]) -> Any:
-    """The record's ID as the admin names it in its own rows (a row labelled "ID": a public ID such as "pi_3Nx…"),
-    or None."""
+    """The record's ID as the admin names it in its own rows (a row labelled "ID" or "<Kind> ID": a public ID such
+    as "pi_3Nx…"), or None."""
     label = str(_("ID")).casefold()
-    return next((row.value for row in rows if str(row.label).casefold() == label and row.value), None)
+
+    def is_id(row: DetailRow) -> bool:
+        words = str(row.label).casefold()
+        return words == label or words.endswith(f" {label}")
+
+    return next((row.value for row in rows if is_id(row) and row.value), None)
 
 
 def record_id(model_admin: Any, request: HttpRequest, obj: Any) -> Any:
@@ -273,6 +278,8 @@ def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: A
 
 
 EMPTY = "—"
+# A fieldset class: the fieldset is in the edit form, not a module of the page.
+FORM_ONLY = "ui-form-only"
 # Related records a many-to-many value names before "and 3 more".
 MANY_SHOWN = 5
 
@@ -339,12 +346,15 @@ def fieldset_modules(
     model_admin: Any, request: HttpRequest, obj: Any, adminform: Any, skip: set[str] | None = None
 ) -> list[Module]:
     """Each fieldset as a read-only module; its pencil opens its own form for whoever may change the record. Fields
-    in `skip` (the metadata field: its own module) aren't rows; a fieldset left without rows isn't a module."""
+    in `skip` (the metadata field: its own module) aren't rows; a fieldset left without rows isn't a module, nor one
+    with the class "ui-form-only" (in the edit form only: the page shows those values its own way)."""
     can_change = model_admin.has_change_permission(request, obj)
     own_templates = {str(k): v for k, v in getattr(model_admin, "ui_card_templates", {}).items()}
     after = {str(k): v for k, v in getattr(model_admin, "ui_card_after", {}).items()}
     modules = []
     for index, fieldset in enumerate(adminform, start=1):
+        if FORM_ONLY in (fieldset.classes or ""):
+            continue
         rows, editable = _rows(model_admin, request, obj, fieldset, skip or set())
         name = fieldset.name
         title = capfirst(str(name)) if name else capfirst(str(model_admin.model._meta.verbose_name))
@@ -653,3 +663,92 @@ def _json(value: Any) -> str:
     import json  # noqa: PLC0415
 
     return json.dumps(value, ensure_ascii=False)
+
+
+@dataclass(frozen=True)
+class Eyebrow:
+    """The small line above a record's title: its kind ("PAYMENT") with an icon, a link to its list."""
+
+    label: str
+    icon: str
+    href: str
+
+
+def eyebrow(model_admin: Any, context: dict[str, Any]) -> Eyebrow:
+    """The model's name with the icon of the sidebar item that opens its list (`ui_eyebrow_icon` wins; "file")."""
+    from superapp.apps.admin_portal.ui.record_actions import admin_url  # noqa: PLC0415
+
+    href = admin_url(model_admin, "changelist")
+    icon = getattr(model_admin, "ui_eyebrow_icon", None) or _sidebar_icon(context.get("sidebar_navigation"), href)
+    return Eyebrow(str(model_admin.opts.verbose_name), icon or "file", href)
+
+
+def _sidebar_icon(groups: Any, href: str) -> str:
+    """The icon of the sidebar item linking to `href` (a nested item without one: its parent's)."""
+
+    def walk(items: Any, inherited: str) -> str:
+        for item in items or ():
+            icon = item.get("icon") or inherited
+            link = str(item.get("link_callback") or item.get("link") or "")
+            if href and link.split("?")[0] == href:
+                return icon
+            if found := walk(item.get("items"), icon):
+                return found
+        return ""
+
+    for group in groups or ():
+        if found := walk(group.get("items"), group.get("icon") or ""):
+            return found
+    return ""
+
+
+# --- One field in a dialog, sections of the rail, a breakdown -------------------------------------------------------
+
+
+def field_editable(model_admin: Any, request: HttpRequest, obj: Any, name: str) -> bool:
+    """Whether this person may change one field of the record in its own dialog: an editable field of the model that
+    the admin's fieldsets show them, not read-only for them, on a record they may change."""
+    found = _model_field(obj, name)
+    if found is None or not getattr(found, "editable", False) or found.primary_key:
+        return False
+    if name not in shown_fields(model_admin, request, obj) or name in model_admin.get_readonly_fields(request, obj):
+        return False
+    return bool(model_admin.has_change_permission(request, obj))
+
+
+def field_edit_url(model_admin: Any, request: HttpRequest, obj: Any, name: str) -> str:
+    """The URL of that field's dialog ("Edit ✎" after its value in the rail), or "" when the person may not."""
+    from superapp.apps.admin_portal.ui.record_actions import admin_url  # noqa: PLC0415
+
+    if not field_editable(model_admin, request, obj, name):
+        return ""
+    return admin_url(model_admin, "field", obj.pk, name)
+
+
+@dataclass(frozen=True)
+class DetailSection:
+    """A section of the rail after "Details" (get_ui_detail_sections): "Customer" with its ID, name and email."""
+
+    title: str
+    rows: list[DetailRow]
+
+
+@dataclass(frozen=True)
+class BreakdownRow:
+    """One line of a breakdown (an amount and what made it): label, value (formatted money), an info tooltip, the
+    lines it expands to (a refunded amount's refunds), `total` for the bottom line (bold, a rule above)."""
+
+    label: str
+    value: str
+    info: str = ""
+    children: tuple[tuple[str, str], ...] = ()
+    total: bool = False
+
+
+def breakdown_card(title: str, rows: list[BreakdownRow], before: str = "") -> Any:
+    """A "Payment breakdown" module (ui/record/breakdown.html) as a card of the main column (get_ui_cards)."""
+    from django.template.loader import render_to_string  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.ui.pages import DetailCard  # noqa: PLC0415
+
+    return DetailCard(render_to_string("ui/record/breakdown.html", {"title": title, "rows": rows}), before=before)

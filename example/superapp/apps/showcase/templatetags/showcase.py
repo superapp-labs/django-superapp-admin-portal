@@ -35,7 +35,7 @@ def tone(status: str, kind: str) -> str:
 
 @register.filter
 def short(value: datetime | date | None) -> str:
-    """ "Jan 3, 3:25 PM" (a date and time) or "Jan 3" (a date); the year when it isn't this one."""
+    """ "3 Jan, 15:25" (a date and time) or "3 Jan" (a date), the theme's formats; the year when it isn't this one."""
     if value is None:
         return ""
     return short_datetime(value) if isinstance(value, datetime) else short_date(value)
@@ -43,7 +43,7 @@ def short(value: datetime | date | None) -> str:
 
 @register.filter
 def short_day(value: datetime | date | None) -> str:
-    """A bucket's day without its time: "Jan 3"; the year when it isn't this one."""
+    """A bucket's day without its time: "3 Jan"; the year when it isn't this one."""
     if value is None:
         return ""
     day = timezone.localtime(value).date() if isinstance(value, datetime) else value
