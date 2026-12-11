@@ -677,9 +677,11 @@ class DataExchangeAdminMixin:
         return self._admin_url("changelist")
 
     def _exchange_redirect(self, request: HttpRequest, url: str) -> HttpResponse:
-        """A redirect; asked for from the dialog, the page loads fully (its message shows there)."""
+        """A redirect; asked for from a dialog or a container, the page loads fully (its message shows there)."""
+        from superapp.apps.admin_portal.ui.containers import container_of  # noqa: PLC0415
+
         htmx = getattr(request, "htmx", None)
-        if getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content":
+        if container_of(request) or (getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content"):
             return HttpResponse(headers={"HX-Redirect": url})
         return HttpResponseRedirect(url)
 
@@ -691,7 +693,8 @@ class DataExchangeAdminMixin:
         from superapp.apps.admin_portal.ui.pages import Crumb, PageHeader  # noqa: PLC0415
 
         htmx = getattr(request, "htmx", None)
-        dialog = bool(getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content")
+        container = container_of(request)
+        dialog = bool(getattr(htmx, "request", False) and getattr(htmx, "target", None) == "modal-content") or bool(container)
         if dialog and isinstance(response, HttpResponseRedirect):
             return HttpResponse(headers={"HX-Redirect": response["Location"]})
         if not getattr(self, "ui_exchange_dialogs", False):
@@ -719,6 +722,15 @@ class DataExchangeAdminMixin:
             exchange["accept"] = ",".join(
                 sorted({f".{fmt().get_extension()}" for fmt in self.get_import_formats()} | {".yml"})
             )
+            result, form = context.get("result"), context.get("form")
+            exchange["invalid"] = "confirm_form" not in context and bool(
+                (form is not None and form.is_bound and form.errors)
+                or (result is not None and (result.has_errors() or result.has_validation_errors()))
+            )
+            if container:
+                response.template_name = "ui/admin/import_container.html"
+                if exchange["invalid"]:
+                    response.status_code = 422  # containers.invalid: the form again, with its problems
         else:
             count = self.get_export_queryset(request).count()  # type: ignore[attr-defined]
             filtered = any(key not in {"p", "per", "o", "look"} for key in request.GET)
@@ -748,7 +760,7 @@ class DataExchangeAdminMixin:
                 picker=list_export.custom_picker(request) if date_name else None,
                 custom=request.POST.get(list_export.RANGE_FIELD) == "custom",
             )
-            if container_of(request) and request.method == "GET":
+            if container and request.method == "GET":
                 response.template_name = "ui/admin/export_container.html"
         context.update(
             ui_page=PageHeader(

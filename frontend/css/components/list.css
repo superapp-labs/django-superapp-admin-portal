@@ -301,7 +301,7 @@
     .el-dt:not(.el-dt-mini) tbody > tr > :is(td, th) { display: none; height: auto; padding: 0; border: 0; background: transparent; white-space: normal; }
     .el-dt:not(.el-dt-mini) tbody > tr:hover > :is(td, th), .el-dt:not(.el-dt-mini) tbody > tr.sel > :is(td, th) { background: transparent; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role] { display: block; min-width: 0; }
-    .el-dt:not(.el-dt-mini) tbody > tr > [data-role="key"] { grid-row: 1; grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+    .el-dt:not(.el-dt-mini) tbody > tr > [data-role="key"] { grid-row: 1; grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; text-align: left; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role="status"] { grid-row: 1; grid-column: 2; text-align: right; }
     .el-dt:not(.el-dt-mini) tbody > tr > [data-role="fact"] { grid-column: 1 / 3; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 13px; text-align: left; }
     .el-dt:not(.el-dt-mini) tbody > tr > .el-dt-menu { display: block; grid-row: 1; grid-column: 3; width: auto; padding: 0; position: static; box-shadow: none; }
@@ -393,6 +393,9 @@
   @media (max-width: 900px) {
     .el-search-btn .el-label-short { display: inline; }
   }
+
+  /* The import in its container (ui/admin/import_container.html): the steps' fields stacked. */
+  .el-imp-step { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
   /* The Export dialog (ui/admin/export_body.html): date range radios with their dates, the columns preset and its
    * grouped boxes. */

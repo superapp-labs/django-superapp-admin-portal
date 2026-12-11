@@ -577,12 +577,13 @@ class UIChangeListMixin:
     def _ui_exchange_items(self, request: HttpRequest) -> tuple[MenuItem | None, MenuItem | None]:
         """Import (a header icon button) and Export (in the toolbar; it covers this view: its search, filters and
         saved view), each for whoever may, in a dialog when the admin has them."""
+        from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
+
         found: list[MenuItem | None] = [None, None]
         if getattr(self, "has_import_permission", lambda r: False)(request):
             url = self._ui_url("import")
-            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=dialog_attrs(url) if self.ui_exchange_dialogs else {})
+            found[0] = MenuItem(_("Import"), href=url, icon="upload", attrs=opens("dialog", "lg") if self.ui_exchange_dialogs else {})
         if getattr(self, "has_export_permission", lambda r: False)(request):
-            from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
 
             params = request.GET.copy()
             for name in (PAGE_VAR, LOOK_VAR):
