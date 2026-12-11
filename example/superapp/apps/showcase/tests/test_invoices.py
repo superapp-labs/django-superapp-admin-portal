@@ -436,3 +436,49 @@ class DeleteTests(fixtures.FreshCache, TestCase):
         drafted = draft("10.00")
         self.client.post(reverse("admin:showcase_invoice_delete", args=(drafted.pk,)), {"post": "yes"})
         self.assertFalse(Invoice.objects.filter(pk=drafted.pk).exists())
+
+
+class ChangedMeanwhileTests(fixtures.FreshCache, TestCase):
+    """The page read the invoice in one status; someone changed it before the save: the locked record decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(fixtures.superuser())
+
+    def stale_first(self, stale):
+        from unittest import mock
+
+        real = InvoiceAdmin.get_object
+        reads = []
+
+        def get_object(admin, request, object_id, from_field=None):
+            reads.append(object_id)
+            return stale if len(reads) == 1 else real(admin, request, object_id, from_field)
+
+        return mock.patch.object(InvoiceAdmin, "get_object", get_object)
+
+    def test_a_draft_finalised_meanwhile_isn_t_saved_from_the_editor(self):
+        invoice = draft("10.00")
+        stale = Invoice.objects.get(pk=invoice.pk)
+        invoices.finalize(invoice.pk)
+        url = reverse("admin:showcase_invoice_editor", args=(invoice.pk,))
+        form = {"customer": invoice.customer_id, "currency": "USD", "days_until_due": 7, "memo": "Changed",
+                "footer": "", "_ui_editor": "autosave", "lines-TOTAL_FORMS": 0, "lines-INITIAL_FORMS": 0}  # fmt: skip
+        with self.stale_first(stale):
+            answer = self.client.post(url, form, headers=EDITOR)
+        self.assertEqual(answer.status_code, 409)
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.currency, invoice.memo), ("EUR", ""))
+
+    def test_an_invoice_paid_meanwhile_isn_t_voided(self):
+        invoice = invoices.finalize(draft("10.00").pk)
+        stale = Invoice.objects.get(pk=invoice.pk)
+        invoices.pay(invoice.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        url = reverse("admin:showcase_invoice_wizard", args=(invoice.pk, "status"))
+        with self.stale_first(stale):
+            answer = self.client.post(url, {"_wizard_step": "void", "_wizard_go": "confirm", "mark-status": "void"},
+                                      headers=DRAWER)  # fmt: skip
+        self.assertEqual(answer.status_code, 422)
+        self.assertContains(answer, "Only open and uncollectible invoices can change status.", status_code=422)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, InvoiceStatus.PAID)
