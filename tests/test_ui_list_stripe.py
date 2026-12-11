@@ -106,3 +106,141 @@ class RailTests(TestCase):
         self.assertNotIn("User", rows)
         self.assertNotIn(str(self.owner), [str(row.value) for row in rows.values()])
         self.assertIn("ID", rows)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class ListPageTests(TestCase):
+    """The list page as a person sees it: chips from the URL, empty states, pagination, the table and its menu."""
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_login(_user("lister", is_staff=True, is_superuser=True))
+        self.url = reverse("list_test:auth_group_changelist")
+
+    def _get(self, query=""):
+        response = self.client.get(f"{self.url}{query}")
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def _groups(self, count, prefix="Editor"):
+        Group.objects.bulk_create(Group(name=f"{prefix} {index:03d}") for index in range(count))
+
+    def test_chips_read_their_state_from_the_url(self):
+        self._groups(2)
+        idle = self._get().context["cl"].ui_filter_chips()
+        self.assertEqual([(chip["title"], chip["active"]) for chip in idle], [("Name", False)])
+        self.assertIn("?name=Editor+000", [choice["href"] for choice in idle[0]["choices"]])
+        response = self._get("?name=Editor+001&p=2")
+        chip = response.context["cl"].ui_filter_chips()[0]
+        self.assertTrue(chip["active"])
+        self.assertEqual(chip["value"], "Editor 001")
+        self.assertNotIn("name=", chip["remove"])  # × drops the filter (and the page)
+        self.assertNotIn("p=", chip["remove"])
+        self.assertTrue(all("p=" not in choice["href"] for choice in chip["choices"]))
+        self.assertContains(response, "Clear filters")
+        self.assertNotContains(self._get(), "Clear filters")
+
+    def test_an_empty_list_offers_the_add_action(self):
+        response = self._get()
+        empty = response.content.decode().split('id="empty-state"')[1].split("</div>\n")[0]
+        self.assertIn("No groups yet.", empty)
+        self.assertIn("data-ui-primary", empty)  # "Add group"
+        self.assertContains(response, 'class="el-dt-toolbar"', count=1)
+        self.assertIn(" hidden", response.content.decode().split('class="el-dt-toolbar"')[1][:120])
+
+    def test_a_filtered_empty_list_never_offers_the_add_action(self):
+        self._groups(3)
+        response = self._get("?q=nothing-like-this")
+        empty = response.content.decode().split('id="empty-state"')[1].split("</div>\n")[0]
+        self.assertIn("No results match these filters.", empty)
+        self.assertIn("Clear filters", empty)
+        self.assertNotIn("data-ui-primary", empty)
+
+    def test_pagination_says_what_is_shown(self):
+        self._groups(45)
+        self.assertContains(self._get(), "Viewing <b>1–20</b> of <b>45</b> results")
+        last = self._get("?p=3")
+        self.assertContains(last, "Viewing <b>41–45</b> of <b>45</b> results")
+        self.assertContains(last, 'rel="prev"')
+        self.assertNotContains(last, 'rel="next"')  # Next is disabled at the end
+        self.assertContains(self._get("?per=50"), "Viewing <b>1–45</b> of <b>45</b> results")
+        choices = self._get().context["ui_per_choices"]
+        self.assertEqual([choice["n"] for choice in choices], [20, 50, 100])
+
+    def test_a_search_or_filter_swaps_only_the_results(self):
+        self._groups(3)
+        response = self.client.get(self.url, {"q": "Editor"}, headers={"HX-Request": "true", "HX-Target": "ui-results"})
+        body = response.content.decode()
+        self.assertTrue(body.lstrip().startswith('<div id="ui-results"'))
+        for part in ("ui-views", "ui-chips", "ui-tools"):
+            self.assertIn(f'id="{part}"', body)  # out of band, to follow the new state
+        self.assertNotIn("<html", body)
+
+    def test_the_table_and_its_row_menu(self):
+        self._groups(1)
+        group = Group.objects.get()
+        response = self._get()
+        cl = response.context["cl"]
+        built = cl.ui_table()
+        self.assertEqual([column.kind for column in built.columns], ["check", "key", "status", "number"])
+        self.assertEqual([column.role for column in built.columns], ["", "key", "status", "fact"])
+        row = built.rows[0]
+        self.assertEqual(row.url, reverse("list_test:auth_group_change", args=[group.pk]))
+        labels = [str(item.label) for item in row.menu if not item.separator]
+        self.assertEqual(labels, ["Open", "Copy ID", "History", "Delete"])
+        self.assertEqual(row.menu[-1].attrs["hx-get"], reverse("list_test:auth_group_delete", args=[group.pk]))
+        self.assertTrue(row.menu[-1].danger)
+        body = response.content.decode()
+        self.assertIn(f'href="{row.url}" data-row-link', body)  # a real link: a middle click opens a tab
+        self.assertIn(f'data-copy="{group.pk}"', body)
+
+    def test_the_query_count_does_not_grow_with_the_rows(self):
+        owner = _user("owner")
+        kind = ContentType.objects.get_for_model(Group)
+        url = reverse("rail_test:admin_logentry_changelist")
+
+        def entries(count):
+            LogEntry.objects.bulk_create(
+                LogEntry(user=owner, content_type=kind, object_id=str(i), object_repr=f"Group {i}", action_flag=ADDITION)
+                for i in range(count)
+            )
+            self.client.get(url)  # warm caches (content types, sessions)
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get(url).status_code, 200)
+            self._last = queries.captured_queries
+            return len(queries)
+
+        few = entries(3)
+        many = entries(30)
+        self.assertEqual(few, many, [query["sql"][:160] for query in self._last])
+
+
+class ShortDateTests(TestCase):
+    def test_the_year_only_when_it_is_not_this_one(self):
+        now = timezone.now()
+        this_year = str(table.short_date(now))
+        self.assertIn(f'datetime="{now.isoformat()}"', this_year)
+        self.assertNotIn(f">{timezone.localtime(now).year}", this_year.split("title=")[0])
+        shown = this_year.split(">")[1].split("<")[0]
+        self.assertNotIn(str(now.year), shown)
+        old = timezone.make_aware(dt.datetime(2001, 2, 24, 10, 44))
+        self.assertIn("2001", str(table.short_date(old)).split(">")[1])
+        self.assertEqual(table.YEAR.sub("", "j M Y, H:i"), "j M, H:i")
+        self.assertEqual(table.YEAR.sub("", "d.m.Y, H:i"), "d.m., H:i")
+        self.assertEqual(table.YEAR.sub("", "N j, Y, P"), "N j, P")
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class RecordPageTests(TestCase):
+    def setUp(self):
+        self.client.force_login(_user("viewer", is_staff=True, is_superuser=True))
+        self.group = Group.objects.create(name="Editor One")
+
+    def test_header_crumbs_status_and_id(self):
+        response = self.client.get(reverse("list_test:auth_group_change", args=[self.group.pk]))
+        self.assertEqual(response.status_code, 200)
+        crumbs = response.context["ui_page"].crumbs
+        self.assertEqual([str(crumb.label) for crumb in crumbs], ["Groups"])  # ancestors only
+        self.assertIn("Editor", str(response.context["ui_detail_badge"]))  # the list's status column
+        self.assertContains(response, f'<code class="el-mono">{self.group.pk}</code>')
+        self.assertContains(response, "el-record-rail")

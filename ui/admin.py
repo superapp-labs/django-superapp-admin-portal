@@ -120,6 +120,24 @@ class UIChangeList(ChangeList):
         self.request = request
         super().__init__(request, *args, **kwargs)
 
+    def apply_select_related(self, qs: QuerySet[Any]) -> QuerySet[Any]:
+        """The admin's `list_select_related` as Django reads it; without one, every foreign key the table shows is
+        joined, the nullable ones too (Django's default joins only the non-null ones: a query per row for each
+        other one)."""
+        if self.list_select_related is False:
+            names = [name for name in self.list_display if isinstance(name, str) and self._is_foreign_key(name)]
+            return qs.select_related(*names) if names else qs
+        return super().apply_select_related(qs)
+
+    def _is_foreign_key(self, name: str) -> bool:
+        from django.core.exceptions import FieldDoesNotExist  # noqa: PLC0415
+
+        try:
+            found = self.lookup_opts.get_field(name)
+        except FieldDoesNotExist:
+            return False
+        return bool(found.many_to_one or found.one_to_one) and found.concrete
+
     def get_filters_params(self, params: Any = None) -> Any:
         found = super().get_filters_params(params)
         for name in UI_PARAMS:

@@ -49,6 +49,7 @@ class RailLogEntryAdmin(SuperAppModelAdmin):
     """Admin log entries: their user is a foreign key to a model on the same site (the summary rail links it)."""
 
     fields = ("action_time", "user", "content_type", "object_repr", "change_message")
+    list_display = ("object_repr", "user", "content_type", "action_time")
 
 
 class HiddenUserLogEntryAdmin(RailLogEntryAdmin):
