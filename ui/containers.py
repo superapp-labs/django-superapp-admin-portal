@@ -335,6 +335,16 @@ def native_date_widget(widget: Any) -> Any:
     return None
 
 
+def first_empty(form: Any) -> None:
+    """Mark the form's first visible, editable field without a value for the container's focus (containers.js
+    focuses `[data-autofocus]`): after a quick-create's pre-filled name, the cursor waits in the next field."""
+    for bound in form.visible_fields():
+        if bound.field.disabled or bound.value() not in (None, "", [], ()):
+            continue
+        bound.field.widget.attrs["data-autofocus"] = ""
+        return
+
+
 def no_popups(widget: Any) -> None:
     """In a container a relation's select has none of Django's popup windows (add / change / view / delete next to
     it): the picker's "+ Add “<typed>”" adds in a dialog, and the record's own page is a click away."""
@@ -668,6 +678,8 @@ class UIContainersMixin:
 
         adminform = context["adminform"]
         form = adminform.form
+        if add and request.GET.get(QUICK_VAR) is not None and not form.is_bound:
+            first_empty(form)  # the typed text filled one field: the cursor goes to the next to fill
         locked, sections, hidden, mixed = form_sections(adminform, add=add)
         inlines = inline_parts(context.get("inline_admin_formsets"))
         name = str(self.opts.verbose_name)

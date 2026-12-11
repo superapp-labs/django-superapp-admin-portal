@@ -120,6 +120,7 @@ class AddTests(TestCase):
         url = _url("contenttype", "add") + "?_quick=shop"
         dialog = self.client.get(url, headers=DIALOG).content.decode()
         self.assertIn('value="shop"', dialog)  # the typed text in the first text field
+        self.assertRegex(dialog, r'<input[^>]*name="model"[^>]*data-autofocus')  # the cursor in the next one
         self.assertNotIn("data-inline=", dialog)
         response = self.client.post(url, {"app_label": "shop", "model": "basket"}, headers=DIALOG)
         made = ContentType.objects.get(app_label="shop", model="basket")
