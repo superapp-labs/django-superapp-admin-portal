@@ -11,6 +11,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
+from ..audit.models import AuditEvent
 from ..ui import containers
 from .urls_containers import containers_site
 
@@ -297,6 +298,26 @@ class DeleteAndArchiveTests(TestCase):
         self.client.post(url, headers=DIALOG)
         person.refresh_from_db()
         self.assertTrue(person.is_active)
+
+    def test_archive_and_unarchive_are_audited(self):
+        person = _user("ava")
+        url = _url("user", "archive", person.pk)
+        self.client.post(url)  # the page
+        self.client.post(url, headers=DIALOG)
+        entries = AuditEvent.objects.filter(object_type="auth.user", object_id=str(person.pk)).order_by("id")
+        self.assertEqual(
+            [(e.action, e.actor, e.details.get("summary")) for e in entries],
+            [("auth.user.change", self.boss, "Archived."), ("auth.user.change", self.boss, "Unarchived.")],
+        )
+
+    def test_a_save_that_changed_nothing_is_not_audited(self):
+        person = _user("ava")
+        model_admin = containers_site._registry[get_user_model()]
+        request = RequestFactory().post("/")
+        request.user = self.boss
+        for message in ([], "", "  "):
+            model_admin.log_change(request, person, message)
+        self.assertFalse(AuditEvent.objects.filter(object_type="auth.user").exists())
 
     def test_a_record_in_use_can_only_be_archived(self):
         person = _user("ava")
