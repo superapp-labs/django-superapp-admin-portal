@@ -1,6 +1,6 @@
 """The project's URLs plus an admin site for test_containers: groups (a collapsed section, an inline of members),
 users (archived by is_active, a read-only field), permissions (a foreign key a parent's "+" locks) and content types
-(created from a picker)."""
+(created from a picker); a group whose widget brings a script, and users with dates (scripted_test)."""
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -66,8 +66,13 @@ containers_site.register(Group, ContainerGroupAdmin)
 containers_site.register(get_user_model(), ContainerUserAdmin)
 containers_site.register(Permission, ContainerPermissionAdmin)
 containers_site.register(ContentType, ContainerContentTypeAdmin)
+class DatedUserAdmin(SuperAppModelAdmin):
+    fields = ("username", "date_joined", "last_login")
+
+
 scripted_site = UnfoldAdminSite(name="scripted_test")
 scripted_site.register(Group, ScriptedGroupAdmin)
+scripted_site.register(get_user_model(), DatedUserAdmin)
 
 urlpatterns = [
     path("containers-test/", containers_site.urls),

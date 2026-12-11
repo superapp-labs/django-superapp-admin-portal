@@ -151,6 +151,26 @@ class AddTests(TestCase):
         self.assertContains(response, "<html")
         self.assertContains(response, 'class="el-card el-c-page"')
 
+    def test_dates_are_the_browsers_own_fields_in_the_drawer(self):
+        url = reverse("scripted_test:auth_user_add")
+        body = self.client.get(url, headers=DRAWER).content.decode()
+        self.assertIn('<input type="date" name="date_joined_0"', body)
+        self.assertIn('<input type="time" name="date_joined_1"', body)
+        self.assertNotIn("DateTimeShortcuts", body)
+        data = {"username": "jane", "date_joined_0": "2026-03-01", "date_joined_1": "09:30"}
+        self.assertEqual(self.client.post(url, data, headers=DRAWER).status_code, 204)
+        joined = get_user_model().objects.get(username="jane").date_joined
+        self.assertEqual((joined.year, joined.month, joined.day, joined.minute), (2026, 3, 1, 30))
+
+    def test_a_time_keeps_its_seconds(self):
+        from datetime import time
+
+        from ..components.inputs import TimeInput
+
+        self.assertEqual(TimeInput().format_value(time(9, 30)), "09:30")
+        self.assertEqual(TimeInput().format_value(time(9, 30, 15)), "09:30:15")
+        self.assertIn('step="1"', TimeInput().render("t", time(9, 30, 15)))
+
     def test_a_form_whose_widgets_bring_scripts_opens_as_a_page(self):
         url = reverse("scripted_test:auth_group_add")
         response = self.client.get(url, headers=DRAWER)

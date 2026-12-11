@@ -316,6 +316,23 @@ def inline_parts(inline_admin_formsets: Any) -> list[Inline]:
     return found
 
 
+def native_date_widget(widget: Any) -> Any:
+    """The browser's own date / time fields in place of Django's calendar widgets (Unfold's included), whose scripts
+    a container swapped in by htmx doesn't run; None for any other widget (a project's own stays)."""
+    from django.contrib.admin import widgets as admin_widgets  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.components.inputs import DateInput, SplitDateTimeInput, TimeInput  # noqa: PLC0415
+
+    attrs = {k: v for k, v in getattr(widget, "attrs", {}).items() if k in ("disabled", "readonly", "required")}
+    if isinstance(widget, admin_widgets.AdminSplitDateTime):
+        return SplitDateTimeInput(attrs)
+    if isinstance(widget, admin_widgets.AdminDateWidget):
+        return DateInput(attrs)
+    if isinstance(widget, admin_widgets.AdminTimeWidget):
+        return TimeInput(attrs)
+    return None
+
+
 def own_template(inline: Any) -> bool:
     """An inline that keeps its own template on the edit page: CSV copy and paste (its script loads with the page)."""
     return bool(getattr(inline, "display_copy_action", False) or getattr(inline, "display_paste_action", False))
@@ -412,6 +429,8 @@ class UIContainersMixin:
     ui_archive_field: ClassVar[str | None] = None
     # What archiving hides, in one sentence for the dialog ("Archived products can't be sold.").
     ui_archive_text: ClassVar[str | Promise | None] = None
+    # Dates and times in the browser's own fields (Django's calendar widgets need a page): False keeps Django's.
+    ui_native_dates: ClassVar[bool] = True
 
     model: Any
     opts: Any
@@ -504,6 +523,23 @@ class UIContainersMixin:
                 found[name] = value
         return found
 
+    def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)  # type: ignore[misc]
+        if formfield is not None and getattr(self, "ui_native_dates", True):
+            native = native_date_widget(formfield.widget)
+            if native is not None:
+                formfield.widget = native
+        return formfield
+
+    def get_formsets_with_inlines(self, request: HttpRequest, obj: Any = None) -> Any:
+        for formset, inline in super().get_formsets_with_inlines(request, obj):  # type: ignore[misc]
+            if getattr(self, "ui_native_dates", True):
+                for formfield in formset.form.base_fields.values():
+                    native = native_date_widget(formfield.widget)
+                    if native is not None:
+                        formfield.widget = native
+            yield formset, inline
+
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
         form = super().get_form(request, obj, change=change, **kwargs)  # type: ignore[misc]
         if obj is None:
@@ -550,11 +586,12 @@ class UIContainersMixin:
         obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
         if object_id and obj is None:
             return False
-        form = self.get_form(request, obj, change=obj is not None)
-        if any(getattr(f.widget.media, "_js", None) for f in form.base_fields.values()):
-            return True
-        return any(getattr(inline, "ordering_field", None) or own_template(inline)
-                   for inline in self.get_inline_instances(request, obj))  # fmt: skip
+        forms_ = [self.get_form(request, obj, change=obj is not None)]
+        for formset, inline in self.get_formsets_with_inlines(request, obj):
+            if getattr(inline, "ordering_field", None) or own_template(inline):
+                return True
+            forms_.append(formset.form)
+        return any(getattr(f.widget.media, "_js", None) for form in forms_ for f in form.base_fields.values())
 
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], add: bool = False, change: bool = False,
