@@ -1,12 +1,14 @@
 """Rich text is opt-in per field (admin/rich_text.py): a TextField of a SuperAppModelAdmin or inline is unfold's plain
 textarea, and one the admin names in ``rich_text_fields`` (or gives RichTextWidget through ``formfield_overrides``)
-edits in unfold's rich-text editor on the Trix this component vendors (widgets/rich_text.py)."""
+edits in unfold's rich-text editor on the Trix this component vendors (widgets/rich_text.py), inside a box Alpine and
+htmx skip."""
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.db import models
 from django.test import RequestFactory, TestCase, override_settings
+from django.test.html import parse_html
 from django.urls import reverse
 from unfold.sites import UnfoldAdminSite
 from unfold.widgets import UnfoldAdminTextareaWidget
@@ -18,6 +20,7 @@ from ..widgets import RichTextWidget
 URLS = "superapp.apps.admin_portal.tests.urls"
 OUR_TRIX = "admin_portal/vendor/trix/trix.umd.min.js"
 UNFOLDS_TRIX = ("unfold/forms/js/trix/trix.js", "unfold/forms/css/trix/trix.css")
+EDITOR_BOX = "<div x-ignore hx-disable>"
 SITE = UnfoldAdminSite(name="rich_text_unit_test")
 
 
@@ -60,22 +63,30 @@ class RichTextEditorTests(TestCase):
         for path in (OUR_TRIX, *UNFOLDS_TRIX):
             self.assertNotIn(path, body)
 
-    def test_an_opted_in_field_edits_in_the_vendored_trix(self):
+    def test_an_opted_in_field_edits_in_the_vendored_trix_inside_a_box_alpine_and_htmx_skip(self):
         body = self.edit_page("rich_text_test").content.decode()
 
-        self.assertIn('<trix-editor input="wysiwyg-change_message"', body)
+        self.assertIn(EDITOR_BOX, body)
+        self.assertLess(body.index(EDITOR_BOX), body.index('<trix-editor input="wysiwyg-change_message"'))
         self.assertIn(f'src="/static/{OUR_TRIX}"', body)
         self.assertIn('href="/static/admin_portal/vendor/trix/trix.css"', body)
         self.assertLess(body.index(OUR_TRIX), body.index("unfold/forms/js/trix.config.js"))
         for path in UNFOLDS_TRIX:
             self.assertNotIn(path, body)
 
+    def test_the_whole_editor_is_one_box_alpine_and_htmx_skip(self):
+        box = parse_html(RichTextWidget().render("body", "<p>Hi</p>"))
+
+        self.assertEqual((box.name, box.attributes), ("div", [("hx-disable", ""), ("x-ignore", "")]))
+        toolbar, value, editor = box.children
+        self.assertEqual((toolbar.name, value.name, editor.children[0].name), ("template", "input", "trix-editor"))
+
     def test_formfield_overrides_with_the_widget_still_give_the_editor(self):
         form = EveryTextFieldRichAdmin(LogEntry, SITE).get_form(self.request())
 
         self.assertIsInstance(form.base_fields["change_message"].widget, RichTextWidget)
         self.assertIn(OUR_TRIX, str(form().media))
-        self.assertIn("<trix-editor", str(form()["change_message"]))
+        self.assertTrue(str(form()["change_message"]).startswith(EDITOR_BOX))
 
     def test_inlines_opt_in_the_same_way(self):
         for inline in (EntriesStackedInline, EntriesTabularInline):

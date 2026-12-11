@@ -10,8 +10,13 @@ class RichTextWidget(WysiwygWidget):
     A field gets it only when asked for: a SuperAppModelAdmin's or inline's TextField is unfold's plain textarea unless
     the admin lists it in ``rich_text_fields`` (admin/rich_text.py) or sets this widget itself (``formfield_overrides``,
     a form's ``Meta.widgets``). Use it instead of WysiwygWidget, which loads unfold's Trix. The field keeps the HTML
-    Trix writes, unchecked on the server: show it elsewhere escaped, or sanitized. ``extend = False`` keeps unfold's
-    Trix off the page."""
+    Trix writes, unchecked on the server: show it elsewhere escaped, or sanitized.
+
+    Its template (admin/rich_text_widget.html) puts unfold's inside an element with ``x-ignore`` and ``hx-disable``:
+    Trix draws the stored HTML there, and Alpine and htmx never read it as directives. ``extend = False`` keeps
+    unfold's Trix off the page."""
+
+    template_name = "admin/rich_text_widget.html"
 
     class Media:
         extend = False
