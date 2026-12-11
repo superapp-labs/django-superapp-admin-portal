@@ -14,6 +14,7 @@ PAYMENT_LABELS = {
     PaymentStatus.REFUNDED: "",
     PaymentStatus.DISPUTED: "warning",
     PaymentStatus.UNCAPTURED: "warning",
+    PaymentStatus.CANCELED: "",
 }
 INVOICE_LABELS = {
     InvoiceStatus.DRAFT: "",

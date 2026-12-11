@@ -1,6 +1,7 @@
-"""Customers: the list with each one's spend (one query), and a record page laid out like Stripe's: Payments,
-Subscriptions and Invoices in the main column, the details on the right. Adding and editing happen in the drawer, the
-rarely needed sections collapsed; a section's pencil edits just that section in a dialog."""
+"""Customers: the list with each one's spend (one query), and a record page laid out like Stripe's: their payments,
+subscriptions and invoices as tables in the main column (`ui_related`), notes and recent activity under them, the
+details, insights and metadata on the right. Adding and editing happen in the drawer, the rarely needed sections
+collapsed; a section's pencil edits just that section in a dialog."""
 
 from __future__ import annotations
 
@@ -12,7 +13,6 @@ from django.contrib.admin import DateFieldListFilter
 from django.db import models
 from django.db.models import Q
 from django.http import HttpRequest
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import capfirst
@@ -21,14 +21,14 @@ from unfold.decorators import display
 
 from superapp.apps.admin_portal.admin import SuperAppModelAdmin
 from superapp.apps.admin_portal.sites import superapp_admin_site
-from superapp.apps.admin_portal.ui.pages import DetailCard, DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.pages import DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.record_actions import ObjectAction
 from superapp.apps.admin_portal.ui.structured_input import StructuredInput
 
 from .. import inputs
-from ..models import Customer
+from ..models import Customer, Invoice, Payment
 from ..models.customer import MAX_TAG_LENGTH, MAX_TAGS
 from ..resources import CustomerResource
-from ..services.customers import related_activity
 from ..services.dates import short_date
 from ..services.money import format_money
 from .display import id_cell, money_cell
@@ -76,6 +76,13 @@ class CustomerAdmin(SuperAppModelAdmin):
         (_("Billing information"), {"fields": ("currency", "balance", "tags"), "classes": ("ui-aside", "collapse")}),
         (_("Metadata"), {"fields": ("metadata",), "classes": ("ui-aside", "collapse")}),
     )
+    ui_related = (
+        ("payments", {"columns": ("amount_cell", "status_badge", "description_cell", "created")}),
+        ("subscriptions", {"columns": ("product_cell", "status_badge", "price", "current_period_end")}),
+        ("invoices", {"columns": ("total_cell", "status_badge", "number_cell", "due_date")}),
+    )
+    ui_notes = True
+    ui_metadata_field = "metadata"
 
     def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
         if db_field.name == "metadata":
@@ -106,30 +113,30 @@ class CustomerAdmin(SuperAppModelAdmin):
         return id_cell(obj.public_id)
 
     # ---------------------------------------------------------------- record page
-    def get_ui_detail_summary(self, request: HttpRequest, obj: Customer) -> str:
-        return _("Customer since %(date)s · %(spend)s spent") % {
-            "date": short_date(timezone.localtime(obj.created).date()),
-            "spend": format_money(getattr(obj, "total_spend", 0), obj.currency, code=True),
-        }
+    def get_ui_detail_facts(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
+        return [DetailRow(_("Email"), obj.email, copy=True)]
 
     def get_ui_details(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
         return [
             DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
             DetailRow(_("Customer since"), short_date(timezone.localtime(obj.created).date())),
-            DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
         ]
 
-    def get_ui_cards(self, request: HttpRequest, obj: Customer) -> list[DetailCard]:
-        activity = related_activity(obj)
-        search = "?" + urlencode({"q": obj.email})  # the list's search box shows whose records these are
-        links = {
-            "payments": reverse("admin:showcase_payment_changelist") + search,
-            "subscriptions": reverse("admin:showcase_subscription_changelist") + search,
-            "invoices": reverse("admin:showcase_invoice_changelist") + search,
-        }
-        context = {"customer": obj, "activity": activity, "links": links}
+    def get_ui_insights(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
+        if not getattr(obj, "payment_count", 0):
+            return []
         return [
-            DetailCard(render_to_string("showcase/admin/customer_payments.html", context, request=request)),
-            DetailCard(render_to_string("showcase/admin/customer_subscriptions.html", context, request=request)),
-            DetailCard(render_to_string("showcase/admin/customer_invoices.html", context, request=request)),
+            DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
+            DetailRow(_("Payments"), obj.payment_count),
         ]
+
+    def get_object_actions(self, request: HttpRequest, obj: Customer) -> list[ObjectAction]:
+        """"Create payment" and "Create invoice" for this customer (filled in), then Edit, history, Delete."""
+        site = self.admin_site
+        actions = []
+        for model, label, container in ((Payment, _("Create payment"), "drawer"), (Invoice, _("Create invoice"), "page")):
+            related = site._registry.get(model)
+            if related is not None and related.has_add_permission(request):
+                url = reverse(f"admin:showcase_{model._meta.model_name}_add") + "?" + urlencode({"customer": obj.pk})
+                actions.append(ObjectAction(label, url, container=container))
+        return actions + super().get_object_actions(request, obj)

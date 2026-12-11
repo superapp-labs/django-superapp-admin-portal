@@ -35,6 +35,7 @@ import { initInputs, registerInputs } from "./components/inputs/index.js";
 import { registerCsp } from "./csp.js";
 import { chipMenu, dataList, initTableEdges, notice } from "./components/data_table.js";
 import { propertyList } from "./components/property_list.js";
+import { initShortcuts, initTimes, metadataForm, noteComposer } from "./components/record.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
 initBoot();
@@ -61,6 +62,8 @@ initDiff();
 initTableEdges();
 initInputs();
 initNotifications();
+initTimes();
+initShortcuts();
 initLeaveGuard();
 
 document.addEventListener("alpine:init", () => {
@@ -82,6 +85,8 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elChipMenu", chipMenu);
   Alpine.data("elNotice", notice);
   Alpine.data("elPropertyList", propertyList);
+  Alpine.data("elNoteComposer", noteComposer);
+  Alpine.data("elMetadataForm", metadataForm);
   Alpine.data("elDateRangePicker", dateRangePicker);
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);

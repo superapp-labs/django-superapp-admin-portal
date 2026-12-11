@@ -25,7 +25,8 @@ class InlineCopyPasteTests(TestCase):
         self.client.force_login(self.boss)
 
     def _change_form(self, site):
-        return self.client.get(reverse(f"{site}:auth_group_change", args=[self.group.pk]) + "?_edit=1")
+        # The record page is read-only; its form (with the inline's) is the change view's `?_edit=1`.
+        return self.client.get(reverse(f"{site}:auth_group_change", args=[self.group.pk]), {"_edit": "1"})
 
     def test_buttons_are_rendered_for_the_inline(self):
         response = self._change_form("inline_copy_paste_test")

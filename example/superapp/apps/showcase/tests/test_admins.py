@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -73,12 +74,54 @@ class PaymentActionTests(fixtures.FreshCache, TestCase):
         self.paid = fixtures.payment(fixtures.customer(), "40.00", timezone.now())
 
     def test_refund_asks_in_a_dialog_then_refunds(self):
-        url = reverse("admin:showcase_payment_refund_payment", args=(self.paid.pk,))
-        dialog = self.client.get(url, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="modal-content")
+        url = reverse("admin:showcase_payment_refund", args=(self.paid.pk,))
+        dialog = self.client.get(url, headers={"X-UI-Container": "dialog"})
         self.assertContains(dialog, "Refund payment")
-        self.client.post(url, {"_form_submitted": "on", "reason": "duplicate"})
+        self.assertContains(dialog, 'value="40.00"')  # all that is left, by default
+        self.assertNotContains(dialog, "<html")
+        response = self.client.post(url, {"amount": "15.00", "reason": "duplicate"}, headers={"HX-Request": "true"})
+        self.assertEqual((response.status_code, json.loads(response["HX-Trigger"])), (204, {"ui:saved": {}}))
+        self.paid.refresh_from_db()
+        self.assertEqual((self.paid.status, self.paid.amount_refunded), (PaymentStatus.SUCCEEDED, Decimal("15.00")))
+        self.client.post(url, {"amount": "25.00", "reason": "requested_by_customer"})
         self.paid.refresh_from_db()
         self.assertEqual(self.paid.status, PaymentStatus.REFUNDED)
+
+    def test_a_refund_for_other_reasons_needs_a_note_and_never_more_than_is_left(self):
+        url = reverse("admin:showcase_payment_refund", args=(self.paid.pk,))
+        response = self.client.post(url, {"amount": "41.00", "reason": "other"})
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "Add a note to say why.", status_code=422)
+        self.assertContains(response, "less than or equal to 40.00", status_code=422)
+        self.paid.refresh_from_db()
+        self.assertEqual(self.paid.amount_refunded, Decimal("0.00"))
+
+    def test_from_a_list_row_a_refund_says_so_in_a_toast(self):
+        url = reverse("admin:showcase_payment_refund", args=(self.paid.pk,))
+        headers = {"HX-Request": "true", "HX-Current-URL": "http://testserver" + reverse("admin:showcase_payment_changelist")}
+        response = self.client.post(url, {"amount": "40.00", "reason": "duplicate"}, headers=headers)
+        self.assertEqual((response.status_code, response["HX-Reswap"]), (200, "none"))
+        self.assertContains(response, "Payment refunded")
+
+    def test_actions_follow_the_state(self):
+        held = fixtures.payment(fixtures.customer(), "40.00", timezone.now(), status=PaymentStatus.UNCAPTURED)
+        page = self.client.get(reverse("admin:showcase_payment_change", args=(held.pk,)))
+        self.assertContains(page, "Capture payment")
+        self.assertContains(page, "Cancel payment")
+        self.assertNotContains(page, "Refund payment")
+        page = self.client.get(reverse("admin:showcase_payment_change", args=(self.paid.pk,)))
+        self.assertContains(page, "Refund payment")
+        self.assertNotContains(page, "Capture payment")
+
+    def test_cancel_an_uncaptured_payment(self):
+        held = fixtures.payment(fixtures.customer(), "40.00", timezone.now(), status=PaymentStatus.UNCAPTURED)
+        url = reverse("admin:showcase_payment_cancel", args=(held.pk,))
+        self.client.post(url, {"reason": "abandoned"})
+        held.refresh_from_db()
+        self.assertEqual(held.status, PaymentStatus.CANCELED)
+        page = self.client.get(reverse("admin:showcase_payment_change", args=(held.pk,)))
+        self.assertContains(page, "Payment canceled")  # the timeline
+        self.assertEqual(self.client.post(url, {"reason": "abandoned"}).status_code, 403)  # once only
 
     def test_create_payment_from_the_add_dialog(self):
         customer = self.paid.customer

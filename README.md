@@ -84,8 +84,10 @@ row (Open, the admin's row actions, Copy ID, History, Delete), a bulk bar while 
 844 results" with Previous / Next, and cards on a phone.
 
 ![Record page](docs/screenshots/theme-record.png)
-**Record pages**: the status and ID by the title; each fieldset is a read-only module (its pencil edits just that
-fieldset in a dialog), inlines are mini tables, and a summary rail on the right lists the record's details.
+**Record pages**: read-only, the way Stripe shows a payment or a customer: the status by the title, key facts with
+copy buttons under it and the actions on the right; each fieldset is a module with a pencil (that fieldset's form in
+a dialog), inlines and related records are compact tables, "Recent activity" has notes and what happened, and a rail
+on the right lists the record's details. See "Record pages" below.
 
 ![Add drawer](docs/screenshots/theme-add-drawer.png)
 **Adding**: "Add …" opens the add form in a drawer from the right; once saved, the new record's page opens.
@@ -152,6 +154,90 @@ A page or view of your own opens in the same containers: give a link `data-ui-dr
 `X-UI-Container` with the frame (`{% component "ui/containers/frame.html" with title=… action=… submit=… %}`, the
 body inside) and the form's post with `saved()` (the page re-renders what changed), `created(obj)`, `go(url)` or
 the form again (`invalid(response)`, 422).
+
+#### Record pages
+
+A record's page (`UIDetailMixin`, on every `SuperAppModelAdmin`; DESIGN_SYSTEM.md §8 "Detail") shows the record
+and changes nothing itself: "Edit <name>" (and the "Details" pencil) opens the whole form in the drawer
+(`?_edit=1`), a module's pencil opens its fieldset in a dialog (`?_fieldset=<slug of its title>`), "+" on a related
+table opens the related add form with this record filled in (`?<fk>=<pk>`). Those are Django's own add and change
+views (ui/containers.py), so validation, permissions, `save_model`, the history and the audit trail work as before;
+after a save the page loads its content again. Without JavaScript each is a page.
+
+- **Header**: the list as breadcrumb, the record's name with its status badge (the list's status column, or
+  `get_ui_detail_badges`), one line of key facts (`get_ui_detail_facts`: `DetailRow`s, `copy=True` adds a copy
+  button; default the ID), and the actions (below). `get_ui_key_facts` adds a strip of 3-5 facts under it.
+- **Main column**: a module per fieldset (label over value, "—" for nothing), each inline and each relation in
+  `ui_related` as a table of five rows with "N results" (the related list filtered by this record) and "+", then
+  "Recent activity" and "Events" (the admin's history). `ui_activity_first = True` puts the activity first (a
+  payment); `ui_activity = False` leaves both out.
+- **Rail**: the newest pinned note, "Insights" (`get_ui_insights`), "Details" (the ID, `get_ui_details`,
+  timestamps, related records), the fieldsets with `"classes": ("ui-aside",)`, and "Metadata".
+
+```python
+class CustomerAdmin(SuperAppModelAdmin):
+    ui_related = (
+        "subscriptions",  # the related admin's list columns
+        ("payments", {"columns": ("amount_cell", "status_badge", "created"), "title": _("Payments")}),
+    )
+    ui_notes = True              # "+ Add note" in Recent activity, the pinned note in the rail
+    ui_metadata_field = "metadata"  # a JSONField of keys and values, with its own dialog
+
+    def get_ui_detail_facts(self, request, obj):
+        return [DetailRow(_("Email"), obj.email, copy=True)]
+
+    def get_ui_insights(self, request, obj):
+        return [DetailRow(_("Total spend"), format_money(obj.total_spend, obj.currency, code=True))]
+```
+
+**Related tables** read through the related admin: its `get_queryset(request)` filtered by the record (so its
+tenants, soft deletes and per-person scoping apply), its list columns and `list_select_related`, its
+`has_view_permission` per row; the count is of that same queryset. A relation whose admin the person may not view
+isn't shown. An inline's table shows only for whoever may view the inline.
+
+**Metadata** shows only when the page shows that field to the person; its pencil and dialog only where the field
+isn't read-only for them and they may change the record. The dialog saves through the admin's own form for that
+field (`get_form(request, obj, fields=[name])`), `save_model` and `log_change`.
+
+**Notes** (`ui_notes = True`; the `admin_portal.Note` table, run `manage.py migrate`): whoever may change the record
+writes them (`**bold**`, `_italic_`, Cmd/Ctrl+Enter to add, Esc to cancel); the newest pinned one sits in the rail
+as a yellow card. A note is deleted by its author or with `admin_portal.delete_note`.
+
+**Actions** (`get_object_actions(request, obj)`, a list of `ui.record_actions.ObjectAction`): up to three buttons,
+the primary first; the rest in "More actions" (grouped by `group`, destructive last). The default list is the
+admin's Unfold detail actions, "Edit <name>" (`E`), Duplicate (`ui_duplicate`), Archive / Unarchive
+(`ui_archive_field`), "View history" and "Delete <name>" (disabled, saying why, while other records keep it). Make
+it follow the record's state:
+
+```python
+from superapp.apps.admin_portal.ui.record_actions import ObjectAction
+
+def get_object_actions(self, request, obj):
+    actions = []
+    if obj.can_refund:
+        actions.append(ObjectAction(_("Refund payment"), refund_url, container="dialog", icon="undo", shortcut="R"))
+    elif obj.status == "disputed":
+        actions.append(ObjectAction(_("Refund payment"), "", disabled_reason=_("Everything was refunded already.")))
+    return actions + super().get_object_actions(request, obj)
+```
+
+`container` is where it opens: `"drawer"`, `"dialog"` (`size="sm"` for a confirmation), `"page"` or `"post"` (a
+button that POSTs with the CSRF token); `kind` is `"primary"`, `"secondary"` or `"danger"`. A list row's "…" menu
+is made of the same actions: `{% load ui_record %}{% object_actions_menu obj %}`.
+
+**An action's own dialog**: a view of the admin (`get_urls`) that answers with
+`ui.record_views.dialog_response(request, context)` (the container frame, 422 with the errors; a page without
+JavaScript; context: `title`, `form`, `url`, `submit`, `notice`, `danger`, `cancel`) and, once saved,
+`record_views.saved_response(model_admin, request, obj, toast=_("Payment refunded"))` (the container closes and the
+page shows the change; the toast only when it was opened from a list row). The showcase's payment refund and cancel
+are examples (`example/superapp/apps/showcase/admin/payment.py`).
+
+**Recent activity** (`get_ui_timeline(request, obj)`, a list of `ui.timeline.TimelineEntry`; default
+`ui.timeline.timeline()`): the notes, the record's audit events (an event's `details["summary"]` shows under its
+title, see "Audit trail"), its creation, and one entry per save (the audit entry and Django's `LogEntry` of the same
+save become one). Names are shown only to holders of `admin_portal.view_auditevent`. Dates have a dotted underline:
+hovering or focusing one shows it in the project's time zone, in UTC and on the person's computer
+(`{% load ui_record %}{% ui_time value %}`).
 
 **Pages of your own.** Subclass `ui.views.UIPage` (or `UIFormPage`, `UIModelPage`), set `title`, `template_name`
 and `permission` (`None`: every user the admin lets in; `"app.codename"` or a list: Django permissions; or a
@@ -596,6 +682,9 @@ class BillingConfig(AppConfig):
     def ready(self):
         register_action_labels({"billing.export_ran": _("Invoices exported"), "invoices.send": _("Invoice sent")})
 ```
+An entry about a record (`obj=`) shows in that record's "Recent activity", with `details["summary"]` (one short
+sentence: "€10.00 EUR · Customer asked by phone.") under its label.
+
 Labels are looked up when the page is shown, so the order in which apps start doesn't matter, and entries recorded
 before the label existed get it too. Use `gettext_lazy`. A registered label also replaces a built-in name (e.g.
 `auth.sign_in`). The CSV export and the entry's tooltip keep the raw key.
@@ -891,6 +980,11 @@ the reverse proxy too.
 - `list_all_permissions`, `list_all_urls_patterns`, `truncate_all_models <app>`.
 
 ### Deprecated
+
+- Record pages that edit in place (moved here when record pages became read-only; see "Record pages"):
+  "![Editing a card](docs/screenshots/theme-edit-card.png) **Editing**: unfold's and the component's widgets inside
+  the card (here `secret_fields` and `MarkdownEditorWidget`)." The `?edit=<n>` links and `ui_card_swap` are gone:
+  link to `?_fieldset=<slug>` or `?_edit=1`.
 
 - `static/admin_portal/js/tabular_inlie_import_export.js` (misspelled) is a copy of
   `tabular_inline_import_export.js`, which `SuperAppTabularInline` now loads. Point your own `Media` at the new name;

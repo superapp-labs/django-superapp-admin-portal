@@ -21,6 +21,7 @@
   --ok-bg: #DCFCE7; --ok-fg: #15803D; --ok-border: #BBF7D0;
   --bad-bg: #FEE2E2; --bad-fg: #B91C1C; --bad-border: #FECACA;
   --warn-bg: #FEF3C7; --warn-fg: #B45309; --warn-border: #FDE68A;
+  --note-bg: #FEFCE8; --note-border: #FDE68A;
   --info-bg: #DBEAFE; --info-fg: #1D4ED8; --info-border: #BFDBFE;
   --neutral-bg: #F3F4F6; --neutral-fg: #4B5563; --neutral-border: #E5E7EB;
   --brand-bg: #F3E8FF; --brand-fg: #7E22CE; --brand-border: #E9D5FF;
@@ -69,6 +70,7 @@
   --ok-bg: #052E16; --ok-fg: #4ADE80; --ok-border: #14532D;
   --bad-bg: #450A0A; --bad-fg: #F87171; --bad-border: #7F1D1D;
   --warn-bg: #451A03; --warn-fg: #FBBF24; --warn-border: #78350F;
+  --note-bg: #2B2410; --note-border: #554515;
   --info-bg: #172554; --info-fg: #60A5FA; --info-border: #1E3A8A;
   --neutral-bg: #1F2937; --neutral-fg: #D1D5DB; --neutral-border: #374151;
   --brand-bg: #3B0764; --brand-fg: #D8B4FE; --brand-border: #581C87;

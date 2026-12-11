@@ -1,68 +1,75 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls admin_modify static unfold ui %}
+{% load i18n admin_urls static unfold ui %}
 {% comment %}
-The theme's record page (ui/admin.py UIDetailMixin; themes/stripe/DESIGN_SYSTEM.md §8 Detail): the header
-(_detail_head.html), the next step, then two columns from 1200 px: the main one has a read-only module per
-fieldset (fieldset_module.html: its pencil edits it in a dialog) and per inline (inline_module.html: a mini table);
-the summary rail has "Details" (ID, the admin's rows, timestamps, related records; "Edit" opens the whole form in the
-drawer) and the fieldsets marked ui-aside. On a phone the rail comes first. Every change happens in a container
-(ui/containers.py); after a save the content (#ui-detail) loads again by itself (ui:saved). Unfold's
-change_form_(outer_)before/after_template panels keep their places (outer: around the form; inner: above the
-modules, under the inlines).
+The theme's record page (ui/admin.py UIDetailMixin; themes/stripe/DESIGN_SYSTEM.md §8 Detail): read-only. The header
+(_detail_head.html: crumbs, title, status, key facts, actions), an optional strip of key facts, then a 12-column grid
+from 1200 px: the main column (9: a module per fieldset, the inlines and related records as tables, "Recent
+activity", "Events") and the rail (3: the pinned note, insights, "Details", the `ui-aside` fieldsets, "Metadata"); on
+narrower screens one column, the rail first. Every change opens a container from a button (a pencil, "+", the
+actions); when one saves (`HX-Trigger: ui:saved`) #ui-detail fetches itself again (the partial `ui-detail`, the
+header out of band). Its htmx attributes aren't inherited (hx-disinherit): a module's own request (a note) keeps
+its own target and selection. Unfold's change_form_(outer_)before/after_template panels keep their places.
+Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a container's) is Unfold's form, as before.
 {% endcomment %}
-{% block nav-global-side %}{% if not change %}{{ block.super }}{% endif %}{% endblock %}
+{% block nav-global-side %}{% if not ui_record %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-    {% if not change or not ui_page %}
+    {% if not ui_record %}
         {{ block.super }}
     {% else %}
         <div class="el-page-body el-record">
             {% include "ui/admin/_detail_head.html" %}
             {% partialdef ui-detail inline %}
-                <div id="ui-detail" class="el-detail" hx-get="{{ request.path }}" hx-trigger="ui:saved from:body" hx-swap="outerHTML" hx-disinherit="*">
+                <div id="ui-detail" class="el-detail" hx-get="{{ request.path }}" hx-trigger="ui:saved from:body" hx-target="this" hx-select="#ui-detail" hx-swap="outerHTML" hx-push-url="false" hx-disinherit="*" data-ui-quiet>
+                    {% if ui_key_facts %}{% include "ui/record/key_facts.html" with facts=ui_key_facts %}{% endif %}
                     {% if adminform.model_admin.change_form_outer_before_template %}{% include adminform.model_admin.change_form_outer_before_template %}{% endif %}
-                    <form {% if has_file_field or inline_admin_formsets|has_nested_file_field %}enctype="multipart/form-data" {% endif %}action="{{ request.get_full_path }}" method="post" id="{{ opts.model_name }}_form" novalidate>
-                        {% csrf_token %}
-                        {% if ui_seen %}<input type="hidden" name="{{ ui_seen_field }}" value="{{ ui_seen }}">{% endif %}
-                        {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
-                        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
-                        <div class="el-record-cols">
-                            <div class="el-record-main">
-                                {% if errors or adminform.form.non_field_errors %}
-                                    {% blocktrans asvar fix_text count counter=errors|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktrans %}
-                                    {% component "ui/components/callout.html" with tone="bad" icon="error" text=fix_text role="alert" %}{% for error in adminform.form.non_field_errors %}<span>{{ error }}</span>{% endfor %}{% endcomponent %}
-                                {% endif %}
-                                {% if ui_next_step %}{% component "ui/components/next_step.html" with step=ui_next_step %}{% endcomponent %}{% endif %}
-                                {% if adminform.model_admin.change_form_before_template %}{% include adminform.model_admin.change_form_before_template %}{% endif %}
-                                {% for fieldset in adminform %}
-                                    {% for html in ui_cards.before|lookup:forloop.counter %}{{ html }}{% endfor %}
-                                    {% if "ui-aside" not in fieldset.classes %}{% with own_template=ui_card_templates|lookup:fieldset.name %}{% if own_template %}{% include own_template with card=forloop.counter %}{% else %}{% include "ui/admin/fieldset_module.html" with card=forloop.counter %}{% endif %}{% endwith %}{% endif %}
-                                {% endfor %}
-                                {% for html in ui_cards.end %}{{ html }}{% endfor %}
-                                {% for module in ui_inline_modules %}{% include "ui/admin/inline_module.html" %}{% endfor %}
-                                {% if adminform.model_admin.change_form_after_template %}{% include adminform.model_admin.change_form_after_template %}{% endif %}
-                            </div>
-                            <aside class="el-record-rail" aria-label="{% trans 'Summary' %}">
-                                <section class="el-module el-rail-details" aria-labelledby="ui-rail-details">
-                                    <div class="el-module-head">
-                                        <h2 id="ui-rail-details">{% trans "Details" %}</h2>
-                                        {% if ui_first_card and has_change_permission %}<a class="el-module-link" href="{{ request.path }}?_edit=1" data-ui-drawer data-no-prefetch>{% trans "Edit" %}</a>{% endif %}
-                                    </div>
-                                    {% include "ui/components/property_list.html" with rows=ui_details_rows %}
-                                </section>
-                                {% for fieldset in adminform %}{% if "ui-aside" in fieldset.classes %}{% include "ui/admin/fieldset_module.html" with card=forloop.counter rail=True %}{% endif %}{% endfor %}
-                                {% for html in ui_cards.aside %}{{ html }}{% endfor %}
-                            </aside>
+                    <div class="el-record-cols">
+                        <div class="el-record-main">
+                            {% if ui_next_step %}{% component "ui/components/next_step.html" with step=ui_next_step %}{% endcomponent %}{% endif %}
+                            {% if adminform.model_admin.change_form_before_template %}{% include adminform.model_admin.change_form_before_template %}{% endif %}
+                            {% if ui_activity_on and ui_activity_first %}{% include "ui/record/activity.html" %}{% endif %}
+                            {% for module in ui_main_modules %}
+                                {% for html in ui_cards.before|lookup:module.key|default:"" %}{{ html }}{% endfor %}
+                                {% include "ui/record/module.html" %}
+                            {% endfor %}
+                            {% for html in ui_cards.end %}{{ html }}{% endfor %}
+                            {% for module in ui_table_modules %}{% include "ui/record/table_module.html" %}{% endfor %}
+                            {% if adminform.model_admin.change_form_after_template %}{% include adminform.model_admin.change_form_after_template %}{% endif %}
+                            {% if ui_activity_on %}
+                                {% if not ui_activity_first %}{% include "ui/record/activity.html" %}{% endif %}
+                                {% include "ui/record/events.html" %}
+                            {% elif ui_notes_on %}
+                                {% include "ui/record/activity.html" %}
+                            {% endif %}
                         </div>
-                    </form>
+                        <aside class="el-record-rail" aria-label="{% trans 'Summary' %}">
+                            {% if ui_notes_on %}{% include "ui/record/rail_note.html" with note=ui_pinned_note %}{% endif %}
+                            {% if ui_insights %}
+                                <section class="el-module" aria-labelledby="ui-rail-insights">
+                                    <div class="el-module-head"><h2 id="ui-rail-insights">{% trans "Insights" %}</h2></div>
+                                    {% include "ui/components/property_list.html" with rows=ui_insights %}
+                                </section>
+                            {% endif %}
+                            <section class="el-module el-rail-details" aria-labelledby="ui-rail-details">
+                                <div class="el-module-head">
+                                    <h2 id="ui-rail-details">{% trans "Details" %}</h2>
+                                    {% if ui_details_edit %}{% blocktrans asvar edit_all with name=opts.verbose_name %}Edit {{ name }}{% endblocktrans %}<a class="el-btn el-btn-sm el-btn-icon" href="{{ ui_details_edit }}" data-ui-drawer data-no-prefetch aria-label="{{ edit_all }}" data-tip="{{ edit_all }}">{% icon "edit" size=14 stroke=2 %}</a>{% endif %}
+                                </div>
+                                {% include "ui/components/property_list.html" with rows=ui_details_rows %}
+                            </section>
+                            {% for module in ui_rail_modules %}{% include "ui/record/module.html" with rail=True %}{% endfor %}
+                            {% if ui_metadata %}{% include "ui/record/metadata.html" %}{% endif %}
+                            {% for html in ui_cards.aside %}{{ html }}{% endfor %}
+                        </aside>
+                    </div>
                     {% if adminform.model_admin.change_form_outer_after_template %}{% include adminform.model_admin.change_form_outer_after_template %}{% endif %}
                     {% if datasets and datasets|length > 0 %}
                         <div class="el-stack-lg">{% for dataset in datasets %}{{ dataset.contents }}{% endfor %}</div>
                     {% endif %}
                 </div>
-            {% if request.htmx.target == "ui-detail" %}{% include "ui/admin/_detail_head.html" with oob=True %}{% endif %}
+                {% if request.htmx.target == "ui-detail" %}{% include "ui/admin/_detail_head.html" with oob=True %}{% endif %}
             {% endpartialdef %}
         </div>
     {% endif %}
 {% endblock %}
 {% block form_top %}{% if ui_seen %}<input type="hidden" name="{{ ui_seen_field }}" value="{{ ui_seen }}">{% endif %}{{ block.super }}{% endblock %}
-{% block submit_buttons_bottom %}{% if not change or not ui_page %}{{ block.super }}{% endif %}{% endblock %}
+{% block submit_buttons_bottom %}{% if not ui_record %}{{ block.super }}{% endif %}{% endblock %}

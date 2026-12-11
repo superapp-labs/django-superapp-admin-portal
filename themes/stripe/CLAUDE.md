@@ -41,8 +41,10 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   answers the `X-UI-Container` request with `ui/containers/frame.html` and its form post with `saved()`,
   `created(obj)`, `go(url)` or the form again (422) (`ui/containers.py`). Never a second layer but a dialog over a
   drawer; record pages never edit in place.
-- After adding, the new record's page opens; after editing, the page shows the change. Toasts only for results
-  people can't see ("Customer deleted"); lasting conditions are banners; field errors sit under the field.
+- After adding, the new record's page opens. A change saved on a record's page shows on the page itself (it
+  re-renders: a new badge, a timeline entry), no toast; a result the person can't see where they are (a refund
+  from a list row, an export) is a toast ("Payment refunded"); lasting conditions are banners; field errors sit
+  under the field.
 - Settings save per section (Cancel + Save, disabled until that section changes) or at once (tiles, boxes); a form
   whose changes leaving would lose gets the leave guard: `data-dirty-guard x-data="elDirtyForm"` and
   `{% include "ui/components/leave_guard.html" %}` (DESIGN_SYSTEM.md §9 "Dirty form", §15).
@@ -69,9 +71,12 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
   `list_filter` (chips + the Filter sheet), `search_fields` (the placeholder names them, or
   `get_ui_search_placeholder`), `get_ui_callout` (a notice; `dismiss` lets people hide it).
 - Empty: `ui_empty_text` (the line under "No orders yet."); a filtered-empty list says so by itself.
-- Record page: `get_ui_details` (the rail's Details; a row labelled "ID" is the public ID in the header chip),
-  `get_ui_detail_badges`, `get_ui_detail_summary`, fieldsets (one read-only module each, its pencil edits it in a
-  dialog; class `ui-aside` puts one in the rail), inlines (modules with a mini table and "View all").
+- Record page (read-only; README.md "Record pages"): fieldsets (one module each with a pencil: its dialog; class
+  `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"),
+  `get_object_actions` (state-dependent `ObjectAction`s: never a button that can't apply; a disabled one says why),
+  `get_ui_detail_facts` / `get_ui_key_facts` (the line and strip under the title), `get_ui_details` (the rail's
+  Details), `get_ui_insights`, `get_ui_timeline`, `ui_notes`, `ui_metadata_field`, `ui_activity_first`. An
+  action's own dialog answers with `ui.record_views.dialog_response` / `saved_response`.
 - The drawer's form: fieldsets are its sections (`classes=("collapse",)` for the rarely needed ones), `readonly_fields`
   a locked strip, an inline's rows summary rows (`ui_summary_fields` on the inline: `(("amount", "currency"),
   "interval")`; `ui_inline_table = True` keeps an editable table). `ui_archive_field = "active"` (and

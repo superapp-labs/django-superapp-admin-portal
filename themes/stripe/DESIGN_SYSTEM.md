@@ -231,19 +231,29 @@ recommendations on `--bg-sub`).
 while one is active) → toolbar (search, "Edit columns") → table → "Viewing 1–20 of 844 results" with Previous /
 Next. See §10.
 
-**Detail** (a record): breadcrumbs of ancestors only ("Customers") → title (the record's name, 28/36) with its
-status badge and the ID as a mono chip with copy → actions (primary first, "…" for the rest, destructive last) →
-two columns: **main** (≈ 2/3: modules such as Payments, Invoices, Events, each a section with a 16/24 title, right
-links "View all" · "Create", a divider, then a mini table or rows) and **summary rail** (≈ 1/3: "Details" property
-list with "Edit", metadata, related). On a phone the rail goes first, collapsed.
-Built as `ui/admin/detail_form.html` (`.el-record-cols` > `.el-record-main` + `aside.el-record-rail`, from 1200 px)
-with `_detail_head.html` (status badge, `.el-id-chip`), a read-only module per fieldset (`fieldset_module.html`:
-`.el-module`, `.el-module-head`, its pencil opens that fieldset alone in a dialog), inlines as modules
-(`inline_module.html`: a `.el-dt-mini` table, "View all" to the list filtered by the record) and the rail's Details
-(`ui/record.py` `rail_rows`: the ID, `get_ui_details`, timestamps, related records; only fields the page shows and
-records the person may view; its "Edit" opens the whole form in the drawer). A fieldset with the class `ui-aside`
-joins the rail. The page never edits in place: every change happens in a drawer or dialog (§8 Form), and after a
-save the content (`#ui-detail`) loads again by itself.
+**Detail** (a record; read-only: every change opens a container over it): breadcrumbs of ancestors only
+("Customers") → title (the record's name, 28/36; an amount as "€102.94" with a lighter "EUR") with its status badge →
+one line of key facts in 14/20 `--text-2` ("Charged to <customer> · pi_3N… ⧉", copy buttons on IDs and emails) →
+actions on the right (up to three 28 px buttons, the primary first, then "…" "More actions": the rest, grouped under
+headings, destructive last in red; a shortcut chip on a button: `E` edit) → an optional strip of 3-5 key facts
+(label 12/16 over value 14/20, divided) → a 12-column grid from 1200 px, **main** 9 / **rail** 3, 48 px apart (948 /
+284 at 1280+); below 1200 px one column with the rail first, never sticky.
+Main: a module per fieldset (title 20/28 700, a pencil on the right that opens that fieldset in a dialog; label
+14/20 600 over value, two columns on a wide module, "—" for nothing), related records and inlines as compact tables
+(five rows, the first cell links, "…" on hover with the row's actions, "N results" to the list filtered by the
+record, "+" to add one for it; none: an 84 px dashed box "No payments"), "Recent activity" (a timeline: notes,
+events, the creation; "+ Add note" opens an inline composer: "Cancel [Esc]" / "Add note [⌘↵]") and "Events" (the
+admin's edits). Rail (titles 16/24): the newest pinned note as a yellow card, "Insights", "Details" (label over
+value, a pencil that opens the whole form in the drawer, "Show more" after 6), the `ui-aside` fieldsets, "Metadata"
+(keys and values, its own dialog).
+Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:saved`; `.el-record-cols` >
+`.el-record-main` + `aside.el-record-rail`) with `_detail_head.html` (`.el-record-head`, `.el-facts`),
+`ui/record/` (`module.html` `.el-module`, `table_module.html` `.el-dt-related`, `key_facts.html` `.el-keyfacts`,
+`activity.html` `.el-tl-*` + `elNoteComposer`, `rail_note.html` `.el-note-card`, `events.html`, `metadata.html`,
+`actions_menu.html`, `dialog.html` on the container frame), `ui/record.py` (modules, tables, rail rows: only fields
+the page shows and records the person may view, related rows from the related admin's queryset),
+`ui/record_actions.py` (`ObjectAction`, `header_actions`, `row_menu`), `ui/timeline.py`, `ui/record_views.py`
+(notes, metadata, dialogs), `frontend/js/components/record.js` and `frontend/css/components/detail.css`.
 
 **Settings** (§15): a grid of setting cards → one settings page = sections of label / control rows, each section
 with its own Cancel and Save (or choices that apply at once).
@@ -288,7 +298,11 @@ Our templates are in `templates/ui/components/` and `templates/components/`; the
 | **Menu** [Menu] | `--raised`, `--pop`, radius 8, padding 4; items 32 px with 16 px icon, shortcut right in caption; groups divided; destructive items in red at the end. |
 | **Tooltip** [Tooltip] | dark (`--text` background) 12/16, radius 6, after 300 ms, never interactive. Any element with `data-tip="Words"` gets one below it (`data-tip-rail`: to its right, only in the rail); one shared `.el-tip` on `<body>` (`tooltip.js`). |
 | **Setup guide** | the floating card bottom right (`.el-guide`, `--sh-3`, radius 8): title, "1 of 4 done", a `<progress class="el-guide-bar">` in the accent, "Next: <link>", expand (the steps as a task list, `.el-guide-step` `.done` / `.next`) and close; the choice kept per guide (`localStorage["ui-guide:<id>"]`, `elSetupGuide`). Shown only while a step is left. `{% include "ui/components/setup_guide.html" with guide=guide %}`, or put `setup_guide` in a page's context (admin/base.html draws it). `guide = {"id": "billing", "title": _("Set up billing"), "steps": [{"title": _("Add a product"), "url": "...", "done": True, "description": _("optional")}, ...]}`. |
-| **Property list** [PropertyList] | label (12-13, `--text-3`) above value (14 `--text`), or side by side in a 2-column grid on wide cards; IDs mono with copy; "Show more" after 6 (3 on a phone). `ui/components/property_list.html` (`.el-plist`, `elPropertyList`), rows of `DetailRow`. |
+| **Property list** [PropertyList] | label (14/20 600 `--text`) above value (14/20 `--text-body`), or side by side in a 2-column grid on wide cards; "—" for nothing; IDs mono with copy; "Show more" after 6 (3 on a phone). `ui/components/property_list.html` (`.el-plist`, `elPropertyList`), rows of `DetailRow`. |
+| **Object actions** | A record's actions, the same in its header and its list row's "…": up to three buttons (primary first), then "More actions" with group headings (12/16 600 `--text-3`) and destructive items last in red. They follow the record's state: Refund only while it can be refunded, Capture / Cancel only while uncaptured; one that can't apply now is disabled with the reason (tooltip, and under its label in the menu). `ui/record_actions.py` `ObjectAction`; `{% object_actions_menu obj %}` (`ui_record`). |
+| **Timeline** | "Recent activity": a 1 px line with a 10 px ring per entry, the newest filled in its tone (green ok, red bad, amber warn, blue info, grey neutral; a failure's ring stays red), title 14/20 600 (a link when it has a page), body 14/20 (a note's on `--bg-sub`), "by <name>" 12/16 `--text-3`, its date on the right. Newest first. `ui/timeline.py` `TimelineEntry`; `ui/record/activity.html` (`.el-timeline`, `.el-tl-*`). |
+| **Note card** | The newest pinned note in the rail: `--note-bg` with a 1 px `--note-border`, radius 8, the text 14/20, "Note by <name> · <date>" 12/16, "View in activity". Tokens in both themes, light and dark. `ui/record/rail_note.html` (`.el-note-card`). |
+| **Date with its conversion** | A date in a record has a dotted underline; hovering or focusing it shows a small popover: "Time conversion", then the time and date in the project's zone, in UTC and on the person's computer. `{% ui_time value %}` (`ui_record`), `ui/record.py` `time_html`; one shared `.el-time-popover` (`record.js`). |
 | **Accordion** [Accordion] | chevron + 14 600 title rows separated by dividers; opens with height + fade. |
 | **Task list** [TaskList] | status circle (not started / in progress / blocked / complete ✓), title, sub-tasks indented. |
 | **Empty state** | page-level: 52 px rounded tile with an outline icon, title 20/28 700 ending in a period, one-line description, "Learn more" link, one action that repeats the title. Section-level: dashed 1 px border, radius 8, padding 24, centred caption text. |
@@ -345,6 +359,9 @@ Where each one is (the gallery shows them with their arguments):
   create action; error → a critical banner above the table with "Try again".
 - **Phone**: rows become stacked cards (key value + status on top, two secondary facts below, chevron), the
   toolbar collapses to search + a "Filters" sheet.
+- **On a record page** (related records, inlines): the compact kind (`.el-dt-mini .el-dt-related`): the same header
+  and rows, at most five, no toolbar, no pager; "N results" under it opens the full list filtered by the record, the
+  "…" shows on hover or focus. Its rows come from the related admin's own queryset, in one query, with its columns.
 
 **Built as** (every list of a `SuperAppModelAdmin`; options in themes/stripe/CLAUDE.md "Lists and records"):
 
@@ -435,10 +452,10 @@ row each with an example: [components/README.md](../../components/README.md)). S
 
 - **Order**: loading → error → empty → content. A page never shows blank: the shell and the page's skeleton paint
   first.
-- **Toast** (result of the person's own action, only where the result isn't visible): dark slate, white 14 px, a
+- **Toast** (result of the person's own action, when they can't see it where they are): dark slate, white 14 px, a
   coloured icon (✓ success, ⏱ pending, ⚠ caution), optional action link, bottom centre, under 30 characters
-  ("Customer deleted"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and editing (the
-  page shows the change) need none.
+  ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and a change saved on a record's page need none: the
+  page re-renders and shows it (a badge, a timeline entry); a dialog opened from a list row says it in a toast.
 - **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
 - **Inline** (one field or one row): next to it.
 - **Confirm** before anything costly or irreversible: a small dialog (368 px) naming the thing ("Delete customer
