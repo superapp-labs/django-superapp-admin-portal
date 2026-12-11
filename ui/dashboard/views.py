@@ -97,7 +97,11 @@ def board(request: HttpRequest, page: str, *, title: str | Promise = "", show_fi
 class DashboardPage(UIPage):
     """A page whose content is a dashboard: set ``dashboard`` (the key its widgets register under) and the page's
     ``title`` / ``permission``. Its own template can put other things around ``{% include
-    "ui/dashboard/overview.html" %}`` (a "Today" strip above it)."""
+    "ui/dashboard/overview.html" %}`` (a "Today" strip above it), and defines the grid's partial beside it, which the
+    catalogue's Apply loads again alone (ui/dashboard/page.html does the same):
+
+        {% partialdef dashboard-grid %}{% include "ui/dashboard/grid.html" %}{% endpartialdef %}
+    """
 
     dashboard: ClassVar[str] = "home"
     dashboard_title: ClassVar[str | Promise] = ""  # the section's heading, default "Your overview"
