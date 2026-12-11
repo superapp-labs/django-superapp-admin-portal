@@ -12,6 +12,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import reverse
 
 from ..ui import containers
+from .urls_containers import containers_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_containers"
 DRAWER = {"HX-Request": "true", "X-UI-Container": "drawer"}
@@ -122,6 +123,23 @@ class AddTests(TestCase):
         made = ContentType.objects.get(app_label="shop", model="basket")
         self.assertEqual(response.status_code, 204)
         self.assertEqual(json.loads(response["HX-Trigger"]), {"ui:created": {"value": str(made.pk), "label": str(made)}})
+
+    def test_quick_create_answers_only_with_an_allowed_concrete_key(self):
+        # Django's view checks the POST's _to_field when there is one; the answer must not trust the URL's.
+        url = _url("user", "add") + "?_quick=Jane&_to_field=password"
+        data = {"username": "jane", "email": "jane@example.com", "is_active": "on",
+                "date_joined_0": "2026-01-01", "date_joined_1": "00:00:00", "_to_field": "id"}  # fmt: skip
+        response = self.client.post(url, data, headers=DIALOG)
+        jane = get_user_model().objects.get(username="jane")
+        self.assertEqual(json.loads(response["HX-Trigger"])["ui:created"]["value"], str(jane.pk))
+        self.assertNotIn("password", response["HX-Trigger"])
+        for name in ("password", "is_superuser", "get_full_name", "groups", "nothing"):
+            with self.subTest(to_field=name):
+                person = _user(f"p-{name}")
+                request = RequestFactory().post(f"/?_to_field={name}", {})
+                request.user = get_user_model().objects.get(username="boss")
+                admin = containers_site._registry[get_user_model()]
+                self.assertIsNone(admin._ui_picked_value(request, person))
 
     def test_first_and_last_name_split_the_typed_text(self):
         url = _url("user", "add") + "?_quick=Jane%20van%20Diaz"
