@@ -22,6 +22,7 @@ import { initFilterSearch } from "./components/filter_search.js";
 import { initHtmxEvents } from "./components/htmx_events.js";
 import { initStructuredInput } from "./components/structured_input.js";
 import { initDiff } from "./components/diff.js";
+import { chart } from "./components/charts/chart.js";
 import { registerCsp } from "./csp.js";
 
 initBoot();
@@ -55,4 +56,5 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elImportFile", importFile);
   Alpine.data("elRecordPicker", recordPicker);
   Alpine.data("elExportFields", exportFields);
+  Alpine.data("elChart", chart);
 });
