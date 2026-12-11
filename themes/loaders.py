@@ -1,14 +1,15 @@
 """The themes' template folders (themes/README.md "Folders"): a template loader that settings._theme puts after the
 project's own folders (TEMPLATES' DIRS) and before the apps' templates (Unfold's, Django admin's).
 
-    themes/<active theme>/template_overrides/   another app's template, changed for this theme only
-    themes/<active theme>/templates/            one of ours, changed for this theme only
-    themes/base/template_overrides/             another app's template, as every theme draws it
-    themes/base/templates/                      ours, as every theme draws it
+    <active theme's folder>/template_overrides/   another app's template, changed for this theme only
+    <active theme's folder>/templates/            one of ours, changed for this theme only
+    <the built-in theme it extends>/...           the same two, for a theme in another mini app
+    themes/base/template_overrides/               another app's template, as every theme draws it
+    themes/base/templates/                        ours, as every theme draws it
 
 A theme replaces a base file by holding one at the same relative path, and a project's own copy (in its DIRS) beats
-both. Template names never say where a file lives. The active theme is read when a template is looked up, like the
-page's data-theme, so a test that changes SUPERAPP_THEME gets that theme's templates.
+them all. Template names never say where a file lives. The active theme is read when a template is looked up, like
+the page's data-theme, so a test that changes SUPERAPP_THEME gets that theme's templates.
 """
 
 from __future__ import annotations
@@ -21,21 +22,24 @@ from django.dispatch import receiver
 from django.template.autoreload import reset_loaders
 from django.template.loaders import filesystem
 
-from . import active
+from . import THEMES, active
+from .theme import Theme
 
 ROOT: Final = Path(__file__).resolve().parent
 BASE: Final = "base"
 KINDS: Final = ("template_overrides", "templates")
 
 
-def folders(theme: str) -> list[Path]:
-    """Where a template is looked for in the theme named, first to last (folders that don't exist included)."""
-    return [ROOT / name / kind for name in (theme, BASE) for kind in KINDS]
+def folders(theme: Theme) -> list[Path]:
+    """Where a template is looked for in `theme`, first to last (folders that don't exist included): its own folder,
+    the built-in theme's it extends, then base."""
+    roots = [theme.folder, THEMES[theme.extends].folder if theme.extends else None, ROOT / BASE]
+    return [root / kind for root in roots if root is not None for kind in KINDS]
 
 
 class Loader(filesystem.Loader):
     def get_dirs(self) -> list[Path]:
-        return [folder for folder in folders(active().name) if folder.is_dir()]
+        return [folder for folder in folders(active()) if folder.is_dir()]
 
 
 @receiver(setting_changed)

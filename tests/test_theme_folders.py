@@ -1,6 +1,7 @@
 """The themes' folders (themes/README.md "Folders"): a template is looked for in the project's own folders, then the
 active theme's, then themes/base/, then the apps'; the settings put the themes' loader there."""
 
+import dataclasses
 import tempfile
 from pathlib import Path
 from unittest import mock
@@ -10,6 +11,7 @@ from django.template.loader import get_template, render_to_string
 from django.test import SimpleTestCase, override_settings
 
 from .. import settings as admin_portal_settings
+from .. import themes
 from ..themes import loaders
 from ..themes.checks import check_theme_loader
 
@@ -35,7 +37,7 @@ class LookupOrderTests(SimpleTestCase):
     def test_the_active_theme_then_base(self):
         root = loaders.ROOT
         self.assertEqual(
-            loaders.folders("unfold"),
+            loaders.folders(themes.THEMES["unfold"]),
             [
                 root / "unfold" / "template_overrides",
                 root / "unfold" / "templates",
@@ -63,11 +65,11 @@ class ProjectWinsTests(SimpleTestCase):
                 self.assertTrue(get_template("unfold/helpers/header.html").origin.name.startswith(folder))
 
     def test_a_projects_copy_wins_over_the_active_themes(self):
-        with tempfile.TemporaryDirectory() as themes, tempfile.TemporaryDirectory() as project:
-            _write(Path(themes), {"unfold/templates/admin_portal/login.html": "theme", "base/templates/x.html": ""})
+        with tempfile.TemporaryDirectory() as theme_root, tempfile.TemporaryDirectory() as project:
+            _write(Path(theme_root), {"unfold/templates/admin_portal/login.html": "theme", "base/templates/x.html": ""})
             _write(Path(project), {"admin_portal/login.html": "project"})
             with (
-                mock.patch.object(loaders, "ROOT", Path(themes)),
+                mock.patch.object(loaders, "ROOT", Path(theme_root)),
                 override_settings(TEMPLATES=_project_templates(Path(project)), SUPERAPP_THEME="unfold"),
             ):
                 self.assertEqual(render_to_string("admin_portal/login.html"), "project")
@@ -89,9 +91,15 @@ class ThemeReplacesBaseTests(SimpleTestCase):
                 "unfold/template_overrides/unfold/helpers/header.html": "unfold's header",
             },
         )
-        patcher = mock.patch.object(loaders, "ROOT", Path(folder.name))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        unfold = dataclasses.replace(themes.THEMES["unfold"], folder=Path(folder.name) / "unfold")
+        for patcher in (
+            mock.patch.object(loaders, "ROOT", Path(folder.name)),
+            mock.patch.dict(themes.THEMES, {"unfold": unfold}),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        themes.find.cache_clear()
+        self.addCleanup(themes.find.cache_clear)
 
     def test_the_active_themes_file_wins(self):
         with override_settings(SUPERAPP_THEME="unfold"):

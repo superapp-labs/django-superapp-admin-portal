@@ -21,8 +21,9 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
   the searchable selector's words (data-combo-*, js/components/combo.js);
 - the toast region (ui/shell/toasts.html) after Unfold's modal, and the drawer and dialog that add, edit and confirm
   open in (ui/containers/host.html) for signed-in people;
-- the project's theme (data-theme, themes/: SUPERAPP_THEME) and its brand colour when the project set one
-  (data-accent and its tokens, themes/colors.py); only the fonts that theme uses are preloaded;
+- the project's theme (SUPERAPP_THEME, themes/): data-theme names the built-in tokens it starts from, a theme in
+  another mini app adds its stylesheets after ours and its scripts after ui.js; its brand colour when the project set
+  one (data-accent and its tokens, themes/colors.py); only the fonts that theme uses are preloaded;
 - the person's stored mode (data-ui-theme, ui/preferences.py) for boot.js,
   their table density, motion and page width (data-density, data-motion, data-page-width);
 - the layers apps register over every page (ui/layers.py);
@@ -57,7 +58,7 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
 </html>{% else %}
 
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:"rtl,ltr,auto" }}" {% ui_layer_classes as layer_classes %}{% if theme or layer_classes %}class="{{ theme|default:'' }}{% if layer_classes %} {{ layer_classes }}{% endif %}"{% endif %} data-theme="{{ ui_theme.name }}"{% if ui_accent_css %} data-accent{% endif %} x-data="theme({% if theme %}'{{ theme }}'{% endif %})" x-bind="themeBindings"{% ui_prefs as prefs %}{% if prefs.theme %} data-ui-theme="{{ prefs.theme }}"{% endif %}{% if prefs.density %} data-density="{{ prefs.density }}"{% endif %}{% if prefs.motion %} data-motion="{{ prefs.motion }}"{% endif %}{% if prefs.page_width %} data-page-width="{{ prefs.page_width }}"{% endif %}>
+<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:"rtl,ltr,auto" }}" {% ui_layer_classes as layer_classes %}{% if theme or layer_classes %}class="{{ theme|default:'' }}{% if layer_classes %} {{ layer_classes }}{% endif %}"{% endif %} data-theme="{{ ui_theme.tokens }}"{% if ui_accent_css %} data-accent{% endif %} x-data="theme({% if theme %}'{{ theme }}'{% endif %})" x-bind="themeBindings"{% ui_prefs as prefs %}{% if prefs.theme %} data-ui-theme="{{ prefs.theme }}"{% endif %}{% if prefs.density %} data-density="{{ prefs.density }}"{% endif %}{% if prefs.motion %} data-motion="{{ prefs.motion }}"{% endif %}{% if prefs.page_width %} data-page-width="{{ prefs.page_width }}"{% endif %}>
     <head>
         <title>{{ environment_title_prefix|default:"" }} {{ page_title }}</title>
 
@@ -86,6 +87,9 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
         {% for stylesheet in ui_theme.font_stylesheets %}
             <link href="{% static stylesheet %}" rel="stylesheet">
         {% endfor %}
+        {% for stylesheet in ui_theme.stylesheets %}
+            <link href="{% static stylesheet %}" rel="stylesheet">
+        {% endfor %}
         {% if ui_accent_css %}<style>{{ ui_accent_css }}</style>{% endif %}
 
         <script src="{% static 'unfold/js/alpine/alpine.anchor.js' %}" defer></script>
@@ -93,6 +97,9 @@ ui/lint/unfold_pins.py). Changes, everything else as Unfold has it:
         <script src="{% static 'unfold/js/alpine/alpine.focus.js' %}" defer></script>
         <script src="{% static 'unfold/js/alpine/alpine.resize.js' %}" defer></script>
         <script src="{% ui_static 'admin_portal/theme/ui.js' %}" defer></script>
+        {% for script in ui_theme.scripts %}
+            <script src="{% static script %}" defer></script>
+        {% endfor %}
         <script src="{% static 'admin_portal/theme/vendor/alpine.min.js' %}" defer></script>
         <script src="{% static 'admin_portal/theme/vendor/htmx.min.js' %}"></script>
         {% if ui_needs_charts %}

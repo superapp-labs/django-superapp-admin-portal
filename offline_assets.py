@@ -59,9 +59,10 @@ def stylesheet_findings(text: str) -> list[tuple[int, str]]:
 
 
 def asset_folders() -> tuple[list[Path], list[Path]]:
-    """(template folders, static folders) of every installed app, plus TEMPLATES' DIRS, every theme's template
-    folders (themes/loaders.py: not only the active theme's) and STATICFILES_DIRS."""
-    from .themes import loaders  # noqa: PLC0415 - the template system, once the apps are ready
+    """(template folders, static folders) of every installed app, plus TEMPLATES' DIRS, every built-in theme's
+    template folders (themes/loaders.py: not only the active theme's), the active theme's (another mini app's) and
+    STATICFILES_DIRS."""
+    from .themes import active, loaders  # noqa: PLC0415 - the template system, once the apps are ready
 
     templates, statics = [], []
     for config in apps.get_app_configs():
@@ -70,6 +71,7 @@ def asset_folders() -> tuple[list[Path], list[Path]]:
     for engine in settings.TEMPLATES:
         templates += [Path(folder) for folder in engine.get("DIRS", [])]
     templates += sorted(folder for kind in loaders.KINDS for folder in loaders.ROOT.glob(f"*/{kind}"))
+    templates += [folder for folder in loaders.folders(active()) if folder not in templates]
     for entry in getattr(settings, "STATICFILES_DIRS", []):
         statics.append(Path(entry[1] if isinstance(entry, list | tuple) else entry))
     return [f for f in templates if f.is_dir()], [f for f in statics if f.is_dir()]

@@ -1,6 +1,8 @@
 """Unfold's own look: Tailwind's gray and purple, the Inter font, rounded cards. Its tokens are in tokens.css, its
 look in DESIGN_SYSTEM.md, the rules for writing pages in CLAUDE.md."""
 
+from pathlib import Path
+
 from django.utils.translation import gettext_lazy as _
 
 from ..theme import Theme
@@ -9,6 +11,7 @@ INTER = "unfold/fonts/inter/"
 
 THEME = Theme(
     name="unfold",
+    folder=Path(__file__).resolve().parent,
     label=_("Unfold"),
     description=_("Unfold's default design: gray and purple, the Inter font, rounded cards."),
     accent="#9333EA",

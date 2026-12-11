@@ -4,16 +4,21 @@ How the admin's look is chosen and built. Open it to pick a theme for a project,
 
 ## Choosing
 
-Set it once in the project's settings; nobody switches it at runtime:
+Set it once in the project's settings, by the theme's import path; nobody switches it at runtime:
 
 ```python
-SUPERAPP_THEME = "dashboard"        # "dashboard" (default) or "unfold"; "stripe", its former name, still works
+SUPERAPP_THEME = "superapp.apps.admin_portal.themes.dashboard.THEME"   # the default, written by extend_superapp_settings
+SUPERAPP_THEME = "superapp.apps.admin_portal.themes.unfold.THEME"      # django-unfold's look
+SUPERAPP_THEME = "superapp.apps.acme_brand.theme.THEME"                # a theme in your own mini app (below)
 SUPERAPP_THEME_ACCENT = "#0072E9"   # optional: your brand colour instead of the theme's
 ```
 
-People still choose light, dark or system mode, density and motion for themselves (the account menu). An unknown
-theme or a malformed colour is a system check error (`admin_portal.E201`, `E202`); the former name `"stripe"` is a
-warning (`admin_portal.W201`) and means `"dashboard"` until a later version drops it.
+A built-in theme can also be named: `"dashboard"`, `"unfold"`; `"stripe"`, the dashboard's former name, is a warning
+(`admin_portal.W201`) and means `"dashboard"` until a later version drops it. People still choose light, dark or
+system mode, density, motion and page width for themselves (the account menu, Settings > Appearance). A theme that
+can't be used is a system check error saying why (`admin_portal.E201`: no such name, the path doesn't import, it
+isn't a `Theme`, it extends no built-in theme), as is a malformed colour (`E202`); a stylesheet or script a theme
+names that no static files finder has is a warning (`W202`).
 
 | Theme | Look | Rules for writing pages |
 |---|---|---|
@@ -82,10 +87,64 @@ between these folders changes nothing for a project that overrides it.
 - After changing any of them, run `frontend/dist.sh` and commit `static/admin_portal/theme/`
   (`tests/test_ui_assets.py` fails on a stale build).
 
-## Adding a theme
+## A theme in your own mini app
 
-1. `themes/<name>/__init__.py` with `THEME = Theme(name=..., label=..., description=..., accent=...)`, and register
-   it in `THEMES` (`themes/__init__.py`).
+A project changes the look without copying the component: one of its mini apps holds a theme that builds on a
+built-in one and changes only what it needs, and `SUPERAPP_THEME` names it by its path.
+
+```
+superapp/apps/acme_brand/
+  theme.py                        THEME = Theme(...)
+  theme/templates/                our templates it changes (optional)
+  theme/template_overrides/       other apps' templates it changes (optional)
+  static/acme_brand/tokens.css    its tokens
+```
+
+```python
+# superapp/apps/acme_brand/theme.py
+from pathlib import Path
+
+from superapp.apps.admin_portal.themes import Theme
+
+THEME = Theme(
+    name="acme",
+    label="Acme",                                       # shown in Settings > Appearance
+    description="Acme's colours on the dashboard theme.",
+    accent="#0B7A75",                                   # its brand colour (SUPERAPP_THEME_ACCENT still wins)
+    extends="dashboard",                                # the built-in theme it builds on: "dashboard" or "unfold"
+    folder=Path(__file__).resolve().parent / "theme",   # its templates/ and template_overrides/
+    stylesheets=("acme_brand/tokens.css",),             # static files, after ui.css
+    scripts=(),                                         # static files, deferred, after ui.js and before Alpine
+)
+```
+
+```python
+# the project's settings, or the mini app's own settings.py (extend_superapp_settings)
+SUPERAPP_THEME = "superapp.apps.acme_brand.theme.THEME"
+```
+
+```css
+/* static/acme_brand/tokens.css: only the tokens it changes, the names of dashboard/tokens.css */
+:root[data-theme] { --primary: #0B7A75; --primary-hover: #096862; --bg-sub: #F4F7F6; }
+:root[data-theme].dark { --primary: #3BB3AC; }
+```
+
+- `<html data-theme>` stays the built-in theme's name, so its compiled tokens and rules apply; the theme's
+  stylesheet comes later and, scoped to `:root[data-theme]` and `:root[data-theme].dark`, wins over them.
+- **Templates**: the project's own folders, then this theme's `folder`, then the built-in theme's, then
+  `themes/base/`, then the apps' ([Folders](#folders)). Its copy of a template may `{% extends %}` the same name to
+  change one block.
+- **Scripts** load on every page while it is the theme; register Alpine components there for its own templates
+  (the CSP build: README.md "Alpine without eval").
+- **Tailwind classes** in its templates are built by the project's own stylesheet build (default-project's
+  `make ui-css`, which scans `superapp/`), like every other template of the project.
+- A mini app that sorts after `admin_portal` and sets `SUPERAPP_THEME` in its `settings.py` overrides the default;
+  one that sorts before it keeps its value (`extend_superapp_settings` only sets it when nothing did).
+
+## Adding a built-in theme
+
+1. `themes/<name>/__init__.py` with `THEME = Theme(name=..., label=..., description=..., accent=...,
+   folder=Path(__file__).resolve().parent)`, and register it in `THEMES` (`themes/__init__.py`).
 2. `themes/<name>/tokens.css`: copy `dashboard/tokens.css`, keep every name, set every value in the light block and
    again in the `.dark` block. A token left out falls back to the dashboard theme's value.
 3. Import it in `frontend/entry.css` after the others; run `frontend/dist.sh` and commit the build.

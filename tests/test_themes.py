@@ -31,7 +31,7 @@ class ThemeSettingsTests(SimpleTestCase):
         self.assertEqual(themes.accent(), "#314EF4")
         messages = check_theme_settings()
         self.assertEqual([(message.id, message.level) for message in messages], [("admin_portal.W201", checks.WARNING)])
-        self.assertIn('SUPERAPP_THEME = "dashboard"', messages[0].hint)
+        self.assertIn(f'SUPERAPP_THEME = "{themes.PATHS["dashboard"]}"', messages[0].hint)
 
     @override_settings(SUPERAPP_THEME="dashboard")
     def test_the_new_name_needs_no_message(self):

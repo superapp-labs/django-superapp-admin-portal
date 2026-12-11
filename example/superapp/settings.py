@@ -15,7 +15,9 @@ DEBUG = environ.get("DEBUG", "true") == "true"
 ALLOWED_HOSTS = ["*"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SUPERAPP_SITE_NAME = environ.get("SUPERAPP_SITE_NAME", "") or _("Acme")
-SUPERAPP_THEME = environ.get("SUPERAPP_THEME", "dashboard")  # "unfold" to see the other theme (themes/README.md)
+# The admin's theme: the import path of a Theme, ours or one in another mini app; "unfold" to see the other built-in
+# one (themes/README.md).
+SUPERAPP_THEME = environ.get("SUPERAPP_THEME", "superapp.apps.admin_portal.themes.dashboard.THEME")
 # The demo account the sign-in form fills in (forms/login.py), created by `manage.py seed_showcase`. Local only.
 DEFAULT_LOGIN_EMAIL = environ.get("DEMO_EMAIL", "admin@example.com")
 DEFAULT_LOGIN_PASSWORD = environ.get("DEMO_PASSWORD", "demo-admin-only")

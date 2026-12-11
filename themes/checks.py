@@ -1,10 +1,13 @@
-"""admin_portal.E201 / E202: SUPERAPP_THEME names a theme, SUPERAPP_THEME_ACCENT is a #RRGGBB colour; W201: the
-theme is set by a former name, which still works; E203: the themes' templates have their loader."""
+"""admin_portal.E201 / E202: SUPERAPP_THEME is a theme (a built-in's name, or the import path of a Theme: ours or
+another mini app's), SUPERAPP_THEME_ACCENT is a #RRGGBB colour; W201: the theme is set by a former name, which still
+works; W202: a stylesheet or script the theme names is no static file; E203: the themes' templates have their
+loader."""
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.core import checks
 
-from . import ALIASES, THEMES, colors
+from . import ALIASES, PATHS, colors, find
 
 
 @checks.register(checks.Tags.templates)
@@ -15,18 +18,29 @@ def check_theme_settings(app_configs=None, **kwargs) -> list[checks.CheckMessage
         errors.append(
             checks.Warning(
                 f"SUPERAPP_THEME is {name!r}, the former name of the {ALIASES[name]!r} theme.",
-                hint=f'Set SUPERAPP_THEME = "{ALIASES[name]}"; the old name will stop working in a later version.',
+                hint=f'Set SUPERAPP_THEME = "{PATHS[ALIASES[name]]}"; the old name will stop working in a later version.',
                 id="admin_portal.W201",
             )
         )
-    elif name is not None and name not in THEMES:
+    elif name is not None and (why := find(name)[1]):
         errors.append(
             checks.Error(
-                f"SUPERAPP_THEME is {name!r}, which is no theme.",
-                hint=f"Use one of: {', '.join(sorted(THEMES))} (themes/README.md).",
+                f"SUPERAPP_THEME is no theme: {why}.",
+                hint=f'Set it to a built-in theme ("{PATHS["dashboard"]}", or "dashboard" / "unfold") or to the '
+                "import path of a Theme in your own mini app (themes/README.md \"A theme in your own mini app\").",
                 id="admin_portal.E201",
             )
         )
+    theme = find(name)[0] if name is not None else None
+    for path in (*theme.stylesheets, *theme.scripts) if theme else ():
+        if not finders.find(path):
+            errors.append(
+                checks.Warning(
+                    f"The {theme.name!r} theme loads {path!r}, which no static files finder has.",
+                    hint="Put it in its mini app's static/ folder, under that path.",
+                    id="admin_portal.W202",
+                )
+            )
     accent = getattr(settings, "SUPERAPP_THEME_ACCENT", "")
     if accent and not colors.is_hex(accent):
         errors.append(

@@ -232,7 +232,11 @@ def _with_theme_loader(loaders):
 
 
 def _theme(main_settings):
-    """The admin theme (README.md "Admin theme"): its templates, its middleware and context processors."""
+    """The admin theme (README.md "Admin theme"): which one (SUPERAPP_THEME, the import path of a Theme: ours or
+    another mini app's, themes/README.md), its templates, its middleware and context processors."""
+    from .themes import DEFAULT, PATHS  # noqa: PLC0415
+
+    main_settings.setdefault("SUPERAPP_THEME", PATHS[DEFAULT])
     template = main_settings["TEMPLATES"][0]
     _add_theme_loader(template)
     # Form widgets render through the same templates, so the themes' template_overrides/ apply to them too

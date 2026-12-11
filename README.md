@@ -70,11 +70,15 @@ A site name set in Settings > General (below) wins over it.
 
 ### Themes
 
-`SUPERAPP_THEME = "dashboard"` (the default: slate greys, zinc in dark mode, a cobalt accent) or `"unfold"`
-(django-unfold's own look), and optionally `SUPERAPP_THEME_ACCENT = "#RRGGBB"` (your brand colour instead of the theme's), in the
-project's settings. `"stripe"`, the dashboard theme's former name, still works and is reported by a system check
-warning (`admin_portal.W201`). Each theme's design system and the rules
-for writing pages in it are in [themes/README.md](themes/README.md).
+`SUPERAPP_THEME` is the import path of the admin's theme, in the project's settings (`extend_superapp_settings`
+writes the default there: `"superapp.apps.admin_portal.themes.dashboard.THEME"`, slate greys, zinc in dark mode, a
+cobalt accent). The built-in themes can also be named `"dashboard"` or `"unfold"` (django-unfold's own look);
+`"stripe"`, the dashboard theme's former name, still works and is reported by a system check warning
+(`admin_portal.W201`). A theme can live in one of the project's own mini apps: it builds on a built-in theme and
+changes only its tokens, templates, stylesheets or scripts, and `SUPERAPP_THEME` names it by its path
+([themes/README.md "A theme in your own mini app"](themes/README.md#a-theme-in-your-own-mini-app)). Optionally
+`SUPERAPP_THEME_ACCENT = "#RRGGBB"` sets your brand colour instead of the theme's. Each theme's design system and
+the rules for writing pages in it are in [themes/README.md](themes/README.md).
 
 A project changes one of the admin's templates by putting a file of the same name in its own templates folder
 (`superapp/templates/`, in `TEMPLATES`' `DIRS`): it wins over every theme's copy, and template names don't depend on
