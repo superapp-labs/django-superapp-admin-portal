@@ -34,6 +34,10 @@ class SuperAppAdminSite(UnfoldAdminSite):
         return context
 
     def get_urls(self):
+        """The admin's URLs, after every mini app's ``extend_superapp_admin_urlpatterns(main_admin_urlpatterns)``
+        (its urls.py). An app adds either ready-made ``URLPattern`` objects, used as they are (``ui_page`` in
+        ui/views.py makes one with the sign-in and the page's permission checked: the way for a new page), or
+        ``{"path", "view", "name"}`` dicts, wrapped by ``custom_admin_page``."""
         logger.debug("Building admin URL patterns")
         main_admin_urlpatterns = []
         from ... import apps as superapp_apps
@@ -58,6 +62,10 @@ class SuperAppAdminSite(UnfoldAdminSite):
         return urlpatterns
 
     def custom_admin_page(self, view):
+        """A dict entry's class-based ``view`` as an admin page: called as ``view.as_view()(request, context)``, the
+        context (the admin's ``each_context``, ``app_list``, ``title``) its first argument after the request. It is
+        not behind ``admin_view``: the view checks who may open it itself."""
+
         def generator(request: HttpRequest, extra_context: dict[str, Any] | None = None, **kwargs) -> TemplateResponse:
             app_list = self.get_app_list(request)
 
