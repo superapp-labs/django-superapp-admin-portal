@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from django.utils.html import format_html
 from django.utils.safestring import SafeString
+from django.utils.translation import gettext_lazy as _
 
 from ..services.money import format_money
 from ..statuses import (  # noqa: F401  (the admins import them from here)
@@ -15,6 +16,10 @@ from ..statuses import (  # noqa: F401  (the admins import them from here)
     PAYOUT_LABELS,
     SUBSCRIPTION_LABELS,
 )
+
+
+# Stripe's Transactions: Payments and Payouts as one section, its lists as tabs under one title (ui_section).
+TRANSACTIONS = (_("Transactions"), ("showcase.payment", "showcase.payout"))
 
 
 def money_cell(amount: Decimal | None, currency: str) -> SafeString:

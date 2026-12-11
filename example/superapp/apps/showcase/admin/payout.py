@@ -17,7 +17,7 @@ from superapp.apps.admin_portal.ui.pages import DetailCard, QuickFilter
 
 from ..models import Payment, Payout, PayoutStatus
 from ..services.money import format_money
-from .display import PAYOUT_LABELS, id_cell, money_cell
+from .display import PAYOUT_LABELS, TRANSACTIONS, id_cell, money_cell
 
 SHOWN_PAYMENTS = 10
 
@@ -30,6 +30,7 @@ class PayoutAdmin(SuperAppModelAdmin):
     search_fields = ("public_id", "destination")
     date_hierarchy = None
 
+    ui_section = TRANSACTIONS
     ui_summary = _("Money sent from your balance to your bank account.")
     ui_quick_filters = (
         QuickFilter("paid", _("Paid"), q=Q(status=PayoutStatus.PAID)),
