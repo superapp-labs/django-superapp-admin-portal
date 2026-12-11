@@ -392,9 +392,6 @@
   .el-sheet-layer { position: fixed; inset: 0; z-index: 1000; }
   .el-sheet-layer .el-scrim { z-index: 0; }
   .el-sheet-layer .el-sheet { z-index: 1; }
-  /* The content's view-transition name makes it a stacking context below the top bar: while the sheet is open
-     it has none, so the sheet and its scrim cover the top bar too (as html.el-overlay does for drawers). */
-  html:has(.el-sheet-layer.is-open) .el-main { view-transition-name: none; }
   @media (max-width: 639.98px) {
     .el-sheet-layer .el-sheet {
       top: auto; left: 0; width: 100%; max-height: calc(100dvh - 48px); padding-top: 0;
