@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import reverse
+from django.urls import resolve, reverse
 
 from ..ui import containers
 from .urls_containers import containers_site
@@ -320,3 +320,36 @@ def _members(count, group=None, *members, extra=()):
     for offset, person in enumerate(extra, start=len(members)):
         data.update({f"{prefix}-{offset}-user": str(person.pk), f"{prefix}-{offset}-group": str(group.pk) if group else ""})
     return data
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class DrawerInTheAddressTests(TestCase):
+    """`?drawer=<path>` is the page's state (containers.js reopens it): a change list neither reads it as a lookup
+    (Django would redirect to ?e=1) nor carries it into its own links."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        Group.objects.create(name="Editors")
+        Group.objects.create(name="Writers")
+        self.drawer = "drawer=" + _url("group", "add").replace("/", "%2F")
+
+    def _list(self, site, query):
+        return self.client.get(reverse(f"{site}:auth_group_changelist") + "?" + query)
+
+    def test_the_themes_list_and_djangos_ignore_it(self):
+        for site in ("containers_test", "scripted_test"):
+            with self.subTest(site=site):
+                response = self._list(site, f"q=Edit&{self.drawer}")
+                self.assertEqual(response.status_code, 200)  # not a redirect to ?e=1
+                cl = response.context["cl"]
+                self.assertEqual([group.name for group in cl.result_list], ["Editors"])  # the search still applies
+                self.assertEqual(cl.get_query_string({"p": 2}), "?p=2&q=Edit")  # pages
+                self.assertEqual(cl.get_query_string({"o": "1"}), "?o=1&q=Edit")  # sorting
+                self.assertNotIn('name="drawer"', response.content.decode())  # the search form's hidden fields
+
+    def test_a_form_goes_back_to_the_list_without_the_drawer(self):
+        admin = containers_site._registry[Group]
+        request = RequestFactory().get(reverse("containers_test:auth_group_changelist") + f"?q=Edit&{self.drawer}")
+        request.resolver_match = resolve(reverse("containers_test:auth_group_changelist"))
+        request.user = get_user_model().objects.get(username="boss")
+        self.assertEqual(admin.get_preserved_filters(request), "_changelist_filters=q%3DEdit")

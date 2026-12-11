@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from django import forms
 from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.utils import NestedObjects, quote, unquote
+from django.contrib.admin.views.main import ChangeList
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.db import router, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
@@ -62,6 +63,7 @@ if TYPE_CHECKING:
     from django.utils.functional import Promise
 
 HEADER = "X-UI-Container"
+DRAWER_VAR = "drawer"  # the open drawer in the page's address (containers.js): the page's state, not a lookup
 KINDS = ("drawer", "dialog")
 EDIT_VAR, FIELDSET_VAR, QUICK_VAR = "_edit", "_fieldset", "_quick"
 # Our own query parameters: never initial data of an add form.
@@ -420,6 +422,29 @@ def _admin_url(model_admin: Any, name: str, *args: Any) -> str:
         return ""
 
 
+class ContainerChangeListMixin:
+    """A change list that ignores the open drawer's `?drawer=`: it is no lookup (Django would answer `?e=1`, and the
+    drawer of a reloaded or shared link would never open) and it stays out of the list's own links (pages, sorting,
+    filters), which open no drawer."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.params.pop(DRAWER_VAR, None)  # the search form's hidden fields
+        self.filter_params.pop(DRAWER_VAR, None)  # get_query_string: pages, sorting, filters
+
+    params: dict[str, Any]
+    filter_params: dict[str, Any]
+
+    def get_filters_params(self, params: Any = None) -> Any:
+        found = super().get_filters_params(params)  # type: ignore[misc]
+        found.pop(DRAWER_VAR, None)  # not a lookup (read while __init__ runs)
+        return found
+
+
+class ContainerChangeList(ContainerChangeListMixin, ChangeList):
+    """Django's ChangeList, ignoring `?drawer=` (an admin without the theme's list)."""
+
+
 class UIContainersMixin:
     """The admin's add, change, delete and archive views as containers (this module's docstring)."""
 
@@ -522,6 +547,19 @@ class UIContainersMixin:
             if getattr(model_field, "many_to_one", False) and model_field.concrete:
                 found[name] = value
         return found
+
+    def get_preserved_filters(self, request: HttpRequest) -> str:
+        """The list's filters a form takes back to it, without the drawer that list had open."""
+        from django.http import QueryDict  # noqa: PLC0415
+        from django.utils.http import urlencode  # noqa: PLC0415
+
+        preserved: str = super().get_preserved_filters(request)  # type: ignore[misc]
+        filters = QueryDict(preserved).get("_changelist_filters")
+        if not filters or DRAWER_VAR not in QueryDict(filters):
+            return preserved
+        kept = QueryDict(filters, mutable=True)
+        kept.pop(DRAWER_VAR)
+        return urlencode({"_changelist_filters": kept.urlencode()}) if kept else ""
 
     def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
         formfield = super().formfield_for_dbfield(db_field, request, **kwargs)  # type: ignore[misc]

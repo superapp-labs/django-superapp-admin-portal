@@ -21,6 +21,7 @@ class MembersInline(SuperAppTabularInline):
 
 
 class ContainerGroupAdmin(SuperAppModelAdmin):
+    search_fields = ("name",)
     fieldsets = (
         ("Group", {"fields": ("name",)}),
         ("Access", {"fields": ("permissions",), "classes": ("collapse",)}),
@@ -53,6 +54,8 @@ class ScriptedWidget(forms.TextInput):
 
 class ScriptedGroupAdmin(SuperAppModelAdmin):
     fields = ("name",)
+    search_fields = ("name",)
+    ui_list = False  # Django's (Unfold's) own list
     formfield_overrides = {}
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
