@@ -211,14 +211,14 @@ export function initTableEdges() {
   const resized = new ResizeObserver((entries) => {
     entries.forEach((entry) => edges(entry.target.closest("[data-dt-scroll]") || entry.target));
   });
+  // A new table is only watched: the observer's first report (after layout, before paint) places its edges, so a
+  // swap never forces a layout of its own (afterSettle reading sizes cost ~28 ms on Customers).
   const scan = () => {
     document.querySelectorAll("[data-dt-scroll]").forEach((scroller) => {
-      if (!watched.has(scroller)) {
-        watched.add(scroller);
-        resized.observe(scroller);
-        if (scroller.firstElementChild) resized.observe(scroller.firstElementChild);
-      }
-      edges(scroller);
+      if (watched.has(scroller)) return;
+      watched.add(scroller);
+      resized.observe(scroller);
+      if (scroller.firstElementChild) resized.observe(scroller.firstElementChild);
     });
   };
   let frame = 0;
