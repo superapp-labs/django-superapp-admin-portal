@@ -12,80 +12,11 @@
   .el-strong { @apply text-text font-semibold; }
   .el-skip { @apply absolute left-3 -top-12 z-90 bg-raised py-2 px-3 rounded-md shadow-pop; }
   .el-skip:focus { @apply top-3; }
-  /* Shell */
-  .el-app { @apply grid grid-cols-[232px_minmax(0,1fr)] min-h-screen; }
-  .el-side { @apply sticky top-0 h-screen overflow-hidden flex flex-col gap-3 py-3 pr-3 pl-[max(12px,env(safe-area-inset-left,0px))] border-r border-r-border bg-bg; }
-  /* Only the links scroll; the deployment switch on top and Settings, Help and the account at the bottom stay put. Thin scrollbar that shows on hover. */
-  .el-side-nav { @apply flex-auto min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-5 my-0 -mx-2 py-1 px-2 transition-[scrollbar-color] duration-200 ease-[ease]; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  .el-side-nav:hover, .el-side-nav:focus-within { scrollbar-color: var(--border-strong) transparent; }
-  .el-side-nav.more-below { -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent); }
-  .el-side-nav.more-above { -webkit-mask-image: linear-gradient(to top, black calc(100% - 32px), transparent); mask-image: linear-gradient(to top, black calc(100% - 32px), transparent); }
-  .el-side-nav.more-above.more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, transparent, black 32px, black calc(100% - 32px), transparent); }
-  .el-side-nav::-webkit-scrollbar { @apply w-1.5; }
-  .el-side-nav::-webkit-scrollbar-thumb { @apply rounded-[3px] bg-transparent; }
-  .el-side-nav:hover::-webkit-scrollbar-thumb { @apply bg-border-strong; }
-  .el-brand { @apply flex items-center gap-2.5 h-10 py-0 px-2 border-0 rounded-md bg-transparent w-full text-left cursor-pointer text-text; }
-  .el-brand:hover { @apply bg-bg-sub; }
-  .el-brand-mark { @apply w-6 h-6 rounded-md bg-primary grid place-items-center flex-none; }
-  .el-brand-name { @apply flex-1 min-w-0 flex flex-col leading-4; }
-  .el-brand-name b { @apply font-semibold text-[14px]; }
-  .el-brand-name span { @apply text-[12px] text-text-3; }
-  .el-nav-group { @apply flex flex-col gap-0.5; }
-  .el-nav-label { @apply px-2 pt-0 pb-1 text-[12px] font-semibold text-text-3; }
-  .el-nav-item { @apply flex items-center gap-2.5 h-8 py-0 px-2 rounded-md text-body font-medium transition-[background-color,color] duration-120 ease-[ease]; }
-  .el-nav-item svg { @apply flex-none text-text-3 transition-[color] duration-120 ease-[ease]; }
-  .el-nav-item:hover { @apply bg-bg-sub text-text; }
-  .el-nav-item[aria-current="page"] { @apply bg-primary-soft text-primary-text; }
-  .el-nav-item[aria-current="page"] svg { @apply text-primary-text; }
-  .el-nav-item .el-grow { @apply flex-1 min-w-0; }
-  /* A link that opens a new tab: the icon right after the title, centred on
-   * its letters, a little smaller than the text. */
-  .el-nav-ext { @apply inline-block ml-1.5 text-text-3; vertical-align: -1px; }
-  .el-nav-ext svg { @apply block; }
-  .el-nav-nums { display: contents; }
-  .el-nav-count { @apply text-[12px] text-text-3 font-medium; }
-  .el-nav-badge { @apply text-[11px] leading-4 font-semibold min-w-4.5 text-center py-0 px-[5px] rounded-[9px] bg-primary text-on-primary; }
-  /* Sub-items: shown while their parent (or one of them) is the current
-   * page; they open with a soft height and fade (140 ms), closed they are
-   * inert (no focus, not read). */
-  .el-nav-sub { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 140ms ease-out, opacity 140ms ease-out, visibility 0s linear 140ms; }
-  .el-nav-tree.open > .el-nav-sub { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 140ms ease-out, opacity 140ms ease-out, visibility 0s; }
-  .el-nav-sub-in { @apply min-h-0 overflow-hidden; }
-  .el-nav-sub-in > :first-child { @apply mt-0.5; }
-  .el-nav-sub-in { display: flex; flex-direction: column; gap: 2px; margin-left: 17px; padding-left: 9px; border-left: 1px solid var(--border); }
-  .el-nav-tree.open > .el-nav-sub .el-nav-sub-in { margin-bottom: 4px; }
-  .el-nav-subitem { @apply h-7 text-[13px] text-text-2; }
-  .el-nav-subitem[aria-current="page"] { @apply text-text bg-bg-sub; }
-  html[data-motion="reduced"] .el-nav-sub { transition: none; }
-  .el-side-foot { @apply flex-none flex flex-col gap-0.5; }
-  .el-top { @apply sticky top-0 z-30 h-14 flex items-center gap-2 py-0 pr-[max(16px,env(safe-area-inset-right,0px))] pl-10 border-b border-b-border; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
-  .el-search-btn { @apply flex-[0_1_440px] flex items-center gap-2 h-8 py-0 pr-2 pl-2.5 rounded-md border-0 bg-bg-sub text-text-3 cursor-pointer text-left transition-[box-shadow] duration-120 ease-[ease]; }
-  .el-search-btn:hover { box-shadow: var(--ring); }
-  .el-search-btn .el-grow { @apply flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis; }
+  /* The shell (sidebar, top bar, page): components/shell.css. */
   .el-grow { @apply flex-1 min-w-0; }
-  .el-icon-btn { @apply relative w-8 h-8 border-0 rounded-md bg-transparent text-text-2 inline-grid place-items-center cursor-pointer transition-[background-color,color] duration-120 ease-[ease] flex-none; }
-  .el-icon-btn:hover { @apply bg-bg-sub text-text; }
-  .el-icon-btn.el-menu-btn { @apply hidden; }
   .el-dot-count { @apply absolute top-[3px] right-0.5 min-w-[15px] h-[15px] py-0 px-1 rounded-lg bg-primary text-on-primary text-[10px] font-bold leading-[15px] text-center shadow-[0_0_0_2px_var(--bg)]; }
   .el-avatar { @apply w-7 h-7 rounded-[14px] border-0 bg-brand-bg text-brand-fg font-semibold text-[12px] cursor-pointer flex-none inline-flex items-center justify-center; }
-  .el-main-col { @apply min-w-0; }
-  .el-main { @apply min-w-0 outline-none; view-transition-name: page; }
-  /* That name makes the content a stacking context of its own, below the
-     sidebar: while a drawer is open (drawer.js) the content has none, so the
-     drawer and its scrim cover the sidebar too. */
-  html.el-overlay .el-main { view-transition-name: none; }
-  .el-main:focus, .el-main:focus-visible { @apply shadow-none outline-none; }
-  .el-page { @apply max-w-[1440px] my-0 mx-auto pt-8 pr-[max(16px,env(safe-area-inset-right,0px))] pb-16 pl-10 flex flex-col gap-6; }
-  .el-page.narrow { @apply max-w-[960px]; }
-  /* Page header */
-  .el-crumbs { @apply flex flex-wrap items-center gap-1 text-[13px] text-text-3 -mb-3; }
-  .el-crumbs a { @apply font-medium; }
-  .el-ph { @apply flex flex-wrap items-center justify-between gap-y-3 gap-x-4 min-h-8; }
-  .el-ph-title { @apply flex flex-wrap items-center gap-y-2 gap-x-3 min-w-0; }
-  .el-ph h1 { @apply text-[28px] leading-9 font-bold tracking-[-0.015em]; }
-  .el-ph .el-ph-count { @apply text-[28px] leading-9 font-normal text-text-3; }
-  .el-ph-desc { @apply -mt-4 text-text-2 max-w-[72ch]; }
-  .el-ph-actions { @apply flex flex-wrap gap-2; }
+  /* The page header: components/page-header.css. */
   .el-sec-title { @apply text-[16px] leading-6 font-semibold text-text; }
   .el-sec-head { @apply flex flex-wrap items-center justify-between gap-2 min-h-7; }
   /* Buttons (DESIGN_SYSTEM.md §9): secondary (raised, the control ring), primary (accent, its ring), destructive (red),
@@ -652,14 +583,6 @@
   .el-ufsearch.busy::after, .el-search-field.busy::after { @apply content-[''] absolute left-[11px] top-2.5 w-3 h-3 rounded-[50%]; border: 2px solid var(--text-3); @apply border-r-transparent animate-[spin_.7s_linear_infinite]; }
   .el-list-in > * { @apply animate-[fade_.14s_ease-out_both]; }
   .el-table.el-rows-in tbody tr { @apply animate-[fade_.16s_ease-out_both]; }
-  .el-acct { @apply flex items-center gap-1 mt-2 pt-2.5 border-t border-t-border; }
-  .el-acct-btn { @apply flex-1 min-w-0 flex items-center gap-2.5 h-12 py-0 px-2 border-0 rounded-lg bg-transparent text-text text-left cursor-pointer transition-[background-color] duration-120 ease-[ease]; }
-  .el-acct-btn:hover, .el-acct-btn[aria-expanded="true"] { @apply bg-bg-sub; }
-  .el-acct-btn > svg { @apply text-text-3 flex-none; }
-  .el-acct-av { @apply w-8 h-8 rounded-lg grid place-items-center bg-brand-bg text-brand-fg font-semibold text-[13px] flex-none; }
-  .el-acct-txt { @apply flex-1 min-w-0 flex flex-col gap-0.5 leading-4; }
-  .el-acct-txt b { @apply font-semibold text-[13px] whitespace-nowrap overflow-hidden text-ellipsis; }
-  .el-acct-txt span { @apply text-[12px] text-text-3 whitespace-nowrap overflow-hidden text-ellipsis; }
   .el-theme-seg { @apply grid grid-cols-[repeat(3,minmax(0,1fr))] gap-0.5 p-1; }
   .el-theme-seg button { @apply inline-flex items-center justify-center gap-1.5 h-8 border-0 rounded-md bg-transparent text-text-2 font-medium cursor-pointer; }
   .el-theme-seg button:hover { @apply text-text; }
@@ -673,13 +596,7 @@
     .el-cols-4 { @apply grid-cols-[repeat(2,minmax(0,1fr))]; }
   }
   @media (max-width: 900px) {
-    .el-app { @apply grid-cols-[minmax(0,1fr)]; }
-    .el-side { @apply fixed z-76 left-0 top-0 bottom-0 w-[min(280px,86vw)] h-auto pt-[calc(12px_+_env(safe-area-inset-top,0px))] transform-[translateX(-102%)] transition-[transform] duration-180 ease-[cubic-bezier(.2,.8,.2,1)] shadow-pop; }
-    .el-side.open { @apply transform-none; }
     .el-bulk { @apply left-[50%] max-w-[calc(100vw_-_24px)] bottom-[calc(12px_+_env(safe-area-inset-bottom,0px))]; }
-    .el-icon-btn.el-menu-btn { @apply inline-grid; }
-    .el-top { @apply pl-[max(12px,env(safe-area-inset-left,0px))] top-[env(safe-area-inset-top,0px)]; }
-    .el-page { @apply pt-5 pr-[max(16px,env(safe-area-inset-right,0px))] pb-16 pl-[max(16px,env(safe-area-inset-left,0px))] gap-5; }
     .el-cols-2, .el-cols-3, .el-cols-4 { @apply grid-cols-[minmax(0,1fr)]; }
     .el-metrics > :where(:nth-child(n+2 of :not(template))) { box-shadow: 0 -1px 0 var(--border); }
     .el-drawer { @apply w-[calc(100vw_-_24px)] max-h-[calc(100vh_-_24px_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))]; }
@@ -687,9 +604,7 @@
     .el-tree { @apply border-r-0 border-b border-b-border max-h-[180px]; }
     .el-ob-body { @apply pl-5; }
     .el-qf { @apply min-w-0 flex-[1_1_140px]; }
-    .el-search-btn .el-label-long { @apply hidden; }
-    .el-btn, .el-nav-item, .el-cl-item, .el-pop-opt { @apply min-h-10; }
-    .el-icon-btn { @apply w-10 h-10; }
+    .el-btn, .el-cl-item, .el-pop-opt { @apply min-h-10; }
     .el-search-field { @apply flex-[1_1_100%]; }
   }
 }

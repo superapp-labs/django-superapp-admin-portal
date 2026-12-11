@@ -1,6 +1,26 @@
-/* Page changes (motion.js, base.css): the person's own "Reduce motion"
- * (Settings, data-motion on <html>) turns the page's view transition off, as
- * the system setting does in base.css. */
+/* Motion (themes/stripe/DESIGN_SYSTEM.md §6): the classes Alpine's x-transition takes for what the shell opens,
+ * the page change, and the person's "Reduce motion" (Settings, data-motion on <html>), which drops every
+ * transition and the page's view transition as the system setting does in base.css.
+ *   popover / menu   x-transition:enter="el-pop-in" enter-start="el-pop-from" leave="el-pop-out" leave-end="el-pop-from"
+ *                    on an .el-pop-motion (.el-pop-up when it opens upwards): fade + 4 px from its anchor + scale .98,
+ *                    160 ms in, 120 ms out
+ *   fade             x-transition:enter="el-fade-in" enter-start="el-fade-from" leave="el-fade-out" leave-end="el-fade-from":
+ *                    a scrim, a dialog's backdrop, a list that unfolds; 240 ms in, 160 ms out */
+@layer components {
+  .el-pop-motion { animation: none; transform-origin: top left; }
+  .el-pop-motion.el-pop-up { transform-origin: bottom left; }
+  .el-pop-in { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+  .el-pop-out { transition: opacity var(--dur-2) ease-in, transform var(--dur-2) ease-in; }
+  .el-pop-from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  .el-pop-up.el-pop-from { transform: translateY(4px) scale(0.98); }
+  .el-fade-in { transition: opacity var(--dur-4) var(--ease-out); }
+  .el-fade-out { transition: opacity var(--dur-3) ease-in; }
+  .el-fade-from { opacity: 0; }
+}
+/* A boosted page change: the content fades out in 80 ms and the new one in within 120 ms (base.css names it). */
+::view-transition-old(page) { animation-duration: var(--dur-1); }
+::view-transition-new(page) { animation-duration: var(--dur-2); }
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; }
 html[data-motion="reduced"]::view-transition-old(*),
 html[data-motion="reduced"]::view-transition-new(*),
 html[data-motion="reduced"]::view-transition-group(*) { animation: none !important; }

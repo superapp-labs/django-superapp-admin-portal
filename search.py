@@ -76,6 +76,40 @@ def _admin_url(site: AdminSite, opts: Any, view: str) -> str:
     return reverse(f"{site.name}:{opts.app_label}_{opts.model_name}_{view}")
 
 
+def _new_entry(site: AdminSite, request: HttpRequest, model_admin: Any) -> SearchResult | None:
+    """"New <model>" linking to the model's add page, when the user may add one."""
+    opts = model_admin.model._meta
+    if not model_admin.has_add_permission(request):
+        return None
+    try:
+        link = _admin_url(site, opts, "add")
+    except NoReverseMatch:
+        return None
+    return SearchResult(
+        title=_("New %(model)s") % {"model": opts.verbose_name},
+        description=str(opts.verbose_name_plural).capitalize(),
+        link=link,
+        icon="add",
+    )
+
+
+def creatable(request: HttpRequest) -> list[tuple[str, SearchResult]]:
+    """Every model the user may add, as (its changelist URL, its "New <model>" entry): the top bar's Create menu."""
+    site = _site()
+    found = []
+    for model, model_admin in site._registry.items():
+        if not model_admin.has_module_permission(request) or not model_admin.has_view_permission(request):
+            continue
+        try:
+            changelist = _admin_url(site, model._meta, "changelist")
+        except NoReverseMatch:
+            continue
+        entry = _new_entry(site, request, model_admin)
+        if entry is not None:
+            found.append((changelist, entry))
+    return found
+
+
 def _models_and_actions(site: AdminSite, request: HttpRequest, term: str) -> list[SearchResult]:
     adds, actions = [], []
     for model, model_admin in site._registry.items():
@@ -88,18 +122,9 @@ def _models_and_actions(site: AdminSite, request: HttpRequest, term: str) -> lis
             changelist = _admin_url(site, opts, "changelist")
         except NoReverseMatch:
             continue
-        if model_hit and model_admin.has_add_permission(request):
-            try:
-                adds.append(
-                    SearchResult(
-                        title=_("New %(model)s") % {"model": name},
-                        description=plural.capitalize(),
-                        link=_admin_url(site, opts, "add"),
-                        icon="add",
-                    )
-                )
-            except NoReverseMatch:
-                pass
+        entry = _new_entry(site, request, model_admin) if model_hit else None
+        if entry is not None:
+            adds.append(entry)
         get_actions = getattr(model_admin, "get_actions_list", None)
         if get_actions is None:
             continue

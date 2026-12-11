@@ -1,0 +1,126 @@
+"""Customers: the list with each one's spend (one query), and a record page laid out like Stripe's: Payments,
+Subscriptions and Invoices in the main column, the details on the right."""
+
+from __future__ import annotations
+
+from typing import Any
+from urllib.parse import urlencode
+
+from django.contrib import admin
+from django.contrib.admin import DateFieldListFilter
+from django.db import models
+from django.db.models import Q
+from django.http import HttpRequest
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from unfold.decorators import display
+
+from superapp.apps.admin_portal.admin import SuperAppModelAdmin
+from superapp.apps.admin_portal.sites import superapp_admin_site
+from superapp.apps.admin_portal.ui.pages import DetailCard, DetailRow, QuickFilter
+from superapp.apps.admin_portal.ui.structured_input import StructuredInput
+
+from .. import inputs
+from ..models import Customer
+from ..resources import CustomerResource
+from ..services.customers import related_activity
+from ..services.dates import short_date
+from ..services.money import format_money
+from .display import id_cell, money_cell
+
+RECENT_DAYS = 30
+
+
+def recent_q() -> Q:
+    return Q(created__gte=timezone.now() - timezone.timedelta(days=RECENT_DAYS))
+
+
+@admin.register(Customer, site=superapp_admin_site)
+class CustomerAdmin(SuperAppModelAdmin):
+    show_full_result_count = False  # lists count once (DESIGN_SYSTEM.md §19)
+    list_display = (
+        "name",
+        "email",
+        "country",
+        "spend_cell",
+        "payment_count_cell",
+        "created",
+        "public_id_cell",
+        "phone",
+    )
+    default_hidden_columns = ("public_id_cell", "phone")
+    list_filter = ("country", ("created", DateFieldListFilter), "currency")
+    search_fields = ("name", "email", "public_id", "phone")
+    resource_classes = [CustomerResource]
+
+    ui_summary = _("The people and businesses that pay you.")
+    ui_add_label = _("Add customer")
+    ui_add_fields = ("name", "email", "phone", "country", "tags")
+    ui_add_summary = _("Add the details you have; you can change them later.")
+    ui_quick_filters = (
+        QuickFilter("recent", _("Recent customers"), q=recent_q),
+        QuickFilter("credit", _("With credit"), q=Q(balance__lt=0)),
+        QuickFilter("owing", _("Owing"), q=Q(balance__gt=0)),
+    )
+    empty_state = _("No customers yet.")
+
+    readonly_fields = ("public_id", "created", "spend_cell")
+    fieldsets = (
+        (_("Account information"), {"fields": ("name", "email", "phone", "country"), "classes": ("ui-aside",)}),
+        (_("Billing"), {"fields": ("balance", "currency", "tags"), "classes": ("ui-aside",)}),
+        (_("Metadata"), {"fields": ("metadata",), "classes": ("ui-aside",)}),
+    )
+
+    def formfield_for_dbfield(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
+        if db_field.name == "metadata":
+            kwargs["widget"] = StructuredInput(kind="map")
+        if db_field.name == "tags":
+            kwargs["widget"] = inputs.widget("TagsInput", lambda: StructuredInput(kind="list"))
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    def get_queryset(self, request: HttpRequest) -> models.QuerySet[Customer]:
+        return super().get_queryset(request).with_spend()
+
+    # ---------------------------------------------------------------- columns
+    @display(description=_("Total spend"), ordering="total_spend")
+    def spend_cell(self, obj: Customer) -> str:
+        return money_cell(getattr(obj, "total_spend", None), obj.currency)
+
+    @display(description=_("Payments"), ordering="payment_count")
+    def payment_count_cell(self, obj: Customer) -> int:
+        return getattr(obj, "payment_count", 0)
+
+    @display(description=_("ID"), ordering="public_id")
+    def public_id_cell(self, obj: Customer) -> str:
+        return id_cell(obj.public_id)
+
+    # ---------------------------------------------------------------- record page
+    def get_ui_detail_summary(self, request: HttpRequest, obj: Customer) -> str:
+        return _("Customer since %(date)s · %(spend)s spent") % {
+            "date": short_date(timezone.localtime(obj.created).date()),
+            "spend": format_money(getattr(obj, "total_spend", 0), obj.currency, code=True),
+        }
+
+    def get_ui_details(self, request: HttpRequest, obj: Customer) -> list[DetailRow]:
+        return [
+            DetailRow(_("ID"), obj.public_id, mono=True, copy=True),
+            DetailRow(_("Customer since"), short_date(timezone.localtime(obj.created).date())),
+            DetailRow(_("Total spend"), format_money(getattr(obj, "total_spend", 0), obj.currency, code=True)),
+        ]
+
+    def get_ui_cards(self, request: HttpRequest, obj: Customer) -> list[DetailCard]:
+        activity = related_activity(obj)
+        search = "?" + urlencode({"q": obj.email})  # the list's search box shows whose records these are
+        links = {
+            "payments": reverse("admin:showcase_payment_changelist") + search,
+            "subscriptions": reverse("admin:showcase_subscription_changelist") + search,
+            "invoices": reverse("admin:showcase_invoice_changelist") + search,
+        }
+        context = {"customer": obj, "activity": activity, "links": links}
+        return [
+            DetailCard(render_to_string("showcase/admin/customer_payments.html", context, request=request)),
+            DetailCard(render_to_string("showcase/admin/customer_subscriptions.html", context, request=request)),
+            DetailCard(render_to_string("showcase/admin/customer_invoices.html", context, request=request)),
+        ]

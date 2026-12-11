@@ -1,0 +1,28 @@
+{% load i18n %}{% comment %}
+Our copy of Unfold's unfold/helpers/shortcuts.html (pinned): the keyboard shortcuts dialog in the theme's look,
+listing the shell's keys (themes/stripe/DESIGN_SYSTEM.md §7; shell.js handles them, never while typing in a field,
+and writes ⌘ for Ctrl on a Mac).
+"?" opens it (Unfold's own key handler and its shortcutsOpen, on <html>), Esc or a click outside closes it.
+{% endcomment %}{% if request.user.is_staff %}
+<div class="el-keys-wrap" x-show="shortcutsOpen" x-transition:enter="el-fade-in" x-transition:enter-start="el-fade-from" x-transition:leave="el-fade-out" x-transition:leave-end="el-fade-from" x-cloak x-trap.noscroll="shortcutsOpen" x-on:keydown.escape.window="shortcutsOpen = false">
+    <div class="el-dialog el-keys" role="dialog" aria-modal="true" aria-labelledby="ui-keys-title" x-on:click.outside="shortcutsOpen = false">
+        <div class="el-keys-head">
+            <h2 id="ui-keys-title">{% trans "Keyboard shortcuts" %}</h2>
+            <button type="button" class="el-icon-btn" x-on:click="shortcutsOpen = false" aria-label="{% trans 'Close' %}">×</button>
+        </div>
+        <dl class="el-keys-list">
+            <div><dt>{% trans "Search" %}</dt><dd><kbd class="js-mod">Ctrl</kbd><kbd>K</kbd> <span class="el-keys-or">{% trans "or" %}</span> <kbd>/</kbd></dd></div>
+            <div><dt>{% trans "Create on this page" %}</dt><dd><kbd>N</kbd></dd></div>
+            <div><dt>{% trans "Collapse or expand the sidebar" %}</dt><dd><kbd>[</kbd></dd></div>
+            <div><dt>{% trans "Show keyboard shortcuts" %}</dt><dd><kbd>?</kbd></dd></div>
+            <div><dt>{% trans "Close the dialog or menu" %}</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+        <h3 class="el-keys-sub">{% trans "In search" %}</h3>
+        <dl class="el-keys-list">
+            <div><dt>{% trans "Move" %}</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
+            <div><dt>{% trans "Open" %}</dt><dd><kbd>↵</kbd></dd></div>
+            <div><dt>{% trans "Open in a new tab" %}</dt><dd><kbd class="js-mod">Ctrl</kbd><kbd>↵</kbd></dd></div>
+        </dl>
+    </div>
+</div>
+{% endif %}

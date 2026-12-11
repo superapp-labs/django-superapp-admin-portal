@@ -61,6 +61,7 @@ SECTIONS = [
     ("g-select", gettext_lazy("Selectors")),
     ("g-edit", gettext_lazy("Edit in place")),
     ("g-structured", gettext_lazy("Structured input")),
+    ("g-notifications", gettext_lazy("Notifications")),
     ("g-charts", gettext_lazy("Charts")),
     ("g-table", gettext_lazy("Table")),
     ("g-columns", gettext_lazy("Columns")),

@@ -33,6 +33,10 @@ class SettingsGroup(models.Model):
     settings_icon: ClassVar[str] = "tune"
     # The fields shown on the page, in this order (default: every value field).
     settings_fields: ClassVar[tuple[str, ...] | None] = None
+    # The group's page in sections, like a ModelAdmin's fieldsets: ((heading, {"fields": (...), "description": ...}),
+    # ...). Each section shows its heading and description on the left, its fields on the right (default: one section,
+    # the group's label and description, with every field).
+    settings_fieldsets: ClassVar[tuple[tuple[Any, dict[str, Any]], ...] | None] = None
     # A ModelForm subclass (or its import path) for the page, e.g. to group or check several fields together.
     # Subclass settings_groups.forms.SettingsGroupForm to keep the secret fields' handling.
     settings_form: ClassVar[Any] = None
@@ -99,6 +103,24 @@ class SettingsGroup(models.Model):
     @classmethod
     def key(cls) -> str:
         return cls.settings_key or cls._meta.model_name
+
+    @classmethod
+    def page_fields(cls) -> list[str]:
+        """The fields the group's page shows, in their order: those of ``settings_fieldsets``, else
+        ``settings_fields``, else every value field."""
+        if cls.settings_fieldsets:
+            return [name for _heading, options in cls.settings_fieldsets for name in options.get("fields", ())]
+        return list(cls.settings_fields or cls.value_fields())
+
+    @classmethod
+    def fieldsets(cls) -> list[tuple[str, str, list[str]]]:
+        """The page's sections: (heading, description, field names); ``settings_fieldsets`` or one for all fields."""
+        if not cls.settings_fieldsets:
+            return [(cls.label(), str(cls.settings_description), cls.page_fields())]
+        return [
+            (str(heading or cls.label()), str(options.get("description", "")), list(options.get("fields", ())))
+            for heading, options in cls.settings_fieldsets
+        ]
 
     @classmethod
     def label(cls) -> str:

@@ -10,7 +10,8 @@
  * then, and kept the focus in it). The page behind doesn't scroll meanwhile.
  * While one is open, <html> has the class el-overlay (components.css): the
  * content then has no view-transition name, so it is no stacking context of
- * its own and the drawer and its scrim cover the sidebar too. */
+ * its own and the drawer and its scrim cover the sidebar too. lockScroll() /
+ * unlockScroll() are shared with the phone's sidebar drawer (shell.js). */
 const FOCUSABLE = [
   "a[href]", "button:not([disabled])", "input:not([disabled]):not([type=hidden])",
   "select:not([disabled])", "textarea:not([disabled])", "summary",
@@ -25,7 +26,7 @@ const SETTLE_FRAMES = 30; // about half a second: longer than its 140 ms fade
 let locked = 0; // open drawers holding the page's scroll
 let before = null;
 
-function lockScroll() {
+export function lockScroll() {
   if (locked++ > 0) return;
   const html = document.documentElement;
   const bar = window.innerWidth - html.clientWidth; // no shift when the scrollbar goes
@@ -35,7 +36,7 @@ function lockScroll() {
   if (bar > 0) html.style.paddingRight = `${bar}px`;
 }
 
-function unlockScroll() {
+export function unlockScroll() {
   if (locked === 0 || --locked > 0) return;
   const html = document.documentElement;
   html.style.overflow = before?.overflow ?? "";

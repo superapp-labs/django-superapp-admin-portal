@@ -1,0 +1,22 @@
+{% load i18n ui showcase unfold %}{% comment %}Payouts (views/modules.py "payouts"): the next one on its way and the last ones paid.{% endcomment %}
+{% capture as all_link silent %}<a class="el-link" href="{% url 'admin:showcase_payout_changelist' %}">{% trans "View all" %}</a>{% endcapture %}
+{% component "unfold/components/card.html" with title=module.title action=all_link %}
+    {% with next=data.next %}
+        {% if next %}
+            <div class="el-stack-xs">
+                <span class="el-muted">{% trans "Next payout" %}</span>
+                <a class="el-mcard-value el-num" href="{% url 'admin:showcase_payout_change' next.pk %}">{{ next.amount|money:next.currency }}</a>
+                <span class="el-hint">{% blocktrans with date=next.arrival_date|short %}Expected {{ date }}{% endblocktrans %} · {{ next.destination }}</span>
+            </div>
+        {% else %}
+            <p class="el-muted">{% trans "No payouts on their way." %}</p>
+        {% endif %}
+    {% endwith %}
+    {% if data.recent %}
+        <ul class="el-stack-sm mt-4">
+            {% for payout in data.recent %}
+                <li class="el-row"><a class="el-num" href="{% url 'admin:showcase_payout_change' payout.pk %}">{{ payout.amount|money:payout.currency }}</a> {% pill payout.status|tone:"payout" payout.get_status_display %}<span class="el-grow"></span><span class="el-muted el-num">{{ payout.arrival_date|short }}</span></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endcomponent %}

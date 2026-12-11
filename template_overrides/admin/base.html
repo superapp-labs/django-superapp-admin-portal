@@ -2,19 +2,24 @@
 {% load admin_list i18n unfold %}
 {% comment %}
 Our copy of Unfold's admin/base.html (pinned, ui/lint/unfold_pins.py): the
-theme's shell. A popup has no top bar (as Unfold 0.111). A skip link; the sidebar (admin/nav_sidebar.html) and the
-column with the top bar (unfold/helpers/header.html) and the page. Same blocks
-as Unfold's. Pages that draw their own header (ui_page) skip the
-title row; every other page gets Unfold's title, crumbs and actions there.
-Phone width: the sidebar is a drawer (sideOpen), opened from the top bar.
-Boosted navigation keeps the sidebar it has: its response leaves it out.
+theme's shell (themes/stripe/DESIGN_SYSTEM.md §7). A popup has no top bar (as Unfold 0.111). A skip link; the
+sidebar (admin/nav_sidebar.html) and the column with the top bar (unfold/helpers/header.html) and the page. Same
+blocks as Unfold's. Pages that draw their own header (ui_page) skip the title row; every other page gets the
+theme's title row there (ui/shell/page_title.html: crumbs, title, actions) and Unfold's tabs under it (a page
+that draws its own header gets them under that: ui/components/page_header.html).
+- The sidebar's width: the rail (64 px of icons) when the person collapsed it, read from their `ui_sidebar`
+  cookie (shell.js writes it), so the first paint already has it; elShell toggles it ("[" or the toggle).
+- Phone width: the sidebar is a drawer (sideOpen), opened from the top bar.
+- Boosted navigation keeps the sidebar and top bar it has: its response leaves them out. While the next page
+  loads (over 120 ms) the content shows that page's skeleton (ui/shell/skeletons.html, motion.js).
+- A page whose context has `setup_guide` shows the floating setup guide (ui/components/setup_guide.html).
 Back fetches only the page's content again (#main-content is htmx's history
 element; skeleton.html: no history cache, so no page is kept in the
 browser's storage, and no full reload).
 {% endcomment %}
 {% block base %}
     <a class="el-skip" href="#main-content">{% trans "Skip to content" %}</a>
-    <div id="page" class="el-app{% if is_popup or not is_nav_sidebar_enabled %} el-app-bare{% endif %} {% element_classes 'page' %}" x-data="{ sideOpen: false }" x-on:keydown.escape.window="sideOpen = false">
+    <div id="page" class="el-app{% if is_popup or not is_nav_sidebar_enabled %} el-app-bare{% elif request.COOKIES.ui_sidebar == "rail" %} el-rail{% endif %} {% element_classes 'page' %}" x-data="elShell" x-on:keydown.escape.window="closeSide()">
         {% if not is_popup and is_nav_sidebar_enabled and not request.htmx.boosted and not request.htmx.main_only %}
             {% block nav-sidebar %}
                 {% include "admin/nav_sidebar.html" %}
@@ -38,7 +43,7 @@ browser's storage, and no full reload).
                         {% endif %}
                     {% endblock messages %}
 
-                    {% if cl %}
+                    {% if ui_page %}{% elif cl %}
                         {% tab_list "changelist" cl.opts %}
                     {% elif opts %}
                         {% tab_list "changeform" opts %}
@@ -52,9 +57,11 @@ browser's storage, and no full reload).
 
                     {% block sidebar %}{% endblock %}
                 </div>
+                {% if setup_guide and not is_popup %}{% include "ui/components/setup_guide.html" with guide=setup_guide %}{% endif %}
             </main>
 
             {% block footer %}{% endblock %}
         </div>
+        {% if not is_popup and not request.htmx.main_only %}{% include "ui/shell/skeletons.html" %}{% endif %}
     </div>
 {% endblock %}
