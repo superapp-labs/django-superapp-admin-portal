@@ -55,9 +55,10 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 :is(.el-add, .el-c-form) .el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
 :is(.el-add, .el-c-form) .el-field .el-cb { max-width: 100%; }
 /* A container's collapsed fieldset (ui/forms/section.html) is the theme's disclosure: none of Unfold's icon (an
- * absolute ::after on every `fieldset details > summary`) and none of its gap under an open one. */
+ * absolute ::after on every `fieldset details > summary`, drawn by unfold-glyphs.css with an !important content)
+ * and none of its gap under an open one. */
 .el-fsec-disc > summary.el-fdisc { display: inline-flex; margin-bottom: 0; }
-.el-fsec-disc > summary.el-fdisc::after { content: none; }
+.el-fsec-disc > summary.el-fdisc::after { display: none; }
 
 /* A fieldset line of several fields (ui/admin/edit_card.html el-erow-parts):
  * small inputs side by side in one row, at most 104 px each (a combo 140),

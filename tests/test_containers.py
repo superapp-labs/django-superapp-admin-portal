@@ -173,7 +173,7 @@ class EditTests(TestCase):
         body = self.client.get(self._edit(), headers=DRAWER).content.decode()
         self.assertIn("data-ui-title>Edit group</h2>", body)
         self.assertIn("<span>Update group</span>", body)
-        self.assertIn('<details class="el-fsec el-fsec-disc" open>', body)  # open on an edit form
+        self.assertIn('<details class="el-fsec el-fsec-disc">', body)  # closed, as in Django's admin
         self.assertIn('data-inline="', body)
         self.assertIn(f">{self.member}</span>", body)  # the member's summary row
         self.assertIn("__prefix__", body)  # the template of a new row

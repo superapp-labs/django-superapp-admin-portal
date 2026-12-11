@@ -232,7 +232,7 @@ def form_sections(adminform: Any, *, add: bool) -> tuple[list[Locked], list[Sect
         collapse = "collapse" in classes.split()
         has_errors = any(form[b.name].errors for line in lines for b in line)
         sections.append(Section(fieldset.name, fieldset.description, lines, collapse,
-                                open=not collapse or not add or has_errors))  # fmt: skip
+                                open=not collapse or has_errors))  # fmt: skip
     return locked, sections, hidden, len(required) > 1
 
 
