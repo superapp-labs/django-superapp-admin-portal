@@ -1,3 +1,4 @@
+from .collection import Collection, CollectionItem
 from .credit_note import CreditNote, CreditNoteLine, CreditReason
 from .customer import Customer, CustomerQuerySet
 from .invoice import Invoice, InvoiceQuerySet, InvoiceStatus, PaymentTerms
@@ -15,6 +16,8 @@ __all__ = [
     "CAPTURED",
     "CURRENCY_SYMBOLS",
     "CardBrand",
+    "Collection",
+    "CollectionItem",
     "CreditNote",
     "CreditNoteLine",
     "CreditReason",

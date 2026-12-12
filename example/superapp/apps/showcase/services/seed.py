@@ -22,6 +22,8 @@ from django.utils.text import slugify
 
 from ..models import (
     CardBrand,
+    Collection,
+    CollectionItem,
     Country,
     CreditNote,
     CreditNoteLine,
@@ -96,6 +98,11 @@ CATALOGUE = (
     ("Support plus", "Answers within 4 hours, every day.", "", "#3DA00B", ((Interval.MONTH, "49.00"),)),
     ("Onboarding package", "Two workshops to set up your account.", "", "#B3063D", ((Interval.ONE_TIME, "500.00"),)),
 )  # fmt: skip
+# Collections (an ordered list on a record page): their products by name, in order.
+COLLECTIONS = (
+    ("Featured on the pricing page", "The plans the pricing page shows, left to right.", ("Starter", "Growth", "Scale")),
+    ("Add-ons", "What a plan can add, most asked for first.", ("Extra seat", "Support plus", "Onboarding package")),
+)  # fmt: skip
 
 
 @dataclass
@@ -119,6 +126,8 @@ def has_data() -> bool:
 @transaction.atomic
 def reset() -> None:
     """Remove every showcase record (payments and invoices first: they protect their customers)."""
+    CollectionItem.objects.all().delete()
+    Collection.objects.all().delete()
     CreditNoteLine.objects.all().delete()
     CreditNote.objects.all().delete()
     InvoiceLine.objects.all().delete()
@@ -156,6 +165,7 @@ class Seeder:
     def run(self) -> SeedResult:
         with transaction.atomic():
             prices = self.catalogue()
+            self.collections()
             customers = self.customers()
             subscriptions = self.subscriptions(customers, prices)
             payments = self.payments(customers, subscriptions, prices)
@@ -193,6 +203,17 @@ class Seeder:
         Product.objects.bulk_create(products)
         Price.objects.bulk_create(prices)  # bulk_create takes each product's new pk from the product itself
         return prices
+
+    def collections(self) -> None:
+        products = {product.name: product for product in Product.objects.all()}
+        created = self.start - timedelta(days=100)
+        for name, description, members in COLLECTIONS:
+            collection = Collection.objects.create(name=name, description=description, created=created)
+            CollectionItem.objects.bulk_create(
+                CollectionItem(collection=collection, product=products[member], position=position)
+                for position, member in enumerate(members, start=1)
+                if member in products
+            )
 
     # ----------------------------------------------------------------------------------------------------- customers
     def _created(self) -> datetime:
