@@ -5,12 +5,13 @@ Reading an import is bounded: the upload is at most `max_bytes()` (the form refu
 stops as soon as the file has more than `max_rows()` rows or a row has more than `max_columns()` cells, while it is
 read. A small file can't grow into a big one: YAML anchors and aliases ("billion laughs") are refused before anything
 is built, YAML's base-60 numbers ("1:30:00") stay text, JSON and YAML nested deeper than a table are refused, and an
-Excel file (a zip) may unpack to at most `max_unpacked_bytes()`, checked before it is opened, with no part that
-declares XML entities (a DOCTYPE, whatever the part's name). The table is bounded too, not only the file: no row is
-padded past `max_columns()` (the CSV reader pads each row to the header's width, openpyxl to the sheet's declared
-width), and the text of all cells together is at most `max_chars()` (one shared string of an Excel file may fill any
-number of cells). A refusal is a `FileRefusedError` with the reason in plain words; a CSV file the csv module can't
-read says why the same way.
+Excel file (a zip) may unpack to at most `max_unpacked_bytes()`, checked before it is opened. Its XML is read once
+with expat before openpyxl reads any (`_XmlScan`): no part may declare XML entities (a DOCTYPE, whatever the part's
+name), and rows, cells and other elements are counted there, as the XML says them, not as the file declares its
+size. The table is bounded too, not only the file: no row is padded past `max_columns()` (the CSV reader pads each
+row to the header's width, openpyxl to the sheet's declared width or a row's last cell), and the text of all cells
+together is at most `max_chars()` (one shared string of an Excel file may fill any number of cells). A refusal is a
+`FileRefusedError` with the reason in plain words; a CSV file the csv module can't read says why the same way.
 
 Exports neutralise text cells a spreadsheet would run as a formula (they start with = + - @, a tab or a carriage
 return and are no plain number) with a leading ' in CSV and Excel.
@@ -59,6 +60,15 @@ DEFAULT_MAX_UNPACKED_BYTES: Final = 50 * 1024 * 1024
 MAX_ZIP_ENTRIES: Final = 1000
 # A table is a list of rows of values: deeper YAML or JSON isn't one.
 MAX_NESTING: Final = 10
+# What an Excel file's XML may hold (_XmlScan): elements per cell or shared string (its value, formula, text runs),
+# and elements in the whole file besides rows, cells and shared strings (styles, columns, merged cells, links).
+MAX_CELL_ELEMENTS: Final = 100
+MAX_OTHER_ELEMENTS: Final = 200_000
+EXCEL_MAX_ROW: Final = 1_048_576
+SPREADSHEET_XML: Final = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+_ROW: Final = f"{SPREADSHEET_XML} row"
+_SHARED_STRING: Final = f"{SPREADSHEET_XML} si"
+_CELL_REFERENCE: Final = re.compile(r"\$?([A-Za-z]{1,3})\$?\d+")
 LIMIT_SETTINGS: Final = {
     "SUPERAPP_IMPORT_MAX_ROWS": DEFAULT_MAX_ROWS,
     "SUPERAPP_IMPORT_MAX_COLUMNS": DEFAULT_MAX_COLUMNS,
@@ -204,7 +214,7 @@ class XlsxFormat(XLSX):  # type: ignore[misc]
         try:
             book = openpyxl.load_workbook(io.BytesIO(in_stream), read_only=True, data_only=True)
         except (KeyError, ValueError, OSError, zipfile.BadZipFile) as exc:
-            raise FileRefusedError(_("This is not an Excel (XLSX) file.")) from exc
+            raise _not_excel() from exc
         try:
             return _sheet_table(book.active)
         finally:
@@ -253,7 +263,7 @@ def _check_zip(data: bytes) -> None:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
-        raise FileRefusedError(_("This is not an Excel (XLSX) file.")) from exc
+        raise _not_excel() from exc
     limit = max_unpacked_bytes()
     with archive:
         parts = archive.infolist()
@@ -262,12 +272,9 @@ def _check_zip(data: bytes) -> None:
                 _("The Excel file unpacks to too much data: at most %(limit)s MB per import.")
                 % {"limit": megabytes(limit)}
             )
+        scan = _XmlScan()
         for part in parts:  # every part: openpyxl finds a sheet by its content type, whatever its name
-            _check_prolog(archive, part)
-
-
-class _PrologRead(Exception):
-    """The part's first element started: no DOCTYPE can follow."""
+            scan.read(archive, part)
 
 
 def _refuse_doctype(*_args: Any) -> None:
@@ -279,24 +286,108 @@ def _refuse_doctype(*_args: Any) -> None:
     )
 
 
-def _prolog_read(*_args: Any) -> None:
-    raise _PrologRead
+def _too_large() -> FileRefusedError:
+    return FileRefusedError(
+        _("The Excel file is too large to import: at most %(rows)d rows of %(columns)d columns.")
+        % {"rows": max_rows(), "columns": max_columns()}
+    )
 
 
-def _check_prolog(archive: zipfile.ZipFile, part: zipfile.ZipInfo) -> None:
-    """Excel never writes a DOCTYPE, and its entities are what make an XML part expand. A part is read up to its first
-    element, after comments of any length and in any encoding expat reads; one expat can't read that far is no XML
-    (an image): openpyxl's parser, expat too, stops at the same place."""
-    parser = xml.parsers.expat.ParserCreate()
-    parser.StartDoctypeDeclHandler = _refuse_doctype
-    parser.StartElementHandler = _prolog_read
+def _not_excel() -> FileRefusedError:
+    return FileRefusedError(_("This is not an Excel (XLSX) file."))
+
+
+class _XmlScan:
+    """Every XML part of an Excel file, read with expat one element at a time (nothing kept) before openpyxl reads
+    any of it. openpyxl builds a whole row before it hands it over, pads it to its last cell's column, and keeps
+    every element it doesn't use, so the file's own word (its declared width) isn't enough:
+
+    - no DOCTYPE: Excel never writes one, and its entities are what make an XML part expand;
+    - a row has at most `max_columns()` cells (openpyxl reads every element of a row as a cell), none of them past
+      that column, and at most MAX_CELL_ELEMENTS elements for each column it may have;
+    - a part has at most Excel's last row of rows, none numbered past it (openpyxl yields each missing row);
+    - shared strings: one for each cell of the largest table at most, MAX_CELL_ELEMENTS elements each;
+    - everything else (styles, columns, merged cells, links): MAX_OTHER_ELEMENTS in the whole file.
+
+    A part expat can't read is no XML (an image), or breaks where openpyxl's parser, expat too, stops as well."""
+
+    def __init__(self) -> None:
+        self.columns = max_columns()
+        self.strings_left = (max_rows() + 1) * self.columns
+        self.others_left = MAX_OTHER_ELEMENTS
+
+    def read(self, archive: zipfile.ZipFile, part: zipfile.ZipInfo) -> None:
+        self.depth = self.group = self.group_left = self.rows = self.cells = self.column = 0
+        self.in_row = False
+        parser = xml.parsers.expat.ParserCreate(namespace_separator=" ")
+        parser.StartDoctypeDeclHandler = _refuse_doctype
+        parser.StartElementHandler = self._start
+        parser.EndElementHandler = self._end
+        try:
+            with archive.open(part) as source:
+                parser.ParseFile(source)
+        except xml.parsers.expat.ExpatError:
+            return
+        except (OSError, EOFError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error) as exc:
+            raise _not_excel() from exc
+
+    def _start(self, name: str, attributes: dict[str, str]) -> None:
+        self.depth += 1
+        if self.group:
+            self._inside(attributes)
+        elif name == _ROW:
+            self.rows += 1
+            if self.rows > EXCEL_MAX_ROW or _row_number(attributes.get("r")) > EXCEL_MAX_ROW:
+                raise _too_large()
+            self._open(self.columns * MAX_CELL_ELEMENTS, row=True)
+        elif name == _SHARED_STRING:
+            self.strings_left -= 1
+            if self.strings_left < 0:
+                raise _too_large()
+            self._open(MAX_CELL_ELEMENTS, row=False)
+        else:
+            self.others_left -= 1
+            if self.others_left < 0:
+                raise _too_large()
+
+    def _end(self, _name: str) -> None:
+        if self.depth == self.group:
+            self.group = 0
+        self.depth -= 1
+
+    def _open(self, elements: int, *, row: bool) -> None:
+        self.group, self.group_left, self.in_row = self.depth, elements, row
+        self.cells = self.column = 0
+
+    def _inside(self, attributes: dict[str, str]) -> None:
+        self.group_left -= 1
+        if self.group_left < 0:
+            raise _too_large()
+        if self.in_row and self.depth == self.group + 1:  # a cell
+            self.cells += 1
+            self.column = _cell_column(attributes.get("r"), self.column)
+            if self.cells > self.columns or self.column > self.columns:
+                raise too_many_columns()
+
+
+def _cell_column(reference: str | None, previous: int) -> int:
+    """A cell's column as openpyxl reads it: its reference's letters, else the one after the previous cell."""
+    if not reference:
+        return previous + 1
+    found = _CELL_REFERENCE.fullmatch(reference)
+    if found is None:
+        raise _not_excel()
+    column = 0
+    for letter in found[1].upper():
+        column = column * 26 + ord(letter) - ord("A") + 1
+    return column
+
+
+def _row_number(value: str | None) -> float:
     try:
-        with archive.open(part) as source:
-            parser.ParseFile(source)
-    except (_PrologRead, xml.parsers.expat.ExpatError):
-        return
-    except (OSError, EOFError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error) as exc:
-        raise FileRefusedError(_("This is not an Excel (XLSX) file.")) from exc
+        return float(value or 0)
+    except ValueError:
+        return 0.0
 
 
 class JsonFormat(JSON):  # type: ignore[misc]

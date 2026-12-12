@@ -3,6 +3,7 @@ all cells together is bounded, and an Excel part that declares XML entities is r
 
 import io
 import zipfile
+from unittest import mock
 
 import tablib
 from django.test import SimpleTestCase, override_settings
@@ -38,19 +39,30 @@ def _with_parts(xlsx: bytes, parts: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def _one_shared_string(text: str, cells: int) -> bytes:
-    """A sheet whose cells, after the header, all show one shared string, stored once."""
+def _one_shared_string(text: str, cells: int, unused: int = 0) -> bytes:
+    """A sheet whose cells, after the header, all show one shared string, stored once (and `unused` more strings)."""
     base = _xlsx([("x",)])
     with zipfile.ZipFile(io.BytesIO(base)) as archive:
         types = archive.read("[Content_Types].xml").decode()
     rows = "".join(f'<row r="{n}"><c r="A{n}" t="s"><v>1</v></c></row>' for n in range(2, cells + 2))
     header = '<row r="1"><c r="A1" t="s"><v>0</v></c></row>'
     sheet = f'<worksheet xmlns="{MAIN}"><sheetData>{header}{rows}</sheetData></worksheet>'
-    strings = f'<sst xmlns="{MAIN}"><si><t>name</t></si><si><t>{text}</t></si></sst>'
+    strings = f'<sst xmlns="{MAIN}"><si><t>name</t></si><si><t>{text}</t></si>' + "<si/>" * unused + "</sst>"
     shared = "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
     types = types.replace("</Types>", f'<Override PartName="/xl/sharedStrings.xml" ContentType="{shared}"/></Types>')
     parts = {SHEET_PATH: sheet, "xl/sharedStrings.xml": strings, "[Content_Types].xml": types}
     return _with_parts(base, {name: text.encode() for name, text in parts.items()})
+
+
+def _sheet(rows: str, dimension: str = "") -> bytes:
+    """A workbook whose sheet holds these rows (XML), with this declared size (none: no <dimension>)."""
+    declared = f'<dimension ref="{dimension}"/>' if dimension else ""
+    sheet = f'<worksheet xmlns="{MAIN}">{declared}<sheetData>{rows}</sheetData></worksheet>'
+    return _with_parts(_xlsx([("x",)]), {SHEET_PATH: sheet.encode()})
+
+
+def _cells(row: int, count: int) -> str:
+    return f'<row r="{row}">' + '<c t="inlineStr"><is><t>x</t></is></c>' * count + "</row>"
 
 
 def _declared_width(xlsx: bytes, ref: str) -> bytes:
@@ -83,6 +95,49 @@ class ColumnLimitTests(SimpleTestCase):
             fmt.JsonFormat().create_dataset('[{"a": 1, "b": 2, "c": 3}]')
         with self.assertRaisesMessage(FileRefusedError, "at most 2"):
             fmt.YamlFormat().create_dataset("- {a: 1, b: 2, c: 3}\n")
+
+
+@override_settings(SUPERAPP_IMPORT_MAX_COLUMNS=3)
+class ExcelXmlTests(SimpleTestCase):
+    """The sheet's XML is counted before openpyxl reads any of it (it builds a whole row before handing it over),
+    whatever size the file declares."""
+
+    def _refused(self, data, words):
+        with mock.patch("openpyxl.load_workbook", side_effect=AssertionError("openpyxl read the file")):
+            with self.assertRaisesMessage(FileRefusedError, words):
+                fmt.XlsxFormat().create_dataset(data)
+
+    def test_a_row_wider_than_its_declared_size(self):
+        self._refused(_sheet(_cells(1, 2) + _cells(2, 4), dimension="A1:B2"), "Too many columns: at most 3 per import.")
+
+    def test_a_row_of_a_sheet_that_declares_no_size(self):
+        self._refused(_sheet(_cells(1, 2) + _cells(2, 4)), "Too many columns")
+        self.assertEqual(fmt.XlsxFormat().create_dataset(_sheet(_cells(1, 3) + _cells(2, 3))).width, 3)
+
+    def test_a_cell_past_the_last_column(self):
+        far = '<row r="2"><c r="ZZ2" t="inlineStr"><is><t>x</t></is></c></row>'  # openpyxl pads the row to column 702
+        self._refused(_sheet(_cells(1, 1) + far), "Too many columns")
+
+    def test_a_row_numbered_past_excels_last(self):
+        far = '<row r="999999999"><c t="inlineStr"><is><t>x</t></is></c></row>'  # openpyxl yields every row before
+        self._refused(_sheet(_cells(1, 1) + far), "too large to import")
+
+    def test_a_cell_with_too_many_elements(self):
+        crowded = '<row r="2"><c><is>' + "<x/>" * 400 + "</is></c></row>"  # 3 columns: at most 300 elements
+        self._refused(_sheet(_cells(1, 1) + crowded), "too large to import")
+
+    def test_elements_besides_the_cells(self):
+        with mock.patch.object(fmt, "MAX_OTHER_ELEMENTS", 1000):
+            self.assertEqual(len(fmt.XlsxFormat().create_dataset(_sheet(_cells(1, 1)))), 0)
+            self._refused(_sheet(_cells(1, 1) + "<x/>" * 1000), "too large to import")
+
+    @override_settings(SUPERAPP_IMPORT_MAX_ROWS=1, SUPERAPP_IMPORT_MAX_COLUMNS=1)
+    def test_shared_strings_past_the_largest_table(self):
+        self.assertEqual(len(fmt.XlsxFormat().create_dataset(_one_shared_string("y", cells=1))), 1)  # two strings
+        self._refused(_one_shared_string("y", cells=1, unused=1), "too large to import")
+
+    def test_a_cell_reference_that_is_none(self):
+        self._refused(_sheet(_cells(1, 1) + '<row r="2"><c r="12"><v>1</v></c></row>'), "not an Excel")
 
 
 class TextLimitTests(SimpleTestCase):
