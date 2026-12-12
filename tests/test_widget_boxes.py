@@ -17,11 +17,12 @@ BOX = ":is(.select2.select2-container,div:has(>label>span>input[type=file]))"
 FOCUSED_BOX = (":is(.select2.select2-container:is(.select2-container--focus,.select2-container--open),"
                "div:has(>label>span>input[type=file]):focus-within)")  # fmt: skip
 INVALID = ":is(.el-add,.el-c-form) .el-field.el-field-bad "
+SELECT2 = f"{FORMS} .select2.select2-container--admin-autocomplete"
 
 
 def bodies(css: str, selector: str) -> list[str]:
-    """The bodies of every rule whose selector list holds `selector`."""
-    return [body for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if selector in selectors]
+    """The bodies of every rule whose selector list holds `selector` (ending with "{": the list ends with it)."""
+    return [body for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if selector in selectors + "{"]
 
 
 class WidgetBoxTests(SimpleTestCase):
@@ -53,6 +54,25 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("box-shadow:var(--ring-danger)", bodies(self.css, ".el-erow-input [aria-invalid=true]+.select2"))
         disabled = bodies(self.css, f"{FORMS} .select2.select2-container--disabled")
         self.assertIn("background-color:var(--bg-sub)", disabled)
+
+    def test_select2_is_as_tall_as_every_input(self):
+        # 32 px, not Unfold's 38: a single's text 10 px in, a multiple's chips the theme's 24 px tags, 4 px apart and in.
+        self.assertIn("min-height:32px!important", bodies(self.css, SELECT2 + "{"))
+        single = "".join(bodies(self.css, f"{SELECT2} .select2-selection--single .select2-selection__rendered"))
+        self.assertIn("height:30px;padding:5px 32px 5px 10px", single)
+        rendered = "".join(bodies(self.css, f"{SELECT2} .select2-selection--multiple .select2-selection__rendered{{"))
+        self.assertIn("gap:4px;padding:3px 4px;display:flex", rendered)
+        chip = "".join(bodies(self.css, f"{SELECT2} .select2-selection--multiple li.select2-selection__choice{{"))
+        self.assertIn("height:24px", chip)
+        self.assertIn("background:var(--bg-sub)", chip)
+        search = f"{SELECT2} .select2-selection--multiple li.select2-search--inline .select2-search__field"
+        self.assertIn("height:24px;margin:0;padding:0 5px", bodies(self.css, search))
+        # Unfold's "⋮" beside it on a form page is as tall, so the row is.
+        menu = bodies(self.css, ":is(.el-add,.el-c-form) .related-widget-wrapper [x-ref^=relatedWidgetWrapper]")
+        self.assertIn("width:32px;height:32px", "".join(menu))
+        # A dropdown that opens above keeps the 4 px gap of one below.
+        above = bodies(self.css, ".select2-container.select2-container--open .select2-dropdown--above")
+        self.assertIn("margin-top:calc(var(--spacing) * -1)", above)
 
     def test_each_panel_of_the_two_box_selector_shows_its_lists_state(self):
         panels = ".selector :is(.selector-available,.selector-chosen)"

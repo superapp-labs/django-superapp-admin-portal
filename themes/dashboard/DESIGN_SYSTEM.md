@@ -661,7 +661,9 @@ Where each one is (the gallery shows them with their arguments):
   `--bg-sub` with `--text-3`. 16 px text and 44 px boxes on touch screens. A widget with a box of its own round an
   input is one field: an autocomplete's (select2) container and Unfold's file box take the ring, the focus and the
   invalid ring, and what is inside (the search box among the chips or atop the dropdown, the file's name) draws
-  nothing; each list of the two-box selector shows them in its panel's border (`unfold-skin.css`).
+  nothing; each list of the two-box selector shows them in its panel's border (`unfold-skin.css`). An autocomplete
+  is 32 px too (Unfold's is 38), and so is the "⋮" beside a related field on a form page; a multiple's chips are the
+  tags' (24 px, `--bg-sub`, 13/500, "×" first), 4 px apart, each row 28 px more.
 - **Inputs in components/inputs/** (one row each with an example: [components/README.md](../../components/README.md)):
   affixed text `AffixInput` (prefix/suffix "€", "%", "https://"), search `SearchInput` (icon, clear, `/`), currency
   `CurrencyInput` and `CurrencyAmountWidget` / `CurrencyAmountField` (amount + currency code, right-aligned

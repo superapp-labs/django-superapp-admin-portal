@@ -71,6 +71,28 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 .el-erow-input [aria-invalid="true"] + .select2.select2-container:is(.select2-container--focus, .select2-container--open) { box-shadow: var(--ring-danger), var(--focus); }
 :is(.el-add, .el-c-form, .el-erow-input) label > input:has(+ span > input[type="file"]) { height: 32px; padding: 0 10px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--disabled { background-color: var(--bg-sub); }
+/* select2 at the field's height: 32 px, as every input (Unfold's is 38), growing by 28 a row of chips. A single's text
+ * 10 px in, its arrow and "×" centred. A multiple's chips are the theme's tags (inputs.css .el-tag: 24 px, --bg-sub,
+ * 13/500, the "×" a 20 px target before the name) 4 px apart and 3 px in, its search box where the next chip goes, its
+ * "×" (an optional field) centred at the right end of the first row. */
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete { min-height: 32px !important; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete :is(.select2-selection--single, .select2-selection--multiple) { min-height: 30px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--single .select2-selection__rendered { height: 30px; padding: 5px 32px 5px 10px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--single :is(.select2-selection__arrow, .select2-selection__clear) { height: 30px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--single .select2-selection__clear { margin-top: -5px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__rendered { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__rendered:has(> .select2-selection__clear) { padding-right: 32px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 24px; margin: 0; padding: 0 8px 0 2px; border-radius: var(--r-badge); background: var(--bg-sub); color: var(--text); font-size: 13px; line-height: 24px; font-weight: 500; box-shadow: none; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; margin: 0; border-radius: 3px; color: var(--text-3); }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:hover { background: var(--border); color: var(--text); }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-search--inline .select2-search__field { height: 24px; margin: 0; padding: 0 5px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__clear { position: absolute; top: 0; right: 0; height: 30px; margin: 0 10px 0 0; }
+/* A dropdown that opens above its field keeps the same 4 px gap as one below (Unfold's margin-bottom moves nothing:
+ * select2 places it by its top), so it never covers the field's focus halo. */
+.select2-container.select2-container--open .select2-dropdown--above { margin-top: calc(var(--spacing) * -1); }
+/* Unfold's "⋮" beside a related field on a form page (add, change, view the related record): a 32 px square drawn as
+ * the field beside it, so the row stays 32 px (a drawer has none). */
+:is(.el-add, .el-c-form) .related-widget-wrapper [x-ref^="relatedWidgetWrapper"] { width: 32px; height: 32px; border-color: transparent; background-color: var(--raised); box-shadow: var(--ring); }
 /* Each panel of the two-box selector shows it in its border: --primary and the --focus halo while its list has focus,
  * --danger when the field is invalid. */
 :is(.el-add, .el-c-form, .el-erow-input) .selector select:focus-visible { box-shadow: none; }
