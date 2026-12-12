@@ -785,17 +785,29 @@ row each with an example: [components/README.md](../../components/README.md)). S
   column, 240 px on a tablet, above the control on a phone) and the control on the right (480 px at most; help or
   the error under it), 1 px hairlines between rows. A group with several independent areas gets tabs that are links
   with their own URLs (none needs them yet).
-- **Personal details** (Stripe's page of that name; `admin:settings_profile`): no cards, 40 px between sections. Each
-  section has its 16/24 700 title and one `--text-3` line on the left, and its actions on the right of that row
-  (small secondary buttons: "Edit" opens the section's form in the dialog, "+ Add passkey", "Sign out all other
-  sessions"; an inline section's "Save" waits disabled until it changes). The body is a list of label / value rows (a
-  180 px 600 label with an optional (i) tooltip, the value with its hint and badge, a text link or a small button at
-  the row's end), the record page's compact table (12/16 600 headers, hairlines between rows, badges after the first
-  cell, the "…" menu at the end; on a phone each row is its first cell over the others, each named), or an inline
-  form; a line with links may end it ("Recovery codes: 8 left. View codes · Generate new codes"). Confirmations open
-  in the small dialog. The portal's sections are User, Sign-in (read only) and Language (when the project has more
-  than one); other apps register theirs (`settings_groups/profile.py`: order, permission, visibility, actions, rows,
-  table, note, a form), and a section under a taken key replaces it (the authentication component's Sign-in).
+- **Personal details** (Stripe's page of that name; `admin:settings_profile`), Stripe's measures: no cards, 32 px
+  between sections (with the list's 8 and a row's 16: 56 px of white from one section's last line to the next
+  title). Each section has its 20/28 700 title, an optional 14/20 `--text-2` line under it, and its actions on the
+  right of that row, centred on the heading: Stripe's small outlined buttons, 28 high, 14/20 600, 8 px a side, a
+  12 px icon before the label ("✎ Edit" opens the section's form in the dialog, "+ Add passkey", "Sign out all other
+  sessions"; a destructive one filled red, "Disconnect Google account"; an inline section's "Save" waits disabled
+  until it changes). 16 px from the title's row to the body. The body is a list 800 px wide (8 px above and under) of
+  label / value rows, each 16 + 28 + 16 (60 px apart): the label in a 200 px column (188 px and 12 of padding), 14/20
+  500, with an optional 12 px (i) tooltip; the value 14/20 with its hint and badge; a row's action at its end, except
+  in a section edited in the dialog, which offers its rows' actions there under its fields (Stripe's User: one
+  "Edit"). Or the record page's compact table (12/16 600 headers, a sortable column's header a link with its arrow,
+  hairlines between rows, badges after the first cell, the "…" menu at the end; on a phone each row is its first
+  cell over the others, each named), or an inline form (the same rows, a 240 px select), or a section's own body (a
+  connected account: a 40 px round picture or initials, the name 600 over the email). A line with links may end it
+  ("Recovery codes: 8 left. View codes · Generate new codes"). Confirmations open in the small dialog. On a phone a
+  row's label goes over its value (12 px above and under) and the title row's buttons are 40 high. The portal's
+  sections are User (Name; the sign-in name when it isn't the email; Password with its (i); Email: read only; no line
+  under the title) and Language (when the project has more than one); other apps register theirs
+  (`settings_groups/profile.py`: order, permission, visibility, actions, rows, table, note, a form, `expand` for one
+  per thing, `image_sources` for its pictures), a section under a taken key replaces it, and an app adds rows and
+  title-row actions to another's section (`extend_profile_section`): a row with the key of one of the section's own
+  takes its place (the authentication component's Password and Email, with "Change password" and "Change email" in
+  User's dialog).
 - **Three ways to save**, never mixed in one section:
   1. **Per section** (a group's page): at the end of each section a right-aligned Cancel and Save (small,
      28 px; 40 px on a phone), both disabled until that section changes; Cancel puts its values back; Save posts only
@@ -831,9 +843,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
   the default; or Full width: every page as wide as a list, `html[data-page-width="full"]`), notification
   preferences; the project's theme is shown, never chosen here. Account-wide settings need the permission and are recorded in the
   audit trail.
-- Personal details never change how a person signs in on their own: the portal's Sign-in rows are read only, with
-  "Change in account settings" to the account pages, and an app's Sign-in links to its own flows, which confirm who is
-  asking, so a stolen session can't take the account over.
+- Personal details never change how a person signs in on their own: the portal's Password and Email rows are read
+  only, with "Change in account settings" (in User's dialog) to the account pages, and an app's rows lead to its own
+  flows, which confirm who is asking, so a stolen session can't take the account over.
 
 ## 16. Copy
 
