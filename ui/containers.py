@@ -64,7 +64,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from django import forms
 from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.widgets import FilteredSelectMultiple
-from django.contrib.admin.utils import NestedObjects, quote, unquote
+from django.contrib.admin.utils import quote, unquote
 from django.contrib.admin.views.main import ChangeList
 from django.core.exceptions import FieldDoesNotExist, FieldError, ImproperlyConfigured, PermissionDenied
 from django.db import router, transaction
@@ -78,7 +78,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from ..widgets.rich_text import RichTextWidget, plain_text
-from . import policy
+from . import deletion, policy
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -645,16 +645,14 @@ def deleted_words(model_count: dict[Any, int], own: Any) -> str:
 
 def delete_blocked(model_admin: Any, request: HttpRequest, obj: Any) -> str:
     """Why the record can't be deleted now ("" when it can): other records protect it, or, for an archivable admin
-    (`ui_archive_field`), other records use it: then it can only be archived."""
+    (`ui_archive_field`), other records use it: then it can only be archived. Asked as Django's collector would
+    answer, one EXISTS per relation that could say so, without reading the related rows (ui/deletion.py)."""
     using = router.db_for_write(obj._meta.model)
-    collector = NestedObjects(using=using, origin=obj)
-    collector.collect([obj])
-    if getattr(model_admin, "ui_archive_field", None):
-        others = sum(len(objs) for model, objs in collector.model_objs.items() if model is not obj._meta.model)
-        if collector.protected or others:
-            plural = capfirst(str(obj._meta.verbose_name_plural))
-            return _("%(names)s that are in use can only be archived.") % {"names": plural}
-    if collector.protected:
+    kept = deletion.kept(obj, using)
+    if getattr(model_admin, "ui_archive_field", None) and (kept or deletion.in_use(obj, using)):
+        plural = capfirst(str(obj._meta.verbose_name_plural))
+        return _("%(names)s that are in use can only be archived.") % {"names": plural}
+    if kept:
         return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     return ""
 
