@@ -24,7 +24,7 @@ from ..package import here
 from ..ui.models import ColumnChoice
 from ..ui.pages import DetailRow
 from ..ui.notes import Note, render_note
-from ..ui.record import BreakdownRow, time_html
+from ..ui.record import EMPTY, BreakdownRow, _blank, _or_empty, time_html
 from ..ui.record_actions import ObjectAction, header_actions, object_actions, row_menu
 from ..ui.timeline import timeline
 from .urls_record import USERNAME, actions_site, related_site, state_site
@@ -45,6 +45,25 @@ def _request(user, path="/"):
     request = RequestFactory().get(path)
     request.user = user
     return request
+
+
+class BlankValueTests(SimpleTestCase):
+    """A read-only value or a related cell shows "—" only when it shows nothing: a picture or a player alone shows."""
+
+    def test_a_preview_alone_is_not_blank(self):
+        previews = ('<img src="/cover.jpg" alt="">', '<video src="/clip.mp4" controls></video>',
+                    '<audio src="/sound.mp3" controls></audio>', '<p><video src="/v.mp4"></video></p>')  # fmt: skip
+        for preview in previews:
+            with self.subTest(preview=preview):
+                self.assertFalse(_blank(preview))
+                self.assertEqual(_or_empty(preview), preview)
+
+    def test_no_text_and_no_preview_is_blank(self):
+        for value in ("", "-", "  ", "<span> </span>", '<a href="/x/"></a>'):
+            with self.subTest(value=value):
+                self.assertTrue(_blank(value))
+                self.assertEqual(_or_empty(value), EMPTY)
+        self.assertFalse(_blank("<b>Monday</b>"))
 
 
 class ObjectActionTests(SimpleTestCase):
