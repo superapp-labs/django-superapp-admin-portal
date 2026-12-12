@@ -41,6 +41,7 @@ from superapp.apps.admin_portal.ui import status
 from superapp.apps.admin_portal.ui.pages import DetailRow
 from superapp.apps.admin_portal.ui.record_actions import edit_url
 from superapp.apps.admin_portal.ui.table import short_date
+from superapp.apps.admin_portal.widgets.rich_text import plain_text, shows_rich_text
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -697,6 +698,8 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
             return money_text(value, currency), True
         if isinstance(found, models.DecimalField | models.IntegerField | models.FloatField):
             numeric = True
+        if shows_rich_text(related_admin, found):
+            return _or_empty(plain_text(str(value), lines=True)), False
         return _or_empty(display_for_field(value, found, EMPTY)), numeric
     boolean = getattr(attr, "boolean", False)
     return _or_empty(display_for_value(value, EMPTY, boolean)), numeric

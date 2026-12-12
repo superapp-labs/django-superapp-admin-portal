@@ -1,7 +1,9 @@
 import re
 from html import unescape
+from typing import Any
 
-from django.utils.html import strip_tags
+from django.utils.html import format_html, strip_tags
+from django.utils.safestring import SafeString
 from unfold.contrib.forms.widgets import WysiwygWidget
 
 BLOCK_END = re.compile(r"<br\s*/?>|</(?:div|p|h[1-6]|li|blockquote|pre|figure)\s*>", re.IGNORECASE)
@@ -35,7 +37,33 @@ class RichTextWidget(WysiwygWidget):
         )
 
 
-def plain_text(html: str) -> str:
-    """The words of the HTML a rich-text field stores, on one line: tags dropped (Django's strip_tags), entities read,
-    one block apart from the next. Text for an escaped place, such as an inline's summary row (ui/containers.py)."""
-    return " ".join(unescape(strip_tags(BLOCK_END.sub(" ", html))).split())
+def plain_text(html: str, *, lines: bool = False) -> str:
+    """The words of the HTML a rich-text field stores: tags dropped (Django's strip_tags), entities read, each block
+    (a paragraph, heading, list item, line break) on a line of its own with ``lines``, else all on one line. Text, for
+    an escaped place: an inline's summary row (ui/containers.py), a read-only value (rich_text_html), a list cell."""
+    text = unescape(strip_tags(BLOCK_END.sub("\n", html)))
+    kept = [" ".join(line.split()) for line in text.splitlines()]
+    return ("\n" if lines else " ").join(line for line in kept if line)
+
+
+def rich_text_html(html: str) -> SafeString:
+    """A rich-text field's value where a record is read: its words, escaped, a block per line; never its markup."""
+    return format_html('<span class="whitespace-pre-line">{}</span>', plain_text(html, lines=True))
+
+
+def shows_rich_text(model_admin: Any, field: Any) -> bool:
+    """Whether ``model_admin`` (an admin or inline) edits the model field ``field`` in the rich-text editor: it names
+    it in ``rich_text_fields`` (admin/rich_text.py), or gives its kind RichTextWidget in ``formfield_overrides`` (the
+    first of the field's classes found there, as Django's formfield_for_dbfield reads them). Read-only displays then
+    show its words: the record page, its related tables, the rail's details, list cells (rich_text_html, plain_text)."""
+    if model_admin is None or field is None:
+        return False
+    if field.name in (getattr(model_admin, "rich_text_fields", None) or ()):
+        return True
+    overrides = getattr(model_admin, "formfield_overrides", None) or {}
+    for kind in type(field).__mro__:
+        if kind in overrides:
+            widget = overrides[kind].get("widget")
+            kind_of_widget = widget if isinstance(widget, type) else type(widget)
+            return issubclass(kind_of_widget, RichTextWidget)
+    return False

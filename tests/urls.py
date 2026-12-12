@@ -235,9 +235,12 @@ class PlainTextLogEntryAdmin(SuperAppModelAdmin):
 
 
 class RichTextLogEntryAdmin(PlainTextLogEntryAdmin):
-    """The same TextField, opted in to the rich-text editor."""
+    """The same TextField, opted in to the rich-text editor, and read on the record page, in its rail's details and in
+    the list."""
 
     rich_text_fields = ("change_message",)
+    list_display = ("object_repr", "change_message")
+    ui_details = ("change_message",)
 
 
 plain_text_site = UnfoldAdminSite(name="plain_text_test")
@@ -259,6 +262,7 @@ class RichTextEntriesInline(SuperAppStackedInline):
 class UserWithRichTextEntriesAdmin(SuperAppModelAdmin):
     fields = ("first_name",)
     inlines = (RichTextEntriesInline,)
+    ui_related = (("logentry_set", {"columns": ["change_message"]}),)  # a table of them, as LogEntry's admin shows them
 
 
 rich_text_site.register(get_user_model(), UserWithRichTextEntriesAdmin)

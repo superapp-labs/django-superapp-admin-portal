@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
 from django.db import models
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
@@ -21,6 +22,7 @@ from unfold.widgets import UnfoldAdminTextareaWidget
 from .. import settings as admin_portal_settings
 from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularInline
 from ..widgets import RichTextWidget
+from ..widgets.rich_text import plain_text, shows_rich_text
 
 URLS = "superapp.apps.admin_portal.tests.urls"
 OUR_TRIX = "admin_portal/vendor/trix/trix.umd.min.js"
@@ -34,6 +36,10 @@ SITE = UnfoldAdminSite(name="rich_text_unit_test")
 class EveryTextFieldRichAdmin(SuperAppModelAdmin):
     fields = ("change_message",)
     formfield_overrides = {**SuperAppModelAdmin.formfield_overrides, models.TextField: {"widget": RichTextWidget}}
+
+
+class RichTextReadAdmin(SuperAppModelAdmin):
+    rich_text_fields = ("change_message",)
 
 
 class EntriesStackedInline(SuperAppStackedInline):
@@ -197,3 +203,76 @@ class RichTextFieldsCheckTests(SimpleTestCase):
         named = type("NamedAdmin", (SuperAppModelAdmin,), {"rich_text_fields": ["change_message"]})
         for admin in (named, EveryTextFieldRichAdmin):
             self.assertEqual(self.errors(admin, LogEntry), [])
+
+
+STORED = '<div>Hi <strong>there</strong></div><div>&lt;b&gt; second<img src="x" onerror="alert(1)"></div>'
+READ = '<span class="whitespace-pre-line">Hi there\n&lt;b&gt; second</span>'  # its words, a block per line, escaped
+
+
+@override_settings(ROOT_URLCONF=URLS, SECURE_CSP=admin_portal_settings.strict_csp(), SECURE_CSP_REPORT_ONLY={})
+class RichTextReadTests(TestCase):
+    """Where a record is read, a rich-text field shows its words (widgets/rich_text.py rich_text_html, plain_text):
+    never its markup, escaped or not."""
+
+    def setUp(self):
+        self.user = _superuser()
+        self.entry = LogEntry.objects.create(user=self.user, action_flag=1, object_repr="x", change_message=STORED)
+
+    def read(self, site, user, name="change"):
+        self.client.force_login(user)
+        args = [self.entry.pk] if name == "change" else []
+        return self.client.get(reverse(f"{site}:admin_logentry_{name}", args=args)).content.decode()
+
+    def assertWords(self, body, count):
+        self.assertEqual(body.count(READ), count)
+        for markup in ("&lt;div", "&lt;strong", "<img", "onerror"):
+            self.assertNotIn(markup, body)
+
+    def test_the_record_page_and_its_rail_show_the_words(self):
+        self.assertWords(self.read("rich_text_test", self.user), count=2)  # the field and the rail's details
+
+    def test_a_view_only_person_reads_the_words_too(self):
+        user_model = get_user_model()
+        name = "reader@example.com" if "email" in user_model.USERNAME_FIELD else "reader"
+        reader = user_model.objects.create(**{user_model.USERNAME_FIELD: name, "is_staff": True})
+        reader.user_permissions.add(Permission.objects.get(content_type__app_label="admin", codename="view_logentry"))
+        self.assertWords(self.read("rich_text_test", reader), count=2)  # read-only fields (admin/safe_url_readonly.py)
+
+    def test_a_record_pages_inline_rows_and_related_table_show_the_words(self):
+        self.client.force_login(self.user)
+        body = self.client.get(reverse("rich_text_test:auth_user_change", args=[self.user.pk])).content.decode()
+        self.assertEqual(body.count(READ), 1)  # the inline's row, read
+        self.assertIn(">Hi there\n&lt;b&gt; second<", body)  # the related table's cell
+        for markup in ("&lt;div", "<img", "onerror"):
+            self.assertNotIn(markup, body)
+
+    def test_a_list_cell_shows_the_words(self):
+        body = self.read("rich_text_test", self.user, name="changelist")
+        self.assertIn("Hi there\n&lt;b&gt; second", body)
+        for markup in ("&lt;div", "<img", "onerror"):
+            self.assertNotIn(markup, body)
+
+    def test_a_field_without_the_editor_shows_what_it_stores(self):
+        self.assertIn("&lt;div&gt;Hi &lt;strong&gt;there", self.read("plain_text_test", self.user))
+
+
+class PlainTextTests(SimpleTestCase):
+    def test_a_block_per_line_or_all_on_one(self):
+        stored = "<h1>Title</h1><div>One&nbsp;<em>two</em><br>three</div><ul><li>a &amp; b</li><li>c</li></ul>"
+        self.assertEqual(plain_text(stored, lines=True), "Title\nOne two\nthree\na & b\nc")
+        self.assertEqual(plain_text(stored), "Title One two three a & b c")
+
+    def test_text_stored_before_the_editor_keeps_its_lines(self):
+        self.assertEqual(plain_text("first line\n\nsecond <line>", lines=True), "first line\nsecond")
+
+    def test_which_fields_an_admin_shows_as_rich_text(self):
+        field, other = LogEntry._meta.get_field("change_message"), LogEntry._meta.get_field("object_repr")
+        instance_override = type("Overridden", (SuperAppModelAdmin,), {
+            "formfield_overrides": {models.TextField: {"widget": RichTextWidget()}},
+        })  # fmt: skip
+        for admin, shown in ((RichTextReadAdmin, True), (EveryTextFieldRichAdmin, True), (instance_override, True),
+                             (SuperAppModelAdmin, False)):  # fmt: skip
+            with self.subTest(admin.__name__):
+                self.assertIs(shows_rich_text(admin(LogEntry, SITE), field), shown)
+                self.assertFalse(shows_rich_text(admin(LogEntry, SITE), other))
+

@@ -6,6 +6,9 @@ Django's own read-only display (admin.utils.display_for_field) links a value onl
 shows any other value as text. install(), run from the app's ready(), makes every read-only field Unfold's Fieldline
 builds this class: the record page and its inline rows, a container's locked strip, the summary rail and the editor.
 Drop it once Unfold applies Django's check.
+
+It also shows a field its admin edits in the rich-text editor (admin/rich_text.py) as its words, a block per line,
+never as markup.
 """
 
 from django.core.exceptions import ValidationError
@@ -14,6 +17,8 @@ from django.db import models
 from django.utils.html import conditional_escape
 from unfold import forms as unfold_forms
 from unfold.fields import UnfoldAdminReadonlyField
+
+from ..widgets.rich_text import rich_text_html, shows_rich_text
 
 
 def is_linkable_url(value: str) -> bool:
@@ -30,6 +35,8 @@ class SafeUrlReadonlyField(UnfoldAdminReadonlyField):
             field, _attr, value = self.resolved_field
             if isinstance(field, models.URLField) and value and not is_linkable_url(value):
                 return conditional_escape(value)
+            if value and shows_rich_text(self.model_admin, field):
+                return rich_text_html(str(value))
         return super()._get_contents()
 
 

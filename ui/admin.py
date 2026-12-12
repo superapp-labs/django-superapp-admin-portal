@@ -899,6 +899,7 @@ class UIDetailMixin:
         from django.contrib.admin.utils import display_for_field, label_for_field, lookup_field  # noqa: PLC0415
 
         from superapp.apps.admin_portal.ui.pages import DetailRow  # noqa: PLC0415
+        from superapp.apps.admin_portal.widgets.rich_text import rich_text_html, shows_rich_text  # noqa: PLC0415
 
         rows = []
         for name in self.ui_details:
@@ -907,6 +908,8 @@ class UIDetailMixin:
             label = label_for_field(name, self.model, admin)
             if isinstance(value, bool):
                 shown: Any = _("Yes") if value else _("No")
+            elif value and shows_rich_text(self, field):
+                shown = rich_text_html(str(value))
             else:
                 shown = display_for_field(value, field, "") if field is not None else value
             rows.append(DetailRow(capfirst(str(label)), shown if shown not in ("", None) else None))
