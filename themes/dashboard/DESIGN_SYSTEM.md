@@ -392,8 +392,11 @@ activity" (a timeline: notes, events, the creation; its "+" opens an inline comp
 there). A payment (Stripe's "Payment detail"): "Timeline" first
 (notes and every edit), then "Payment breakdown" (amount, processing fees with an info tooltip, the refunded
 amount opening to its refunds, the net amount bold under a rule); only "Refund" and "…" in the header.
-On a phone: the rail first, the activity last, the key facts as a grey `--bg-sub` band of rows (label left, value right, 600), and
-the actions in a bar stuck to the bottom above the safe area (the first action wide and filled, then "…").
+On a phone: the rail first (as below 1200 px), the activity last, the key facts as a grey `--bg-sub` band of rows
+(label left, value right, 600), and the actions in a bar stuck to the bottom above the safe area (the first action
+wide and filled, then "…"). So a record's own numbers (a station's listeners, an account's usage) go in the rail, a
+`ui-aside` fieldset or an `aside` card (`get_ui_cards`): on a phone they then sit right under the header, with no
+class to add.
 Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:saved`; `.el-record-cols` >
 `.el-record-main` + `.el-record-side` > `aside.el-record-rail` + `.el-record-activity`) with `_detail_head.html` (`.el-record-head`, `.el-facts`),
 `ui/record/` (`module.html` `.el-module`, `table_module.html` `.el-dt-related`, `key_facts.html` `.el-keyfacts`,
