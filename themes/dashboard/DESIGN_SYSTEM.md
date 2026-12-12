@@ -781,8 +781,19 @@ row each with an example: [components/README.md](../../components/README.md)). S
   column, 240 px on a tablet, above the control on a phone) and the control on the right (480 px at most; help or
   the error under it), 1 px hairlines between rows. A group with several independent areas gets tabs that are links
   with their own URLs (none needs them yet).
+- **Personal details** (Stripe's page of that name; `admin:settings_profile`): no cards, 40 px between sections. Each
+  section has its 16/24 700 title and one `--text-3` line on the left, and its actions on the right of that row
+  (small secondary buttons: "Edit" opens the section's form in the dialog, "+ Add passkey", "Sign out all other
+  sessions"; an inline section's "Save" waits disabled until it changes). The body is a list of label / value rows (a
+  180 px 600 label with an optional (i) tooltip, the value with its hint and badge, a text link or a small button at
+  the row's end), the record page's compact table (12/16 600 headers, hairlines between rows, badges after the first
+  cell, the "…" menu at the end; on a phone each row is its first cell over the others, each named), or an inline
+  form; a line with links may end it ("Recovery codes: 8 left. View codes · Generate new codes"). Confirmations open
+  in the small dialog. The portal's sections are User, Sign-in (read only) and Language (when the project has more
+  than one); other apps register theirs (`settings_groups/profile.py`: order, permission, visibility, actions, rows,
+  table, note, a form), and a section under a taken key replaces it (the authentication component's Sign-in).
 - **Three ways to save**, never mixed in one section:
-  1. **Per section** (a group's page, Profile): at the end of each section a right-aligned Cancel and Save (small,
+  1. **Per section** (a group's page): at the end of each section a right-aligned Cancel and Save (small,
      28 px; 40 px on a phone), both disabled until that section changes; Cancel puts its values back; Save posts only
      that section and a toast says so ("General saved."). Errors show under their fields in that section, with
      "Couldn't save" beside its buttons. No sticky bar, no "Unsaved changes" text. Leaving with a changed section
@@ -796,24 +807,29 @@ row each with an example: [components/README.md](../../components/README.md)). S
   Ask an administrator to change them." No buttons. (A value set by the server's configuration would say "Set by the
   server configuration"; settings groups have no such fields yet.)
 - **Ours**: a group's page `admin:settings_group` (`SettingsGroupPage`, `group.html`, a form per fieldset
-  `_group_section.html`: `_section=<n>`, htmx swaps only it, target `section-<n>`), Profile `admin:settings_profile`,
-  Appearance `admin:settings_appearance`, Notifications `admin:settings_notifications` (`personal_pages.py`;
-  `admin:settings_personal` goes to Profile); rows `_row.html` (label, control, hint or errors, `locked`) and
+  `_group_section.html`: `_section=<n>`, htmx swaps only it, target `section-<n>`), Personal details
+  `admin:settings_profile` (`profile.html`, a section each `_profile_section.html`, target `section-<key>`; a
+  section's form at `admin:settings_profile_edit`), Appearance `admin:settings_appearance`, Notifications
+  `admin:settings_notifications` (`personal_pages.py`; `admin:settings_personal` goes to Personal details); rows `_row.html` (label, control, hint or errors, `locked`) and
   `_field.html` (a bound field as a row; a checkbox with its help beside it), the buttons `_section_actions.html`
   (`data-dirty-cancel`, `data-dirty-save`). Styles in `themes/base/css/components/settings.css`: `.el-set-page`,
   `.el-set-section`, `.el-set-head`, `.el-set-rows`, `.el-set-row` (`-label`, `-control`), `.el-set-actions`, the
   tiles `.el-set-tiles` / `.el-set-tile` with their pictures `.el-set-art-<value>` (Light, Dark, System half and
-  half; Comfortable and Compact lines), the notification matrix `.el-set-table`. Yes/no fields of a group are
+  half; Comfortable and Compact lines), the notification matrix `.el-set-table`, Personal details' `.el-pro-sec`,
+  `.el-pro-head` (`-heading`, `-title`, `-desc`, `-actions`), `.el-pro-list` / `.el-pro-row` (`-label`, `-value`,
+  `-act`, `.el-pro-info`), `.el-pro-table`, `.el-pro-empty`, `.el-pro-note`, `.el-pro-fields` and a dialog's choices
+  `.el-pro-choices` (choice cards that are links). Yes/no fields of a group are
   checkboxes: they apply with their section's Save. At once: `elInstantForm` (`js/components/settings.js`), each row
   `hx-post` to its apply URL with `hx-params` naming its one field; mode, density, motion and page width go on
   `<html>` at once.
-- Personal: profile, mode (light / dark / system), density, motion, page width (Centred, Stripe's, the default; or
-  Full width: every page as wide as a list, `html[data-page-width="full"]`), language, notification preferences; the
-  project's theme is shown, never chosen here. Account-wide settings need the permission and are recorded in the
+- Personal: personal details (the name, how you sign in, the language, and the sections of other apps: passkeys,
+  two-step authentication, sessions), mode (light / dark / system), density, motion, page width (Centred, Stripe's,
+  the default; or Full width: every page as wide as a list, `html[data-page-width="full"]`), notification
+  preferences; the project's theme is shown, never chosen here. Account-wide settings need the permission and are recorded in the
   audit trail.
-- Profile never changes how a person signs in: the sign-in name and the email are read-only rows, with "Change in
-  account settings" to the account pages (which confirm who is asking), so a stolen session can't take the account
-  over.
+- Personal details never change how a person signs in on their own: the portal's Sign-in rows are read only, with
+  "Change in account settings" to the account pages, and an app's Sign-in links to its own flows, which confirm who is
+  asking, so a stolen session can't take the account over.
 
 ## 16. Copy
 

@@ -99,7 +99,7 @@ Each feature's docstring explains how to use it.
 | Pages of your own in the admin | [ui/views.py](ui/views.py) (`UIPage`, `ui_page`), [sites.py](sites.py) |
 | Sidebar, search palette (Cmd/Ctrl+K), keyboard shortcuts | [sidebar.py](sidebar.py), [ui/search.py](ui/search.py), [ui/shortcuts.py](ui/shortcuts.py) |
 | Notifications: `notify()`, the bell and its page | [notifications/](notifications/) |
-| Settings pages: per app, personal, audited | [settings_groups/](settings_groups/) |
+| Settings pages: per app, personal, audited; sections of other apps on Personal details | [settings_groups/](settings_groups/), [settings_groups/profile.py](settings_groups/profile.py) |
 | Inputs, widgets, structured input, diffs | [components/inputs/](components/inputs/), [widgets/](widgets/), [ui/structured_input.py](ui/structured_input.py), [ui/diffs.py](ui/diffs.py) |
 | Audit trail | [audit/](audit/) |
 | Admin actions only on POST | [utils/post_actions.py](utils/post_actions.py) |

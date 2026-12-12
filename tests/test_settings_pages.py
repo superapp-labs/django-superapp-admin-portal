@@ -46,7 +46,7 @@ class PersonalPageTests(TestCase):
         self.client.force_login(_user("ada"))
 
     def test_each_personal_page_has_the_crumb_settings_and_no_crumb_of_its_own(self):
-        for name, title in (("admin:settings_profile", "Profile"), ("admin:settings_appearance", "Appearance"),
+        for name, title in (("admin:settings_profile", "Personal details"), ("admin:settings_appearance", "Appearance"),
                             ("admin:settings_notifications", "Notifications")):  # fmt: skip
             with self.subTest(name):
                 page = self.client.get(reverse(name))
@@ -78,13 +78,18 @@ class PersonalPageTests(TestCase):
         self.assertContains(page, "Leave settings")
         self.assertContains(page, "Leave without saving changes?")
 
-    def test_a_profile_save_by_htmx_gets_its_section_back(self):
+    def test_a_name_saved_in_the_dialog_re_renders_its_section(self):
         profile = reverse("admin:settings_profile")
-        saved = self.client.post(profile, {"first_name": "Ada", "last_name": ""}, **htmx_to("section-name", profile))
-        location = json.loads(saved["HX-Location"])
-        self.assertEqual((location["path"], location["target"]), (profile, "#section-name"))
-        again = self.client.get(profile, **htmx_to("section-name", profile))
-        self.assertContains(again, 'id="section-name"')
+        edit = reverse("admin:settings_profile_edit", args=["user"])
+        dialog = self.client.get(edit, HTTP_X_UI_CONTAINER="dialog")
+        self.assertContains(dialog, "data-ui-frame")
+        self.assertContains(dialog, "Edit name")
+        saved = self.client.post(edit, {"first_name": "Ada", "last_name": ""}, HTTP_X_UI_CONTAINER="dialog", **HTMX)
+        self.assertEqual(saved.status_code, 204)
+        self.assertEqual(json.loads(saved["HX-Trigger"]), {"ui:saved": {"refresh": ["section-user"]}})
+        again = self.client.get(profile, **htmx_to("section-user", profile))
+        self.assertContains(again, 'id="section-user"')
+        self.assertContains(again, "Ada")
         self.assertNotContains(again, "el-page-header")  # only the section
         self.assertContains(again, 'hx-swap-oob="beforeend"')  # and its toast, out of band
         self.assertContains(again, "Profile saved")
@@ -150,7 +155,7 @@ class InstantApplyTests(TestCase):
     def test_the_pages_post_each_choice_alone(self):
         appearance = self.client.get(reverse("admin:settings_appearance"))
         apply = reverse("admin:settings_appearance_apply")
-        for name in ("theme", "density", "motion", "page_width", "language"):
+        for name in ("theme", "density", "motion", "page_width"):
             self.assertContains(appearance, f'hx-post="{apply}" hx-trigger="change" hx-params="{name}"')
         notifications = self.client.get(reverse("admin:settings_notifications"))
         self.assertContains(notifications, 'hx-params="update_email"')
@@ -294,7 +299,7 @@ class SearchPaletteTests(TestCase):
         reader = _user("reader", "view_generalsettings")
         found = self.results(reader, "settings")
         self.assertIn("Settings › General", found)
-        self.assertIn("Settings › Profile", found)
+        self.assertIn("Settings › Personal details", found)
         self.assertNotIn("Settings › Mail", found)
         nobody = _user("staff")
         found = self.results(nobody, "settings")
