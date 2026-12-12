@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from ..models import (
     CardBrand,
@@ -208,7 +209,7 @@ class Seeder:
             first, last = self.rng.choice(FIRST_NAMES), self.rng.choice(LAST_NAMES)
             business = self.rng.random() < 0.35
             name = self.rng.choice(COMPANIES) if business else f"{first} {last}"
-            local = f"{first}.{last}".lower().replace("'", "").replace(" ", "")
+            local = ".".join(slugify(part).replace("-", "") for part in (first, last))  # ASCII: "chloe.jansen"
             domain = f"{name.split()[0].lower().replace('&', '')}.com" if business else self.rng.choice(DOMAINS)
             balance = ZERO if self.rng.random() < 0.85 else _money(self.rng.choice((-1, 1)) * self.rng.uniform(5, 300))
             made.append(
