@@ -14,20 +14,23 @@ removed from it. Both are options of the same entry (themes/dashboard/DESIGN_SYS
 `order_field` makes it an ordered list:
 - every row shows, in that field's order (rows without a number last, then by key): no "N results";
 - whoever may change the related records drags a row by its handle (mouse, touch or pen) or moves it with the arrow
-  keys on the handle (Home and End: to the top or the bottom); "Save order" sends the whole order in one POST
-  (`<record>/related/<accessor>/order/`, `reorder`): in one transaction this record's rows are locked and the ones the
-  related admin's `get_queryset` shows are numbered 1, 2, 3 … again (float, decimal or integer alike); a row whose
-  number changes is saved alone (`save(update_fields=[order_field])`: its signals run), only if its admin lets this
-  person change it. The record's history and audit trail name the rows that moved (not those that only made room:
-  `moved_rows`), through the record admin's `log_change`, as an inline's edit is written;
+  keys on the handle (Home and End: to the top or the bottom); while the new order isn't saved, leaving the page asks
+  first. "Save order" sends the whole order in one POST (`<record>/related/<accessor>/order/`, `reorder`): in one
+  transaction this record's rows are locked and the ones the related admin's `get_queryset` shows are numbered 1, 2,
+  3 … again (float, decimal or integer alike); a row whose number changes is saved alone
+  (`save(update_fields=[order_field])`: its signals run), only if its admin lets this person change it, so the order
+  field may not be unique per record (two rows swapping places hold one number for a moment). The record's history
+  and audit trail name the rows that moved, not those that only made room (`moved_rows`), through the record admin's
+  `log_change`, as an inline's edit is written;
 - its first column opens the row's page, or for a link row the record it links (the station), when this person may
   view it; the row's "…" has the row's own actions;
-- "Add <thing>" under the list opens the related admin's add form in a dialog with this record filled in and locked;
-  the order field isn't asked there: the new row goes last (`place_last`, from the related admin's `save_form`, so a
-  `save_model` of the admin's own still gets it). A link row (one with a second foreign key, to a station) is named
-  after that record: "Add station", "Remove 2 stations?"; its picker is the theme's searchable one (type to find a
-  station), and when the pair is unique (a UniqueConstraint or unique_together of the two keys) it leaves out the
-  stations the group has already (`linked_already`, any add form with a locked record).
+- "Add <thing>" under the list opens the related admin's add form in a dialog with this record filled in and locked
+  (a form whose widgets bring scripts opens as a page and comes back here); the order field isn't asked there: the
+  new row goes last (`place_last`, from the related admin's `save_form`, so a `save_model` of the admin's own still
+  gets it). A link row (one with a second foreign key, to a station) is named after that record: "Add station",
+  "Remove 2 stations?"; its picker is the theme's searchable one (type to find a station), and when the pair is
+  unique (a UniqueConstraint or unique_together of the two keys) it leaves out the stations the group has already
+  (`linked_already`, any add form with a locked record).
 
 `remove: True` gives whoever may delete the related records a box per row (and one for all); "Remove" asks in a small
 dialog that names how many and which (Cancel focused; the boxes stay ticked when it is cancelled), then deletes those
