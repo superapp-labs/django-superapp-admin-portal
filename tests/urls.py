@@ -21,6 +21,7 @@ from superapp.urls import urlpatterns as project_urlpatterns
 from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularInline
 from ..utils.post_actions import shows_own_page
 from .file_models import (
+    ApprovalLockedExpenseAdmin,
     ConfirmedExpenseAdmin,
     DeletingExpenseAdmin,
     DuplicatedExpenseAdmin,
@@ -309,6 +310,8 @@ auth_user_site = UnfoldAdminSite(name="auth_user_test")
 auth_user_site.register(get_user_model(), AuthUserAdmin)
 locked_expense_site = UnfoldAdminSite(name="locked_expense_test")
 locked_expense_site.register(Expense, LockedSubjectExpenseAdmin)
+approval_locked_site = UnfoldAdminSite(name="approval_locked_test")
+approval_locked_site.register(Expense, ApprovalLockedExpenseAdmin)
 expense_exchange_site = UnfoldAdminSite(name="expense_exchange_test")
 expense_exchange_site.register(Expense, ExpenseAdmin)
 deleting_expense_site = UnfoldAdminSite(name="deleting_expense_test")
@@ -339,6 +342,7 @@ urlpatterns = [
     path("secret-test/", secret_site.urls),
     path("auth-user-test/", auth_user_site.urls),
     path("locked-expense-test/", locked_expense_site.urls),
+    path("approval-locked-test/", approval_locked_site.urls),
     path("expense-exchange-test/", expense_exchange_site.urls),
     path("deleting-expense-test/", deleting_expense_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),

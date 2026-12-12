@@ -12,10 +12,10 @@ model field. Either way `held_to_access` holds the resource to this person's acc
   - an existing row is one of `get_queryset(request)` and needs `has_change_permission(request, obj)`; a new row needs
     `has_add_permission`; a row the resource deletes needs `has_delete_permission(request, obj)`. A key the person may
     not change finds no row, and a new row can't set its key, so another person's row is never reached;
-  - a row sets only the fields of the person's form for it that the form lets them set (not read-only, not disabled):
-    the add form for a new row, the change form for that record (so its own read-only fields hold, e.g. a paid
-    invoice's). Each value is cleaned by that form's field and the form, then the model validates the row
-    (`validating`, data_exchange.py);
+  - a row sets only the fields the person's form lets them set for it: the add form for a new row, the change form
+    for that record, made for that record (so its read-only fields, and the fields its `__init__` disables or
+    removes for that record, hold, e.g. a paid invoice's). Each value is cleaned by that form's field and the form,
+    then the model validates the row (`validating`, data_exchange.py);
   - a column the person sees but may not set on that row (a read-only field, the key of a new row) is refused when its
     value differs from the row's. The same value passes, so an export imports back;
   - a column the import doesn't take (a field the person doesn't see, a hidden one, a read-only column of the
@@ -79,13 +79,18 @@ def hidden_fields(model_admin: Any, request: HttpRequest) -> set[str]:
 
 def _secret_form_fields(model_admin: Any, request: HttpRequest) -> set[str]:
     """The fields the admin's forms show as a password or a secret: each model field's form field (what
-    `formfield_for_dbfield` gives, whoever asks) and the fields its forms declare (Django's user forms)."""
+    `formfield_for_dbfield` gives, whoever asks), the fields its forms declare (Django's user forms) and the fields of
+    its add and change forms as made (an `__init__` may change a widget)."""
     found = {
         field.name for field in model_admin.opts.concrete_fields
         if _is_secret(model_admin.formfield_for_dbfield(field, request))
     }  # fmt: skip
     for form in (model_admin.form, getattr(model_admin, "add_form", None)):
         found |= {name for name, field in getattr(form, "declared_fields", {}).items() if _is_secret(field)}
+    for change in (False, True):
+        made = form_class(model_admin, request, None, change=change)
+        if made is not None:
+            found |= {name for name, field in made().fields.items() if _is_secret(field)}
     return found
 
 
@@ -121,15 +126,16 @@ def form_class(model_admin: Any, request: HttpRequest, obj: Any, *, change: bool
 
 
 def form_fields(model_admin: Any, request: HttpRequest, obj: Any, *, change: bool) -> set[str]:
-    return settable_by(form_class(model_admin, request, obj, change=change))
+    made = form_class(model_admin, request, obj, change=change)
+    return settable_in(made()) if made is not None else set()
 
 
-def settable_by(form: Any) -> set[str]:
-    """The fields a form lets the person set: not those it disables (Django's password hash field, a field an admin's
-    get_form locks)."""
+def settable_in(form: Any) -> set[str]:
+    """The fields a form, as made (for a record, `__init__` run), lets the person set: those it shows, not disabled
+    (Django's password hash field, a field `get_form` or `__init__` locks), and no password or secret."""
     if form is None:
         return set()
-    return {name for name, field in form.base_fields.items() if not field.disabled}
+    return {name for name, field in form.fields.items() if not field.disabled and not _is_secret(field)}
 
 
 class AccessMixin:
@@ -191,11 +197,12 @@ class AccessMixin:
             name = admin.opts.verbose_name
             raise ValidationError(_("You may not add a %(name)s.") % {"name": name} if new else
                                   _("You may not change this %(name)s.") % {"name": name})  # fmt: skip
-        form = form_class(admin, request, None if new else instance, change=not new)
-        values, errors = self._row_values(instance, row, settable_by(form), new)
-        self._row_writable = set(values)
+        row_form = form_class(admin, request, None if new else instance, change=not new)
+        made = row_form(instance=instance) if row_form is not None else None
+        values, errors = self._row_values(instance, row, settable_in(made), new)
+        self._row_writable = set(values)  # many-to-many too (import_field)
         if values:
-            errors.update(_form_errors(form, instance, values))
+            errors.update(_clean_through(row_form, instance, values))
         if errors:
             raise ValidationError(errors)
 
@@ -280,14 +287,17 @@ def _same(current: Any, value: Any) -> bool:
     return getattr(current, "pk", current) == getattr(value, "pk", value)
 
 
-def _form_errors(row_form: Any, instance: Any, values: dict[str, Any]) -> dict[str, Any]:
-    """The person's form for the row, cleaning the row's values as it cleans what the page posts: each field the row
-    sets (its value as the field's initial, cleaned as a disabled field is), the form's own checks and the model's;
-    the form's other fields are left out. Its problems by field; the row's instance holds the cleaned values."""
+def _clean_through(row_form: Any, instance: Any, values: dict[str, Any]) -> dict[str, Any]:
+    """The person's form for the row cleaning the row's values as it cleans what the page posts: each field the row
+    sets, cleaned as Django cleans a disabled field (its value as the initial), the form's own checks and the model's;
+    the form's other fields are left out. Only fields the form made for this row leaves enabled are cleaned so: one
+    it disables now is refused, never its flag overridden. Its problems by field; the instance holds the values."""
     form = row_form(data={}, files={}, instance=instance, initial=values)
+    locked = {name for name in values if name not in form.fields or form.fields[name].disabled}
     for name in list(form.fields):
-        if name in values:
+        if name in values and name not in locked:
             form.fields[name].disabled = True
         else:
             del form.fields[name]
-    return {} if form.is_valid() else dict(form.errors.as_data())
+    errors = {} if form.is_valid() else dict(form.errors.as_data())
+    return {**errors, **{name: [ValidationError(_("This can't be changed here."))] for name in locked}}

@@ -8,6 +8,7 @@ import tempfile
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django import forms
 from django.db import connection, models
 from django.test import TestCase, override_settings
 from django_cleanup import cache, handlers
@@ -69,6 +70,20 @@ class LockedSubjectExpenseAdmin(SuperAppModelAdmin):
         form = super().get_form(request, obj, change=change, **kwargs)
         form.base_fields["subject"].disabled = True
         return form
+
+
+class LockedWhenApprovedForm(forms.ModelForm):
+    """Once an expense is approved its form locks the subject: a field disabled for a given record."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.approved and "subject" in self.fields:
+            self.fields["subject"].disabled = True
+
+
+class ApprovalLockedExpenseAdmin(SuperAppModelAdmin):
+    form = LockedWhenApprovedForm
+    fields = ("subject", "status")
 
 
 class DeletingExpenseResource(resources.ModelResource):

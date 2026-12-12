@@ -7,7 +7,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
-from django.forms import PasswordInput
+from django.forms import ModelForm, PasswordInput, modelform_factory
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from import_export import resources
@@ -16,7 +16,8 @@ from unfold.sites import UnfoldAdminSite
 from ..admin import SuperAppModelAdmin
 from ..settings_groups.models.mail_settings import MailSettings
 from ..ui.data_exchange import validating
-from .file_models import Expense, ExpenseResource, FileModelsTestCase, staff
+from ..ui.exchange_access import _clean_through
+from .file_models import Expense, ExpenseResource, FileModelsTestCase, LockedWhenApprovedForm, staff
 
 URLS = "superapp.apps.admin_portal.tests.urls"
 LIST_URLS = "superapp.apps.admin_portal.tests.urls_list"  # rail_test: users on a plain SuperAppModelAdmin
@@ -135,6 +136,15 @@ class SecretModelFieldTests(TestCase):
         order = self._export_order(Group, formfield_overrides={models.CharField: {"widget": PasswordInput}})
         self.assertNotIn("name", order)
 
+    def test_a_field_a_forms_init_shows_as_a_password(self):
+        class NameAsPassword(ModelForm):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.fields["name"].widget = PasswordInput()
+
+        self.assertIn("id", self._export_order(Group, form=NameAsPassword))
+        self.assertNotIn("name", self._export_order(Group, form=NameAsPassword))
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class ImportTests(FileModelsTestCase):
@@ -176,6 +186,27 @@ class ImportTests(FileModelsTestCase):
                  "locked_expense_test")  # fmt: skip
         self.expense.refresh_from_db()
         self.assertEqual(self.expense.subject, "Trip")
+
+    def test_a_field_the_form_disables_for_this_record_is_never_set(self):
+        """LockedWhenApprovedForm locks an approved expense's subject in its __init__; an unapproved one stays open."""
+        self.client.force_login(_superuser())
+        approved = Expense.objects.create(subject="Hotel", approved=True)
+        rows = f"id,subject\n{approved.pk},Renamed\n{self.expense.pk},Train\n"
+        preview = _preview(self.client, rows, "approval_locked_test")
+        self.assertEqual(_problems(preview), {1: {"subject": ["This can't be changed on this expense."]}})
+        _confirm(self.client, preview, "approval_locked_test")
+        approved.refresh_from_db()
+        self.expense.refresh_from_db()
+        self.assertEqual((approved.subject, self.expense.subject), ("Hotel", "Train"))
+
+    def test_cleaning_never_unlocks_a_field_the_form_disables(self):
+        """Should a row's value reach the cleaning for a field its form disables, it is refused, not cleaned as the
+        disabled field's initial."""
+        approved = Expense(subject="Hotel", approved=True)
+        row_form = modelform_factory(Expense, form=LockedWhenApprovedForm, fields=("subject", "status"))
+        problems = _clean_through(row_form, approved, {"subject": "Renamed"})
+        self.assertIn("subject", problems)
+        self.assertEqual(approved.subject, "Hotel")
 
     def test_a_delete_needs_the_delete_permission(self):
         row = f"id,subject,delete\n{self.expense.pk},Trip,1\n"

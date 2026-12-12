@@ -12,9 +12,11 @@
   - An import checks each row. A row it updates must be one of the admin's rows for that person and needs their
     change permission for it. A new row needs their add permission, and a row the resource deletes their delete
     permission.
-  - A row sets only the fields of the person's form for that row (the add form, or the change form for that
-    record) that the form lets them set: not read-only and not disabled. So a record's own read-only fields hold,
-    such as a paid invoice's status and memo. Each value is cleaned by that form, then by the model.
+  - A row sets only the fields of the person's form for that row (the add form, or the change form made for that
+    record) that the form lets them set: shown, not read-only and not disabled. So a record's own read-only fields
+    hold, such as a paid invoice's status and memo, and so do the fields its form's `__init__` disables or removes
+    for that record. Each value is cleaned by that form, then by the model; a many-to-many column is set only when
+    its field is enabled in that form.
   - A column the person sees but may not set on that row is refused when its value differs from the row's; the
     same value passes, so an export imports back. A column the import doesn't take, such as an excluded field or a
     secret, is ignored and named in the preview.
