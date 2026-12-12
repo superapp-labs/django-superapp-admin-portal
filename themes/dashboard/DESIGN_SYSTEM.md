@@ -284,8 +284,12 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   its rail both need the room. Each is **centred** in the space beside the sidebar (a record x 353–1793 at 1920; the
   overview x 433–1713, as Stripe's), so a page reads in the middle of the screen instead of leaving a wide empty
   strip on the right; below 1760 px wide (1600 for the overview) the box fills the space and every page starts at
-  the same edge. The Unfold theme keeps one width, 1440 px with its gutters, for all three. A person who prefers it picks Full width in Settings > Appearance
-  (§15): every page then as wide as a list. The settings index's cards stop at 1200. The scrollbar's gutter is
+  the same edge. The Unfold theme keeps one width, 1440 px with its gutters, for all three. **Centred lists**
+  (opt-in, per person): an app whose people have a few short rows a list (a partner's portal) puts
+  `el-lists-centred` on `<html>` (`ui/layers.py`: `register_html_class(...)` returning `layers.LISTS_CENTRED` for
+  them), and their lists sit in the overview's 1280 px box, so the width doesn't change between their pages; staff's
+  lists still fill the window. A person who prefers it picks Full width in Settings > Appearance (§15): every page
+  then as wide as a list, centred lists too. The settings index's cards stop at 1200. The scrollbar's gutter is
   always kept, so a short page and a long one sit on the same line. The title sits
   16 px under the top bar on a list (`--list-pt`), 24 elsewhere (`--page-pt`: the record's breadcrumbs, the overview's
   title).
@@ -311,7 +315,7 @@ item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in
 
 | Part | Template | Classes and behaviour |
 |---|---|---|
-| Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, `--record-max` a record `.el-record` or its skeleton `.el-skel-record`, else `--page-max`; Full width: `--list-max` everywhere), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
+| Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton (`--page-max` under `html.el-lists-centred`), `--record-max` a record `.el-record` or its skeleton `.el-skel-record`, else `--page-max`; Full width: `--list-max` everywhere), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
 | Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`: the right edge's hairline, `--border` here), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; the groups open on screen in the `ui_nav_open` cookie (shell.js), which the server draws them from (`sites.py` `ui_open`, `ui_current`); the current page's group always open, opened at once in a page change |
 | Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
@@ -910,7 +914,8 @@ row each with an example: [components/README.md](../../components/README.md)). S
 ## 17. Responsive
 
 Mobile-first, fluid between: `sm 640` · `md 900` (the sidebar becomes a drawer) · `lg 1200` (the detail rail sits
-beside the main column). A list grows with the window; other pages stop at a 1280 px content box (§7).
+beside the main column). A list grows with the window (unless an app centres it, §7); a record stops at a 1440 px
+content box, other pages at 1280 (§7).
 
 - Page margins 16 px under 900 px, 40 from there; titles 24/32 on a phone.
 - Tables become cards (§10); count cards scroll sideways in one row; chips wrap; the toolbar becomes search + a
