@@ -2,31 +2,15 @@
 mixes in AdminConfirmMixin, whose "Yes, I'm sure" restored a file and a record staged under cache keys every user
 shares and saved them, before the admin's permission checks and outside the change view's transaction."""
 
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
-from django.contrib.contenttypes.models import ContentType
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
-from .file_models import Expense, FileModelsTestCase
+from .file_models import Expense, FileModelsTestCase, staff
 
 SITE = "confirmed_files_test"
-
-
-def _staff(name, *codenames):
-    user_model = get_user_model()
-    value = f"{name}@example.com" if "email" in user_model.USERNAME_FIELD else name
-    user = user_model.objects.create(**{user_model.USERNAME_FIELD: value, "is_staff": True})
-    content_type = ContentType.objects.get_for_model(Expense)
-    for codename in codenames:
-        permission, _ = Permission.objects.get_or_create(
-            content_type=content_type, codename=codename, defaults={"name": codename}
-        )
-        user.user_permissions.add(permission)
-    return user
 
 
 def _url(name, *args):
@@ -53,7 +37,7 @@ class ConfirmationReceivedTests(FileModelsTestCase):
         self.assertTrue(default_storage.exists(self.kept))
 
     def test_someone_who_may_only_add_cannot_put_their_file_on_another_row(self):
-        self._stage(_staff("adder", "add_expense", "view_expense"))
+        self._stage(staff("adder", "add_expense", "view_expense"))
         with self.captureOnCommitCallbacks(execute=True):  # django-cleanup deletes a replaced file on commit
             received = {"subject": "Hotel", "_confirmation_received": "True"}
             response = self.client.post(_url("change", self.other.pk), received)
@@ -61,8 +45,8 @@ class ConfirmationReceivedTests(FileModelsTestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_someone_without_permission_cannot_save_another_persons_staged_record(self):
-        self._stage(_staff("editor", "add_expense", "change_expense", "view_expense"), _saveasnew="True")
-        self.client.force_login(_staff("nobody"))
+        self._stage(staff("editor", "add_expense", "change_expense", "view_expense"), _saveasnew="True")
+        self.client.force_login(staff("nobody"))
         received = {"subject": "Taxi", "_confirmation_received": "True", "_saveasnew": "True"}
         response = self.client.post(_url("change", self.other.pk), received)
         self._assert_other_unchanged()

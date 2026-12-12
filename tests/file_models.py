@@ -1,9 +1,12 @@
-"""Models with a FileField, their admins, and FileModelsTestCase, for test_import_files and test_duplicate_files: the
-component has no such model of its own. They have no migration: FileModelsTestCase creates their tables, and connects
-django-cleanup to them as its ready() does for a project's models."""
+"""Models with a FileField, their admins, FileModelsTestCase and `staff`, for test_import_files, test_duplicate_files,
+test_exchange_resources and test_confirmation_received: the component has no such model of its own. They have no
+migration: FileModelsTestCase creates their tables, and connects django-cleanup to them as its ready() does for a
+project's models."""
 
 import tempfile
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection, models
 from django.test import TestCase, override_settings
@@ -21,10 +24,13 @@ class Receipt(models.Model):
 
 
 class Expense(models.Model):
-    """What the importer imports, and what Duplicate copies: a row with a file of its own, and line items."""
+    """What the importer imports, and what Duplicate copies: a row with a file of its own, line items, and state the
+    admin keeps from its forms."""
 
     subject = models.CharField(max_length=50)
     attachment = models.FileField(upload_to="expenses/", blank=True)
+    status = models.CharField(max_length=10, default="draft")
+    approved = models.BooleanField(default=False)
 
 
 class ExpenseLine(models.Model):
@@ -72,9 +78,33 @@ class ExpenseLineInline(SuperAppTabularInline):
     ui_line_fields = ("title", "quantity", "price")
 
 
+class PricedLineInline(ExpenseLineInline):
+    """Line items whose price the person can't set."""
+
+    readonly_fields = ("price",)
+
+
 class DuplicatedExpenseAdmin(SuperAppModelAdmin):
+    """Duplicate, on records whose status is read-only and approval left out of the form."""
+
     ui_duplicate = True
-    inlines = [ExpenseLineInline]
+    readonly_fields = ("status",)
+    exclude = ("approved",)
+    inlines = [PricedLineInline]
+
+
+def staff(name, *codenames):
+    """A staff user with these permissions on the models above ("add_expense", "view_expenseline", ...)."""
+    user_model = get_user_model()
+    value = f"{name}@example.com" if "email" in user_model.USERNAME_FIELD else name
+    user = user_model.objects.create(**{user_model.USERNAME_FIELD: value, "is_staff": True})
+    for codename in codenames:
+        content_type = ContentType.objects.get(app_label="admin_portal", model=codename.split("_", 1)[1])
+        permission, _ = Permission.objects.get_or_create(
+            content_type=content_type, codename=codename, defaults={"name": codename}
+        )
+        user.user_permissions.add(permission)
+    return user
 
 
 class FileModelsTestCase(TestCase):
