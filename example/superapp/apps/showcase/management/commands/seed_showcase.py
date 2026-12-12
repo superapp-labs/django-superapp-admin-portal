@@ -30,7 +30,7 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, days: int, customers: int, reset: bool, **options: Any) -> None:
         user = seed.demo_account()
-        self.stdout.write(f"Demo account: {user.username}")
+        self.stdout.write(f"Demo account: {user.get_username()}")
         if reset:
             seed.reset()
         elif seed.has_data():

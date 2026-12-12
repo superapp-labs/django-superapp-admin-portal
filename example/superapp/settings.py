@@ -2,10 +2,17 @@
 
 SQLite and the local-memory cache, so it runs with `uv` alone (no Docker, PostgreSQL or Redis). Every app under
 superapp/apps/ adds itself through its own settings.py, as in a real project.
+
+The authentication app (superapp/apps/authentication, installed with copier as in a project) brings its own user
+model: email sign-in, no username. admin_portal's and the showcase's tests are written for Django's user, so
+`manage.py test` runs without it unless EXAMPLE_AUTHENTICATION=on (e.g. for its own tests): its settings and
+URL hooks are then empty modules, and django_superapp, which finds every app under superapp/apps/, skips it.
 """
 
+import sys
 from os import environ
 from pathlib import Path
+from types import ModuleType
 
 from django.utils.translation import gettext_lazy as _
 
@@ -68,7 +75,9 @@ CSRF_FAILURE_VIEW = "superapp.apps.admin_portal.errors.csrf_failure"
 # DATABASE_PATH: another SQLite file, e.g. a copy for the README screenshots (docs/screenshots/take.mjs).
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": environ.get("DATABASE_PATH", BASE_DIR / "db.sqlite3")}}
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
-SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+# Database sessions, so the authentication app lists where the account is signed in (allauth.usersessions) and
+# Personal details shows them with Sign out.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Europe/Berlin"
@@ -82,6 +91,12 @@ MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: False}
 X_FRAME_OPTIONS = "SAMEORIGIN"
+
+TESTING = sys.argv[1:2] == ["test"]
+environ.setdefault("EXAMPLE_AUTHENTICATION", "off" if TESTING else "on")  # the parallel test workers inherit it
+if environ["EXAMPLE_AUTHENTICATION"] != "on":
+    for hooks in ("settings", "urls"):
+        sys.modules.setdefault(f"superapp.apps.authentication.{hooks}", ModuleType(f"authentication.{hooks}"))
 
 from django_superapp.settings import extend_superapp_settings  # noqa: E402
 

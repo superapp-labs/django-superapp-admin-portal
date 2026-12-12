@@ -4,7 +4,8 @@ A small local project to run admin_portal and its showcase app without Docker. O
 component; it is never copied into projects (`copier.yml` excludes it).
 
 `superapp/apps/admin_portal` links to this checkout, so changes to the component show up immediately. SQLite and the
-local-memory cache stand in for PostgreSQL and Redis.
+local-memory cache stand in for PostgreSQL and Redis. `superapp/apps/authentication` is the authentication component,
+installed as a project installs it (below), so Settings › Personal details shows every section.
 
 ```sh
 cd example
@@ -14,6 +15,30 @@ uv pip install --python .venv -r requirements.txt -r ../requirements.txt
 .venv/bin/python manage.py seed_showcase           # sample data and the demo account (admin@example.com)
 .venv/bin/python manage.py runserver 8000          # http://localhost:8000/portal/
 .venv/bin/python manage.py test superapp.apps.showcase superapp.apps.admin_portal
+```
+
+A database made before the authentication app (Django's user model) can't take its user model: remove `db.sqlite3`,
+then `migrate` and `seed_showcase` again.
+
+## The authentication app
+
+`superapp/apps/authentication/` was installed with copier, as `django_superapp bootstrap-app` does in a project, and
+adds itself through its own settings.py and urls.py (`requirements.txt` includes its pins). To update it to a release:
+
+```sh
+cd superapp/apps && rm -rf authentication
+../../.venv/bin/django_superapp bootstrap-app --template-repo https://github.com/superapp-labs/django-superapp-authentication authentication
+```
+
+It signs in by email with its own user model, and the admin's sign-in becomes allauth's (`/accounts/login/`): the demo
+account's email and password.
+
+`?dev-login=1` signs the demo account in, as before. `manage.py test` runs without the
+authentication app (Django's user model, which admin_portal's and the showcase's tests are written for);
+`EXAMPLE_AUTHENTICATION=on` runs with it, e.g. its own tests:
+
+```sh
+EXAMPLE_AUTHENTICATION=on .venv/bin/python manage.py test superapp.apps.authentication
 ```
 
 ## The showcase app
@@ -36,6 +61,7 @@ once unless `--reset` removes the showcase's records first.
 | `/portal/showcase/pricing/` (New pricing) | a form with the custom inputs: currency amount, radio cards, switch, colour |
 | `/portal/showcase/reports/` | a date range, grouping and search over the payments report |
 | `/portal/settings/` | the Payments settings group, with a secret webhook signing secret |
+| `/portal/settings/personal/profile/` (Personal details) | User (Name, Password, Email; "Edit"), the Google account, Passkeys, Two-step authentication (a row per method), Language, Sessions |
 
 `?dev-login=1` on any admin URL signs in the demo account (DEBUG and this machine only, `superapp/dev_login.py`), for
 headless screenshots.

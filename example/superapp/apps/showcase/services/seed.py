@@ -141,9 +141,12 @@ def reset() -> None:
 
 
 def demo_account() -> Any:
-    """The demo account the sign-in form fills in (DEFAULT_LOGIN_EMAIL / DEFAULT_LOGIN_PASSWORD), made or updated."""
+    """The demo account the sign-in form fills in (DEFAULT_LOGIN_EMAIL / DEFAULT_LOGIN_PASSWORD), made or updated: its
+    sign-in name is the email, whether the user model's sign-in field is the username (Django's) or the email (the
+    authentication app's)."""
     email = getattr(settings, "DEFAULT_LOGIN_EMAIL", "admin@example.com")
-    user, _created = get_user_model().objects.get_or_create(username=email, defaults={"email": email})
+    user_model = get_user_model()
+    user, _created = user_model.objects.get_or_create(**{user_model.USERNAME_FIELD: email}, defaults={"email": email})
     user.email = email
     user.first_name, user.last_name = "Demo", "Admin"
     user.is_staff = user.is_superuser = user.is_active = True
