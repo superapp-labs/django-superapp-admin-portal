@@ -30,10 +30,10 @@ cd superapp/apps && rm -rf authentication
 ../../.venv/bin/django_superapp bootstrap-app --template-repo https://github.com/superapp-labs/django-superapp-authentication authentication
 ```
 
-It signs in by email with its own user model, and the admin's sign-in becomes allauth's (`/accounts/login/`): the demo
-account's email and password, then a second step. `seed_showcase` gives the demo account its sign-in security, all
-demo data marked `"demo": true` (`superapp/apps/showcase/services/demo_security.py`), and prints what the second step
-takes:
+It signs in by email with its own user model, and the admin's sign-in becomes allauth's (`/accounts/login/`), filled in
+with the demo account's email and password as before (DEBUG on only, `superapp/demo_login.py`), then a second step.
+`seed_showcase` gives the demo account its sign-in security, all demo data marked `"demo": true`
+(`superapp/apps/showcase/services/demo_security.py`), and prints what the second step takes:
 
 - an authenticator app: add the printed secret to any authenticator app, or use one of the printed recovery codes;
 - two passkeys ("Demo MacBook Touch ID", "Demo YubiKey 5C") for keys thrown away when made: listed, never usable;

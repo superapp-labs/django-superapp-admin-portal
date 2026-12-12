@@ -11,6 +11,7 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 
 from ..services import demo_security, seed
 
@@ -89,3 +90,25 @@ class DemoSecurityTests(TestCase):
         call_command("seed_showcase", "--days", "1", "--customers", "2", stdout=out)
         self.assertIn(f"authenticator app secret {self.made.totp_secret}", out.getvalue())
         self.assertIn(self.made.recovery_codes[0], out.getvalue())
+
+
+@skipUnless(WITH_AUTHENTICATION, "needs the authentication app: EXAMPLE_AUTHENTICATION=on")
+@override_settings(DEFAULT_LOGIN_EMAIL="demo@example.com", DEFAULT_LOGIN_PASSWORD="demo-pass")
+class DemoSignInTests(TestCase):
+    """allauth's sign-in form comes filled in with the demo account (demo_login.py), with DEBUG on only."""
+
+    def setUp(self):
+        seed.demo_account()
+
+    @override_settings(DEBUG=True)
+    def test_filled_in_with_debug_on_and_it_signs_in(self):
+        page = self.client.get(reverse("account_login"))
+        self.assertContains(page, 'value="demo@example.com"')
+        self.assertContains(page, 'value="demo-pass"')
+        response = self.client.post(reverse("account_login"), {"login": "demo@example.com", "password": "demo-pass"})
+        self.assertEqual(response.status_code, 302)  # on to the next step (no second factor seeded here)
+
+    def test_empty_with_debug_off(self):
+        page = self.client.get(reverse("account_login"))
+        self.assertNotContains(page, 'value="demo@example.com"')
+        self.assertNotContains(page, 'value="demo-pass"')

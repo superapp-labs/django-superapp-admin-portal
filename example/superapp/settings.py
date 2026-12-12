@@ -106,5 +106,7 @@ from django_superapp.settings import extend_superapp_settings  # noqa: E402
 from . import apps as superapp_apps  # noqa: E402
 
 extend_superapp_settings(main_settings=globals(), superapp_apps=superapp_apps)
+if "ACCOUNT_FORMS" in globals():  # the authentication app's forms, with the demo sign-in filled in (demo_login.py)
+    ACCOUNT_FORMS = {**globals()["ACCOUNT_FORMS"], "login": "superapp.demo_login.DemoLoginForm"}
 if "debug_toolbar" not in INSTALLED_APPS:
     INSTALLED_APPS += ["debug_toolbar"]
