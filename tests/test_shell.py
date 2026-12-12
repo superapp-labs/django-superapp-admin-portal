@@ -11,12 +11,13 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import resolve, reverse
 
 from .. import sites
+from ..package import here
 from ..templatetags import ui_shell
 from ..ui import search, shell
 from ..ui.pages import Crumb
 from .urls import search_site
 
-URLS = "superapp.apps.admin_portal.tests.urls"
+URLS = here(".tests.urls")
 
 
 def _user(name, *permissions, **flags):

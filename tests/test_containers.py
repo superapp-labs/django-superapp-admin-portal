@@ -14,10 +14,11 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import resolve, reverse
 
 from ..audit.models import AuditEvent
+from ..package import here
 from ..ui import containers
 from .urls_containers import containers_site, scripted_site
 
-URLS = "superapp.apps.admin_portal.tests.urls_containers"
+URLS = here(".tests.urls_containers")
 DRAWER = {"HX-Request": "true", "X-UI-Container": "drawer"}
 DIALOG = {"HX-Request": "true", "X-UI-Container": "dialog"}
 
