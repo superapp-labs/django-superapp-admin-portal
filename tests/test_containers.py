@@ -480,6 +480,67 @@ class SkeletonTests(SimpleTestCase):
         self.assertEqual(self.word(forms.CharField(widget=forms.Textarea), value="line\n" * 40), "3.89")
         self.assertEqual(self.word(forms.CharField(help_text="A short help.")), "1.28")
 
+    def test_a_widget_of_a_projects_own_says_its_height(self):
+        from django import forms  # noqa: PLC0415
+        from django.contrib.admin.widgets import RelatedFieldWidgetWrapper  # noqa: PLC0415
+
+        class Boxes(forms.CheckboxSelectMultiple):  # a box and its hint a choice: 43 px each, 46 on a phone
+            @property
+            def skeleton_px(self):
+                return 43 * len(self.choices), 46 * len(self.choices)
+
+        class Number(forms.TextInput):
+            skeleton_px = 62  # the number and its box under it, the same on a phone
+
+        class Switch(forms.CheckboxInput):
+            skeleton_px = (40, 40)  # beside its label: no label line
+
+        boxes = forms.MultipleChoiceField(choices=[("a", "A"), ("b", "B"), ("c", "C")], widget=Boxes)
+        self.assertEqual(containers.field_height(boxes), (24 + 129, 24 + 138))  # its label line, then its own height
+        self.assertEqual(self.word(boxes), "2.35/2.47")
+        self.assertEqual(containers.field_height(forms.CharField(widget=Number, help_text="Shown to listeners.")),
+                         (24 + 62 + 20, 24 + 62 + 20))  # and its help  # fmt: skip
+        self.assertEqual(containers.field_height(forms.BooleanField(widget=Switch)), (40, 40))
+        site = mock.Mock(name="site")
+        wrapped = forms.ModelChoiceField(queryset=ContentType.objects.none(), widget=RelatedFieldWidgetWrapper(
+            Number(), Permission._meta.get_field("content_type").remote_field, site))  # fmt: skip
+        self.assertEqual(containers.field_height(wrapped), (86, 86))  # inside Django's related-field wrapper
+
+    def test_a_height_said_wrong_is_logged_and_the_kinds_used(self):
+        from django import forms  # noqa: PLC0415
+
+        def said(value):
+            return type("Said", (forms.TextInput,), {"skeleton_px": value})
+
+        class Broken(forms.TextInput):
+            @property
+            def skeleton_px(self):
+                raise KeyError("kind")
+
+        for wrong in ("62", -1, 2001, float("nan"), float("inf"), True, (62,), (62, 62, 62), [62, "x"], {"wide": 62}):
+            with self.subTest(wrong=wrong), self.assertLogs(containers.__name__, "WARNING") as logged:
+                self.assertEqual(containers.field_height(forms.CharField(widget=said(wrong))), (56, 56))  # a box's
+                self.assertIn("Said.skeleton_px must be px", logged.output[0])
+        with self.assertLogs(containers.__name__, "WARNING") as logged:
+            self.assertEqual(containers.field_height(forms.CharField(widget=Broken)), (56, 56))
+        self.assertIn("Broken.skeleton_px failed", logged.output[0])
+        self.assertEqual(containers.field_height(forms.CharField(widget=said([0, 1999.6]))), (24, 2024))  # in px
+        with self.assertNoLogs(containers.__name__):
+            self.assertEqual(containers.field_height(forms.CharField(widget=said(None))), (56, 56))  # says none
+
+    def test_a_list_whose_add_form_says_a_height_wrong_still_shows(self):
+        from django import forms  # noqa: PLC0415
+
+        class Wrong(forms.TextInput):
+            skeleton_px = "tall"
+
+        admin = mock.Mock(get_fieldsets=mock.Mock(return_value=[(None, {"fields": ("name",)})]),
+                          get_form=mock.Mock(return_value=type("Form", (forms.Form,), {
+                              "name": forms.CharField(widget=Wrong)})),
+                          get_readonly_fields=mock.Mock(return_value=()))  # fmt: skip
+        with self.assertLogs(containers.__name__, "WARNING"):
+            self.assertEqual(containers.form_rows(admin, RequestFactory().get("/")), "1")  # a plain field's row
+
     def test_the_parts_of_a_form(self):
         from django import forms  # noqa: PLC0415
 

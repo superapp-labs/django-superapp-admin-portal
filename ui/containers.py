@@ -56,6 +56,8 @@ for values on one line, `(("amount", "currency"), "interval")`; default its firs
 from __future__ import annotations
 
 import json
+import logging
+import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -80,6 +82,8 @@ from . import policy
 if TYPE_CHECKING:
     from django.http import HttpRequest
     from django.utils.functional import Promise
+
+log = logging.getLogger(__name__)
 
 HEADER = "X-UI-Container"
 DRAWER_VAR = "drawer"  # the open drawer in the page's address (containers.js): the page's state, not a lookup
@@ -119,7 +123,8 @@ def opens(kind: str = "drawer", size: str = "", rows: int | str = 0) -> dict[str
 # What the form shows from the top, as words: "l<n>" the locked strip of n values, "s" a section after another, "h" a
 # section's heading, "d" a closed section, and each row of fields its height in rows of a plain field ("1": a 20 px
 # label line, 4 px, a 32 px box and 16 px to the next), "<wide>/<phone>" when a phone draws it taller.
-# The heights in px, as forms.css and unfold-skin.css draw a form in a dialog (a drawer is full height anyway):
+# The heights in px, as forms.css and unfold-skin.css draw a form in a dialog (a drawer is full height anyway), of the
+# widgets the portal knows by their kind; a widget of a project's own says its own (`skeleton_px`: field_height):
 SKELETON_PX: dict[str, Any] = {
     "row": 72,  # a row of plain fields, with its 16 px to the next
     "gap": 16,
@@ -136,6 +141,7 @@ SKELETON_PX: dict[str, Any] = {
     "text_least": 52,  # a text area grows with its text (field-sizing: content), from 52 to 240 px
     "text_most": 240,
     "stacked_gap": 12,  # fields side by side, one under the other on a phone
+    "own_most": 2000,  # a widget's own skeleton_px above this is a mistake (a stray digit)
 }
 HELP_CHARS = (69, 53)  # a help text's characters a line, in a dialog wide and on a phone
 TEXT_CHARS = (58, 44)  # a text area's
@@ -152,30 +158,77 @@ def _texts(formfield: Any) -> bool:
 
 
 def field_height(formfield: Any, value: Any = None) -> tuple[int, int]:
-    """A form field's height in px as a container's form draws it (`SKELETON_PX`), wide and on a phone: its label line,
-    its widget (by its kind; a text area and a rich-text editor by their text, `value`) and its help text."""
+    """A form field's height in px as a container's form draws it, wide and on a phone: its label line (none beside a
+    checkbox), its widget and its help text. The widget's height is its own when it says it (`skeleton_px`: a
+    project's composite widget, a list of boxes with hints, a logo row), else its kind's (`SKELETON_PX`; a text area
+    and a rich-text editor by their text, `value`).
+
+    `skeleton_px` on a widget, a class attribute or a property: the widget's height in px without its label line
+    and its help (the field's height in a dialog less 24 px), the same everywhere (an int) or (wide, phone) when a
+    phone draws it taller (its parts stacked):
+
+        class RightsInput(forms.Widget):
+            @property
+            def skeleton_px(self):
+                return 43 * len(self.choices), 46 * len(self.choices)  # a box and its hint a choice
+
+    A value that isn't px (a negative, over 2000, not a number, a property that fails) is logged and the kind's height
+    used, so a mistake there costs the skeleton's fit, never the form or the list that offers it."""
     px = SKELETON_PX
     widget = getattr(formfield.widget, "widget", formfield.widget)  # inside Django's related-field wrapper
     help_lines = [_lines(strip_tags(str(formfield.help_text or "")), chars) for chars in HELP_CHARS]
-    if isinstance(widget, forms.CheckboxInput):
-        boxes, label = [px["checkbox"]] * 2, 0
-    else:
-        label = px["label"]
-        if isinstance(widget, RichTextWidget):
-            text = plain_text(value or "")
-            boxes = [px["rich_text"] + max(0, _lines(text, chars) - 3) * px["text_line"] for chars in TEXT_CHARS]
-        elif isinstance(widget, FilteredSelectMultiple):
-            boxes = list(px["two_box"])
-        elif isinstance(widget, forms.Textarea):
-            boxes = [min(max(_lines(value, chars) * px["text_line"] + px["text_padding"], px["text_least"]),
-                         px["text_most"]) for chars in TEXT_CHARS]  # fmt: skip
-        elif isinstance(widget, forms.FileInput):
-            boxes = [px["file"]] * 2
-        elif isinstance(widget, forms.SplitDateTimeWidget):
-            boxes = [px["date_time"]] * 2
-        else:
-            boxes = [px["box"]] * 2
+    label = 0 if isinstance(widget, forms.CheckboxInput) else px["label"]
+    boxes = _own_height(widget) or _kind_height(widget, value)
     return (label + boxes[0] + help_lines[0] * px["help_line"], label + boxes[1] + help_lines[1] * px["help_line"])
+
+
+def _own_height(widget: Any) -> tuple[int, int] | None:
+    """The height a widget says it is (`skeleton_px`: field_height), wide and on a phone; None when it says none, or
+    says it wrong (logged)."""
+    try:
+        said = getattr(widget, "skeleton_px", None)
+    except Exception:  # noqa: BLE001 - a project's property: its mistake costs the skeleton's fit, not the page
+        log.warning("%s.skeleton_px failed: its kind's height is used.", type(widget).__name__, exc_info=True)
+        return None
+    match said if isinstance(said, list | tuple) else (said, said):
+        case (None, None):
+            return None
+        case (wide, phone) if _is_px(wide) and _is_px(phone):
+            return (round(wide), round(phone))
+    log.warning("%s.skeleton_px must be px, an int or a (wide, phone) pair, not %r: its kind's height is used.",
+                type(widget).__name__, said)  # fmt: skip
+    return None
+
+
+def _is_px(height: Any) -> bool:
+    return (
+        isinstance(height, int | float)
+        and not isinstance(height, bool)
+        and math.isfinite(height)
+        and 0 <= height <= SKELETON_PX["own_most"]
+    )
+
+
+def _kind_height(widget: Any, value: Any) -> tuple[int, int]:
+    """A widget's height by its kind (`SKELETON_PX`), wide and on a phone, without its label."""
+    px = SKELETON_PX
+    if isinstance(widget, forms.CheckboxInput):
+        return (px["checkbox"], px["checkbox"])
+    if isinstance(widget, RichTextWidget):
+        text = plain_text(value or "")
+        wide, phone = (px["rich_text"] + max(0, _lines(text, chars) - 3) * px["text_line"] for chars in TEXT_CHARS)
+        return (wide, phone)
+    if isinstance(widget, FilteredSelectMultiple):
+        return px["two_box"]
+    if isinstance(widget, forms.Textarea):
+        wide, phone = (min(max(_lines(value, chars) * px["text_line"] + px["text_padding"], px["text_least"]),
+                           px["text_most"]) for chars in TEXT_CHARS)  # fmt: skip
+        return (wide, phone)
+    if isinstance(widget, forms.FileInput):
+        return (px["file"], px["file"])
+    if isinstance(widget, forms.SplitDateTimeWidget):
+        return (px["date_time"], px["date_time"])
+    return (px["box"], px["box"])
 
 
 def _word(wide: int, phone: int) -> str:
