@@ -396,7 +396,9 @@ there). A payment (Stripe's "Payment detail"): "Timeline" first
 amount opening to its refunds, the net amount bold under a rule); only "Refund" and "…" in the header.
 On a phone: the rail first (as below 1200 px), the activity last, the key facts as a grey `--bg-sub` band of rows
 (label left, value right, 600), and the actions in a bar stuck to the bottom above the safe area (the first action
-wide and filled, then "…"). So a record's own numbers (a station's listeners, an account's usage) go in the rail, a
+that can be done now wide and filled, then "…"; a disabled action never leads, since a tap can't show its reason: it
+goes into "…" with the reason under its label; when none can be done, the menu alone fills the bar as "More actions"
+in words). So a record's own numbers (a station's listeners, an account's usage) go in the rail, a
 `ui-aside` fieldset or an `aside` card (`get_ui_cards`): on a phone they then sit right under the header, with no
 class to add.
 Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:saved`; `.el-record-cols` >

@@ -121,13 +121,16 @@ class HeaderActions:
 
     @property
     def phone_primary(self) -> ObjectAction | None:
-        """The phone's bottom bar: the first button, wide."""
-        return self.buttons[0] if self.buttons else None
+        """The phone's bottom bar: the first button that can be done now, wide. A disabled one never leads (a tap
+        can't show its reason: a tooltip needs a pointer); None when none can, and the bar is "…" alone."""
+        return next((action for action in self.buttons if not action.disabled), None)
 
     @property
     def phone_menu(self) -> list[MenuSection]:
-        """The phone's "…": the other buttons, then "More actions"."""
-        rest = self.buttons[1:]
+        """The phone's "…": the other buttons in their order (one that can't be done now with its reason under its
+        label), then "More actions"."""
+        lead = self.phone_primary
+        rest = [action for action in self.buttons if action is not lead]
         return [MenuSection(None, rest), *self.menu] if rest else self.menu
 
 
