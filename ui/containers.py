@@ -55,10 +55,12 @@ from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch, path, reverse
 from django.utils import timezone
-from django.utils.text import capfirst, slugify
+from django.utils.text import Truncator, capfirst, slugify
 from django.utils.translation import gettext as _
 
 from superapp.apps.admin_portal.ui import policy
+
+from ..widgets.rich_text import RichTextWidget, plain_text
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -72,6 +74,7 @@ EDIT_VAR, FIELDSET_VAR, QUICK_VAR = "_edit", "_fieldset", "_quick"
 OWN_VARS = frozenset({EDIT_VAR, FIELDSET_VAR, QUICK_VAR, "drawer", "back"})
 SIZES = ("sm", "md", "lg")
 ARCHIVE_FIELDS = ("active", "is_active", "archived_at")
+RICH_TEXT_SUMMARY_CHARS = 80  # a rich-text field's words in a summary row, as container_inlines.js cuts them
 
 
 # ---------------------------------------------------------------------------------------------------- the contract
@@ -241,11 +244,14 @@ def form_sections(adminform: Any, *, add: bool) -> tuple[list[Locked], list[Sect
 
 
 def _shown(bound: Any) -> str:
-    """A field's value in words for a summary row: a choice's label, the related record's name, the text."""
+    """A field's value in words for a summary row: a choice's label, the related record's name, the text (a
+    rich-text field's words, cut)."""
     value = bound.value()
     if value in (None, "", [], {}):
         return ""
     formfield = bound.field
+    if isinstance(formfield.widget, RichTextWidget):
+        return Truncator(plain_text(str(value))).chars(RICH_TEXT_SUMMARY_CHARS)
     if isinstance(formfield.widget, forms.CheckboxInput):
         return str(capfirst(bound.label)) if value else ""
     if isinstance(formfield, forms.ModelChoiceField):

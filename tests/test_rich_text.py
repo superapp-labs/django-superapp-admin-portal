@@ -4,6 +4,7 @@ edits in unfold's rich-text editor on the Trix this component vendors (widgets/r
 htmx skip. In inline rows added in the browser the editor is tied to its own row's field, and Duplicate copies the
 value: the scripts' behaviour is checked in headless Chromium, the tests here hold their wiring."""
 
+import re
 from pathlib import Path
 
 from django.contrib.admin.models import LogEntry
@@ -13,6 +14,7 @@ from django.db import models
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.test.html import parse_html
 from django.urls import reverse
+from django.utils.text import Truncator
 from unfold.sites import UnfoldAdminSite
 from unfold.widgets import UnfoldAdminTextareaWidget
 
@@ -105,6 +107,17 @@ class RichTextEditorTests(TestCase):
         toolbar, value, editor = box.children
         self.assertEqual((toolbar.name, value.name, editor.children[0].name), ("template", "input", "trix-editor"))
 
+    def test_an_inline_rows_summary_shows_the_words_cut_never_the_html(self):
+        words = "Team " + "plan " * 30
+        self.entry.change_message = f"<div>{words}</div><h2>Big&nbsp;news</h2>"
+        self.entry.save()
+        page = self.client.get(reverse("rich_text_test:auth_user_change", args=[self.user.pk]) + "?_edit=1")
+
+        row = re.search(r'data-inline-row="[^"]*-0".*?data-inline-title>(.*?)</span>', page.content.decode(), re.S)
+        title = row.group(1)
+        self.assertEqual(title, Truncator(" ".join(words.split()) + " Big news").chars(80))
+        self.assertEqual(len(title), 80)
+
     def test_formfield_overrides_with_the_widget_still_give_the_editor(self):
         form = EveryTextFieldRichAdmin(LogEntry, SITE).get_form(self.request())
 
@@ -152,6 +165,10 @@ class InlineRowScriptTests(SimpleTestCase):
     def test_back_puts_a_rows_rich_text_back(self):
         built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
         self.assertRegex(built, r'richText:\[\.\.\.\w+\.querySelectorAll\("trix-editor"\)\]\.map')  # its snapshot
+
+    def test_a_summary_reads_an_editors_words(self):
+        built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
+        self.assertIn(".getDocument().toString()", built)  # Trix's text, never the stored HTML
 
 
 class RichTextFieldsCheckTests(SimpleTestCase):

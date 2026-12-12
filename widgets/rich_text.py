@@ -1,4 +1,10 @@
+import re
+from html import unescape
+
+from django.utils.html import strip_tags
 from unfold.contrib.forms.widgets import WysiwygWidget
+
+BLOCK_END = re.compile(r"<br\s*/?>|</(?:div|p|h[1-6]|li|blockquote|pre|figure)\s*>", re.IGNORECASE)
 
 
 class RichTextWidget(WysiwygWidget):
@@ -27,3 +33,9 @@ class RichTextWidget(WysiwygWidget):
             "unfold/forms/js/trix.config.js",
             "admin_portal/js/rich_text.js",
         )
+
+
+def plain_text(html: str) -> str:
+    """The words of the HTML a rich-text field stores, on one line: tags dropped (Django's strip_tags), entities read,
+    one block apart from the next. Text for an escaped place, such as an inline's summary row (ui/containers.py)."""
+    return " ".join(unescape(strip_tags(BLOCK_END.sub(" ", html))).split())

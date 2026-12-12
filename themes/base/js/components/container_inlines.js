@@ -125,6 +125,16 @@ function restore(values) {
   values.richText.forEach(([editor, value]) => { if (editor.value !== value) setRichText(editor, value); });
 }
 
+/* A rich-text field in words: the text of its editor's document (Trix's model, not the stored HTML), cut like
+ * ui/containers.py cuts it on the server (RICH_TEXT_SUMMARY_CHARS). */
+const RICH_TEXT_SUMMARY_CHARS = 80;
+
+function richTextShown(editor) {
+  const text = (editor.editor?.getDocument().toString() ?? editor.textContent).replace(/\uFFFC/g, " ");
+  const words = text.split(/\s+/).filter(Boolean).join(" ");
+  return words.length > RICH_TEXT_SUMMARY_CHARS ? `${words.slice(0, RICH_TEXT_SUMMARY_CHARS - 1)}…` : words;
+}
+
 /* A field's value in words: a choice's label, a box's label when ticked, the text. */
 function shown(panel, name) {
   const fields = [...panel.querySelectorAll(`[name$="-${CSS.escape(name)}"]`)].filter((f) => f.name.split("-").pop() === name);
@@ -133,6 +143,8 @@ function shown(panel, name) {
   if (field.tagName === "SELECT") return field.value === "" ? "" : field.selectedOptions[0]?.text.trim() || "";
   if (field.type === "checkbox") return field.checked ? field.labels?.[0]?.textContent.trim() || "" : "";
   if (field.type === "radio") return field.labels?.[0]?.textContent.trim() || field.value;
+  const editor = field.type === "hidden" && panel.querySelector(`trix-editor[input="${CSS.escape(field.id)}"]`);
+  if (editor) return richTextShown(editor);
   return field.value.trim();
 }
 

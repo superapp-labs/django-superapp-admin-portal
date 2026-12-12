@@ -15,7 +15,7 @@ from unfold.sites import UnfoldAdminSite
 
 from superapp.urls import urlpatterns as project_urlpatterns
 
-from ..admin import SuperAppModelAdmin, SuperAppTabularInline
+from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularInline
 from ..utils.post_actions import shows_own_page
 from .file_models import DuplicatedExpenseAdmin, Expense, ExpenseAdmin, ExpenseWithResourceAdmin
 
@@ -244,6 +244,24 @@ plain_text_site = UnfoldAdminSite(name="plain_text_test")
 plain_text_site.register(LogEntry, PlainTextLogEntryAdmin)
 rich_text_site = UnfoldAdminSite(name="rich_text_test")
 rich_text_site.register(LogEntry, RichTextLogEntryAdmin)
+
+
+class RichTextEntriesInline(SuperAppStackedInline):
+    """A person's log entries, their change_message in rich text and in each row's summary."""
+
+    model = LogEntry
+    fields = ("object_repr", "change_message")
+    rich_text_fields = ("change_message",)
+    ui_summary_fields = ("change_message",)
+    extra = 0
+
+
+class UserWithRichTextEntriesAdmin(SuperAppModelAdmin):
+    fields = ("first_name",)
+    inlines = (RichTextEntriesInline,)
+
+
+rich_text_site.register(get_user_model(), UserWithRichTextEntriesAdmin)
 import_files_site = UnfoldAdminSite(name="import_files_test")
 import_files_site.register(Expense, ExpenseAdmin)
 import_files_resource_site = UnfoldAdminSite(name="import_files_resource_test")
