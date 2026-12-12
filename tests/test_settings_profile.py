@@ -6,11 +6,12 @@ for several; the pictures a section loads; a table's sortable column; and Stripe
 import datetime as dt
 import json
 import re
+from pathlib import Path
 
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from ..settings_groups.profile import (
@@ -389,3 +390,14 @@ class SortableColumnTests(RegisteredTestCase):
         self.assertIn('href="?dated-sort=added#section-dated"', dated)
         dated = section_html(self.client.get(reverse(PROFILE), {"dated-sort": "nothing"}), "dated")
         self.assertLess(dated.index("Older"), dated.index("Newer"))  # a key no column sorts by changes nothing
+
+
+class RowMenuTests(SimpleTestCase):
+    """A table's "…" on Personal details is always in sight, as Stripe's; other tables bring it in on hover."""
+
+    CSS = Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css"
+
+    def test_always_shown_here_faded_in_elsewhere(self):
+        css = self.CSS.read_text()
+        self.assertIn(".el-pro-table .el-dt-related tbody .el-dt-menu .el-menu{opacity:1}", css)
+        self.assertIn("@media (hover:hover){.el-dt-related tbody .el-dt-menu .el-menu{opacity:0;", css)

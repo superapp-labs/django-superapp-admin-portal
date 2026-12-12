@@ -796,7 +796,8 @@ row each with an example: [components/README.md](../../components/README.md)). S
   500, with an optional 12 px (i) tooltip; the value 14/20 with its hint and badge; a row's action at its end, except
   in a section edited in the dialog, which offers its rows' actions there under its fields (Stripe's User: one
   "Edit"). Or the record page's compact table (12/16 600 headers, a sortable column's header a link with its arrow,
-  hairlines between rows, badges after the first cell, the "…" menu at the end; on a phone each row is its first
+  hairlines between rows, badges after the first cell, the "…" menu at the end and always in sight, as Stripe's (other
+  tables bring it in on hover); on a phone each row is its first
   cell over the others, each named), or an inline form (the same rows, a 240 px select), or a section's own body (a
   connected account: a 40 px round picture or initials, the name 600 over the email). A line with links may end it
   ("Recovery codes: 8 left. View codes · Generate new codes"). Confirmations open in the small dialog. On a phone a

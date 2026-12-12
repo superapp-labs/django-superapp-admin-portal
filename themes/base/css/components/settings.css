@@ -152,6 +152,8 @@
   .el-pro-act { margin: 0 0 0 16px; justify-self: end; }
   .el-pro-table .el-dt-related tbody td:first-child { font-variant-numeric: normal; }
   .el-pro-table .el-dt-related td .el-pill { margin-left: 6px; vertical-align: 1px; }
+  /* Stripe's: a row's "…" is always in sight here, on every screen; other tables bring it in on hover (detail.css). */
+  .el-pro-table .el-dt-related tbody .el-dt-menu .el-menu { opacity: 1; }
   .el-pro-empty {
     display: grid; place-items: center; min-height: 64px; margin: 0; padding: 12px 16px; border-radius: var(--r-card);
     border: 1px dashed var(--border-strong); color: var(--text-3); text-align: center;
