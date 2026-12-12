@@ -708,6 +708,10 @@ class RailOrderTests(SimpleTestCase):
         self.assertEqual(first, ["(max-width:1199.98px)"])
         self.assertEqual(css.count(".el-record-rail{order:"), 1)  # no other width (a phone) moves it back
 
+    def test_a_rail_with_only_the_notes_empty_slot_takes_no_room(self):
+        css = (Path(__file__).resolve().parent.parent / "static/admin_portal/theme/ui.css").read_text(encoding="utf-8")
+        self.assertIn(".el-record-rail:not(:has(>:not(#ui-rail-note:empty))){display:none}", css)
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class RailTests(TestCase):
