@@ -36,11 +36,11 @@ from django.utils.translation import gettext as _
 from unfold.admin.base import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
-from superapp.apps.admin_portal.ui import list_views, policy
-from superapp.apps.admin_portal.ui.containers import ContainerChangeListMixin
-from superapp.apps.admin_portal.ui.htmx import is_htmx
-from superapp.apps.admin_portal.ui.numbers import plain_number
-from superapp.apps.admin_portal.ui.pages import Action, MenuItem, PageHeader
+from . import list_views, policy
+from .containers import ContainerChangeListMixin
+from .htmx import is_htmx
+from .numbers import plain_number
+from .pages import Action, MenuItem, PageHeader
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from django.utils.functional import Promise
     from django.utils.safestring import SafeString
 
-    from superapp.apps.admin_portal.ui.pages import QuickFilter
+    from .pages import QuickFilter
 
 PER_VAR, VIEW_VAR, LOOK_VAR = "per", "view", "look"
 UI_PARAMS = (PER_VAR, VIEW_VAR, LOOK_VAR)
@@ -294,7 +294,7 @@ class UIChangeList(ContainerChangeListMixin, ChangeList):
     # ---------------------------------------------------------------- filters
     def ui_filters(self) -> list[Any]:
         """Each list filter as the Filter popover shows it (ui/filters/popover.py), built once."""
-        from superapp.apps.admin_portal.ui.filters import popover  # noqa: PLC0415
+        from .filters import popover  # noqa: PLC0415
 
         known: list[Any] | None = getattr(self, "_ui_filters", None)
         if known is None:
@@ -303,7 +303,7 @@ class UIChangeList(ContainerChangeListMixin, ChangeList):
 
     def ui_pills(self) -> list[Any]:
         """What is applied, as pills above the table: the lookups no filter covers, then the filters in use."""
-        from superapp.apps.admin_portal.ui.filters import popover  # noqa: PLC0415
+        from .filters import popover  # noqa: PLC0415
 
         known: list[Any] | None = getattr(self, "_ui_pills", None)
         if known is None:
@@ -318,7 +318,7 @@ class UIChangeList(ContainerChangeListMixin, ChangeList):
     # ---------------------------------------------------------------- table and pages
     def ui_table(self) -> Any:
         """The theme's table of this page (ui/table.py), built once."""
-        from superapp.apps.admin_portal.ui import table  # noqa: PLC0415
+        from . import table  # noqa: PLC0415
 
         known = getattr(self, "_ui_table", None)
         if known is None:
@@ -469,7 +469,7 @@ class UIChangeListMixin:
         found = super().get_list_filter(request)  # type: ignore[misc]
         if not (self.ui_list and self.ui_filters):
             return found  # type: ignore[no-any-return]
-        from superapp.apps.admin_portal.ui.filters.fields import upgrade  # noqa: PLC0415
+        from .filters.fields import upgrade  # noqa: PLC0415
 
         return [upgrade(self.model, entry) for entry in found]
 
@@ -606,7 +606,7 @@ class UIChangeListMixin:
     def _ui_exchange_items(self, request: HttpRequest) -> tuple[MenuItem | None, MenuItem | None]:
         """Import (a header icon button) and Export (in the toolbar; it covers this view: its search, filters and
         saved view), each for whoever may, in a dialog when the admin has them."""
-        from superapp.apps.admin_portal.ui.containers import opens  # noqa: PLC0415
+        from .containers import opens  # noqa: PLC0415
 
         found: list[MenuItem | None] = [None, None]
         if getattr(self, "has_import_permission", lambda r: False)(request):
@@ -818,7 +818,7 @@ class UIDetailMixin:
         own URLs: its catch-all <path:object_id>/ redirect would swallow them otherwise."""
         from django.urls import path  # noqa: PLC0415
 
-        from superapp.apps.admin_portal.ui import record_views  # noqa: PLC0415
+        from . import record_views  # noqa: PLC0415
 
         def view(function: Any) -> Any:
             def wrapped(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
@@ -844,7 +844,7 @@ class UIDetailMixin:
 
     def check(self, **kwargs: Any) -> list[Any]:
         """Django's checks of the admin, and its `ui_related` entries' (ui/related_lists.py: E301, E302)."""
-        from superapp.apps.admin_portal.ui import related_lists  # noqa: PLC0415
+        from . import related_lists  # noqa: PLC0415
 
         return [*super().check(**kwargs), *related_lists.check(self)]  # type: ignore[misc]
 
@@ -860,8 +860,8 @@ class UIDetailMixin:
 
     def get_ui_detail_facts(self, request: HttpRequest, obj: Any) -> list[Any]:
         """The line of key facts under the title ([DetailRow]); default: the record's ID with a copy button."""
-        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
-        from superapp.apps.admin_portal.ui.pages import DetailRow  # noqa: PLC0415
+        from . import record  # noqa: PLC0415
+        from .pages import DetailRow  # noqa: PLC0415
 
         return [DetailRow(_("ID"), record.record_id(self, request, obj), mono=True, copy=True)]
 
@@ -876,7 +876,7 @@ class UIDetailMixin:
     def get_ui_timeline(self, request: HttpRequest, obj: Any) -> list[Any]:
         """What happened to the record, newest first (ui/timeline.py TimelineEntry): notes, audit events, edits.
         Add entries derived from the record ("Payment started") and keep the order."""
-        from superapp.apps.admin_portal.ui.timeline import timeline  # noqa: PLC0415
+        from .timeline import timeline  # noqa: PLC0415
 
         return timeline(request, obj)
 
@@ -890,7 +890,7 @@ class UIDetailMixin:
 
     def get_ui_breadcrumbs(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """The ancestors of the record's page (`obj` None: the add page): ui/crumbs.py default_trail."""
-        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from . import crumbs  # noqa: PLC0415
 
         return crumbs.default_trail(self, request, obj)
 
@@ -901,7 +901,7 @@ class UIDetailMixin:
 
     def ui_field_edit_url(self, request: HttpRequest, obj: Any, name: str) -> str:
         """A DetailRow's `edit`: that field in its own dialog, for whoever may change it there ("" otherwise)."""
-        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+        from . import record  # noqa: PLC0415
 
         return record.field_edit_url(self, request, obj, name)
 
@@ -914,15 +914,15 @@ class UIDetailMixin:
     def get_object_actions(self, request: HttpRequest, obj: Any) -> list[Any]:
         """The record's actions (ui/record_actions.py ObjectAction): its header buttons, "More actions" and its list
         row's "…" menu. Default: the Unfold detail actions, Edit, Duplicate, Archive, View history, Delete."""
-        from superapp.apps.admin_portal.ui.record_actions import default_object_actions  # noqa: PLC0415
+        from .record_actions import default_object_actions  # noqa: PLC0415
 
         return default_object_actions(self, request, obj)
 
     def get_ui_details(self, request: HttpRequest, obj: Any) -> list[Any]:
         from django.contrib.admin.utils import display_for_field, label_for_field, lookup_field  # noqa: PLC0415
 
-        from superapp.apps.admin_portal.ui.pages import DetailRow  # noqa: PLC0415
-        from superapp.apps.admin_portal.widgets.rich_text import rich_text_html, shows_rich_text  # noqa: PLC0415
+        from ..widgets.rich_text import rich_text_html, shows_rich_text  # noqa: PLC0415
+        from .pages import DetailRow  # noqa: PLC0415
 
         rows = []
         for name in self.ui_details:
@@ -941,7 +941,7 @@ class UIDetailMixin:
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], *args: Any, **kwargs: Any
     ) -> HttpResponse:
-        from superapp.apps.admin_portal.ui import record  # noqa: PLC0415
+        from . import record  # noqa: PLC0415
 
         obj = context.get("original")
         # The form in a drawer or a dialog (ui/containers.py) needs none of the record page's context.
@@ -952,7 +952,7 @@ class UIDetailMixin:
 
     def ui_record_context(self, request: HttpRequest, obj: Any, context: dict[str, Any]) -> dict[str, Any]:
         """What the read-only record page draws (detail_form.html)."""
-        from superapp.apps.admin_portal.ui import crumbs, record, record_actions, record_views  # noqa: PLC0415
+        from . import crumbs, record, record_actions, record_views  # noqa: PLC0415
 
         adminform = context["adminform"]
         badges = list(self.get_ui_detail_badges(request, obj))
@@ -1041,7 +1041,7 @@ class UIDetailMixin:
         context["ui_goes"] = goes
         obj = context.get("object")
         if obj is not None:  # opened as a page: "Customers › Maple Mobility" above "Delete customer"
-            from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+            from . import crumbs  # noqa: PLC0415
 
             context["ui_delete_page"] = {
                 "title": capfirst(_("Delete %(name)s") % {"name": self.opts.verbose_name}),
@@ -1055,7 +1055,7 @@ class UIDetailMixin:
     ) -> HttpResponse:
         """What happened to the record, newest first (ui/admin/history.html):
         its audit events, and the admin's own log of edits."""
-        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from . import crumbs  # noqa: PLC0415
 
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
         events = history_events(self.get_ui_timeline(request, obj)) if obj is not None else []
@@ -1167,7 +1167,7 @@ class UIAddDialogMixin:
     def _ui_add_context(
         self, request: HttpRequest, rows: list[dict[str, Any]], form: Any, extra_rows: int = 0
     ) -> dict[str, Any]:
-        from superapp.apps.admin_portal.ui import crumbs  # noqa: PLC0415
+        from . import crumbs  # noqa: PLC0415
 
         name = self.opts.verbose_name
         label = getattr(self, "ui_add_label", None) or _("Add %(name)s") % {"name": name}
@@ -1281,7 +1281,7 @@ class UIAddDialogMixin:
                 if back and is_htmx(request):
                     return _reload(back)
                 return HttpResponseRedirect(back or self.get_ui_add_next(request, obj))
-        from superapp.apps.admin_portal.sites import superapp_admin_site  # noqa: PLC0415
+        from ..sites import superapp_admin_site  # noqa: PLC0415
 
         context = {
             **superapp_admin_site.each_context(request),
@@ -1312,7 +1312,7 @@ def action_nav(
     from django.urls import reverse  # noqa: PLC0415
     from unfold.enums import ActionVariant  # noqa: PLC0415
 
-    from superapp.apps.admin_portal.utils.post_actions import runs_on_post  # noqa: PLC0415
+    from ..utils.post_actions import runs_on_post  # noqa: PLC0415
 
     allowed = model_admin.get_actions_row(request) if row else model_admin.get_actions_detail(request, object_id)
     navigation = model_admin._get_actions_navigation(provided, allowed, object_id)
@@ -1448,7 +1448,7 @@ def look_attrs(obj: Any) -> dict[str, str]:
     it as a page). {} when its admin has no quick look. The look is its
     list's (?look=<pk>, HX-Target modal-content); it keeps ?look in the
     address only on that list."""
-    from superapp.apps.admin_portal.sites import superapp_admin_site  # noqa: PLC0415
+    from ..sites import superapp_admin_site  # noqa: PLC0415
 
     model = type(obj)
     found = superapp_admin_site._registry.get(model)
@@ -1582,14 +1582,14 @@ class UIComboMixin:
         }  # fmt: skip
 
     def formfield_for_choice_field(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
-        from superapp.apps.admin_portal.ui.widgets import Combo  # noqa: PLC0415
+        from .widgets import Combo  # noqa: PLC0415
 
         if self._ui_combo_ok(db_field, request, kwargs):
             kwargs["widget"] = Combo()
         return super().formfield_for_choice_field(db_field, request, **kwargs)  # type: ignore[misc]
 
     def formfield_for_foreignkey(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
-        from superapp.apps.admin_portal.ui.widgets import Combo  # noqa: PLC0415
+        from .widgets import Combo  # noqa: PLC0415
 
         if self._ui_combo_ok(db_field, request, kwargs):
             kwargs["widget"] = Combo(attrs=self._ui_quick_add(db_field, request))
@@ -1620,7 +1620,7 @@ class UIComboMixin:
         }
 
     def formfield_for_manytomany(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
-        from superapp.apps.admin_portal.ui.widgets import ComboMultiple  # noqa: PLC0415
+        from .widgets import ComboMultiple  # noqa: PLC0415
 
         combo = self._ui_combo_ok(db_field, request, kwargs)
         if combo:
@@ -1631,7 +1631,7 @@ class UIComboMixin:
         return formfield
 
     def formfield_for_nullboolean_field(self, db_field: Any, request: HttpRequest, **kwargs: Any) -> Any:
-        from superapp.apps.admin_portal.ui.widgets import Combo, ComboNullBoolean  # noqa: PLC0415
+        from .widgets import Combo, ComboNullBoolean  # noqa: PLC0415
 
         if "widget" not in kwargs:
             choices = list(db_field.choices or [])

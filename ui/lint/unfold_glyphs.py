@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Final
 from urllib.parse import quote
 
-from superapp.apps.admin_portal.ui.icons import MATERIAL, PATHS, stroke_for
+from ..icons import MATERIAL, PATHS, stroke_for
 
 ROOT: Final = Path(__file__).resolve().parents[2]  # the admin_portal component
 BUILT: Final = ROOT / "static" / "admin_portal" / "theme" / "ui.css"
