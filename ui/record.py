@@ -343,10 +343,14 @@ def _copy_icon() -> SafeString:
 
 
 def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: Any) -> Any:
-    """A fieldset field's value as the record page shows it: dates with their time popover, related records as
-    links (when this person may view them), emails with a copy button, choices by their label, "—" for none."""
+    """A fieldset field's value as the record page shows it: a secret masked (`secret_fields`), dates with their time
+    popover, related records as links (when this person may view them), emails with a copy button, choices by their
+    label, "—" for none."""
     from superapp.apps.admin_portal.templatetags.ui import ui_value  # noqa: PLC0415
+    from superapp.apps.admin_portal.widgets.secret import masked  # noqa: PLC0415
 
+    if _name(admin_field) in (getattr(model_admin, "secret_fields", None) or ()):
+        return masked(getattr(obj, _name(admin_field), None))
     found = _model_field(obj, _name(admin_field))
     raw = getattr(obj, found.attname, None) if found is not None and found.concrete else None
     if isinstance(found, models.DateTimeField):

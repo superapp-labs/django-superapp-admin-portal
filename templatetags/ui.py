@@ -486,7 +486,9 @@ def ui_value(bound: Any) -> object:
         return bound.as_widget()
     if isinstance(widget, forms.PasswordInput) or "secret" in type(widget).__name__.lower():
         # Credentials (admin_portal's secret_fields, password inputs) stay masked in read mode.
-        return format_html('<span class="el-muted">{}</span>', "••••••••" if initial else "-")
+        from superapp.apps.admin_portal.widgets.secret import masked  # noqa: PLC0415
+
+        return masked(initial)
     if instance is not None and getattr(instance, "pk", None) is not None:
         display = getattr(instance, f"get_{name}_display", None)
         value = display() if callable(display) else getattr(instance, name, initial)

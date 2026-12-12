@@ -19,6 +19,7 @@ from ..ui.data_exchange import DataExchangeAdminMixin
 from ..ui.model_admin import ThemeAdminMixin
 from ..utils.post_actions import PostOnlyActionsMixin, runs_on_post
 from ..widgets import ChainedAdminSelect, SecretInput, SecretTextarea
+from ..widgets.secret import masked
 from .rich_text import RichTextFieldsMixin
 
 
@@ -42,7 +43,8 @@ class SuperAppModelAdmin(
     # Field names whose values are credentials (API keys, tokens, service
     # account JSON). They render masked by default with reveal/copy buttons.
     # Masked, not withheld: the form's HTML holds the value for whoever may
-    # open the form. The record page shows "••••••••" (templatetags/ui.py).
+    # change it. Every read-only display (the record page, a view-only
+    # person's form, readonly_fields) shows "••••••••" (widgets/secret.py).
     secret_fields = ()
     formfield_overrides = {
         models.JSONField: {
@@ -60,6 +62,11 @@ class SuperAppModelAdmin(
         self.formfield_overrides = {
             **self.formfield_overrides,
             models.BooleanField: {"widget": UnfoldBooleanSwitchWidget},
+        }
+        # A read-only secret is masked too: unfold runs these in every read-only field's contents().
+        self.readonly_preprocess_fields = {
+            **(getattr(self, "readonly_preprocess_fields", None) or {}),
+            **dict.fromkeys(self.secret_fields or (), masked),
         }
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):

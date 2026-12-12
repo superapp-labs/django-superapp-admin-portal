@@ -1,6 +1,6 @@
 """The project's URLs plus throwaway admin sites, for test_post_actions, test_inline_copy_paste, test_search,
 test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text, test_import_files, test_exchange_resources,
-test_duplicate_files and test_confirmation_received."""
+test_duplicate_files, test_confirmation_received and test_secret_fields."""
 
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
@@ -244,6 +244,14 @@ unfold_exchange_site = UnfoldAdminSite(name="unfold_exchange_test")
 unfold_exchange_site.register(Group, UnfoldListExchangeGroupAdmin)
 
 
+class SecretUserAdmin(SuperAppModelAdmin):
+    """People whose email and first name are secrets (secret_fields), the first name read-only too."""
+
+    fields = ("username", "email", "first_name")
+    secret_fields = ("email", "first_name")
+    readonly_fields = ("first_name",)
+
+
 class PlainTextLogEntryAdmin(SuperAppModelAdmin):
     """A model with a TextField (change_message), edited in unfold's plain textarea like every TextField."""
 
@@ -282,6 +290,8 @@ class UserWithRichTextEntriesAdmin(SuperAppModelAdmin):
 
 
 rich_text_site.register(get_user_model(), UserWithRichTextEntriesAdmin)
+secret_site = UnfoldAdminSite(name="secret_test")
+secret_site.register(get_user_model(), SecretUserAdmin)
 no_resource_site = UnfoldAdminSite(name="no_resource_test")
 no_resource_site.register(Expense, ExpenseAdmin)
 import_files_resource_site = UnfoldAdminSite(name="import_files_resource_test")
@@ -307,6 +317,7 @@ urlpatterns = [
     path("audit-test/", audit_site.urls),
     path("plain-text-test/", plain_text_site.urls),
     path("rich-text-test/", rich_text_site.urls),
+    path("secret-test/", secret_site.urls),
     path("no-resource-test/", no_resource_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),
     path("duplicate-files-test/", duplicate_files_site.urls),
