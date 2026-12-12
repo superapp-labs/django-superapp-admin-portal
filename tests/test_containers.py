@@ -249,7 +249,7 @@ class EditTests(TestCase):
         url = self._edit(_fieldset="access")
         body = self.client.get(url, headers=DIALOG).content.decode()
         self.assertIn("data-ui-title>Edit access</h2>", body)
-        self.assertIn("<span>Update</span>", body)
+        self.assertIn("<span>Save</span>", body)  # a part of the record, saved in place (the whole: "Update group")
         self.assertIn('name="permissions"', body)
         self.assertNotIn('name="name"', body)
         self.assertNotIn("data-inline=", body)  # a dialog has no inlines

@@ -415,7 +415,8 @@ with its own Cancel and Save (or choices that apply at once).
   a sticky footer: Cancel · the primary that says what happens ("Add customer", "Update customer") with its `⌘↵`
   hint. No "Save and continue".
 - **Dialog**, centred (496 px; `sm` 368 for a short confirmation, `md` 648, `lg` 944): one section's edit ("Edit
-  billing information" / "Update"), a record added from a picker, small object actions and every confirmation.
+  billing information" / "Save": a part of the record, saved where it is; the drawer's whole form says "Update
+  customer"), a record added from a picker, small object actions and every confirmation.
   Anatomy (Stripe's Export payments, Add funds): a white header with the title 16/24 600 and a divider, the body of
   a form on `--bg-sub`, a white footer with a divider, Cancel + the primary at the right (28 px buttons). A short
   confirmation is white throughout, without dividers (frame.html `body="sub"|"plain"`; the default follows the

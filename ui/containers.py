@@ -32,7 +32,7 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
   there (`saved()`), last in an ordered list (its order field not asked: ui/related_lists.py); a quick-create from a
   picker (`?_quick=<typed>`, a dialog) selects the new record (`created()`).
 - Edit (`<change url>?_edit=1`: "Edit customer", primary "Update customer"; `?_fieldset=<slug of the fieldset's
-  title>`: that fieldset only, in a dialog, "Edit billing information" / "Update"): after the save `saved()`.
+  title>`: that fieldset only, in a dialog, "Edit billing information" / "Save"): after the save `saved()`.
   Without a container the same URLs are the form as a page, which saves back to the record's page.
 - The form (ui/forms/): label above the field, help between them, errors under it (`aria-invalid`,
   `aria-describedby`), "(required)" only where required and optional fields mix, `classes=("collapse",)` fieldsets
@@ -989,7 +989,7 @@ class UIContainersMixin:
             submit = title
         elif section:
             title = capfirst(_("Edit %(section)s") % {"section": lower_first(sections[0].name if sections else name)})
-            submit = _("Update")
+            submit = _("Save")  # a part of the record, saved in place (the whole form: "Update <name>")
             sections = [Section(None, s.description, s.lines) for s in sections]  # the title says it
         else:
             title = capfirst(_("Edit %(name)s") % {"name": name})
