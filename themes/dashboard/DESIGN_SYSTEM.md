@@ -437,7 +437,8 @@ with its own Cancel and Save (or choices that apply at once).
 - **Opens at its final size**: while the form loads, the container shows a skeleton shaped like it: the locked strip,
   each section's heading (a divider before the next), a closed section's line, and each row of fields as tall as its
   widget draws it (a label line over a 32 px box; a two-box selector, a rich-text editor or a text area as tall as
-  theirs; a checkbox one line), and the primary's place; a confirmation's title and its lines of text. Its shape is
+  theirs; a checkbox one line; a widget of a project's own as tall as it says, `skeleton_px`: px under its label
+  line, an int or (wide, phone), `containers.field_height`), and the primary's place; a confirmation's title and its lines of text. Its shape is
   the one the same form had, else the opener's (`data-ui-rows`: the record page's pencils, Edit and Delete, a list's
   Add, a related list's add; `containers.form_rows`), else 4 plain rows. A dialog opens at the height that form last
   took on this kind of screen (every record's form alike); the drawer is full height anyway. The form replaces the
