@@ -7,3 +7,7 @@
   page's pencils, Edit, Delete and Archive, a list's Add and a related list's add give their form's skeleton
   (`data-ui-rows`; `containers.opens(rows=)`, `containers.form_rows()`, the heights in `containers.SKELETON_PX`).
   Only the form's shape is kept (sessionStorage, at most 60 forms), never what was typed.
+
+## Fixed
+- Django's two-box selector (`filter_horizontal`) fits a 496 px dialog: its panels share the width instead of
+  overflowing sideways.

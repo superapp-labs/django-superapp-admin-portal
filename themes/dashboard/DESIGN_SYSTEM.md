@@ -438,6 +438,8 @@ with its own Cancel and Save (or choices that apply at once).
   took on this kind of screen (every record's form alike); the drawer is full height anyway. The form replaces the
   skeleton in place, and a dialog's change of height (a form back with its errors) moves in 180 ms, none with reduced
   motion. What is kept between opens is the form's shape only, for this browser tab, never what was typed.
+- **Two-box selector** (`filter_horizontal`): its panels side by side share the form's width, shrinking to fit a
+  496 px dialog; a phone stacks them.
 - Multi-step: steps in the footer, the last step's button primary.
 
 **Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, ui/editor.py): the whole
