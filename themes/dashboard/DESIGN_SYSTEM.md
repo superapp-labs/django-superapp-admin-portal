@@ -70,6 +70,7 @@ casts no blue onto a project's own colours; cobalt keeps the accent's weight whi
 | `--border-strong` | `#D4DEE9` | `#3F3F46` | controls (inputs, secondary buttons), popovers |
 | `--border-hover` | `#95A4BA` | `#52525B` | a hovered control |
 | `--control-edge` / `-hover` | `#818FA5` / `#6E7C91` | `#676770` / `#83838C` | the edge of a checkbox or radio (3:1); the Unfold theme uses `--border-strong` / `--border-hover` |
+| `--tag-bg` / `--tag-hover` | `--bg-sub` / `--border` | `#27272A` / `#3F3F46` | a tag's fill and its ×'s hover (a tags input's, an autocomplete's chips): in dark a step above `--raised`, so a tag shows on its field; the Unfold theme's dark is `#374151` / `#4B5563` |
 | `--divider` | `--border` | `--border` | a line inside a raised surface (a dialog's header and footer, a form's sections); the Unfold theme's dark uses `--border-strong` there |
 | `--bg-inset` | `--bg-sub` | `--bg-sub` | the grey body inside a raised surface (a dialog of fields, the locked strip); the Unfold theme's dark uses `--offset` |
 | `--primary` | `#314EF4` | `#314EF4` | the primary button, selected states, focus |
@@ -663,7 +664,7 @@ Where each one is (the gallery shows them with their arguments):
   invalid ring, and what is inside (the search box among the chips or atop the dropdown, the file's name) draws
   nothing; each list of the two-box selector shows them in its panel's border (`unfold-skin.css`). An autocomplete
   is 32 px too (Unfold's is 38), and so is the "⋮" beside a related field on a form page; a multiple's chips are the
-  tags' (24 px, `--bg-sub`, 13/500, "×" first), 4 px apart, each row 28 px more. The two-box selector's panels are
+  tags' (24 px, `--tag-bg`, 13/500, "×" first), 4 px apart, each row 28 px more. The two-box selector's panels are
   on the tokens in both modes: `--raised`, `--border` lines, `--text-body` rows without stripes, a picked row
   `--primary-soft` with `--primary-text`. An autocomplete's dropdown too: `--raised`, `--border` lines, a `--bg-sub`
   search box, `--text-body` options, the highlighted one `--primary-soft` with `--primary-text`.

@@ -11,6 +11,7 @@ import re
 from django.test import SimpleTestCase
 
 from .test_shell_layout import THEME
+from .test_themes import css_tokens
 
 FORMS = ":is(.el-add,.el-c-form,.el-erow-input)"
 BOX = ":is(.select2.select2-container,div:has(>label>span>input[type=file]))"
@@ -64,7 +65,7 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("gap:4px;padding:3px 4px;display:flex", rendered)
         chip = "".join(bodies(self.css, f"{SELECT2} .select2-selection--multiple li.select2-selection__choice{{"))
         self.assertIn("height:24px", chip)
-        self.assertIn("background:var(--bg-sub)", chip)
+        self.assertIn("background:var(--tag-bg)", chip)
         search = f"{SELECT2} .select2-selection--multiple li.select2-search--inline .select2-search__field"
         self.assertIn("height:24px;margin:0;padding:0 5px", bodies(self.css, search))
         # Unfold's "⋮" beside it on a form page is as tall, so the row is.
@@ -103,6 +104,18 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("border-color:var(--border)", bodies(self.css, f"{dropdown} .select2-search--dropdown{{"))
         highlighted = "".join(bodies(self.css, f"{dropdown} :is(.select2-results__option:hover,"))
         self.assertIn("color:var(--primary-text);background-color:var(--primary-soft)!important", highlighted)
+
+    def test_a_tag_shows_on_its_field_in_dark(self):
+        # The theme's tags and an autocomplete's chips: --bg-sub in light, as before; a step above --raised in dark.
+        for theme in ("dashboard", "unfold"):
+            with self.subTest(theme):
+                tokens = css_tokens(theme)
+                light = (tokens["light"]["tag-bg"], tokens["light"]["tag-hover"])
+                self.assertEqual(light, ("var(--bg-sub)", "var(--border)"))
+                self.assertNotIn(tokens["dark"]["tag-bg"], (tokens["dark"]["raised"], tokens["dark"].get("bg-sub")))
+                self.assertNotEqual(tokens["dark"]["tag-hover"], tokens["dark"]["tag-bg"])
+        self.assertIn("var(--tag-bg)", "".join(bodies(self.css, ".el-tag{")))
+        self.assertIn("var(--tag-hover)", "".join(bodies(self.css, ".el-tag-x:hover")))
 
     def test_a_chips_remove_sign_sits_in_its_middle(self):
         chip = ".select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:after"

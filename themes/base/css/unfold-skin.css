@@ -72,7 +72,7 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 :is(.el-add, .el-c-form, .el-erow-input) label > input:has(+ span > input[type="file"]) { height: 32px; padding: 0 10px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--disabled { background-color: var(--bg-sub); }
 /* select2 at the field's height: 32 px, as every input (Unfold's is 38), growing by 28 a row of chips. A single's text
- * 10 px in, its arrow and "×" centred. A multiple's chips are the theme's tags (inputs.css .el-tag: 24 px, --bg-sub,
+ * 10 px in, its arrow and "×" centred. A multiple's chips are the theme's tags (inputs.css .el-tag: 24 px, --tag-bg,
  * 13/500, the "×" a 20 px target before the name) 4 px apart and 3 px in, its search box where the next chip goes, its
  * "×" (an optional field) centred at the right end of the first row. */
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete { min-height: 32px !important; }
@@ -82,9 +82,9 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--single .select2-selection__clear { margin-top: -5px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__rendered { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__rendered:has(> .select2-selection__clear) { padding-right: 32px; }
-:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 24px; margin: 0; padding: 0 8px 0 2px; border-radius: var(--r-badge); background: var(--bg-sub); color: var(--text); font-size: 13px; line-height: 24px; font-weight: 500; box-shadow: none; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 24px; margin: 0; padding: 0 8px 0 2px; border-radius: var(--r-badge); background: var(--tag-bg); color: var(--text); font-size: 13px; line-height: 24px; font-weight: 500; box-shadow: none; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; margin: 0; border-radius: 3px; color: var(--text-3); }
-:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:hover { background: var(--border); color: var(--text); }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:hover { background: var(--tag-hover); color: var(--text); }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-search--inline .select2-search__field { height: 24px; margin: 0; padding: 0 5px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__clear { position: absolute; top: 0; right: 0; height: 30px; margin: 0 10px 0 0; }
 /* select2's dropdown on the theme's tokens, light and dark (Unfold's is base-900 with navy lines in dark). It is

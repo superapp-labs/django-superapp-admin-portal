@@ -12,6 +12,7 @@
   --border: #E1EAF3; --border-strong: #D4DEE9; --border-hover: #95A4BA;
   --divider: var(--border); --bg-inset: var(--bg-sub); /* lines and the grey body inside a raised surface (a dialog) */
   --control-edge: #818FA5; --control-edge-hover: #6E7C91; /* a checkbox or radio's edge: 3:1 on every surface */
+  --tag-bg: var(--bg-sub); --tag-hover: var(--border); /* a tag's fill (a tags input's, an autocomplete's chips), its ×'s hover */
   /* The accent: themes/colors.py's accent_tokens("#314EF4") (another colour's, when one is chosen). */
   --primary: #314EF4; --primary-hover: #273BE2; --primary-pressed: #202AD4; --primary-text: #314EF4;
   --primary-soft: #F3F7FF; --on-primary: #FFFFFF;
@@ -80,6 +81,7 @@
   --text: #FAFAFA; --text-body: #E4E4E7; --text-2: #D4D4D8; --text-3: #A1A1AA; --placeholder: #83838C;
   --border: #27272A; --border-strong: #3F3F46; --border-hover: #52525B;
   --control-edge: #676770; --control-edge-hover: #83838C;
+  --tag-bg: #27272A; --tag-hover: #3F3F46; /* a step above --raised, so a tag shows on the field it sits in */
   --divider: var(--border); --bg-inset: var(--bg-sub);
   --primary: #314EF4; --primary-hover: #4064FB; --primary-pressed: #293FE6; --primary-text: #7FA0FB;
   --primary-soft: #182448; --on-primary: #FFFFFF;
