@@ -4,12 +4,13 @@ names people read in the format list (`label`) and bounded reading.
 Reading an import is bounded: the upload is at most `max_bytes()` (the form refuses more at once), and each format
 stops as soon as the file has more than `max_rows()` rows or a row has more than `max_columns()` cells, while it is
 read. A small file can't grow into a big one: YAML anchors and aliases ("billion laughs") are refused before anything
-is built, JSON and YAML nested deeper than a table are refused, and an Excel file (a zip) may unpack to at most
-`max_unpacked_bytes()`, checked before it is opened, with no part that declares XML entities (a DOCTYPE, whatever the
-part's name). The table is bounded too, not only the file: no row is padded past `max_columns()` (the CSV reader pads
-each row to the header's width, openpyxl to the sheet's declared width), and the text of all cells together is at
-most `max_chars()` (one shared string of an Excel file may fill any number of cells). A refusal is a
-`FileRefusedError` with the reason in plain words; a CSV file the csv module can't read says why the same way.
+is built, YAML's base-60 numbers ("1:30:00") stay text, JSON and YAML nested deeper than a table are refused, and an
+Excel file (a zip) may unpack to at most `max_unpacked_bytes()`, checked before it is opened, with no part that
+declares XML entities (a DOCTYPE, whatever the part's name). The table is bounded too, not only the file: no row is
+padded past `max_columns()` (the CSV reader pads each row to the header's width, openpyxl to the sheet's declared
+width), and the text of all cells together is at most `max_chars()` (one shared string of an Excel file may fill any
+number of cells). A refusal is a `FileRefusedError` with the reason in plain words; a CSV file the csv module can't
+read says why the same way.
 
 Exports neutralise text cells a spreadsheet would run as a formula (they start with = + - @, a tab or a carriage
 return and are no plain number) with a leading ' in CSV and Excel.
@@ -342,8 +343,23 @@ def _table(rows: Any, kind: str) -> tablib.Dataset:
     return dataset
 
 
+class _TableLoader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):  # type: ignore[misc]
+    """The safe loader without YAML 1.1's base-60 integers ("1:30:00"): PyYAML builds one in time quadratic in its
+    length, so a few megabytes of "1:0:0:…" take minutes. Such a value stays text, as a spreadsheet shows it."""
+
+
+def _int_or_text(loader: Any, node: Any) -> Any:
+    value = loader.construct_scalar(node)
+    if ":" in value:
+        return value
+    return loader.construct_yaml_int(node)
+
+
+_TableLoader.add_constructor("tag:yaml.org,2002:int", _int_or_text)  # this loader only, implicit and !!int alike
+
+
 def _loader() -> type[yaml.SafeLoader]:
-    return getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    return _TableLoader
 
 
 def _check_yaml_events(text: str) -> None:

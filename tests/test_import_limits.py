@@ -131,3 +131,15 @@ class ExcelEntityTests(SimpleTestCase):
         picture = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4
         dataset = fmt.XlsxFormat().create_dataset(_with_parts(_xlsx([("x",)]), {"xl/media/image1.png": picture}))
         self.assertEqual(dataset["name"], ["x"])
+
+
+class YamlNumberTests(SimpleTestCase):
+    def test_a_base_60_number_stays_text(self):
+        sixties = "1" + ":0" * 100_000  # PyYAML's own loader builds this integer in quadratic time
+        dataset = fmt.YamlFormat().create_dataset(f"- a: {sixties}\n  b: !!int 1:30\n")
+        self.assertIsInstance(dataset[0][0], str)
+        self.assertEqual(dataset[0], (sixties, "1:30"))
+
+    def test_other_numbers_are_numbers(self):
+        dataset = fmt.YamlFormat().create_dataset("- a: 42\n  b: 0x1f\n  c: -7\n  d: 1.5\n  e: '42'\n")
+        self.assertEqual(dataset[0], (42, 31, -7, 1.5, "42"))
