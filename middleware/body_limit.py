@@ -48,15 +48,17 @@ Threads a body may hold while it arrives ("places"): a request whose body is sti
     every body        readers 4             at most address_readers 2 from one address
     without session   anonymous_readers 2   at most address_anonymous_readers 1 from one address
     with a session    signed_readers 3      at most address_signed_readers 2 from one address,
-                                            and account_signed_readers 1 for one account (the session's user)
+                                            and account_signed_readers 2 for one account (the session's user)
 
-None free: 503 at once, the body unread (``errors.busy_answer``). So slow senders never hold every thread of a
-process (the defaults suit gunicorn's 6 threads per process), one address never fills a pool, one account (a
-view-only one too) never holds every signed place while account_signed_readers is below signed_readers, and senders
-of one kind never take the other kind's last place. A form's body (at most DATA_UPLOAD_MAX_MEMORY_SIZE, held in
-memory by Django anyway) is read whole right here, so its places are given back as soon as it is in; a larger
-upload's when its last byte is in, or when the request ends. ``"places": None`` turns the pools off. The pools live
-in this process's memory on purpose: they count this process's own threads.
+None free: 503 at once, the body unread (``errors.busy_answer``); when it is the person's own account that holds
+its share (a third upload while two are still arriving), the answer says to try again once the other upload has
+finished. So slow senders never hold every thread of a process (the defaults suit gunicorn's 6 threads per
+process), one address never fills a pool, one account (a view-only one too) never holds every signed place while
+account_signed_readers is below signed_readers, and senders of one kind never take the other kind's last place. A
+form's body (at most DATA_UPLOAD_MAX_MEMORY_SIZE, held in memory by Django anyway) is read whole right here, so its
+places are given back as soon as it is in; a larger upload's when its last byte is in, or when the request ends.
+``"places": None`` turns the pools off. The pools live in this process's memory on purpose: they count this
+process's own threads.
 
 Under an ASGI server (uvicorn) the server has received the whole body before Django runs, so the limits still
 refuse it before the CSRF check, the form parsing and the view, but can't spare the server reading it: limit the
@@ -109,7 +111,7 @@ DEFAULT_PLACES: Final = {
     "address_anonymous_readers": 1,
     "signed_readers": 3,
     "address_signed_readers": 2,
-    "account_signed_readers": 1,
+    "account_signed_readers": 2,
 }
 DEFAULTS: Final = {
     "anonymous": 64 * KB,
@@ -249,7 +251,7 @@ class BodyLimitMiddleware:
             places = self.pools.take(request, anonymous=anonymous)
             if places is None:  # (its deadline's timer was never started)
                 request.META.pop(DEADLINE_KEY, None)
-                return self._busy(request)
+                return self._busy(request, own_uploads=not anonymous and self.pools.account_full(request))
         timer = request.META.pop(DEADLINE_KEY, None)
         if timer is not None:
             timer.start()
@@ -296,11 +298,11 @@ class BodyLimitMiddleware:
         return _closed_after(request, too_large_answer(request, most))
 
     @staticmethod
-    def _busy(request: HttpRequest) -> HttpResponse:
-        """503 in words, at once, the body unread (no place free)."""
+    def _busy(request: HttpRequest, *, own_uploads: bool) -> HttpResponse:
+        """503 in words, at once, the body unread (no place free; `own_uploads`: none left for this account)."""
         from ..errors import busy_answer  # noqa: PLC0415
 
-        return _closed_after(request, busy_answer(request))
+        return _closed_after(request, busy_answer(request, own_uploads=own_uploads))
 
 
 def _length(request: HttpRequest) -> int | None:
@@ -330,7 +332,10 @@ class _Pool:
         self.by_holder: dict[str, int] = {}
 
     def free_for(self, holder: str) -> bool:
-        return self.taken < self.size and self.by_holder.get(holder, 0) < self.share
+        return self.taken < self.size and not self.holds_its_share(holder)
+
+    def holds_its_share(self, holder: str) -> bool:
+        return self.by_holder.get(holder, 0) >= self.share
 
     def take(self, holder: str) -> None:
         self.taken += 1
@@ -369,6 +374,11 @@ class _Pools:
             for pool, holder in wanted:
                 pool.take(holder)
         return _Places(self, tuple(wanted))
+
+    def account_full(self, request: HttpRequest) -> bool:
+        """Whether this signed-in account's own bodies hold all the places it may."""
+        with self.lock:
+            return self.accounts.holds_its_share(account_of(request))
 
 
 def account_of(request: HttpRequest) -> str:

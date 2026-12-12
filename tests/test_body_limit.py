@@ -172,13 +172,14 @@ class PlacesTests(SimpleTestCase):
 
     def test_one_account_can_not_fill_the_signed_pool(self):
         middleware = _middleware()
-        first = middleware.pools.take(_signed_post("7"), anonymous=False)
-        elsewhere = _signed_post("7", REMOTE_ADDR="10.0.0.9")  # the same account from another address
-        self.assertIsNone(middleware.pools.take(elsewhere, anonymous=False))
-        other = middleware.pools.take(_signed_post("8", REMOTE_ADDR="10.0.0.9"), anonymous=False)
+        two = [middleware.pools.take(_signed_post("7", REMOTE_ADDR=f"10.0.0.{n}"), anonymous=False) for n in (1, 2)]
+        self.assertNotIn(None, two)  # two uploads at once (two tabs) still go
+        third = _signed_post("7", REMOTE_ADDR="10.0.0.3")
+        self.assertIsNone(middleware.pools.take(third, anonymous=False))
+        other = middleware.pools.take(_signed_post("8", REMOTE_ADDR="10.0.0.3"), anonymous=False)
         self.assertIsNotNone(other)  # everyone else still gets in
-        first.give_back()
-        other.give_back()
+        for places in (*two, other):
+            places.give_back()
         self.assertEqual((middleware.pools.signed.taken, middleware.pools.accounts.by_holder), (0, {}))
 
 
@@ -209,7 +210,25 @@ class DeadlineTests(SimpleTestCase):
         sock.shutdown.assert_called()
 
 
-class SignedDeadlineTests(TestCase):
+class SignedBodyTests(TestCase):
+    def test_a_third_upload_is_told_to_wait_for_the_others(self):
+        user = _user("busy")
+        self.client.force_login(user)
+        middleware = _middleware()
+        held = [
+            middleware.pools.take(_signed_post(str(user.pk), REMOTE_ADDR=f"10.0.0.{n}"), anonymous=False)
+            for n in (1, 2)
+        ]
+        for accept, words in (("text/html", "Your other upload is still arriving."),
+                              ("application/json", "Try again once your other upload has finished.")):  # fmt: skip
+            request = _post(10, REMOTE_ADDR="10.0.0.3", HTTP_ACCEPT=accept)
+            request.session = self.client.session
+            response = middleware(request)
+            self.assertEqual(response.status_code, 503)
+            self.assertIn(words, response.content.decode())
+        for places in held:
+            places.give_back()
+
     def test_a_signed_in_body_gets_a_deadline_by_its_declared_length(self):
         self.client.force_login(_user("slow"))
         request = _post(64 * KB)
