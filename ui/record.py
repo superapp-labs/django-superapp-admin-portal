@@ -369,10 +369,20 @@ def field_value(model_admin: Any, request: HttpRequest, obj: Any, admin_field: A
     if (shaped := _shaped(obj, found, raw)) is not None:
         return shaped
     value = admin_field.contents() if admin_field.is_readonly else ui_value(admin_field.field)
-    return EMPTY if value is None or strip_tags(str(value)).strip() in ("", "-") else value
+    return EMPTY if value is None or _blank(value) else value
 
 
 EMPTY = "—"
+
+# A value with no text of its own that still shows something: a picture, or a player (a video's <video>, a sound's
+# <audio>), e.g. a read-only preview field.
+PREVIEW_TAGS = ("<img", "<video", "<audio")
+
+
+def _blank(value: Any) -> bool:
+    """Nothing to show: no text (Django's "-" counts as none) and no picture or player."""
+    shown = str(value)
+    return strip_tags(shown).strip() in ("", "-") and not any(tag in shown for tag in PREVIEW_TAGS)
 HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -723,8 +733,8 @@ def _cell(related_admin: Any, name: Any, row: Any) -> tuple[Any, bool]:
 
 
 def _or_empty(shown: Any) -> Any:
-    """"—" for a cell with nothing in it (Django's "-" and "" alike)."""
-    return EMPTY if strip_tags(str(shown)).strip() in ("", "-") else shown
+    """"—" for a cell with nothing in it (Django's "-" and "" alike); a picture or a player alone is something."""
+    return EMPTY if _blank(shown) else shown
 
 
 def related_modules(model_admin: Any, request: HttpRequest, obj: Any) -> list[TableModule]:
