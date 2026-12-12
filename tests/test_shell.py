@@ -230,6 +230,12 @@ class SignInPageTests(TestCase):
         self.assertIn('class="el-input el-input-lg"', body)
         self.assertIn('class="el-btn el-btn-primary el-auth-submit"', body)
 
+    def test_allauth_guards_the_sign_in_only_when_its_accounts_are_installed(self):
+        from django.apps import apps  # noqa: PLC0415
+
+        guarded = "login" in vars(sites.superapp_admin_site)  # secure_admin_login wraps the site's own view
+        self.assertEqual(guarded, apps.is_installed("allauth.account"))
+
     def test_a_failed_sign_in_says_so_above_the_fields(self):
         response = self.client.post(reverse("admin:login"), {"username": "nobody@example.com", "password": "wrong"})
         self.assertContains(response, 'class="el-auth-err" role="alert"')
