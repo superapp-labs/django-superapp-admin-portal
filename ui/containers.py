@@ -64,7 +64,7 @@ from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.admin.utils import NestedObjects, quote, unquote
 from django.contrib.admin.views.main import ChangeList
-from django.core.exceptions import FieldDoesNotExist, PermissionDenied
+from django.core.exceptions import FieldDoesNotExist, FieldError, ImproperlyConfigured, PermissionDenied
 from django.db import router, transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
@@ -244,10 +244,13 @@ def form_rows(model_admin: Any, request: HttpRequest, obj: Any = None, *, withou
 
     from .related_lists import without_field  # noqa: PLC0415
 
-    fieldsets = model_admin.get_fieldsets(request, obj)
-    for name in without:
-        fieldsets = without_field(fieldsets, name)
-    form = model_admin.get_form(request, obj, change=obj is not None, fields=flatten_fieldsets(fieldsets))
+    try:
+        fieldsets = model_admin.get_fieldsets(request, obj)
+        for name in without:
+            fieldsets = without_field(fieldsets, name)
+        form = model_admin.get_form(request, obj, change=obj is not None, fields=flatten_fieldsets(fieldsets))
+    except (FieldError, FieldDoesNotExist, ImproperlyConfigured):
+        return ""  # a form this page doesn't build (a list's add) and nobody could open: the plain skeleton then
     return skeleton(fieldsets, form.base_fields, readonly=model_admin.get_readonly_fields(request, obj),
                     add=obj is None, locked=locked, value=lambda name: getattr(obj, name, None) if obj else None)  # fmt: skip
 

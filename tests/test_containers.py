@@ -499,6 +499,14 @@ class SkeletonTests(SimpleTestCase):
                                              locked=("email",)), "l2 1 s 1/1.94")  # fmt: skip
         self.assertEqual(containers.text_rows("This can't be undone."), "0.5")
 
+    def test_a_form_that_cant_be_built_has_the_plain_skeleton(self):
+        # A list's add form nobody could open (fields it can't have) leaves the list as it was: no hint, no error.
+        from django.core.exceptions import FieldError  # noqa: PLC0415
+
+        admin = mock.Mock(get_fieldsets=mock.Mock(return_value=[(None, {"fields": ("action_time",)})]),
+                          get_form=mock.Mock(side_effect=FieldError("'action_time' cannot be specified")))  # fmt: skip
+        self.assertEqual(containers.form_rows(admin, RequestFactory().get("/")), "")
+
     def test_containers_js_reads_every_word(self):
         from .test_shell_layout import THEME  # noqa: PLC0415
 
