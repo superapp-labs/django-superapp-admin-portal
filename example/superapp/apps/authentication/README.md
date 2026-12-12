@@ -232,8 +232,9 @@ For another staff or superuser account, only a superuser sets the password, rese
 "Reset second factor"), removes a single factor, sends an invite or changes the email address, in the user admin and
 in the email address admin alike, and adds, changes or removes its connected social accounts: with only the model
 permissions, an editor gets a form error or 403 there, its bulk delete and "Mark as verified" too, and only
-superusers import those two models. Nobody sets the password or resets the second factor of an account with a
-pending invite. `is_superuser` is read only for non-superusers. Your own second factor is changed on Settings ›
+superusers import those two models. The connected accounts' OAuth tokens are superusers' only (none added by hand),
+and their values never show, not even to them. Nobody sets the password or resets the second factor of an account
+with a pending invite. `is_superuser` is read only for non-superusers. Your own second factor is changed on Settings ›
 Personal details (below), not in the user admin.
 
 **Step-up:** setting a password, resetting or removing a second factor, sending an invite and unlocking ask for the

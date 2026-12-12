@@ -660,10 +660,32 @@ if apps.is_installed("allauth.socialaccount"):
         )
 
     if admin.site.is_registered(SocialToken):
-        superapp_admin_site.register(
-            SocialToken,
-            (lambda: type("SocialTokenAdmin", (SocialTokenAdmin, SuperAppModelAdmin), {}))(),
-        )
+
+        class GuardedSocialTokenAdmin(SocialTokenAdmin, SuperAppModelAdmin):
+            """A connected account's OAuth tokens open that person's account at the provider (within the app's scopes):
+            only superusers see, change or remove them, nobody adds or imports one, and the token and its secret never
+            show, not even to them: read only and masked ("••••••••", secret_fields), and no column in the list."""
+
+            list_display = ("app", "account", "expires_at")
+            secret_fields = ("token", "token_secret")
+            readonly_fields = ("token", "token_secret")
+
+            def has_view_permission(self, request, obj=None):
+                return request.user.is_superuser and super().has_view_permission(request, obj)
+
+            def has_change_permission(self, request, obj=None):
+                return request.user.is_superuser and super().has_change_permission(request, obj)
+
+            def has_delete_permission(self, request, obj=None):
+                return request.user.is_superuser and super().has_delete_permission(request, obj)
+
+            def has_add_permission(self, request):
+                return False
+
+            def has_import_permission(self, request, *args, **kwargs):
+                return False
+
+        superapp_admin_site.register(SocialToken, GuardedSocialTokenAdmin)
 
     if admin.site.is_registered(SocialAccount):
 

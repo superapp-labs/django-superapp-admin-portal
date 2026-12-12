@@ -1,10 +1,11 @@
 """Another staff account's email addresses and connected social accounts in their own admins (admin.py
 OwnedSignInAdmin): only a superuser adds, changes or removes them, as the User admin's email (privileged.py). An editor
 with the plain model permissions could otherwise give a superuser an address of their own, or connect their own
-Google account to it, then sign in as that person."""
+Google account to it, then sign in as that person. The connected accounts' OAuth tokens (GuardedSocialTokenAdmin) are
+superusers' only, and their values never show."""
 
 from allauth.account.models import EmailAddress
-from allauth.socialaccount.models import SocialAccount
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 from django.contrib.auth.models import Permission
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
@@ -15,6 +16,8 @@ from .helpers import add_totp, confirm_second_factor, make_user
 
 EMAIL_PERMS = ("view_emailaddress", "add_emailaddress", "change_emailaddress", "delete_emailaddress")
 SOCIAL_PERMS = ("view_socialaccount", "add_socialaccount", "change_socialaccount", "delete_socialaccount")
+TOKEN_PERMS = ("view_socialtoken", "add_socialtoken", "change_socialtoken", "delete_socialtoken")
+ACCESS, REFRESH = "ya29.demo-access-token-of-root", "demo-refresh-secret-of-root"
 EXTRA = '{"name": "Someone"}'  # the form takes an empty object for no value
 
 
@@ -25,7 +28,7 @@ def grant(user, *codenames):
 
 class OwnedRowsTestCase(TestCase):
     def setUp(self):
-        self.editor = grant(make_user("editor@example.com"), *EMAIL_PERMS, *SOCIAL_PERMS)
+        self.editor = grant(make_user("editor@example.com"), *EMAIL_PERMS, *SOCIAL_PERMS, *TOKEN_PERMS)
         self.superuser = make_user("root@example.com", is_superuser=True)
         self.other_admin = make_user("other-admin@example.com")
         self.member = make_user("member@example.com", is_staff=False)
@@ -137,3 +140,47 @@ class SocialAccountAdminTests(OwnedRowsTestCase):
         self.assertEqual(self.connect(self.member, "member-uid").status_code, 302)
         self.login(self.superuser)
         self.assertEqual(self.connect(self.other_admin, "other-admin-uid").status_code, 302)
+
+
+class SocialTokenAdminTests(OwnedRowsTestCase):
+    app_model = "socialaccount_socialtoken"
+
+    def setUp(self):
+        super().setUp()
+        app = SocialApp.objects.create(provider="google", name="Google", client_id="demo-client", secret="demo-secret")
+        account = SocialAccount.objects.create(user=self.superuser, provider="google", uid="root-uid")
+        self.token = SocialToken.objects.create(app=app, account=account, token=ACCESS, token_secret=REFRESH)
+
+    def assert_no_token(self, response):
+        body = response.content.decode()
+        self.assertNotIn(ACCESS[:20], body)
+        self.assertNotIn(REFRESH, body)
+
+    def test_staff_with_every_permission_neither_see_nor_touch_them(self):
+        self.login(self.editor)
+        for page in (self.url("changelist"), self.url("change", self.token.pk), self.url("add")):
+            response = self.client.get(page)
+            self.assertEqual(response.status_code, 403, page)
+            self.assert_no_token(response)
+        self.assertEqual(self.client.post(self.url("delete", self.token.pk), {"post": "yes"}).status_code, 403)
+        self.assertTrue(SocialToken.objects.filter(pk=self.token.pk).exists())
+
+    def test_a_superuser_sees_them_masked_and_adds_none(self):
+        self.login(self.superuser)
+        listing = self.client.get(self.url("changelist"))
+        self.assertEqual(listing.status_code, 200)
+        self.assert_no_token(listing)
+        record = self.client.get(self.url("change", self.token.pk))
+        self.assertEqual(record.status_code, 200)
+        self.assert_no_token(record)
+        self.assertContains(record, "••••••••")
+        self.assertEqual(self.client.get(self.url("add")).status_code, 403)
+        admin = superapp_admin_site._registry[SocialToken]
+        request = RequestFactory().get("/")
+        request.user = self.superuser
+        self.assertFalse(admin.has_import_permission(request))
+
+    def test_a_superuser_may_remove_one(self):
+        self.login(self.superuser)
+        self.assertEqual(self.client.post(self.url("delete", self.token.pk), {"post": "yes"}).status_code, 302)
+        self.assertFalse(SocialToken.objects.filter(pk=self.token.pk).exists())
