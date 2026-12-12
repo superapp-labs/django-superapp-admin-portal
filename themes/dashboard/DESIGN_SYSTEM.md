@@ -375,7 +375,9 @@ eyebrow: the list's section or name, "Transactions", back to the list with the p
 parent shows the parent's trail, "Products › Pro plan"; `ui/crumbs.py`) → title (the record's name, 28/36; an amount as "€102.94" with a lighter "EUR") with its status badge →
 one line of key facts in 14/20 `--text-2` ("Charged to <customer> · pi_3N… ⧉", copy buttons on IDs and emails) →
 actions on the right (up to three 28 px buttons, the primary first, then "…" "More actions": the rest, grouped under
-headings, destructive last in red; no key chips on them: the shortcut is in the tooltip and in the menu) → an optional strip of 3-5 key facts
+headings, destructive last in red; no key chips on them: the shortcut is in the tooltip and in the menu) → the next
+step, when it comes before anything else (`ui_next_step_first`: a review; else it opens the main column), a band
+across the page 32 px over what follows → an optional strip of 3-5 key facts
 (label 12/16 over value 14/20, divided) → a 12-column grid from 1200 px, **main** 9 / **right** 3, 48 px apart (1068 /
 324 in the 1440 px box); below 1200 px one column: the rail, main, then the activity; never sticky.
 Main: a module per fieldset (title 20/28 700, a pencil on the right that opens that fieldset in a dialog; label
@@ -534,6 +536,7 @@ Where each one is (the gallery shows them with their arguments):
 | Button, icon button | `{% component "unfold/components/button.html" with variant="primary\|default\|danger\|ghost\|link" size="sm\|lg" icon= icon_end= kbd= %}`; no text + `title=`: an icon button with its `aria-label` and tooltip. Classes `el-btn el-btn-primary\|-danger\|-ghost\|-link el-btn-sm\|-lg el-btn-icon`. |
 | Badge | `{% pill "positive" _("Succeeded") %}`; with a trailing icon `ui/components/badge.html` (`tone`, `text`, `icon`). Tones `positive`/`ok`, `negative`/`bad`, `warning`/`warn`, `urgent`, `info`, `neutral`, `brand`. A model's statuses: `@display(label={...})` (+ `ui_status_icons` on the admin). |
 | Banner | `ui/components/callout.html`: `tone="default\|caution\|critical\|info\|ok\|promo"`, `heading`, `text`, `action`, `dismiss=1`. |
+| Next step | `ui/components/next_step.html` with `ui.pages.NextStep(title, text, action, tone, progress=, percent=)`: the one thing to do, its button at the end; one step of several says how far along under its words ("3 of 5 stations checked", 13/18 `--text-2`) with a 6 px bar at `percent`, a `progressbar` named by the title. |
 | Setup banner | `ui/components/setup_banner.html`: `title`, `next_label`, `next_href`, `all_href`, `dismiss`. |
 | Card / module | `unfold/components/card.html`; `.el-card` (`.el-card-head`, `.el-card-body`); cards on grey: `.el-offset`. |
 | Tabs | `<nav class="el-tabs">` of links, the current one `aria-current="page"`. |

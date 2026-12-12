@@ -14,6 +14,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.template import Context, Template
 from django.db import connection
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.template.loader import render_to_string
+from django.utils import translation
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +24,7 @@ from ..audit import record
 
 from ..package import here
 from ..ui.models import ColumnChoice
-from ..ui.pages import DetailRow
+from ..ui.pages import Action, DetailRow, NextStep
 from ..ui.notes import Note, render_note
 from ..ui.record import EMPTY, BreakdownRow, _blank, _or_empty, time_html
 from ..ui.record_actions import ObjectAction, header_actions, object_actions, row_menu
@@ -64,6 +66,65 @@ class BlankValueTests(SimpleTestCase):
                 self.assertTrue(_blank(value))
                 self.assertEqual(_or_empty(value), EMPTY)
         self.assertFalse(_blank("<b>Monday</b>"))
+
+
+class NextStepProgressTests(SimpleTestCase):
+    """One step of several says how far along: its words, and a bar that is a progressbar with values."""
+
+    def render(self, **progress):
+        return render_to_string("ui/components/next_step.html", {"step": NextStep("Check this station", **progress)})
+
+    def test_a_bar_with_a_percent_is_a_progressbar_named_by_the_step(self):
+        with translation.override("ro"):  # a decimal comma would break aria-valuenow
+            html = self.render(progress="2 of 3 stations checked", percent=200 / 3)
+        bar = re.search(r'<span class="el-next-progress" ([^>]*)>', html).group(1)
+        self.assertIn('role="progressbar"', bar)
+        self.assertIn('aria-label="Check this station"', bar)
+        self.assertIn('aria-valuemin="0" aria-valuemax="100" aria-valuenow="67"', bar)
+        self.assertIn('aria-valuetext="2 of 3 stations checked"', bar)
+        self.assertIn('<svg class="el-next-bar"', html)
+        self.assertIn("<span>2 of 3 stations checked</span>", html)
+
+    def test_words_alone_without_a_percent_and_nothing_without_progress(self):
+        html = self.render(progress="Almost there")
+        self.assertIn('<span class="el-next-progress">Almost there</span>', html)
+        self.assertNotIn("progressbar", html)
+        self.assertNotIn("el-next-bar", html)
+        self.assertNotIn("el-next-progress", self.render(text="Nothing to count"))
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class NextStepFirstTests(TestCase):
+    """A record's next step opens the main column; `ui_next_step_first` puts it right under the header instead,
+    across the page, before the key facts, once."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_superuser=True))
+        group = Group.objects.create(name="Editors")
+        self.url = reverse("record_actions_test:auth_group_change", args=[group.pk])
+        step = NextStep("Review this group", action=Action("Review", href="#review"), progress="1 of 2", percent=50)
+        self.admin = type(actions_site._registry[Group])
+        patcher = mock.patch.object(self.admin, "get_ui_next_step", lambda *args: step)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def detail(self):
+        html = self.client.get(self.url).content.decode()
+        return html[html.index('id="ui-detail"') :]
+
+    def test_the_step_opens_the_main_column_by_default(self):
+        detail = self.detail()
+        self.assertNotIn("el-next-first", detail)
+        self.assertEqual(detail.count("el-next-step"), 1)
+        self.assertLess(detail.index("el-record-main"), detail.index("el-next-step"))
+
+    def test_first_puts_it_under_the_header_before_the_columns(self):
+        with mock.patch.object(self.admin, "ui_next_step_first", True):
+            detail = self.detail()
+        self.assertEqual(detail.count("el-next-step"), 1)
+        self.assertLess(detail.index('class="el-next-first"'), detail.index("el-next-step"))
+        self.assertLess(detail.index("el-next-step"), detail.index("el-record-cols"))
+        self.assertIn('role="progressbar"', detail)
 
 
 class ObjectActionTests(SimpleTestCase):
