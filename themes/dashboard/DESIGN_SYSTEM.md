@@ -726,7 +726,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
   only at the ends or every few ticks; the live point as a dot with a soft halo.
 - **Area**: the line plus a fill fading from 16 % to 0.
 - **Bars**: stacked or grouped, 2 px radius on top, 4-8 px gaps; hover highlights the column with `--chart-band`
-  and puts the x label in a pill.
+  and puts the x label in a pill. The x labels are the ends and a few between, the middle ones hidden under 420 px;
+  a chart in a narrow column names its own (`x_ticks`: indexes, or {index: text}), shown at every width, the first
+  and last inside the plot's edges, the tooltip keeping the category's name.
 - **Tooltip**: `--raised`, `--pop`, radius 8: header (the date, 12 600), a row per series (colour square, label,
   value right, tabular), a divider and "Total".
 - **Sparkline**: 24-32 px tall, no axes, in KPI cards and table cells.
