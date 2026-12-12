@@ -75,7 +75,9 @@ class AsideLogEntryAdmin(RailLogEntryAdmin):
 class LogEntryResource(resources.ModelResource):
     class Meta:
         model = LogEntry
-        fields = ("id", "action_time", "user", "content_type", "object_id", "object_repr", "action_flag", "change_message")
+        fields = (
+            "id", "action_time", "user", "content_type", "object_id", "object_repr", "action_flag", "change_message",
+        )  # fmt: skip
 
 
 class FilterLogEntryAdmin(SuperAppModelAdmin):

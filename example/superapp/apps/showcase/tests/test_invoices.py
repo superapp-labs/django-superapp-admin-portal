@@ -121,7 +121,8 @@ class MassChangeTests(TestCase):
         changed with no audit event. The portal no longer mounts it."""
         paid = invoices.finalize(draft("10.00").pk)
         invoices.pay(paid.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
-        self.client.force_login(fixtures.staff("billing@example.com", "showcase.view_invoice", "showcase.change_invoice"))
+        billing = fixtures.staff("billing@example.com", "showcase.view_invoice", "showcase.change_invoice")
+        self.client.force_login(billing)
         url = f"/portal/showcase/invoice-masschange/{draft('5.00').pk},{paid.pk}/"
         response = self.client.post(url, {"_mass_change": ["memo"], "memo": "Rewritten"})
         self.assertEqual(response.status_code, 404)
@@ -131,7 +132,8 @@ class MassChangeTests(TestCase):
 
 class ImportExportTests(TestCase):
     def test_invoices_name_no_resource_so_they_neither_import_nor_export(self):
-        """django-import-export's fallback resource took any column: an open invoice marked paid, its total rewritten."""
+        """django-import-export's fallback resource took any column: an open invoice marked paid, its total
+        rewritten."""
         invoice = invoices.finalize(draft("100.00").pk)
         rights = ("showcase.view_invoice", "showcase.add_invoice", "showcase.change_invoice", "showcase.view_customer")
         self.client.force_login(fixtures.staff("billing@example.com", *rights))

@@ -1,19 +1,21 @@
 """Import and export on every SuperAppModelAdmin.
 
 SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: an admin imports and exports the columns of the
-resource it names (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).
-An admin that names none has no Import or Export: django-import-export's fallback, a resource of every model field,
-would write fields the admin keeps read-only and export fields it withholds (exclude, fieldsets), such as a user's
-password hash. A resource lists exactly the fields its readers may see and its importers may set.
+resource it names (`resource_classes = [CustomerResource]`; the showcase's are in
+example/superapp/apps/showcase/resources.py). An admin that names none has no Import or Export: django-import-export's
+fallback, a resource of every model field, would write fields the admin keeps read-only and export fields it withholds
+(exclude, fieldsets), such as a user's password hash. A resource lists exactly the fields its readers may see and its
+importers may set.
 `DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
   an Excel file unpacks to, nesting, YAML aliases); a refused file says why. A project's own format settings win.
 - **Storage** (upload_store.py): the file waits for Confirm in the database, not in one container's temp folder.
 - **Permissions**: plain Django. An import needs a resource and the admin's add and change permissions, an export a
-  resource and its view permission, each on top of django-import-export's own rule (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` /
-  `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them: "import" then needs the model's
-  `import_<model>` permission, which the project creates, as Django makes only add, change, delete and view).
+  resource and its view permission, each on top of django-import-export's own rule
+  (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` / `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them:
+  "import" then needs the model's `import_<model>` permission, which the project creates, as Django makes only add,
+  change, delete and view).
   Without it the menu item is gone and the page answers 403. `get_import_refusal(request)` lets an admin refuse
   imports for a reason of its own (shown, and recorded as denied).
 - **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
