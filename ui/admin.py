@@ -997,6 +997,7 @@ class UIDetailMixin:
             "ui_table_modules": table_modules,
             # Ordered lists' rows fill their "…" when it opens: the page's one menu for them.
             "ui_row_menu_host": any(row.menu_url for module in table_modules for row in module.rows),
+            "ui_order_guard": any(module.reorder for module in table_modules),  # leaving an unsaved order asks
             "ui_metadata": metadata,
             "ui_metadata_rows": record.metadata_rows(obj, metadata) if metadata else [],
             "ui_metadata_edit": (

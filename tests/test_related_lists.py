@@ -3,6 +3,7 @@ row in its order, its new order saved in one POST (integer numbers here; the sho
 new row placed last, ticked rows removed, each only for whoever may, only this record's rows the related admin shows."""
 
 import json
+from unittest import mock
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
@@ -10,13 +11,13 @@ from django.contrib.auth.models import Permission
 from django.core import checks
 from django.db import connection
 from django.db.models import F
-from django.test import SimpleTestCase
+from django.test import Client, SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..audit.models import AuditEvent
 from ..ui import related_lists
-from .related_list_models import Book, RelatedListTestCase, Shelf, ShelfAdmin, ShelfBook, with_urls
+from .related_list_models import Book, RelatedListTestCase, Shelf, ShelfAdmin, ShelfBook, ShelfBookAdmin, with_urls
 
 DIALOG = {"HX-Request": "true", "X-UI-Container": "dialog"}
 
@@ -222,6 +223,33 @@ class ShelfTests(RelatedListTestCase):
         response = self.client.post(url, {"rows": [self.rows[0].pk, self.foreign.pk]}, headers=DIALOG)
         self.assertEqual(response.status_code, 400)
         self.assertTrue(ShelfBook.objects.filter(pk__in=[self.rows[0].pk, self.foreign.pk]).count() == 2)
+
+    def test_remove_without_javascript_is_a_page(self):
+        url = _url("shelf_related_remove", self.shelf.pk, "placements")
+        page = self.client.get(url, {"rows": [self.rows[0].pk]})
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="rows" value="%s"' % self.rows[0].pk)
+        response = self.client.post(url, {"rows": [self.rows[0].pk]})
+        self.assertRedirects(response, _url("shelf_change", self.shelf.pk), fetch_redirect_response=False)
+        self.assertFalse(ShelfBook.objects.filter(pk=self.rows[0].pk).exists())
+
+    def test_rows_other_records_need_stay_and_the_dialog_says_why(self):
+        url = _url("shelf_related_remove", self.shelf.pk, "placements")
+        needed = ([], {}, set(), ["Loan of Bread"])
+        with mock.patch.object(ShelfBookAdmin, "get_deleted_objects", return_value=needed):
+            response = self.client.post(url, {"rows": [self.rows[0].pk]}, headers=DIALOG)
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "Loan of Bread", status_code=422)
+        self.assertNotContains(response, "data-ui-submit", status_code=422)
+        self.assertTrue(ShelfBook.objects.filter(pk=self.rows[0].pk).exists())
+
+    def test_writes_need_the_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.boss)
+        order = client.post(_url("shelf_related_order", self.shelf.pk, "placements"), {"order": "[]"})
+        remove = client.post(_url("shelf_related_remove", self.shelf.pk, "placements"), {"rows": [self.rows[0].pk]})
+        self.assertEqual((order.status_code, remove.status_code), (403, 403))
+        self.assertTrue(ShelfBook.objects.filter(pk=self.rows[0].pk).exists())
 
     def test_remove_needs_delete_permission(self):
         url = _url("shelf_related_remove", self.shelf.pk, "placements")
