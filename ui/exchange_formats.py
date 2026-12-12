@@ -14,7 +14,8 @@ together is at most `max_chars()` (one shared string of an Excel file may fill a
 `FileRefusedError` with the reason in plain words; a CSV file the csv module can't read says why the same way.
 
 Exports neutralise text cells a spreadsheet would run as a formula (they start with = + - @, a tab or a carriage
-return and are no plain number) with a leading ' in CSV and Excel.
+return and are no plain number) with a leading ' in CSV and Excel; an import of those formats drops that ' again
+(`restore`), so an exported file imports back as it was ("+49 30 1234567", not "'+49 30 1234567").
 
 The limits are settings, read when a file is read (so the order in which settings are written doesn't matter):
 
@@ -172,10 +173,25 @@ def neutralise(value: Any) -> Any:
     return value
 
 
+def restore(value: Any) -> Any:
+    """One imported cell: what `neutralise` wrote, without its leading '."""
+    if isinstance(value, str) and value.startswith("'") and neutralise(value[1:]) != value[1:]:
+        return value[1:]
+    return value
+
+
 def _neutralised(dataset: tablib.Dataset) -> tablib.Dataset:
+    return _each_cell(dataset, neutralise)
+
+
+def _restored(dataset: tablib.Dataset) -> tablib.Dataset:
+    return _each_cell(dataset, restore)
+
+
+def _each_cell(dataset: tablib.Dataset, change: Any) -> tablib.Dataset:
     copy = tablib.Dataset(headers=dataset.headers, title=dataset.title)
     for row in dataset:
-        copy.append([neutralise(value) for value in row])
+        copy.append([change(value) for value in row])
     return copy
 
 
@@ -195,7 +211,7 @@ class CsvFormat(CSV):  # type: ignore[misc]
                     raise too_many_columns()
         except csv.Error as exc:
             raise FileRefusedError(_("The CSV file can't be read: %(problem)s") % {"problem": str(exc)}) from exc
-        return super().create_dataset(text, **kwargs)
+        return _restored(super().create_dataset(text, **kwargs))
 
     def export_data(self, dataset: tablib.Dataset, **kwargs: Any) -> Any:
         return super().export_data(_neutralised(dataset), **kwargs)
@@ -216,7 +232,7 @@ class XlsxFormat(XLSX):  # type: ignore[misc]
         except (KeyError, ValueError, OSError, zipfile.BadZipFile) as exc:
             raise _not_excel() from exc
         try:
-            return _sheet_table(book.active)
+            return _restored(_sheet_table(book.active))
         finally:
             book.close()
 

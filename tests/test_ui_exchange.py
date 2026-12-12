@@ -133,6 +133,15 @@ class FormatTests(SimpleTestCase):
         self.assertEqual(sheet["B2"].value, "-5")
         self.assertEqual(dataset[0][0], "=1+1")  # the dataset itself is untouched
 
+    def test_an_export_imports_back_as_it_was(self):
+        cells = ("=1+1", "-5", "@SUM(A1)", "plain", "+49 30 1234", "'quoted", "'-5")
+        dataset = tablib.Dataset(cells, headers=list("abcdefg"))
+        for format_class in (fmt.CsvFormat, fmt.XlsxFormat):
+            with self.subTest(format_class.__name__):
+                exported = format_class().export_data(dataset)
+                exported = exported.encode() if isinstance(exported, str) else exported
+                self.assertEqual(tuple(format_class().create_dataset(exported)[0]), cells)
+
     def test_formats_follow_the_projects_settings(self):
         self.assertEqual(fmt.import_formats(), fmt.FORMATS)
         self.assertEqual(fmt.export_formats(), fmt.FORMATS)
