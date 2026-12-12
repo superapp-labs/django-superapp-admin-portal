@@ -2,13 +2,14 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Invoice, InvoiceLine, Payment, PaymentStatus, Payout, Product
+from ..models import Invoice, InvoiceLine, Payment, PaymentStatus, Payout, Price, Product
 from . import fixtures
 
 MODELS = ("payment", "customer", "invoice", "subscription", "payout", "product", "price")
@@ -251,6 +252,17 @@ class PricingPageTests(TestCase):
             "name": "team plan", "label_color": "#0055BC", "amount_0": "49.00", "amount_1": "EUR", "interval": "month",
         })  # fmt: skip
         self.assertContains(response, "exists already")
+
+
+class ArchiveOnlyTests(TestCase):
+    def test_delete_selected_keeps_a_product_with_prices(self):
+        """A product in use can only be archived (ui_archive_field), also from the list's "Delete selected"."""
+        self.client.force_login(fixtures.superuser())
+        plan = fixtures.price()
+        chosen = {"action": "delete_selected", ACTION_CHECKBOX_NAME: [plan.product.pk], "post": "yes"}
+        response = self.client.post(reverse("admin:showcase_product_changelist"), chosen)
+        self.assertContains(response, "Products that are in use can only be archived.")
+        self.assertTrue(Price.objects.filter(pk=plan.pk, product=plan.product).exists())
 
 
 class ReportsPageTests(TestCase):

@@ -4,6 +4,7 @@ admin's add, edit, section, quick-create, delete and archive views answering in 
 import json
 import re
 
+from django.contrib.admin import helpers
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
@@ -329,6 +330,15 @@ class DeleteAndArchiveTests(TestCase):
         self.assertNotIn("el-btn-danger", body)
         self.assertEqual(self.client.post(url, {"post": "yes"}, headers=DIALOG).status_code, 403)
         self.assertTrue(get_user_model().objects.filter(pk=person.pk).exists())
+
+    def test_delete_selected_keeps_a_record_in_use_too(self):
+        person, unused = _user("ava"), _user("ben")
+        LogEntry.objects.create(user=person, action_flag=ADDITION, object_repr="x")
+        chosen = {"action": "delete_selected", helpers.ACTION_CHECKBOX_NAME: [person.pk, unused.pk], "post": "yes"}
+        response = self.client.post(_url("user", "changelist"), chosen)
+        self.assertContains(response, "Users that are in use can only be archived.")
+        self.assertEqual(set(get_user_model().objects.filter(pk__in=[person.pk, unused.pk])), {person, unused})
+        self.assertTrue(LogEntry.objects.filter(user=person).exists())
 
 
 def _members(count, group=None, *members, extra=()):

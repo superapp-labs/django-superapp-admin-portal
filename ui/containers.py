@@ -788,6 +788,15 @@ class UIContainersMixin:
             response.template_name = "ui/containers/delete.html"
         return response
 
+    def get_deleted_objects(self, objs: Any, request: HttpRequest) -> tuple[Any, Any, Any, Any]:
+        """Django's one hook for the record's Delete and the list's "Delete selected" (also with "Select all"): on an
+        archivable admin a record that others use is protected, so it can only be archived, whichever way it goes."""
+        deleted, counts, perms_needed, protected = super().get_deleted_objects(objs, request)  # type: ignore[misc]
+        if archive_field(self):
+            blocked = [f"{obj}: {reason}" for obj in objs if (reason := delete_blocked(self, request, obj))]
+            protected = [*protected, *blocked]
+        return deleted, counts, perms_needed, protected
+
     def delete_view(self, request: HttpRequest, object_id: str, extra_context: Any = None) -> HttpResponse:
         """A record others use (an archivable admin) can't be deleted: asked again by a POST, it is refused."""
         if request.method == "POST" and archive_field(self):
