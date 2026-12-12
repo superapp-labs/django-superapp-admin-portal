@@ -5,6 +5,7 @@ import { initLazyAnchors } from "./components/anchor.js";
 import { drawer } from "./components/drawer.js";
 import { initContainers } from "./components/containers.js";
 import { initContainerInlines } from "./components/container_inlines.js";
+import { initDjangoWidgets } from "./components/django_widgets.js";
 import { menu } from "./components/menu.js";
 import { rowMenu } from "./components/row_menu.js";
 import { initToasts } from "./components/toasts.js";
@@ -53,6 +54,7 @@ initHtmxEvents();
 // Before the leave guard and htmx's boost see a click on a container's link (containers.js).
 initContainers();
 initContainerInlines();
+initDjangoWidgets();
 initToasts();
 initWhen();
 initCopy();

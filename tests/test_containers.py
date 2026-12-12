@@ -438,6 +438,43 @@ class WithoutDrawerFilterTests(SimpleTestCase):
 
 
 @override_settings(ROOT_URLCONF=URLS)
+class DjangoWidgetsTests(TestCase):
+    """Django's two-box selector (filter_horizontal) and calendar (`ui_native_dates = False`) edit in the drawer: their
+    scripts come with the frame, and the theme (django_widgets.js) sets them up there and chooses every picked option
+    before htmx sends the form."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        self.person = _user("jane")
+        self.editors = Group.objects.create(name="Editors")
+        self.change = reverse("django_widgets_test:auth_user_change", args=[self.person.pk]) + "?_edit=1"
+
+    def test_the_selector_and_the_calendar_open_in_the_drawer(self):
+        response = self.client.get(self.change, headers=DRAWER)
+        self.assertEqual(response.status_code, 200)
+        media = _media(response)
+        for script in ("admin/js/SelectFilter2.js", "admin/js/calendar.js", "admin/js/admin/DateTimeShortcuts.js"):
+            self.assertLess(media.index(reverse("admin:jsi18n")), media.index(script))
+        self.assertContains(response, 'class="selectfilter"')
+        self.assertContains(response, "vDateField")
+        saved = self.client.post(self.change, {"username": "jane", "groups": [self.editors.pk],
+                                               "date_joined_0": "2026-03-01", "date_joined_1": "09:30:00"},
+                                 headers=DRAWER)  # fmt: skip
+        self.assertEqual(saved.status_code, 204)
+        self.assertEqual(list(self.person.groups.all()), [self.editors])
+
+    def test_the_theme_sets_them_up_in_a_container(self):
+        from .test_shell_layout import THEME  # noqa: PLC0415
+
+        js = (THEME / "ui.js").read_text(encoding="utf-8")
+        self.assertIn('"select.selectfilter, select.selectfilterstacked"', js)  # on formset:added
+        self.assertIn(".addCalendar(", js)
+        self.assertIn(".addClock(", js)
+        self.assertIn(".select_all(", js)  # every chosen option, before htmx reads the form
+        self.assertIn('".selectfilter"', js)  # the combo leaves the selector's own select alone
+
+
+@override_settings(ROOT_URLCONF=URLS)
 class WidgetMediaTests(TestCase):
     """A form whose widgets bring scripts and stylesheets opens in its container like any other (its media in the
     frame, loaded by containers.js before it shows), unless the admin keeps editing on pages (`ui_edit_in_page`);

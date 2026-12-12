@@ -17,7 +17,9 @@ The contract, for every view:
   containers.js loads each once per page (in order, from the static files, so the Content Security Policy allows
   them) before it shows the form, then sets the widgets up as Django's admin does for a new inline row: a
   `formset:added` event on the form's fields, which widget scripts written for the admin listen for (each sets up
-  what is inside `event.target`, and skips what it set up already).
+  what is inside `event.target`, and skips what it set up already). Django's two-box selector (`filter_horizontal`)
+  and calendar (`ui_native_dates = False`), which set up on the page's load only, the theme sets up on that event
+  (themes/base/js/components/django_widgets.js).
 
 On a SuperAppModelAdmin (UIContainersMixin, part of ThemeAdminMixin) the admin's own add and change views answer as
 containers, so validation, permissions, `save_model` / `save_related`, the history (`log_addition` / `log_change`),
