@@ -65,6 +65,8 @@ it is read.
 | `SUPERAPP_SIDEBAR_GROUPS` | `()` | The project's own sidebar groups and their order. ([sidebar.py](sidebar.py)) |
 | `SUPERAPP_MONEY_FORMAT` | `""` | The dotted path of a function that formats amounts on record pages. ([ui/record.py](ui/record.py)) |
 | `SUPERAPP_IMPORT_MAX_ROWS` | `5000` | The most rows an import file may have. ([ui/exchange_formats.py](ui/exchange_formats.py)) |
+| `SUPERAPP_IMPORT_MAX_COLUMNS` | `500` | The most columns an import file may have. |
+| `SUPERAPP_IMPORT_MAX_CHARS` | 10 M | The most characters of text in an import file, all its cells together. |
 | `SUPERAPP_IMPORT_MAX_BYTES` | 5 MB | The largest import upload. |
 | `SUPERAPP_IMPORT_MAX_UNPACKED_BYTES` | 50 MB | The most an Excel import (a zip) may unpack to. |
 | `SUPERAPP_IMPORT_UPLOAD_LIFETIME` | `86400` | How long, in seconds, an import upload waits for its confirmation. ([ui/upload_store.py](ui/upload_store.py)) |

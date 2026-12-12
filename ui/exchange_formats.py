@@ -2,11 +2,14 @@
 names people read in the format list (`label`) and bounded reading.
 
 Reading an import is bounded: the upload is at most `max_bytes()` (the form refuses more at once), and each format
-stops as soon as the file has more than `max_rows()` rows, while it is read. A small file can't grow into a big one:
-YAML anchors and aliases ("billion laughs") are refused before anything is built, JSON and YAML nested deeper than a
-table are refused, and an Excel file (a zip) may unpack to at most `max_unpacked_bytes()`, checked before it is
-opened. A refusal is a `FileRefusedError` with the reason in plain words; a CSV file the csv module can't read says
-why the same way.
+stops as soon as the file has more than `max_rows()` rows or a row has more than `max_columns()` cells, while it is
+read. A small file can't grow into a big one: YAML anchors and aliases ("billion laughs") are refused before anything
+is built, JSON and YAML nested deeper than a table are refused, and an Excel file (a zip) may unpack to at most
+`max_unpacked_bytes()`, checked before it is opened, with no part that declares XML entities (a DOCTYPE, whatever the
+part's name). The table is bounded too, not only the file: no row is padded past `max_columns()` (the CSV reader pads
+each row to the header's width, openpyxl to the sheet's declared width), and the text of all cells together is at
+most `max_chars()` (one shared string of an Excel file may fill any number of cells). A refusal is a
+`FileRefusedError` with the reason in plain words; a CSV file the csv module can't read says why the same way.
 
 Exports neutralise text cells a spreadsheet would run as a formula (they start with = + - @, a tab or a carriage
 return and are no plain number) with a leading ' in CSV and Excel.
@@ -14,6 +17,8 @@ return and are no plain number) with a leading ' in CSV and Excel.
 The limits are settings, read when a file is read (so the order in which settings are written doesn't matter):
 
     SUPERAPP_IMPORT_MAX_ROWS = 5000                       # rows per file
+    SUPERAPP_IMPORT_MAX_COLUMNS = 500                     # columns per file
+    SUPERAPP_IMPORT_MAX_CHARS = 10 * 1024 * 1024          # characters of text per file, all cells together
     SUPERAPP_IMPORT_MAX_BYTES = 5 * 1024 * 1024           # bytes per upload
     SUPERAPP_IMPORT_MAX_UNPACKED_BYTES = 50 * 1024 * 1024  # what an Excel file may unpack to
 
@@ -31,17 +36,22 @@ import csv
 import io
 import json
 import re
+import xml.parsers.expat
 import zipfile
+import zlib
 from typing import Any, Final
 
 import tablib
 import yaml
 from django.conf import settings
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from import_export.formats.base_formats import CSV, JSON, XLSX, YAML
 
 DEFAULT_MAX_ROWS: Final = 5000
+DEFAULT_MAX_COLUMNS: Final = 500
+DEFAULT_MAX_CHARS: Final = 10 * 1024 * 1024
 DEFAULT_MAX_BYTES: Final = 5 * 1024 * 1024
 DEFAULT_MAX_UNPACKED_BYTES: Final = 50 * 1024 * 1024
 # An Excel file is a zip: how many parts it may have.
@@ -50,6 +60,8 @@ MAX_ZIP_ENTRIES: Final = 1000
 MAX_NESTING: Final = 10
 LIMIT_SETTINGS: Final = {
     "SUPERAPP_IMPORT_MAX_ROWS": DEFAULT_MAX_ROWS,
+    "SUPERAPP_IMPORT_MAX_COLUMNS": DEFAULT_MAX_COLUMNS,
+    "SUPERAPP_IMPORT_MAX_CHARS": DEFAULT_MAX_CHARS,
     "SUPERAPP_IMPORT_MAX_BYTES": DEFAULT_MAX_BYTES,
     "SUPERAPP_IMPORT_MAX_UNPACKED_BYTES": DEFAULT_MAX_UNPACKED_BYTES,
 }
@@ -69,6 +81,17 @@ def _limit(name: str) -> int:
 def max_rows() -> int:
     """`SUPERAPP_IMPORT_MAX_ROWS`: rows per import file (after the row that names the columns)."""
     return _limit("SUPERAPP_IMPORT_MAX_ROWS")
+
+
+def max_columns() -> int:
+    """`SUPERAPP_IMPORT_MAX_COLUMNS`: columns per import file; no row is padded past it."""
+    return _limit("SUPERAPP_IMPORT_MAX_COLUMNS")
+
+
+def max_chars() -> int:
+    """`SUPERAPP_IMPORT_MAX_CHARS`: the characters of text an import file holds, all its cells together (in an Excel
+    file a shared string counts in every cell that shows it)."""
+    return _limit("SUPERAPP_IMPORT_MAX_CHARS")
 
 
 def max_bytes() -> int:
@@ -91,6 +114,15 @@ def too_many_rows() -> FileRefusedError:
     return FileRefusedError(_("Too many rows: at most %(limit)d per import.") % {"limit": max_rows()})
 
 
+def too_many_columns() -> FileRefusedError:
+    return FileRefusedError(_("Too many columns: at most %(limit)d per import.") % {"limit": max_columns()})
+
+
+def too_much_text() -> FileRefusedError:
+    limit = number_format(max_chars(), force_grouping=True)
+    return FileRefusedError(_("Too much text: at most %(limit)s characters per import.") % {"limit": limit})
+
+
 def _too_deep(kind: str) -> FileRefusedError:
     return FileRefusedError(_("The %(kind)s file is nested too deeply to be a table.") % {"kind": kind})
 
@@ -104,9 +136,14 @@ def _depth(value: Any, level: int = 0) -> int:
 
 
 def _text(in_stream: str | bytes, encoding: str | None, kind: str) -> str:
-    """The upload as text, in the import's encoding (the library's rule)."""
-    if not isinstance(in_stream, bytes):
-        return in_stream
+    """The upload as text, in the import's encoding (the library's rule), at most `max_chars()` long."""
+    text = _decoded(in_stream, encoding, kind) if isinstance(in_stream, bytes) else in_stream
+    if len(text) > max_chars():
+        raise too_much_text()
+    return text
+
+
+def _decoded(in_stream: bytes, encoding: str | None, kind: str) -> str:
     try:
         return in_stream.decode(encoding or "utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -135,13 +172,16 @@ class CsvFormat(CSV):  # type: ignore[misc]
     label = gettext_lazy("CSV")
 
     def create_dataset(self, in_stream: str | bytes, **kwargs: Any) -> tablib.Dataset:
-        """Rows counted as they are read; the library builds the table only from a file within the limit."""
+        """Rows and their cells counted as they are read; the library builds the table only from a file within the
+        limits (it pads every row to the header's width)."""
         text = _text(in_stream, self.encoding, "CSV")
-        limit = max_rows()
+        limit, columns = max_rows(), max_columns()
         try:
-            for number, _row in enumerate(csv.reader(io.StringIO(text))):
+            for number, row in enumerate(csv.reader(io.StringIO(text))):
                 if number > limit:  # row 0 names the columns
                     raise too_many_rows()
+                if len(row) > columns:
+                    raise too_many_columns()
         except csv.Error as exc:
             raise FileRefusedError(_("The CSV file can't be read: %(problem)s") % {"problem": str(exc)}) from exc
         return super().create_dataset(text, **kwargs)
@@ -154,7 +194,7 @@ class XlsxFormat(XLSX):  # type: ignore[misc]
     label = gettext_lazy("Excel (XLSX)")
 
     def create_dataset(self, in_stream: bytes, **kwargs: Any) -> tablib.Dataset:
-        """The first sheet, read row by row up to the limit, after checking what the zip unpacks to."""
+        """The first sheet, read row by row up to the limits, after checking the zip's parts."""
         import openpyxl  # noqa: PLC0415 - only for an Excel import
 
         if isinstance(in_stream, str):
@@ -164,24 +204,48 @@ class XlsxFormat(XLSX):  # type: ignore[misc]
             book = openpyxl.load_workbook(io.BytesIO(in_stream), read_only=True, data_only=True)
         except (KeyError, ValueError, OSError, zipfile.BadZipFile) as exc:
             raise FileRefusedError(_("This is not an Excel (XLSX) file.")) from exc
-        limit = max_rows()
         try:
-            rows = book.active.iter_rows(values_only=True)
-            dataset = tablib.Dataset()
-            dataset.headers = list(next(rows, ()))
-            ignore_blanks = getattr(settings, "IMPORT_EXPORT_IMPORT_IGNORE_BLANK_LINES", False)
-            for values in rows:
-                if ignore_blanks and all(value is None for value in values):
-                    continue
-                if len(dataset) >= limit:
-                    raise too_many_rows()
-                dataset.append(list(values))
+            return _sheet_table(book.active)
         finally:
             book.close()
-        return dataset
 
     def export_data(self, dataset: tablib.Dataset, **kwargs: Any) -> Any:
         return super().export_data(_neutralised(dataset), **kwargs)
+
+
+def _sheet_table(sheet: Any) -> tablib.Dataset:
+    """The sheet's rows as a table. openpyxl pads every row to the sheet's declared width, so that width is checked
+    before the first row; each row's cells are counted as it is read (`_CellBudget`)."""
+    if (sheet.max_column or 0) > max_columns():
+        raise too_many_columns()
+    limit, budget = max_rows(), _CellBudget()
+    rows = sheet.iter_rows(values_only=True)
+    dataset = tablib.Dataset()
+    dataset.headers = budget.take(next(rows, ()))
+    ignore_blanks = getattr(settings, "IMPORT_EXPORT_IMPORT_IGNORE_BLANK_LINES", False)
+    for values in rows:
+        if ignore_blanks and all(value is None for value in values):
+            continue
+        if len(dataset) >= limit:
+            raise too_many_rows()
+        dataset.append(budget.take(values))
+    return dataset
+
+
+class _CellBudget:
+    """What a sheet's rows may hold: `max_columns()` cells each, `max_chars()` characters of text in all."""
+
+    def __init__(self) -> None:
+        self.columns = max_columns()
+        self.chars_left = max_chars()
+
+    def take(self, values: tuple[Any, ...]) -> list[Any]:
+        if len(values) > self.columns:
+            raise too_many_columns()
+        self.chars_left -= sum(len(str(value)) for value in values if value is not None)
+        if self.chars_left < 0:
+            raise too_much_text()
+        return list(values)
 
 
 def _check_zip(data: bytes) -> None:
@@ -197,6 +261,41 @@ def _check_zip(data: bytes) -> None:
                 _("The Excel file unpacks to too much data: at most %(limit)s MB per import.")
                 % {"limit": megabytes(limit)}
             )
+        for part in parts:  # every part: openpyxl finds a sheet by its content type, whatever its name
+            _check_prolog(archive, part)
+
+
+class _PrologRead(Exception):
+    """The part's first element started: no DOCTYPE can follow."""
+
+
+def _refuse_doctype(*_args: Any) -> None:
+    raise FileRefusedError(
+        _(
+            "The Excel file declares XML entities (a DOCTYPE): they aren't accepted in an import. Save it from Excel "
+            "again."
+        )
+    )
+
+
+def _prolog_read(*_args: Any) -> None:
+    raise _PrologRead
+
+
+def _check_prolog(archive: zipfile.ZipFile, part: zipfile.ZipInfo) -> None:
+    """Excel never writes a DOCTYPE, and its entities are what make an XML part expand. A part is read up to its first
+    element, after comments of any length and in any encoding expat reads; one expat can't read that far is no XML
+    (an image): openpyxl's parser, expat too, stops at the same place."""
+    parser = xml.parsers.expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _refuse_doctype
+    parser.StartElementHandler = _prolog_read
+    try:
+        with archive.open(part) as source:
+            parser.ParseFile(source)
+    except (_PrologRead, xml.parsers.expat.ExpatError):
+        return
+    except (OSError, EOFError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error) as exc:
+        raise FileRefusedError(_("This is not an Excel (XLSX) file.")) from exc
 
 
 class JsonFormat(JSON):  # type: ignore[misc]
@@ -235,6 +334,8 @@ def _table(rows: Any, kind: str) -> tablib.Dataset:
         )
     if len(rows) > max_rows():
         raise too_many_rows()
+    if rows and len(rows[0]) > max_columns():  # the first row names the columns
+        raise too_many_columns()
     dataset = tablib.Dataset()
     if rows:
         dataset.dict = rows
