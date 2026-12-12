@@ -3,6 +3,7 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.validators import validate_email
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -24,6 +25,13 @@ class SeedCommandTests(TestCase):
         self.assertTrue(Payment.objects.exists())
         demo = get_user_model().objects.get(username="demo@example.com")
         self.assertTrue(demo.is_superuser and demo.check_password("demo-pass"))
+
+    def test_every_customers_email_passes_the_models_validation(self):
+        """The model's EmailValidator takes ASCII addresses only ("chloe.jansen", not "chloé.jansen"): the admin's form
+        and an import of the showcase's own export check it."""
+        call_command("seed_showcase", "--days", "14", "--customers", "120", stdout=StringIO())
+        for email in Customer.objects.values_list("email", flat=True):
+            validate_email(email)
 
     def test_runs_once_unless_reset_and_reset_gives_the_same_data(self):
         self.seed()

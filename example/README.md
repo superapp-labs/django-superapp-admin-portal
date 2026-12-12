@@ -31,6 +31,7 @@ once unless `--reset` removes the showcase's records first.
 | `/portal/showcase/` (Overview) | Today, metric cards with filter chips, charts, recent payments, balance, payouts, recommendations, setup guide; every module loads as a cached fragment |
 | `/portal/showcase/payment/` | a list with count cards, chips, columns, a refund dialog in each row's "…" menu, "Create payment" |
 | a customer's page | Payments, Subscriptions and Invoices in the main column, the details on the right |
+| a collection's page (`/portal/showcase/collection/`) | an ordered list: drag products by their handle or move them with the arrow keys, "Save order", "Add product", tick and "Remove" |
 | `/portal/showcase/invoice/` | invoice lines inline, "Send invoice", "Void invoice" |
 | `/portal/showcase/pricing/` (New pricing) | a form with the custom inputs: currency amount, radio cards, switch, colour |
 | `/portal/showcase/reports/` | a date range, grouping and search over the payments report |

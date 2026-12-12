@@ -2,13 +2,14 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Invoice, InvoiceLine, Payment, PaymentStatus, Payout, Product
+from ..models import Invoice, InvoiceLine, Payment, PaymentSettings, PaymentStatus, Payout, Price, Product
 from . import fixtures
 
 MODELS = ("payment", "customer", "invoice", "subscription", "payout", "product", "price")
@@ -251,6 +252,38 @@ class PricingPageTests(TestCase):
             "name": "team plan", "label_color": "#0055BC", "amount_0": "49.00", "amount_1": "EUR", "interval": "month",
         })  # fmt: skip
         self.assertContains(response, "exists already")
+
+
+class ArchiveOnlyTests(TestCase):
+    def test_delete_selected_keeps_a_product_with_prices(self):
+        """A product in use can only be archived (ui_archive_field), also from the list's "Delete selected"."""
+        self.client.force_login(fixtures.superuser())
+        plan = fixtures.price()
+        chosen = {"action": "delete_selected", ACTION_CHECKBOX_NAME: [plan.product.pk], "post": "yes"}
+        response = self.client.post(reverse("admin:showcase_product_changelist"), chosen)
+        self.assertContains(response, "Products that are in use can only be archived.")
+        self.assertTrue(Price.objects.filter(pk=plan.pk, product=plan.product).exists())
+
+
+class ExportSecretTests(TestCase):
+    def test_the_webhook_signing_secret_is_never_exported(self):
+        """PaymentSettings names it a secret (secret_fields); an admin of it that doesn't still leaves it out."""
+        from django.test import RequestFactory
+        from unfold.sites import UnfoldAdminSite
+
+        from superapp.apps.admin_portal.admin import SuperAppModelAdmin
+
+        settings = PaymentSettings.load()
+        settings.webhook_signing_secret = "whsec_do-not-leak"
+        settings.save()
+        request = RequestFactory().get("/")
+        request.user = fixtures.superuser()
+        model_admin = SuperAppModelAdmin(PaymentSettings, UnfoldAdminSite(name="payment_settings_test"))
+        resource = model_admin.get_export_resource_classes(request)[0]()
+        exported = resource.export(PaymentSettings.objects.filter(pk=settings.pk))
+        self.assertIn("statement_descriptor", exported.headers)
+        self.assertNotIn("webhook_signing_secret", exported.headers)
+        self.assertNotIn("whsec_do-not-leak", exported.csv)
 
 
 class ReportsPageTests(TestCase):

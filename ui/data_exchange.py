@@ -1,21 +1,30 @@
 """Import and export on every SuperAppModelAdmin.
 
-SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`; an admin imports and exports once it names a
-resource (`resource_classes = [CustomerResource]`; the showcase's: example/superapp/apps/showcase/resources.py).
+SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: every admin imports and exports, with the
+resource it names (`resource_classes = [CustomerResource]`; the showcase's are in
+example/superapp/apps/showcase/resources.py) or django-import-export's resource of every model field. Either way the
+resource is held to what each person may do in the admin (`held_to_access`, exchange_access.py): an export has the
+list's rows and the fields the person sees, never an excluded field or a secret; an import sets, row by row, only what
+the person's form for that row sets, on rows they may add or change.
 `DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
   an Excel file unpacks to, nesting, YAML aliases); a refused file says why. A project's own format settings win.
 - **Storage** (upload_store.py): the file waits for Confirm in the database, not in one container's temp folder.
-- **Permissions**: plain Django. An import needs the admin's add and change permissions, an export its view
-  permission, each on top of django-import-export's own rule (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` /
-  `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them: "import" then needs the model's
-  `import_<model>` permission, which the project creates, as Django makes only add, change, delete and view).
+- **Permissions**: plain Django. An import needs the admin's add or change permission (and each row the one it
+  uses: exchange_access.py), an export its view permission, each on top of django-import-export's own rule
+  (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` / `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them:
+  "import" then needs the model's `import_<model>` permission, which the project creates, as Django makes only add,
+  change, delete and view).
   Without it the menu item is gone and the page answers 403. `get_import_refusal(request)` lets an admin refuse
   imports for a reason of its own (shown, and recorded as denied).
-- **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
-  id, also one the admin's `get_queryset` hides. Where that matters, scope the resource's `get_queryset`, or leave
-  `id` out of its `import_id_fields`.
+- **Which rows an import touches**: those of the admin's `get_queryset` for the person, by the resource's key (`id`,
+  or its `import_id_fields`); a key of another row finds none (exchange_access.py).
+- **Validation**: each imported row is checked by the model as the admin's form checks it (full_clean: field
+  validators and the model's clean()); a row that fails is a problem of that row (`validating`). A resource whose Meta
+  sets `clean_model_instances` itself keeps its choice.
+- **Files**: an import never sets a FileField or ImageField, whatever the resource says; their columns are read-only
+  and left out of the column list and the template (`without_file_columns`). The export keeps the names.
 - **Preview**: every row checked; rows with a problem are listed and left out, the others can be imported
   (`import_partial = False`: all rows or none). Confirm saves all of them or none.
 - **Audit trail**: every import and export, a refused file, a refused or denied import and a denied export
@@ -49,6 +58,7 @@ from unfold.contrib.import_export.forms import ImportForm, SelectableFieldsExpor
 
 from superapp.apps.admin_portal.audit import Category, Result, record
 from superapp.apps.admin_portal.ui import exchange_formats, list_export
+from superapp.apps.admin_portal.ui.exchange_access import held_to_access
 from superapp.apps.admin_portal.ui.exchange_formats import FileRefusedError, bounded, max_bytes, max_rows, megabytes
 from superapp.apps.admin_portal.ui.upload_store import DatabaseStorage
 
@@ -186,6 +196,56 @@ def _example_and_help(model_field: Any, id_field: bool) -> tuple[str, str]:  # n
     if getattr(model_field, "max_length", None):
         return "", hint or _("Text, at most %(count)d characters.") % {"count": model_field.max_length}
     return "", hint or _("Text.")
+
+
+def _is_file_field(model: Any, attribute: str | None) -> bool:
+    """Whether a resource field's attribute (maybe across relations: "owner__photo") is a FileField or ImageField."""
+    field = None
+    for name in (attribute or "").split("__"):
+        try:
+            field = model._meta.get_field(name)
+        except (AttributeError, FieldDoesNotExist):
+            return False
+        model = field.related_model
+    return isinstance(field, models.FileField)
+
+
+def validating(resource_class: Any) -> Any:
+    """The import resource with the model's own validation on each row (`clean_model_instances`: full_clean, so field
+    validators and the model's clean() run, as in the admin's form). django-import-export skips it by default. A
+    resource whose Meta sets clean_model_instances itself keeps its choice."""
+    if _sets_clean_model_instances(resource_class):
+        return resource_class
+
+    class Validating(resource_class):  # type: ignore[misc, valid-type]
+        class Meta:
+            clean_model_instances = True
+
+    Validating.__name__ = Validating.__qualname__ = resource_class.__name__
+    return Validating
+
+
+def _sets_clean_model_instances(resource_class: Any) -> bool:
+    metas = (vars(klass).get("Meta") for klass in resource_class.__mro__)
+    return any(getattr(meta, "clean_model_instances", None) is not None for meta in metas if meta is not None)
+
+
+def without_file_columns(resource_class: Any) -> Any:
+    """The import resource with its FileField and ImageField columns read-only: the import, its column list and its
+    template leave them out. django-import-export has no widget for files, so a cell would become the stored name
+    as it is: a row could name another record's file, show its link (a signed one, on private storage), and make
+    django-cleanup delete that file once the row changes again. The export keeps the names."""
+    model = getattr(resource_class._meta, "model", None)
+
+    class FileColumnsReadOnly(resource_class):  # type: ignore[misc, valid-type]
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            for field in self.fields.values():
+                if _is_file_field(model, field.attribute):
+                    field.readonly = True
+
+    FileColumnsReadOnly.__name__ = FileColumnsReadOnly.__qualname__ = resource_class.__name__
+    return FileColumnsReadOnly
 
 
 def describe_columns(resource_class: Any) -> list[ImportColumn]:
@@ -348,11 +408,11 @@ class DataExchangeAdminMixin:
     # --- permissions ---------------------------------------------------------------------------------------------
 
     def has_import_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
-        """django-import-export's rule and the admin's add and change permissions: an import adds and changes rows."""
+        """django-import-export's rule and the admin's add or change permission: an import adds rows, changes them or
+        both (each row is checked on its own: exchange_access.py)."""
         return bool(
             super().has_import_permission(request)  # type: ignore[misc]
-            and self.has_add_permission(request)  # type: ignore[attr-defined]
-            and self.has_change_permission(request)  # type: ignore[attr-defined]
+            and (self.has_add_permission(request) or self.has_change_permission(request))  # type: ignore[attr-defined]
         )
 
     def has_export_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
@@ -403,6 +463,17 @@ class DataExchangeAdminMixin:
             return refused
         return self._ui_exchange(request, super().process_import(request, **kwargs), "import")  # type: ignore[misc]
 
+    def get_import_resource_classes(self, request: HttpRequest) -> list[Any]:
+        """The admin's import resources held to the person's access (held_to_access), each row validated by the model
+        (validating) and file columns read-only (without_file_columns)."""
+        resources = super().get_import_resource_classes(request)  # type: ignore[misc]
+        return [held_to_access(without_file_columns(validating(r)), self, request) for r in resources]
+
+    def get_export_resource_classes(self, request: HttpRequest) -> list[Any]:
+        """The admin's export resources held to the person's access (held_to_access): only the fields they see."""
+        resources = super().get_export_resource_classes(request)  # type: ignore[misc]
+        return [held_to_access(resource, self, request) for resource in resources]
+
     def get_import_data_kwargs(self, *args: Any, **kwargs: Any) -> Any:
         """All rows or none, also when Confirm finds a problem the preview didn't."""
         found: dict[str, Any] = dict(super().get_import_data_kwargs(*args, **kwargs))  # type: ignore[misc]
@@ -432,12 +503,13 @@ class DataExchangeAdminMixin:
             )
 
     def _after_preview(self, request: HttpRequest, response: Any) -> None:
-        """After the preview: rows with a problem left out (import_partial), a refused file on the trail, and the
-        stored file removed when there is nothing to confirm."""
+        """After the preview: the columns the import doesn't take named, rows with a problem left out
+        (import_partial), a refused file on the trail, and the stored file removed when there is nothing to confirm."""
         context = getattr(response, "context_data", None)
         if not isinstance(context, dict):
             return
         result, form = context.get("result"), context.get("form")
+        context["ui_ignored_columns"] = getattr(result, "ui_ignored_columns", [])
         if result is not None and form is not None and "confirm_form" not in context:
             if not result.has_errors() and self.import_partial and result.valid_rows():
                 self._valid_rows_only(request, context, result, form)
@@ -509,11 +581,13 @@ class DataExchangeAdminMixin:
         context["ui_left_out"] = result.invalid_rows
 
     def _upload_gone(self, request: HttpRequest) -> HttpResponse | None:
-        """Confirm for a file that is no longer kept (expired, or confirmed already in another tab): says so and goes
-        back to choosing the file, never a server error."""
+        """Confirm for a file that is no longer kept (expired, or confirmed already in another tab), or a Confirm that
+        names none (a POST without the preview's fields): says so and goes back to choosing the file, never a server
+        error."""
         form = self.create_confirm_form(request)  # type: ignore[attr-defined]
         if not form.is_valid():
-            return None  # the library shows the form's errors
+            messages.error(request, _("There is no file to import: choose it again."))
+            return self._exchange_redirect(request, self._admin_url("import"))
         file_format = self._format(form.cleaned_data["format"])
         if file_format is None or self._storage(form.cleaned_data["import_file_name"], file_format).read() is not None:
             return None
@@ -608,6 +682,23 @@ class DataExchangeAdminMixin:
         """The list's rows (its search, filters and view), within the export's date range (ui/list_export.py)."""
         queryset = super().get_export_queryset(request)  # type: ignore[misc]
         return list_export.within_range(self, request, queryset) if request.method == "POST" else queryset
+
+    def get_valid_export_item_pks(self, request: HttpRequest) -> Any:
+        """The rows an "export selected" POST (`export_items`) may name: the posted ones in this export's rows
+        (`get_export_queryset`, the admin's scoping included). django-import-export's default is every row of the
+        table, scanned once per posted value, and it took a row the person can't see. Each distinct value is cleaned
+        by the key's column, its range validators included, so one the database can't hold is an invalid choice
+        rather than an error."""
+        key = self.model._meta.pk  # type: ignore[attr-defined]
+        while key.is_relation:  # a one-to-one key: the column it points to (cleaning the relation queries)
+            key = key.target_field
+        posted = set()
+        for value in set(request.POST.getlist("export_items")):
+            try:
+                posted.add(key.clean(value, None))
+            except ValidationError:
+                continue
+        return self.get_export_queryset(request).filter(pk__in=posted).values_list("pk", flat=True)
 
     def get_data_for_export(self, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
         """The library's table, its date-time columns in the export's time zone and named so ("created (UTC)")."""

@@ -60,6 +60,12 @@ def _sidebar(main_settings):
                 "permission": allowed("showcase.view_price"),
             },
             {
+                "title": _("Collections"),
+                "order": 25,
+                "link": reverse_lazy("admin:showcase_collection_changelist"),
+                "permission": allowed("showcase.view_collection"),
+            },
+            {
                 "title": _("New pricing"),
                 "order": 30,
                 "link": reverse_lazy("admin:showcase_pricing"),

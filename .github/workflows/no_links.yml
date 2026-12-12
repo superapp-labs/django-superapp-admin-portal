@@ -1,0 +1,24 @@
+# A pull request may add no symbolic link outside example/ (whose admin_portal link is the only one): the release job
+# refuses to read or write a changelog file through one (on_push.yml), and copier would copy one into projects as it
+# is (copier.yml). Caught here, before a merge, rather than when main releases.
+name: Symbolic links
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  no-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No symbolic links outside example/
+        run: |
+          links=$(git ls-files --stage | grep '^120000 ' | cut -f2 | grep -v '^example/' || true)
+          if [ -n "$links" ]; then
+            echo "Symbolic links aren't allowed outside example/ (mode 120000 in git):"
+            echo "$links"
+            exit 1
+          fi
+          echo "No symbolic links outside example/."

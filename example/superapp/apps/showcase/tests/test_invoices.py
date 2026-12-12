@@ -7,6 +7,7 @@ import json
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -112,6 +113,65 @@ class CreditNoteServiceTests(TestCase):
         with self.assertRaises(ValidationError):
             invoices.issue_credit_note(invoice.pk, reason="other",
                                        lines=[invoices.CreditLine(invoice.lines.get(), 1, Decimal("10.00"))])  # fmt: skip
+
+
+class MassChangeTests(TestCase):
+    def test_there_is_no_mass_change_page_that_skips_the_invoices_rules(self):
+        """django-mass-edit's page took the first row's form for every row: a draft first, and a paid invoice's memo
+        changed with no audit event. The portal no longer mounts it."""
+        paid = invoices.finalize(draft("10.00").pk)
+        invoices.pay(paid.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        billing = fixtures.staff("billing@example.com", "showcase.view_invoice", "showcase.change_invoice")
+        self.client.force_login(billing)
+        url = f"/portal/showcase/invoice-masschange/{draft('5.00').pk},{paid.pk}/"
+        response = self.client.post(url, {"_mass_change": ["memo"], "memo": "Rewritten"})
+        self.assertEqual(response.status_code, 404)
+        paid.refresh_from_db()
+        self.assertEqual(paid.memo, "")
+
+
+class ImportExportTests(TestCase):
+    """Invoices import and export with django-import-export's resource of every field, held to what the person may
+    do in InvoiceAdmin (admin_portal's ui/exchange_access.py)."""
+
+    def setUp(self):
+        rights = ("showcase.view_invoice", "showcase.add_invoice", "showcase.change_invoice", "showcase.view_customer")
+        self.client.force_login(fixtures.staff("billing@example.com", *rights))
+
+    def _preview(self, text):
+        rows = SimpleUploadedFile("rows.csv", text.encode())
+        upload = {"format": "0", "resource": "0", "import_file": rows}
+        return self.client.post(reverse("admin:showcase_invoice_import"), upload)
+
+    def test_an_editor_cant_import_a_status_or_a_paid_invoices_memo(self):
+        """The status is set by the services only; a paid invoice's memo is read-only too (InvoiceAdmin)."""
+        paid = invoices.finalize(draft("10.00").pk)
+        invoices.pay(paid.pk, invoices.Payment(amount=Decimal("10.00"), method="Cash"))
+        unpaid = invoices.finalize(draft("100.00").pk)
+        rows = f"id,status,memo\n{paid.pk},open,Paid?\n{unpaid.pk},paid,\n{unpaid.pk},open,Thanks\n"
+        preview = self._preview(rows)
+        problems = {row.number: set(row.error_dict) for row in preview.context["result"].invalid_rows}
+        self.assertEqual(problems, {1: {"status", "memo"}, 2: {"status"}})
+        confirm = preview.context["confirm_form"]
+        confirmed = {name: confirm[name].value() for name in confirm.fields}
+        self.client.post(reverse("admin:showcase_invoice_process_import"), confirmed)
+        paid.refresh_from_db()
+        unpaid.refresh_from_db()
+        self.assertEqual((paid.status, paid.memo), (InvoiceStatus.PAID, ""))
+        self.assertEqual((unpaid.status, unpaid.memo), (InvoiceStatus.OPEN, "Thanks"))
+
+    def test_values_go_through_the_invoice_form(self):
+        """A customer that isn't one, a currency that isn't offered: refused as the form refuses them."""
+        invoice = draft("5.00")
+        rows = f"id,customer,currency\n{invoice.pk},999999,EUR\n{invoice.pk},{invoice.customer_id},XXX\n"
+        problems = {row.number: set(row.error_dict) for row in self._preview(rows).context["result"].invalid_rows}
+        self.assertEqual(problems, {1: {"customer"}, 2: {"currency"}})
+
+    def test_the_export_has_the_invoices_fields(self):
+        response = self.client.post(reverse("admin:showcase_invoice_export"), {
+            "format": "0", "resource": "0", "invoiceresource_id": "on", "invoiceresource_status": "on",
+        })  # fmt: skip
+        self.assertEqual(response.status_code, 200)
 
 
 class DuplicateServiceTests(TestCase):
