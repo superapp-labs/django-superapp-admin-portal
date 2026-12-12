@@ -44,6 +44,13 @@ def _post(size=0, declared=None, **extra):
     return request
 
 
+def _signed_post(account, **extra):
+    """A body from a session naming this account (the pools read the session alone)."""
+    request = _post(10, **extra)
+    request.session[body_limit.SESSION_USER] = account
+    return request
+
+
 class SettingTests(SimpleTestCase):
     def test_on_by_default_with_the_built_in_limits(self):
         with override_settings(SUPERAPP_BODY_LIMITS=None):
@@ -86,6 +93,8 @@ class SettingTests(SimpleTestCase):
         self.assertEqual(body_limit_errors(True), [])
         self.assertEqual(body_limit_errors(False)[0].id, "admin_portal.E002")
         self.assertEqual(body_limit_errors({"signed_in": -5})[0].id, "admin_portal.E002")
+        self.assertEqual(body_limit_errors({"signed_bytes_per_second": 0})[0].id, "admin_portal.E002")
+        self.assertEqual(body_limit_errors({"places": {"account_signed_readers": 0}})[0].id, "admin_portal.E002")
 
 
 class RefusalTests(SimpleTestCase):
@@ -161,6 +170,17 @@ class PlacesTests(SimpleTestCase):
         first.give_back()
         second.give_back()
 
+    def test_one_account_can_not_fill_the_signed_pool(self):
+        middleware = _middleware()
+        first = middleware.pools.take(_signed_post("7"), anonymous=False)
+        elsewhere = _signed_post("7", REMOTE_ADDR="10.0.0.9")  # the same account from another address
+        self.assertIsNone(middleware.pools.take(elsewhere, anonymous=False))
+        other = middleware.pools.take(_signed_post("8", REMOTE_ADDR="10.0.0.9"), anonymous=False)
+        self.assertIsNotNone(other)  # everyone else still gets in
+        first.give_back()
+        other.give_back()
+        self.assertEqual((middleware.pools.signed.taken, middleware.pools.accounts.by_holder), (0, {}))
+
 
 class DeadlineTests(SimpleTestCase):
     def test_slow_anonymous_body_gets_a_deadline_that_is_called_off(self):
@@ -187,6 +207,18 @@ class DeadlineTests(SimpleTestCase):
         response = _middleware()(request)
         response.close()
         sock.shutdown.assert_called()
+
+
+class SignedDeadlineTests(TestCase):
+    def test_a_signed_in_body_gets_a_deadline_by_its_declared_length(self):
+        self.client.force_login(_user("slow"))
+        request = _post(64 * KB)
+        request.session = self.client.session
+        sock = mock.Mock()
+        request.META["gunicorn.socket"] = sock
+        self.assertEqual(_middleware(anonymous_seconds=5)(request).content, b"passed")
+        sock.settimeout.assert_called_once_with(7.0)  # 5 seconds, plus 64 KB at 32 KB a second
+        self.assertNotIn(DEADLINE_KEY, request.META)
 
 
 @override_settings(ROOT_URLCONF=URLS, SUPERAPP_BODY_LIMITS=SMALL)
