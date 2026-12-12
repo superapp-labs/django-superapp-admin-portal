@@ -212,6 +212,17 @@ class EditorFlowTests(fixtures.FreshCache, TestCase):
         invoice.refresh_from_db()
         self.assertEqual(invoice.total, Decimal("1200.00"))
 
+    def test_a_line_whose_pk_is_0_is_a_saved_line_and_in_the_preview(self):
+        invoice = draft(customer=self.owner)
+        InvoiceLine.objects.create(pk=0, invoice=invoice, description="Setup fee", unit_amount=Decimal("5.00"))
+        editor = self.client.get(reverse("admin:showcase_invoice_editor", args=(invoice.pk,))).content.decode()
+        self.assertRegex(editor, r'data-ed-line="0"[^>]* data-saved')
+        line = {"lines-TOTAL_FORMS": 1, "lines-INITIAL_FORMS": 1, "lines-0-id": 0, "lines-0-invoice": invoice.pk,
+                "lines-0-description": "Setup fee", "lines-0-quantity": 1, "lines-0-unit_amount": "5.00"}  # fmt: skip
+        preview_url = reverse("admin:showcase_invoice_preview", args=(invoice.pk, "pdf"))
+        preview = self.client.post(preview_url, self.form(**line))
+        self.assertEqual([str(item) for item in preview.context["lines"]], ["Setup fee"])  # unchanged, still there
+
     def test_a_line_with_errors_comes_back_open(self):
         invoice = draft(customer=self.owner)
         line = {"lines-TOTAL_FORMS": 1, "lines-0-description": "", "lines-0-quantity": 1, "lines-0-unit_amount": "5"}

@@ -1331,14 +1331,11 @@ def action_nav(
 
     from ..utils.post_actions import runs_on_post  # noqa: PLC0415
 
+    object_id = str(object_id)  # as text, as on the record page: Unfold skips a falsy id, and a pk may be 0
     allowed = model_admin.get_actions_row(request) if row else model_admin.get_actions_detail(request, object_id)
     navigation = model_admin._get_actions_navigation(provided, allowed, object_id)
     site = model_admin.admin_site.name
-    posted = {
-        reverse(f"{site}:{a.action_name}", args=(object_id,) if object_id else ())
-        for a in allowed
-        if runs_on_post(a.method)
-    }
+    posted = {reverse(f"{site}:{a.action_name}", args=(object_id,)) for a in allowed if runs_on_post(a.method)}
     token = get_token(request) if posted else ""
     danger_names = set(getattr(model_admin, "ui_danger_actions", ()))
 

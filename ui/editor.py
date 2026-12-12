@@ -538,7 +538,7 @@ class UIEditorMixin:
             "quantity": form[quantity].value() or "",
             "amount": self.format_line_amount(request, obj, qty, unit) if qty is not None and unit is not None else "",
             "deleted": deleting and not form.errors,
-            "saved": bool(getattr(form.instance, "pk", None)),
+            "saved": not form.instance._state.adding,  # a pk may be 0, or set before the row is saved (a UUID)
             "errors": bool(form.errors) and not deleting,
             "title_field": form[title],
             "quantity_field": form[quantity],
@@ -651,7 +651,7 @@ class UIEditorMixin:
                 formset.is_valid()
                 lines += [
                     f.instance for f in formset.forms
-                    if f.has_changed() or f.instance.pk
+                    if f.has_changed() or not f.instance._state.adding
                     if not (formset.can_delete and f.is_valid() and f.cleaned_data.get("DELETE"))
                 ]  # fmt: skip
         else:
