@@ -3,7 +3,7 @@
   email, Password with an (i) and Email, read only, no line under the title) with one "Edit" on its title row; its
   dialog has the name fields and, under them, the ways to change the rest ("Change in account settings" with account
   pages, or another app's "Change password" and "Change email"). The separate Sign-in section is gone. Stripe's
-  measures: titles 20/28 bold, 32 px between sections, rows 60 px apart in a list 800 px wide with a 188 px label
+  measures: titles 20/28 bold, 32 px between sections, rows 60 px apart in a list 800 px wide with a 196 px label
   (14/20 500), title-row buttons 28 high with a 12 px icon, a 240 px language select (DESIGN_SYSTEM.md §15).
 
 ## Added

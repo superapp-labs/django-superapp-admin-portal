@@ -792,7 +792,7 @@ row each with an example: [components/README.md](../../components/README.md)). S
   12 px icon before the label ("✎ Edit" opens the section's form in the dialog, "+ Add passkey", "Sign out all other
   sessions"; a destructive one filled red, "Disconnect Google account"; an inline section's "Save" waits disabled
   until it changes). 16 px from the title's row to the body. The body is a list 800 px wide (8 px above and under) of
-  label / value rows, each 16 + 28 + 16 (60 px apart): the label in a 200 px column (188 px and 12 of padding), 14/20
+  label / value rows, each 16 + 28 + 16 (60 px apart): the label in a 208 px column (196 px and 12 of padding), 14/20
   500, with an optional 12 px (i) tooltip; the value 14/20 with its hint and badge; a row's action at its end, except
   in a section edited in the dialog, which offers its rows' actions there under its fields (Stripe's User: one
   "Edit"). Or the record page's compact table (12/16 600 headers, a sortable column's header a link with its arrow,
