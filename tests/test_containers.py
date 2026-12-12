@@ -398,6 +398,31 @@ class DrawerInTheAddressTests(TestCase):
         self.assertEqual(admin.get_preserved_filters(request), "_changelist_filters=q%3DEdit")
 
 
+class SavedDrawerScriptTests(SimpleTestCase):
+    """A drawer's save that reloads the page (a list: no region to load again) takes the drawer out of the address at
+    once, before the reload: Back over its entry (history.back, asynchronous) used to come after the reload, which
+    opened the drawer again from the address (containers.js, checked in the built ui.js)."""
+
+    def setUp(self):
+        from .test_shell_layout import THEME  # noqa: PLC0415
+
+        self.js = (THEME / "ui.js").read_text(encoding="utf-8")
+
+    def test_the_drawer_leaves_the_address_before_the_page_reloads(self):
+        start = re.search(r"saved\(\w+\)\{", self.js).start()
+        saved = self.js[start : self.js.index("created(", start)]  # Container.saved, up to the next method
+        drop, close, reload = (saved.index(word) for word in ("this.dropAddress()", "this.close(", "location.reload()"))
+        self.assertLess(drop, close)  # at once, before the drawer closes
+        self.assertLess(close, reload)
+        self.assertRegex(saved, r"this\.close\(\{refocus:!1,history:!\w+\}\)")  # and no Back over its entry then
+
+    def test_its_entry_becomes_the_pages_own_address(self):
+        drop = re.search(r"dropAddress\(\)\{.*?replaceState\([^)]*\)\)", self.js).group(0)
+        self.assertIn("this.pushed=!1", drop)  # Back from it is the page's, as before the drawer opened
+        self.assertRegex(drop, r"delete \w+\.uiDrawer")
+        self.assertRegex(drop, r'replaceState\(\w+,"",\w+\(\)\)')  # the address without ?drawer=
+
+
 class GalleryContainerTests(TestCase):
     """The gallery's sample drawer, dialog and confirmation (ui/gallery.py): fragments that close once saved."""
 

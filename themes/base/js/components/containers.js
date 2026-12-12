@@ -24,7 +24,9 @@
  *   HX-Redirect                   the browser goes there (after create: the new record's page)
  *
  * The drawer is in the address (?drawer=<path>): a reload or a shared link opens it again, Back closes it and
- * Forward opens it again. Dialogs never change the address.
+ * Forward opens it again. A save that reloads the page takes the drawer out of the address first, at once (Back over
+ * its entry would come after the reload), so neither the reload nor a later Back opens it again. Dialogs never change
+ * the address.
  *
  * A form whose widgets bring scripts and stylesheets (a frame's <template data-ui-media>: ui/containers.py
  * widget_media) shows once they are in: each loads once per page, the scripts one after the other, before the frame
@@ -57,6 +59,7 @@ const GUARD = "ui-container-guard";
 const OUT_MS = 200; // longer than any closing transition: the fallback when no transitionend comes
 const LINKS = "[data-ui-drawer], [data-ui-dialog]";
 const MEDIA = "template[data-ui-media]";
+const SELF_REFRESH = '[hx-trigger*="ui:saved"]'; // a region that loads itself again on ui:saved
 const BEHIND = "#page, #ui-editor"; // the page under the containers (admin/base.html, ui/editor/editor.html)
 const FIELDS = "input:not([type=hidden]):not([disabled]):not(.el-combo-src):not(.el-sr), textarea:not([disabled]), select:not([disabled]):not(.el-combo-src):not(.select2-hidden-accessible), button.el-cb";
 
@@ -458,6 +461,16 @@ class Container {
     }
   }
 
+  /* Out of the address at once, for a page about to load again from it: the drawer's entry becomes the page's own
+   * address (Back then goes to the page as it was before the drawer opened). */
+  dropAddress() {
+    this.pushed = false;
+    if (!new URL(window.location.href).searchParams.has(PARAM)) return;
+    const state = { ...(window.history.state || {}) };
+    delete state.uiDrawer;
+    window.history.replaceState(state, "", baseUrl());
+  }
+
   enterHistory(url, push) {
     if (this.kind !== "drawer") return;
     const next = new URL(window.location.href);
@@ -473,9 +486,13 @@ class Container {
   saved(detail) {
     const form = this.form();
     if (form) window.dispatchEvent(new CustomEvent(RELEASE, { detail: form }));
-    const back = this.close({ refocus: false });
+    const regions = savedRegions(detail?.refresh);
+    const reload = !regions.length && !document.querySelector(SELF_REFRESH);
+    if (reload && this.kind === "drawer") this.dropAddress();
+    const back = this.close({ refocus: false, history: !reload });
     pendingFocus = back;
-    refreshPage(detail?.refresh);
+    if (reload) window.location.reload();
+    else refresh(regions);
     focus(back);
   }
 
@@ -485,17 +502,18 @@ class Container {
   }
 }
 
-/* What a saved change shows on: the regions named, else the page's [data-ui-refresh] ones, loaded again from the
- * page's own address (each region is a partial of the page: HX-Target picks it, ui/htmx.py); regions that listen
- * for ui:saved themselves need nothing; a page with neither loads again. */
-function refreshPage(ids) {
+/* What a saved change shows on: the regions named, else the page's [data-ui-refresh] ones (regions that listen for
+ * ui:saved themselves need nothing; a page with neither loads again: Container.saved). */
+function savedRegions(ids) {
   const outside = (node) => node && !node.closest("[data-ui-host]");
-  let regions = (ids || []).map((id) => document.getElementById(id)).filter(outside);
-  if (!regions.length && !(ids || []).length) regions = [...document.querySelectorAll("[data-ui-refresh]")].filter(outside);
-  if (!regions.length) {
-    if (!document.querySelector('[hx-trigger*="ui:saved"]')) window.location.reload();
-    return;
-  }
+  const named = (ids || []).map((id) => document.getElementById(id)).filter(outside);
+  if (named.length || (ids || []).length) return named;
+  return [...document.querySelectorAll("[data-ui-refresh]")].filter(outside);
+}
+
+/* Each region loaded again from the page's own address (each is a partial of the page: HX-Target picks it,
+ * ui/htmx.py). */
+function refresh(regions) {
   const base = baseUrl();
   for (const region of regions) {
     window.htmx.ajax("GET", base.pathname + base.search, { source: region, target: region, swap: "outerHTML" });
