@@ -2,6 +2,10 @@
 # `type(scope)!: summary`, with `Upgrade-note:` and `BREAKING CHANGE:` trailers), plus any optional
 # changelog/unreleased/*.md files. Writes changelog/vX.Y.Z.md, regenerates the CHANGELOG.md index, commits
 # "Release vX.Y.Z", tags it and publishes a GitHub release with the same notes.
+# The checkout is merged contributor input: the scripts run as `python3 -I` (no module of the checkout can stand in
+# for one of Python's), read and write its files only as regular files, never through a link (a fragment linked to
+# /proc/self/environ or to git's credentials would end up in the release), and only the steps that call `gh` hold
+# GH_TOKEN. The push uses the checkout's own credentials.
 # Version: breaking -> major (minor while 0.x), feat -> minor, else patch; the pull request labels `release:minor` /
 # `release:major` override. A commit with [skip ci] doesn't run this.
 name: Release on merge
@@ -26,25 +30,17 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Release
+      - name: Find the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
-          python3 - <<'EOF'
-          import datetime, glob, json, os, re, subprocess, time
-
-          SECTIONS = ["Breaking changes", "Added", "Changed", "Deprecated", "Removed", "Fixed", "Security", "Documentation", "Other changes", "Upgrade notes"]
+          python3 -I - <<'EOF'
+          import json, os, re, subprocess, time
 
           def sh(*args, check=True):
               return subprocess.run(args, check=check, capture_output=True, text=True).stdout.strip()
-
-          def vkey(v):
-              return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
-
-          tags = [t for t in sh("git", "tag", "--list", "v*").split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
-          major, minor, patch = max((vkey(t) for t in tags), default=(0, 0, 0))
 
           # Right after a merge GitHub may not have linked the commit to its pull request yet: retry, then fall back to
           # the number in the merge commit message ("Merge pull request #7 ..." or a squash title ending in "(#7)").
@@ -60,6 +56,56 @@ jobs:
               found = re.search(r"Merge pull request #(\d+)", message) or re.search(r"\(#(\d+)\)\s*$", message.splitlines()[0] if message else "")
               if found:
                   pr = json.loads(sh("gh", "api", f"repos/{os.environ['REPO']}/pulls/{found.group(1)}", check=False) or "null")
+          pr = {"number": pr["number"], "title": pr["title"], "labels": [{"name": label["name"]} for label in pr.get("labels", [])]} if pr else None
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "pull-request.json"), "w") as out:
+              json.dump(pr, out)
+          EOF
+      - name: Release
+        id: release
+        run: |
+          python3 -I - <<'EOF'
+          import datetime, glob, json, os, re, stat, subprocess, time
+
+          SECTIONS = ["Breaking changes", "Added", "Changed", "Deprecated", "Removed", "Fixed", "Security", "Documentation", "Other changes", "Upgrade notes"]
+
+          def sh(*args, check=True):
+              return subprocess.run(args, check=check, capture_output=True, text=True).stdout.strip()
+
+          def vkey(v):
+              return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+
+          # The checkout's files only as regular files: a link (to /proc/self/environ, to git's credentials) or anything
+          # else stops the release before it commits or pushes.
+          def real_directory(path):
+              if os.path.lexists(path) and not stat.S_ISDIR(os.lstat(path).st_mode):
+                  raise SystemExit(f"{path} is not a directory (a link?): no release")
+
+          def regular_file(path, flags):
+              try:
+                  fd = os.open(path, flags | os.O_NOFOLLOW, 0o644)  # a link: ELOOP
+              except OSError as error:
+                  raise SystemExit(f"{path}: {error.strerror}: no release")
+              if not stat.S_ISREG(os.fstat(fd).st_mode):
+                  os.close(fd)
+                  raise SystemExit(f"{path} is not a regular file: no release")
+              return fd
+
+          def read(path):
+              with os.fdopen(regular_file(path, os.O_RDONLY)) as file:
+                  return file.read()
+
+          def write(path, text):
+              with os.fdopen(regular_file(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC), "w") as file:
+                  file.write(text)
+
+          for directory in ("changelog", "changelog/unreleased"):
+              real_directory(directory)
+
+          tags = [t for t in sh("git", "tag", "--list", "v*").split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+          major, minor, patch = max((vkey(t) for t in tags), default=(0, 0, 0))
+
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "pull-request.json")) as found:
+              pr = json.load(found)
           # Commits since the last tag (merge and release commits left out), parsed as Conventional Commits.
           TYPES = {"feat": "Added", "fix": "Fixed", "perf": "Changed", "refactor": "Changed", "deps": "Changed",
                    "security": "Security", "deprecate": "Deprecated", "remove": "Removed", "docs": "Documentation"}
@@ -115,7 +161,7 @@ jobs:
               merged["Other changes"] = other
           for path in fragments:
               current = "Changed"
-              for line in open(path).read().splitlines():
+              for line in read(path).splitlines():
                   heading = re.match(r"^#{2,3}\s+(.+?)\s*$", line)
                   if heading:
                       title = heading.group(1).strip()
@@ -134,32 +180,31 @@ jobs:
           order = SECTIONS + [name for name in merged if name not in SECTIONS]
           body = "\n\n".join(f"## {name}\n" + "\n".join(merged[name]) for name in order if merged.get(name))
           os.makedirs("changelog/unreleased", exist_ok=True)
-          open(f"changelog/{version}.md", "w").write(f"# {version} - {today}{ref}\n\n{body}\n")
+          write(f"changelog/{version}.md", f"# {version} - {today}{ref}\n\n{body}\n")
           for path in fragments:
               sh("git", "rm", "-q", path)
           keep = "changelog/unreleased/.gitkeep"
-          if not os.path.exists(keep):
-              open(keep, "w").close()
+          write(keep, "")
 
           # Regenerate the index: the instructions stay, the version table is rebuilt from changelog/v*.md.
-          index = open("CHANGELOG.md").read() if os.path.exists("CHANGELOG.md") else "# Changelog\n"
+          index = read("CHANGELOG.md") if os.path.lexists("CHANGELOG.md") else "# Changelog\n"
           head = index.split("\n| Version |", 1)[0].rstrip() + "\n"
           rows = []
           for path in sorted(glob.glob("changelog/v*.md"), key=lambda p: vkey(os.path.basename(p)), reverse=True):
-              first = open(path).readline().strip().lstrip("# ")
+              first = read(path).partition("\n")[0].strip().lstrip("# ")
               m = re.match(r"(v[\d.]+)\s*-\s*(\S+)\s*(?:\((#\d+)\))?", first)
               v, date, number = (m.group(1), m.group(2), m.group(3) or "") if m else (os.path.basename(path)[:-3], "", "")
               rows.append(f"| [{v}]({path}) | {date} | {number} |")
           for path in sorted(glob.glob("changelog/*.md")):
               if not re.match(r"changelog/v\d", path):
                   rows.append(f"| [{os.path.basename(path)[:-3]}]({path}) | | |")
-          open("CHANGELOG.md", "w").write(head + "\n| Version | Date | Pull request |\n|---|---|---|\n" + "\n".join(rows) + "\n")
+          write("CHANGELOG.md", head + "\n| Version | Date | Pull request |\n|---|---|---|\n" + "\n".join(rows) + "\n")
 
           sh("git", "config", "user.name", "github-actions[bot]")
           sh("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
-          if os.path.exists("setup.cfg"):  # the package version follows the tag, so installs from git match it
-              cfg = re.sub(r"(?m)^version = .*$", f"version = {version[1:]}", open("setup.cfg").read(), count=1)
-              open("setup.cfg", "w").write(cfg)
+          if os.path.lexists("setup.cfg"):  # the package version follows the tag, so installs from git match it
+              cfg = re.sub(r"(?m)^version = .*$", f"version = {version[1:]}", read("setup.cfg"), count=1)
+              write("setup.cfg", cfg)
               sh("git", "add", "setup.cfg")
           sh("git", "add", "CHANGELOG.md", f"changelog/{version}.md", keep)
           sh("git", "commit", "-m", f"Release {version}")
@@ -175,7 +220,14 @@ jobs:
               sh("git", "fetch", "origin", "main")
               sh("git", "rebase", "origin/main")
               sh("git", "tag", "-f", "-a", version, "-m", f"{version}: see changelog/{version}.md for the changes and upgrade notes.")
-          open("release-notes.md", "w").write(body + "\n")
-          sh("gh", "release", "create", version, "--verify-tag", "--title", version, "--notes-file", "release-notes.md")
-          print(f"Released {version}{ref}")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "release-notes.md"), "w") as notes:
+              notes.write(body + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"version={version}\n")
+          print(f"Pushed {version}{ref}")
           EOF
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

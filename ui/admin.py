@@ -33,7 +33,7 @@ from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
-from unfold.admin import checkbox as _unfold_checkbox
+from unfold.admin.base import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
 from superapp.apps.admin_portal.ui import list_views, policy
@@ -708,15 +708,19 @@ class UIDetailMixin:
     `ui_status_column`, or get_ui_detail_badges), one line of key facts with copy buttons (get_ui_detail_facts:
     default the record's ID), and its actions (get_object_actions, ui/record_actions.py: up to three buttons, the
     rest in "More actions"). Then an optional strip of key facts (get_ui_key_facts), and two columns from 1200 px
-    (a 12-column grid, 9 / 3, 48 px apart; the rail first on narrower screens, never sticky):
+    (a 12-column grid, 9 / 3, 48 px apart; never sticky):
 
     - main: a module per fieldset (label / value rows, read-only, a pencil that opens that fieldset's form in a
-      dialog), each inline and each `ui_related` relation as a compact table (five rows, "N results", "+"),
-      "Recent activity" (notes, events and the creation: ui/timeline.py, with "+ Add note" when `ui_notes`) and
-      "Events" (the admin's edits);
-    - rail: the newest pinned note, insights (get_ui_insights), "Details" (ID, the admin's rows, timestamps,
-      related records: ui/record.py, its pencil opens the whole form in the drawer), the fieldsets marked
-      `ui-aside`, and "Metadata" (a JSON field of keys and values, with its own dialog).
+      dialog), each inline and each `ui_related` relation as a compact table (five rows, "N results", "+"; an
+      ordered one: every row, to drag into another order, "Add <thing>" under it);
+    - right: the rail (the newest pinned note, insights (get_ui_insights), "Details" (ID, the admin's rows,
+      timestamps, related records: ui/record.py, its pencil opens the whole form in the drawer), the fieldsets
+      marked `ui-aside`, and "Metadata" (a JSON field of keys and values, with its own dialog)), then "Recent
+      activity" (notes, events and the creation: ui/timeline.py, with "+ Add note" when `ui_notes`) and "Events"
+      (the admin's edits).
+
+    On narrower screens one column: the rail, the main column, then the activity. `ui_activity_aside = False` keeps
+    the activity at the end of the main column, where it used to be; `ui_activity_first = True` puts it first there.
 
     get_object_actions(request, obj)     [ObjectAction]: the header's buttons and menu, the list row's "…"
     get_ui_details(request, obj)         [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
@@ -742,9 +746,17 @@ class UIDetailMixin:
     get_ui_cards(request, obj)           [DetailCard]: cards of the admin's own HTML between the fieldsets'
                                          modules or in the rail
     ui_related                           reverse relations shown as tables: ("payments", ("invoices",
-                                         {"columns": ("number", "total"), "title": _("Invoices")}))
+                                         {"columns": ("number", "total"), "title": _("Invoices")})); an entry's
+                                         options: "columns", "title", "add" (False: no "+"), "order_field" (a
+                                         number field of the related model: every row, in its order, dragged by a
+                                         handle or moved with the arrow keys, saved in one POST; "Add <thing>"
+                                         under it puts the new row last) and "remove" (True: a box per row and
+                                         "Remove", which deletes those related rows, never the records they link
+                                         to). ui/related_lists.py says how, and what each needs
     ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
     ui_activity                          False: no "Recent activity" and "Events"
+    ui_activity_aside                    False: "Recent activity" and "Events" at the end of the main column
+                                         instead of the right column
     ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
     ui_activity_title                    the activity module's title ("Recent activity"; a payment: "Timeline")
     ui_events                            False: no "Events" module; the admin's edits join the timeline
@@ -774,6 +786,7 @@ class UIDetailMixin:
     ui_related: ClassVar[Sequence[Any]] = ()
     ui_notes: ClassVar[bool] = False
     ui_activity: ClassVar[bool] = True
+    ui_activity_aside: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
     ui_metadata_field: ClassVar[str | None] = None
     ui_activity_title: ClassVar[Any] = None
@@ -822,8 +835,18 @@ class UIDetailMixin:
             path("<path:object_id>/notes/<int:note_id>/pin/", view(record_views.note_pin), name=f"{name}_note_pin"),
             path("<path:object_id>/notes/<int:note_id>/delete/", view(record_views.note_delete),
                  name=f"{name}_note_delete"),
+            path("<path:object_id>/related/<str:accessor>/order/", view(record_views.related_order),
+                 name=f"{name}_related_order"),
+            path("<path:object_id>/related/<str:accessor>/remove/", view(record_views.related_remove),
+                 name=f"{name}_related_remove"),
         ]  # fmt: skip
         return own + super().get_urls()  # type: ignore[misc]
+
+    def check(self, **kwargs: Any) -> list[Any]:
+        """Django's checks of the admin, and its `ui_related` entries' (ui/related_lists.py: E301, E302)."""
+        from superapp.apps.admin_portal.ui import related_lists  # noqa: PLC0415
+
+        return [*super().check(**kwargs), *related_lists.check(self)]  # type: ignore[misc]
 
     def get_ui_detail_title(self, request: HttpRequest, obj: Any) -> str:
         """The record's name in the header (default: str(obj))."""
@@ -899,6 +922,7 @@ class UIDetailMixin:
         from django.contrib.admin.utils import display_for_field, label_for_field, lookup_field  # noqa: PLC0415
 
         from superapp.apps.admin_portal.ui.pages import DetailRow  # noqa: PLC0415
+        from superapp.apps.admin_portal.widgets.rich_text import rich_text_html, shows_rich_text  # noqa: PLC0415
 
         rows = []
         for name in self.ui_details:
@@ -907,6 +931,8 @@ class UIDetailMixin:
             label = label_for_field(name, self.model, admin)
             if isinstance(value, bool):
                 shown: Any = _("Yes") if value else _("No")
+            elif value and shows_rich_text(self, field):
+                shown = rich_text_html(str(value))
             else:
                 shown = display_for_field(value, field, "") if field is not None else value
             rows.append(DetailRow(capfirst(str(label)), shown if shown not in ("", None) else None))
@@ -946,6 +972,10 @@ class UIDetailMixin:
         details = record.rail_rows(
             self, request, obj, skip=record.module_fields(main), merged=merged_rows, taken=key_facts
         )
+        table_modules = [
+            *record.inline_modules(self, request, obj, context.get("inline_admin_formsets")),
+            *record.related_modules(self, request, obj),
+        ]
         found = {
             "ui_record": obj,
             "ui_page": PageHeader(
@@ -970,10 +1000,10 @@ class UIDetailMixin:
             ),
             "ui_eyebrow": record.eyebrow(self, context) if self.ui_eyebrow else None,
             "ui_detail_badge": status_badge,
-            "ui_table_modules": [
-                *record.inline_modules(self, request, obj, context.get("inline_admin_formsets")),
-                *record.related_modules(self, request, obj),
-            ],
+            "ui_table_modules": table_modules,
+            # Ordered lists' rows fill their "…" when it opens: the page's one menu for them.
+            "ui_row_menu_host": any(row.menu_url for module in table_modules for row in module.rows),
+            "ui_order_guard": any(module.reorder for module in table_modules),  # leaving an unsaved order asks
             "ui_metadata": metadata,
             "ui_metadata_rows": record.metadata_rows(obj, metadata) if metadata else [],
             "ui_metadata_edit": (
