@@ -146,7 +146,12 @@ class InlineRowScriptTests(SimpleTestCase):
     def test_the_themes_rows_tie_and_duplicate_an_editors_field(self):
         built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
         self.assertIn('"aria-describedby","input"', built)  # a new or renumbered row's editor names its own field
-        self.assertRegex(built, r'querySelectorAll\("trix-editor"\)\]\.find\(.*?\.inputElement\.value=')  # Duplicate
+        self.assertRegex(built, r'querySelectorAll\("trix-editor"\)\]\.find\(')  # Duplicate finds the original's
+        self.assertIn(".inputElement.value=", built)  # and sets the copy's field
+
+    def test_back_puts_a_rows_rich_text_back(self):
+        built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
+        self.assertRegex(built, r'richText:\[\.\.\.\w+\.querySelectorAll\("trix-editor"\)\]\.map')  # its snapshot
 
 
 class RichTextFieldsCheckTests(SimpleTestCase):

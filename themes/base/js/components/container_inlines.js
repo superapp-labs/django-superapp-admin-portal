@@ -95,20 +95,34 @@ function setValue(field, value) {
   field.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-/* A rich-text field (widgets/rich_text.py) keeps its value in a hidden input its editor writes to: the copy's field
- * takes the original's value, and the copy's editor shows it. */
+/* A rich-text field (widgets/rich_text.py) keeps its value in a hidden input its editor writes to: set both, the
+ * editor loading the HTML as Trix does (its own model, never innerHTML). */
+function setRichText(editor, value) {
+  if (!editor.inputElement) return;
+  editor.inputElement.value = value;
+  editor.value = value;
+}
+
+/* The copy's rich-text fields take the original's values. */
 function copyRichText(source, target) {
   const fieldName = (editor) => editor.inputElement?.name.split("-").pop();
   for (const editor of target.querySelectorAll("trix-editor")) {
     const original = [...source.querySelectorAll("trix-editor")].find((e) => fieldName(e) === fieldName(editor));
-    if (!original || !editor.inputElement) continue;
-    editor.inputElement.value = original.value;
-    editor.value = original.value;
+    if (original) setRichText(editor, original.value);
   }
 }
 
+/* A row's values when its form opened, for Back: its controls' and its rich-text fields'. */
 function snapshot(panel) {
-  return [...panel.querySelectorAll(CONTROLS)].map((field) => [field, valueOf(field)]);
+  return {
+    fields: [...panel.querySelectorAll(CONTROLS)].map((field) => [field, valueOf(field)]),
+    richText: [...panel.querySelectorAll("trix-editor")].map((editor) => [editor, editor.value]),
+  };
+}
+
+function restore(values) {
+  values.fields.forEach(([field, value]) => { if (valueOf(field) !== value) setValue(field, value); });
+  values.richText.forEach(([editor, value]) => { if (editor.value !== value) setRichText(editor, value); });
 }
 
 /* A field's value in words: a choice's label, a box's label when ticked, the text. */
@@ -313,7 +327,7 @@ function onClick(event) {
     } else if (state.fresh) {
       drop(state.section, state.prefixed);
     } else {
-      state.values.forEach(([field, value]) => { if (valueOf(field) !== value) setValue(field, value); });
+      restore(state.values);
     }
     close(root, state);
     return;
