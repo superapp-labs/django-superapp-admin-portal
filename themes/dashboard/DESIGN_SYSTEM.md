@@ -253,9 +253,11 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   240 px (64 px collapsed)
 ```
 
-- **Sidebar** 240 px, `--bg`, no border (the content's own whitespace separates it), padding 20 px. Top: the
-  account switcher (24 px square mark, the site name 14/20 600, the environment 12/16 below, chevron). Then the
-  navigation, scrolling on its own with fading edges. Bottom: the person's account.
+- **Sidebar** 240 px, `--bg`, padding 20 px, ending in a 1 px `--border` hairline down its right edge, the
+  window's full height (Stripe's; `--side-border`, an inset shadow, so it takes no width); the top bar's hairline,
+  once the page scrolls under it, meets it. Top: the account switcher (24 px square mark, the site name 14/20 600,
+  the environment 12/16 below, chevron). Then the navigation, scrolling on its own with fading edges. Bottom: the
+  person's account.
 - **Nav item**: 30 px tall, radius 6, 16 px icon + 12 px gap + 14/20 label in `--text`. Hover: `--bg-sub` pill,
   120 ms. **Active: accent text and icon, weight 600, no pill.** Counts right-aligned in caption grey; a badge for
   things waiting (accent pill, 11 px).
@@ -265,12 +267,13 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
   group and opens it again (and never animates one).
 - **Collapsed sidebar** (Stripe's; `[` key, or the handle; remembered per person): a 64 px rail of centred icons,
   the brand mark on top; labels as tooltips on hover/focus after 300 ms; groups set apart by 24 px of space (no
-  headings); "All applications" last as "…"; the account becomes its avatar. The column slides to its new width
-  (240 ms `--ease-ui`, at once with reduced motion) and everything in the page lays itself out again under it,
-  clipped sideways while it moves; once it settles, charts redraw at their new size (a window `resize`: ApexCharts
-  and Chart.js listen for it).
+  headings); "All applications" last as "…"; the account becomes its avatar; the hairline runs down the rail's
+  edge. The column slides to its new width (240 ms `--ease-ui`, at once with reduced motion), its hairline and the
+  handle with it (the page draws no edge of its own, so there is only ever one line), and everything in the page
+  lays itself out again under it, clipped sideways while it moves; once it settles, charts redraw at their new
+  size (a window `resize`: ApexCharts and Chart.js listen for it).
 - **The handle** ("Toggle navigation menu", Stripe's): a 40 × 56 button on the sidebar's right edge, in the page's
-  gutter, vertically centred; its mark is a 2 × 14 bar (`--control-edge`) 7 px off the edge that bends into a
+  gutter, vertically centred; its mark is a 2 × 14 bar (`--control-edge`) 7 px off the hairline that bends into a
   chevron (`--text-3`, 100 ms) on hover and keyboard focus: ‹ to collapse, › (12 px out) to expand, with the
   tooltip "Collapse" / "Expand" to its right; `aria-expanded` is the full sidebar. Phones keep the sheet.
 - **Page width** (Stripe's, measured at 1920 px): 40 px gutters (16 on a phone). A **list** (a change list, a
@@ -296,8 +299,9 @@ Fast, purposeful, interruptible; never blocking. Everything honours `prefers-red
 - **Keys**: `?` opens the keyboard shortcuts drawer (385 px, from the right): an "Enable keyboard shortcuts" switch
   kept per person, then Application, Navigation (`g` then a key: generated from the sidebar), Create (`c` then a key)
   and In search; each row the action on the left, its keys on the right as kbd chips with "then" between.
-- **Phone** (< 900 px): the sidebar becomes a drawer from the left over a scrim (hamburger in the top bar); search
-  becomes an icon; the create button stays.
+- **Phone** (< 900 px): the sidebar becomes a drawer from the left over a scrim (hamburger in the top bar), edged
+  as every drawer is (`--modal`: its 1 px ring and shadow) instead of the hairline; search becomes an icon; the
+  create button stays.
 
 **In this admin** (every measure a token, so the Unfold theme draws the same markup: 288 px, a border, the active
 item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in `themes/base/js/components/shell.js`):
@@ -305,7 +309,7 @@ item on a grey pill; CSS in `themes/base/css/components/shell.css`, behaviour in
 | Part | Template | Classes and behaviour |
 |---|---|---|
 | Frame | `themes/base/template_overrides/admin/base.html` | `#page.el-app` (grid: `--side-w`, or `--side-w-rail` with `.el-rail`), `.el-main-col` (`--page-cap`: `--list-max` when `#content` holds a list `.el-dt-page` or the table skeleton, else `--page-max`), `#main-content.el-main`, `#content.el-page` (`--page-cap`, `--page-px`, `--page-pt` / `--list-pt`); Alpine `elShell` (`sideOpen`, `openSide()`, `closeSide()`, `toggleRail()`) |
-| Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
+| Sidebar | `themes/base/template_overrides/admin/nav_sidebar.html` | `#nav-sidebar.el-side` (`--side-bg`, `--side-px`, `--side-border`: the right edge's hairline, `--border` here), `.el-side-nav` (`elSideNav`: own scroll, fading edges `.more-above` / `.more-below`), `.el-nav-group`, `.el-nav-label`, `a.el-nav-item` (`--nav-h`; current: `aria-current="page"`, `--nav-active-*`), `.el-nav-text`, `.el-nav-count`, `.el-nav-badge`, `.el-side-foot` |
 | Accordion | same | `.el-nav-tree[data-tree]` (`.open`, `.current`), `.el-nav-row`, `.el-nav-chev` / `button.el-nav-item[data-nav-toggle]`, `.el-nav-sub` > `.el-nav-sub-in` > `a.el-nav-subitem`; the groups open on screen in the `ui_nav_open` cookie (shell.js), which the server draws them from (`sites.py` `ui_open`, `ui_current`); the current page's group always open, opened at once in a page change |
 | Account switcher | `themes/base/templates/ui/shell/switcher.html` | `.el-switch`, `.el-switch-btn`, `.el-switch-mark` (24 px), `.el-switch-txt` (name; `ENVIRONMENT`, `SITE_SUBHEADER` or "Admin"), menu `.el-switch-pop`: Overview, `SITE_DROPDOWN`, View site (`SITE_URL`) |
 | Account | `themes/base/templates/ui/shell/account.html` | `.el-acct`, `.el-acct-btn`, `.el-acct-av` (24 px), `.el-acct-txt` (one line each, ellipsis), menu `.el-acct-pop` |
