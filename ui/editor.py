@@ -350,12 +350,12 @@ class UIEditorMixin:
             return HttpResponseRedirect(self.ui_editor_url("change", obj.pk))
 
     def get_object(self, request: HttpRequest, object_id: str, from_field: Any = None) -> Any:
-        """An editor's save (inside the change form's transaction) locks the record and asks again whether the
-        editor may change it: the first read decided the page, the locked record decides the save (a draft
-        finalised meanwhile isn't written)."""
-        saving = request.method == "POST" and is_editor(request) and from_field is None
+        """An editor's save (inside the change form's transaction) locks the record, however the request names it,
+        and asks again whether the editor may change it: the first read decided the page, the locked record decides
+        the save (a draft finalised meanwhile isn't written)."""
+        saving = request.method == "POST" and is_editor(request)
         if saving:
-            lock_row(self.model, object_id)  # type: ignore[attr-defined]
+            lock_row(self.model, object_id, from_field)  # type: ignore[attr-defined]
         obj = super().get_object(request, object_id, from_field)  # type: ignore[misc]
         if saving and obj is not None:
             reason = self.get_editor_disabled_reason(request, obj)
