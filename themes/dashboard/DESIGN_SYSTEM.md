@@ -368,7 +368,9 @@ headings, destructive last in red; no key chips on them: the shortcut is in the 
 Main: a module per fieldset (title 20/28 700, a pencil on the right that opens that fieldset in a dialog; label
 14/20 600 over value, two columns on a wide module, "—" for nothing), related records and inlines as compact tables
 (five rows, the first cell links, "…" on hover with the row's actions, "N results" to the list filtered by the
-record, "+" to add one for it; none: an 84 px dashed box "No payments"), "Recent activity" (a timeline: notes,
+record, "+" to add one for it; none: an 84 px dashed box "No payments"; an **ordered list** instead, every row in its
+order: the count by the title, a box per row where rows can be removed, a 24 px grip and the row's place number
+before its cells, "+ Add station" under the rows), "Recent activity" (a timeline: notes,
 events, the creation; "+ Add note" opens an inline composer: "Cancel [Esc]" / "Add note [⌘↵]") and "Events" (the
 admin's edits). Rail (titles 20/28 with a rule under them): the newest pinned note as a yellow card, "Insights", "Details" (label
 14/20 600 over value, a small icon before an ID, "Edit ✎" after a value with its own one-field dialog, a pencil
@@ -583,6 +585,17 @@ Where each one is (the gallery shows them with their arguments):
 - **On a record page** (related records, inlines): the compact kind (`.el-dt-mini .el-dt-related`): the same header
   and rows, at most five, no toolbar, no pager; "N results" under it opens the full list filtered by the record, the
   "…" shows on hover or focus. Its rows come from the related admin's own queryset, in one query, with its columns.
+- **Ordered list** (a record's rows in an order of their own: a station group's stations; `ui_related` with
+  `order_field`, ui/related_lists.py): every row, no "N results". A row's grip (`--text-3`, 24 × 32, 32 × 44 on touch)
+  drags it: the row lifts (`--raised`, `--sh-2`) and follows the pointer, the rows it passes slide out of its way
+  (160 ms), the page scrolls by itself near the window's edges, faster the longer it stays; on the focused grip ↑ ↓
+  move it, Home / End to either end, each move said aloud. While the order differs from the saved one the dark bar
+  says "Order not saved" with Cancel and "Save order" (accent), "Add" waits and leaving asks first; one POST saves it
+  and the page re-renders, the focus back on the moved grip. With `remove`: a box per row and in the header, the bar
+  "2 selected · Remove | ✕" (Esc), "Remove 2 stations?" names them in a small dialog (Cancel focused; it keeps the
+  boxes ticked) and says the stations themselves stay. "+ Add station" under the rows opens the add form in a dialog
+  (the record locked, only stations not in it yet, the new row last). `.el-ordered`, `.el-grip`, `.el-dt-place`,
+  `.el-ordered-bar`, `.el-ordered-add`; `elRelatedList` (js/components/related_list.js).
 
 **Built as** (every list of a `SuperAppModelAdmin`; options in themes/dashboard/CLAUDE.md "Lists and records"):
 

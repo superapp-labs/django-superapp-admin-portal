@@ -110,7 +110,8 @@ DESIGN_SYSTEM.md §8 Detail and §10 "Built as"):
 - Documents: `ui_editor*`, `ui_review_form`, `ui_duplicate` (ui/editor.py); status changes:
   `ui_wizards` (ui/wizard.py).
 - Record page (read-only; ui/record.py): fieldsets (one module each with a pencil: its dialog; class
-  `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"),
+  `ui-aside` puts one in the rail), inlines and `ui_related` (tables of five rows, "N results", "+"; an entry with
+  `"order_field"` is an ordered list to drag into order, `"remove": True` adds boxes and "Remove": ui/related_lists.py),
   `get_object_actions` (state-dependent `ObjectAction`s: never a button that can't apply; a disabled one says why),
   `get_ui_detail_facts` / `get_ui_key_facts` (the line and strip under the title), `get_ui_details` (the rail's
   Details; `edit=self.ui_field_edit_url(...)` for a one-field dialog), `get_ui_detail_sections`, `get_ui_insights`,
