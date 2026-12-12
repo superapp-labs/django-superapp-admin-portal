@@ -94,7 +94,7 @@ Each feature's docstring explains how to use it.
 | Record pages: facts, modules, related tables, actions, timeline, notes | [ui/admin.py](ui/admin.py) (`UIDetailMixin`), [ui/record.py](ui/record.py), [ui/record_actions.py](ui/record_actions.py), [ui/timeline.py](ui/timeline.py) |
 | Add and edit in a drawer, a section in a dialog | [ui/containers.py](ui/containers.py) |
 | Document editor and step-by-step status changes | [ui/editor.py](ui/editor.py), [ui/wizard.py](ui/wizard.py) |
-| Import and export (CSV, Excel, JSON, YAML) with a preview | [ui/data_exchange.py](ui/data_exchange.py), [ui/exchange_formats.py](ui/exchange_formats.py) |
+| Import and export (CSV, Excel, JSON, YAML) with a preview, held to each person's access | [ui/data_exchange.py](ui/data_exchange.py), [ui/exchange_access.py](ui/exchange_access.py), [ui/exchange_formats.py](ui/exchange_formats.py) |
 | Dashboards of widgets, per person | [ui/dashboard/](ui/dashboard/) |
 | Pages of your own in the admin | [ui/views.py](ui/views.py) (`UIPage`, `ui_page`), [sites.py](sites.py) |
 | Sidebar, search palette (Cmd/Ctrl+K), keyboard shortcuts | [sidebar.py](sidebar.py), [ui/search.py](ui/search.py), [ui/shortcuts.py](ui/shortcuts.py) |

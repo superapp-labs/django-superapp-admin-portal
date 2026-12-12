@@ -1,26 +1,25 @@
 """Import and export on every SuperAppModelAdmin.
 
-SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: an admin imports and exports the columns of the
+SuperAppModelAdmin is django-import-export's `ImportExportModelAdmin`: every admin imports and exports, with the
 resource it names (`resource_classes = [CustomerResource]`; the showcase's are in
-example/superapp/apps/showcase/resources.py). An admin that names none has no Import or Export: django-import-export's
-fallback, a resource of every model field, would write fields the admin keeps read-only and export fields it withholds
-(exclude, fieldsets), such as a user's password hash. A resource lists exactly the fields its readers may see and its
-importers may set.
+example/superapp/apps/showcase/resources.py) or django-import-export's resource of every model field. Either way the
+resource is held to what each person may do in the admin (`held_to_access`, exchange_access.py): an export has the
+list's rows and the fields the person sees, never an excluded field or a secret; an import sets, row by row, only what
+the person's form for that row sets, on rows they may add or change.
 `DataExchangeAdminMixin` makes it safe and plain-spoken on every admin, theme or not:
 
 - **Formats** (exchange_formats.py): CSV, Excel (XLSX), JSON and YAML, bounded while they are read (rows, size, what
   an Excel file unpacks to, nesting, YAML aliases); a refused file says why. A project's own format settings win.
 - **Storage** (upload_store.py): the file waits for Confirm in the database, not in one container's temp folder.
-- **Permissions**: plain Django. An import needs a resource and the admin's add and change permissions, an export a
-  resource and its view permission, each on top of django-import-export's own rule
+- **Permissions**: plain Django. An import needs the admin's add or change permission (and each row the one it
+  uses: exchange_access.py), an export its view permission, each on top of django-import-export's own rule
   (`IMPORT_EXPORT_IMPORT_PERMISSION_CODE` / `IMPORT_EXPORT_EXPORT_PERMISSION_CODE`, when the project sets them:
   "import" then needs the model's `import_<model>` permission, which the project creates, as Django makes only add,
   change, delete and view).
   Without it the menu item is gone and the page answers 403. `get_import_refusal(request)` lets an admin refuse
   imports for a reason of its own (shown, and recorded as denied).
-- **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
-  id, also one the admin's `get_queryset` hides. Where that matters, scope the resource's `get_queryset`, or leave
-  `id` out of its `import_id_fields`.
+- **Which rows an import touches**: those of the admin's `get_queryset` for the person, by the resource's key (`id`,
+  or its `import_id_fields`); a key of another row finds none (exchange_access.py).
 - **Validation**: each imported row is checked by the model as the admin's form checks it (full_clean: field
   validators and the model's clean()); a row that fails is a problem of that row (`validating`). A resource whose Meta
   sets `clean_model_instances` itself keeps its choice.
@@ -59,6 +58,7 @@ from unfold.contrib.import_export.forms import ImportForm, SelectableFieldsExpor
 
 from superapp.apps.admin_portal.audit import Category, Result, record
 from superapp.apps.admin_portal.ui import exchange_formats, list_export
+from superapp.apps.admin_portal.ui.exchange_access import held_to_access
 from superapp.apps.admin_portal.ui.exchange_formats import FileRefusedError, bounded, max_bytes, max_rows, megabytes
 from superapp.apps.admin_portal.ui.upload_store import DatabaseStorage
 
@@ -407,29 +407,18 @@ class DataExchangeAdminMixin:
 
     # --- permissions ---------------------------------------------------------------------------------------------
 
-    def get_resource_classes(self, request: HttpRequest) -> list[Any]:
-        """The resources the admin names; none when it names none, instead of django-import-export's resource of every
-        model field (modelresource_factory), which ignores the admin's exclude, fieldsets and read-only fields."""
-        names_one = getattr(self, "resource_classes", None) or getattr(self, "resource_class", None)
-        if not names_one and not hasattr(self, "get_resource_class"):
-            return []
-        return list(super().get_resource_classes(request))  # type: ignore[misc]
-
     def has_import_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
-        """A resource to import with, django-import-export's rule and the admin's add and change permissions: an import
-        adds and changes rows."""
+        """django-import-export's rule and the admin's add or change permission: an import adds rows, changes them or
+        both (each row is checked on its own: exchange_access.py)."""
         return bool(
-            self.get_import_resource_classes(request)
-            and super().has_import_permission(request)  # type: ignore[misc]
-            and self.has_add_permission(request)  # type: ignore[attr-defined]
-            and self.has_change_permission(request)  # type: ignore[attr-defined]
+            super().has_import_permission(request)  # type: ignore[misc]
+            and (self.has_add_permission(request) or self.has_change_permission(request))  # type: ignore[attr-defined]
         )
 
     def has_export_permission(self, request: HttpRequest, *args: Any, **kwargs: Any) -> bool:
-        """A resource to export with, django-import-export's rule and the admin's view permission."""
+        """django-import-export's rule and the admin's view permission."""
         return bool(
-            self.get_export_resource_classes(request)  # type: ignore[attr-defined]
-            and super().has_export_permission(request)  # type: ignore[misc]
+            super().has_export_permission(request)  # type: ignore[misc]
             and self.has_view_permission(request)  # type: ignore[attr-defined]
         )
 
@@ -475,10 +464,15 @@ class DataExchangeAdminMixin:
         return self._ui_exchange(request, super().process_import(request, **kwargs), "import")  # type: ignore[misc]
 
     def get_import_resource_classes(self, request: HttpRequest) -> list[Any]:
-        """The admin's import resources, each row validated by the model (validating) and file columns read-only
-        (without_file_columns)."""
+        """The admin's import resources held to the person's access (held_to_access), each row validated by the model
+        (validating) and file columns read-only (without_file_columns)."""
         resources = super().get_import_resource_classes(request)  # type: ignore[misc]
-        return [without_file_columns(validating(resource)) for resource in resources]
+        return [held_to_access(without_file_columns(validating(r)), self, request) for r in resources]
+
+    def get_export_resource_classes(self, request: HttpRequest) -> list[Any]:
+        """The admin's export resources held to the person's access (held_to_access): only the fields they see."""
+        resources = super().get_export_resource_classes(request)  # type: ignore[misc]
+        return [held_to_access(resource, self, request) for resource in resources]
 
     def get_import_data_kwargs(self, *args: Any, **kwargs: Any) -> Any:
         """All rows or none, also when Confirm finds a problem the preview didn't."""
@@ -509,12 +503,13 @@ class DataExchangeAdminMixin:
             )
 
     def _after_preview(self, request: HttpRequest, response: Any) -> None:
-        """After the preview: rows with a problem left out (import_partial), a refused file on the trail, and the
-        stored file removed when there is nothing to confirm."""
+        """After the preview: the columns the import doesn't take named, rows with a problem left out
+        (import_partial), a refused file on the trail, and the stored file removed when there is nothing to confirm."""
         context = getattr(response, "context_data", None)
         if not isinstance(context, dict):
             return
         result, form = context.get("result"), context.get("form")
+        context["ui_ignored_columns"] = getattr(result, "ui_ignored_columns", [])
         if result is not None and form is not None and "confirm_form" not in context:
             if not result.has_errors() and self.import_partial and result.valid_rows():
                 self._valid_rows_only(request, context, result, form)

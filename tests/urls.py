@@ -1,5 +1,5 @@
 """The project's URLs plus throwaway admin sites, for test_post_actions, test_inline_copy_paste, test_search,
-test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text, test_import_files, test_exchange_resources,
+test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text, test_import_files, test_exchange_access,
 test_duplicate_files, test_confirmation_received and test_secret_fields."""
 
 from django.contrib import admin
@@ -20,6 +20,7 @@ from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularIn
 from ..utils.post_actions import shows_own_page
 from .file_models import (
     ConfirmedExpenseAdmin,
+    DeletingExpenseAdmin,
     DuplicatedExpenseAdmin,
     Expense,
     ExpenseAdmin,
@@ -292,8 +293,10 @@ class UserWithRichTextEntriesAdmin(SuperAppModelAdmin):
 rich_text_site.register(get_user_model(), UserWithRichTextEntriesAdmin)
 secret_site = UnfoldAdminSite(name="secret_test")
 secret_site.register(get_user_model(), SecretUserAdmin)
-no_resource_site = UnfoldAdminSite(name="no_resource_test")
-no_resource_site.register(Expense, ExpenseAdmin)
+expense_exchange_site = UnfoldAdminSite(name="expense_exchange_test")
+expense_exchange_site.register(Expense, ExpenseAdmin)
+deleting_expense_site = UnfoldAdminSite(name="deleting_expense_test")
+deleting_expense_site.register(Expense, DeletingExpenseAdmin)
 import_files_resource_site = UnfoldAdminSite(name="import_files_resource_test")
 import_files_resource_site.register(Expense, ExpenseWithResourceAdmin)
 duplicate_files_site = UnfoldAdminSite(name="duplicate_files_test")
@@ -318,7 +321,8 @@ urlpatterns = [
     path("plain-text-test/", plain_text_site.urls),
     path("rich-text-test/", rich_text_site.urls),
     path("secret-test/", secret_site.urls),
-    path("no-resource-test/", no_resource_site.urls),
+    path("expense-exchange-test/", expense_exchange_site.urls),
+    path("deleting-expense-test/", deleting_expense_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),
     path("duplicate-files-test/", duplicate_files_site.urls),
     path("confirmed-files-test/", confirmed_files_site.urls),

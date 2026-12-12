@@ -1,5 +1,5 @@
 """Models with a FileField, their admins, FileModelsTestCase and `staff`, for test_import_files, test_duplicate_files,
-test_exchange_resources and test_confirmation_received: the component has no such model of its own. They have no
+test_exchange_access and test_confirmation_received: the component has no such model of its own. They have no
 migration: FileModelsTestCase creates their tables, and connects django-cleanup to them as its ready() does for a
 project's models."""
 
@@ -55,9 +55,26 @@ class ExpenseResource(resources.ModelResource):
 
 
 class ExpenseAdmin(SuperAppModelAdmin):
-    """Leaves the file out of its form and names no resource: no import or export (test_exchange_resources)."""
+    """django-import-export's resource of every field, held to the person's access (test_exchange_access): the status
+    is read-only, the approval left out of the form."""
 
-    exclude = ("attachment",)
+    readonly_fields = ("status",)
+    exclude = ("approved",)
+
+
+class DeletingExpenseResource(resources.ModelResource):
+    """A row whose "delete" column says 1 deletes its expense."""
+
+    class Meta:
+        model = Expense
+        fields = ("id", "subject")
+
+    def for_delete(self, row, instance):
+        return row.get("delete") == "1"
+
+
+class DeletingExpenseAdmin(SuperAppModelAdmin):
+    resource_classes = [DeletingExpenseResource]
 
 
 class ExpenseWithResourceAdmin(SuperAppModelAdmin):

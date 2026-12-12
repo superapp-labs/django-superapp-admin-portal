@@ -458,10 +458,11 @@ class ExchangePermissionTests(TestCase):
         self.assertIn("/exchange-test/auth/group/export/", body)
         self.assertNotIn("/exchange-test/auth/group/import/", body)
 
-    def test_add_and_change_permissions_import(self):
-        self._grant("view_group", "add_group")
+    def test_add_or_change_permission_imports(self):
+        """Each row then needs the permission it uses (test_exchange_access)."""
+        self._grant("view_group")
         self.assertEqual(self.client.get(reverse("exchange_test:auth_group_import")).status_code, 403)
-        self._grant("change_group")
+        self._grant("add_group")
         self.assertEqual(self.client.get(reverse("exchange_test:auth_group_import")).status_code, 200)
 
     def test_no_view_permission_no_export(self):
