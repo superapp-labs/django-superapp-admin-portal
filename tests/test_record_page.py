@@ -547,6 +547,32 @@ class StripeHeaderTests(TestCase):
         with mock.patch.object(type(admin), "ui_activity_title", "Timeline", create=True):
             self.assertContains(self.client.get(self.url), '<h2 id="ui-activity-title">Timeline</h2>')
 
+    def _columns(self):
+        """Where "Recent activity" and "Events" are: (in the main column, in the right column after the rail)."""
+        html = self.client.get(self.url).content.decode()
+        main, side = html.split('<div class="el-record-side">')
+        rail_end = side.index("</aside>")
+        return (
+            ("ui-activity" in main, "ui-events" in main),
+            ('id="ui-activity"' in side[rail_end:], 'id="ui-events"' in side[rail_end:]),
+        )
+
+    def test_the_activity_sits_on_the_right_by_default(self):
+        self.assertEqual(self._columns(), ((False, False), (True, True)))
+        html = self.client.get(self.url).content.decode()
+        activity = html.split('<div class="el-record-activity">')[1]
+        self.assertIn('aria-label="Add note" data-tip="Add note"', activity.split("</h2>")[1].split("</div>")[0])
+
+    def test_an_admin_keeps_the_activity_in_the_main_column(self):
+        admin = actions_site._registry[Group]
+        with mock.patch.object(type(admin), "ui_activity_aside", False):
+            self.assertEqual(self._columns(), ((True, True), (False, False)))
+            self.assertNotContains(self.client.get(self.url), 'class="el-record-activity"')
+        with mock.patch.object(type(admin), "ui_activity_first", True):  # first in the main column, as a payment
+            self.assertEqual(self._columns(), ((True, True), (False, False)))
+            main = self.client.get(self.url).content.decode().split('<div class="el-record-main">')[1]
+            self.assertEqual(main.index('<section class="el-module el-activity"'), main.index('<section class="el-module'))
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class FieldDialogTests(TestCase):

@@ -708,16 +708,19 @@ class UIDetailMixin:
     `ui_status_column`, or get_ui_detail_badges), one line of key facts with copy buttons (get_ui_detail_facts:
     default the record's ID), and its actions (get_object_actions, ui/record_actions.py: up to three buttons, the
     rest in "More actions"). Then an optional strip of key facts (get_ui_key_facts), and two columns from 1200 px
-    (a 12-column grid, 9 / 3, 48 px apart; the rail first on narrower screens, never sticky):
+    (a 12-column grid, 9 / 3, 48 px apart; never sticky):
 
     - main: a module per fieldset (label / value rows, read-only, a pencil that opens that fieldset's form in a
       dialog), each inline and each `ui_related` relation as a compact table (five rows, "N results", "+"; an
-      ordered one: every row, to drag into another order, "Add <thing>" under it),
-      "Recent activity" (notes, events and the creation: ui/timeline.py, with "+ Add note" when `ui_notes`) and
-      "Events" (the admin's edits);
-    - rail: the newest pinned note, insights (get_ui_insights), "Details" (ID, the admin's rows, timestamps,
-      related records: ui/record.py, its pencil opens the whole form in the drawer), the fieldsets marked
-      `ui-aside`, and "Metadata" (a JSON field of keys and values, with its own dialog).
+      ordered one: every row, to drag into another order, "Add <thing>" under it);
+    - right: the rail (the newest pinned note, insights (get_ui_insights), "Details" (ID, the admin's rows,
+      timestamps, related records: ui/record.py, its pencil opens the whole form in the drawer), the fieldsets
+      marked `ui-aside`, and "Metadata" (a JSON field of keys and values, with its own dialog)), then "Recent
+      activity" (notes, events and the creation: ui/timeline.py, with "+ Add note" when `ui_notes`) and "Events"
+      (the admin's edits).
+
+    On narrower screens one column: the rail, the main column, then the activity. `ui_activity_aside = False` keeps
+    the activity at the end of the main column, where it used to be; `ui_activity_first = True` puts it first there.
 
     get_object_actions(request, obj)     [ObjectAction]: the header's buttons and menu, the list row's "…"
     get_ui_details(request, obj)         [DetailRow]: rows of the rail's "Details"; a row labelled "ID" (a public
@@ -752,6 +755,8 @@ class UIDetailMixin:
                                          to). ui/related_lists.py says how, and what each needs
     ui_notes                             True: notes on the record ("+ Add note", the pinned note in the rail)
     ui_activity                          False: no "Recent activity" and "Events"
+    ui_activity_aside                    False: "Recent activity" and "Events" at the end of the main column
+                                         instead of the right column
     ui_activity_first                    True: "Recent activity" first in the main column (a payment, an invoice)
     ui_activity_title                    the activity module's title ("Recent activity"; a payment: "Timeline")
     ui_events                            False: no "Events" module; the admin's edits join the timeline
@@ -781,6 +786,7 @@ class UIDetailMixin:
     ui_related: ClassVar[Sequence[Any]] = ()
     ui_notes: ClassVar[bool] = False
     ui_activity: ClassVar[bool] = True
+    ui_activity_aside: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
     ui_metadata_field: ClassVar[str | None] = None
     ui_activity_title: ClassVar[Any] = None

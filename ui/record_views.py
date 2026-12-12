@@ -166,6 +166,9 @@ def activity_context(model_admin: Any, request: HttpRequest, obj: Any) -> dict[s
         "ui_activity_more": len(shown) > SHOWN,
         "ui_edits": timeline.edits(entries)[:SHOWN],
         "ui_events_on": events_apart,
+        # In the right column (ui/admin.py UIDetailMixin), unless the admin keeps it in the main one.
+        "ui_activity_aside": getattr(model_admin, "ui_activity_aside", True)
+        and not getattr(model_admin, "ui_activity_first", False),
         "ui_history_url": admin_url(model_admin, "history", obj.pk),
         "ui_notes_on": notes_on,
         "ui_note_url": admin_url(model_admin, "note_add", obj.pk) if writer else "",

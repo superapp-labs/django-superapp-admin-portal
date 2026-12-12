@@ -363,25 +363,26 @@ parent shows the parent's trail, "Products › Pro plan"; `ui/crumbs.py`) → ti
 one line of key facts in 14/20 `--text-2` ("Charged to <customer> · pi_3N… ⧉", copy buttons on IDs and emails) →
 actions on the right (up to three 28 px buttons, the primary first, then "…" "More actions": the rest, grouped under
 headings, destructive last in red; no key chips on them: the shortcut is in the tooltip and in the menu) → an optional strip of 3-5 key facts
-(label 12/16 over value 14/20, divided) → a 12-column grid from 1200 px, **main** 9 / **rail** 3, 48 px apart (948 /
-284 at 1280+); below 1200 px one column with the rail first, never sticky.
+(label 12/16 over value 14/20, divided) → a 12-column grid from 1200 px, **main** 9 / **right** 3, 48 px apart (948 /
+284 at 1280+); below 1200 px one column: the rail, main, then the activity; never sticky.
 Main: a module per fieldset (title 20/28 700, a pencil on the right that opens that fieldset in a dialog; label
 14/20 600 over value, two columns on a wide module, "—" for nothing), related records and inlines as compact tables
 (five rows, the first cell links, "…" on hover with the row's actions, "N results" to the list filtered by the
 record, "+" to add one for it; none: an 84 px dashed box "No payments"; an **ordered list** instead, every row in its
 order: the count by the title, a box per row where rows can be removed, a 24 px grip and the row's place number
-before its cells, "+ Add station" under the rows), "Recent activity" (a timeline: notes,
-events, the creation; "+ Add note" opens an inline composer: "Cancel [Esc]" / "Add note [⌘↵]") and "Events" (the
-admin's edits). Rail (titles 20/28 with a rule under them): the newest pinned note as a yellow card, "Insights", "Details" (label
-14/20 600 over value, a small icon before an ID, "Edit ✎" after a value with its own one-field dialog, a pencil
-that opens the whole form in the drawer, "Show more" after 6), more sections ("Customer"), the `ui-aside`
-fieldsets, "Metadata" (keys and values, its own dialog). A payment (Stripe's "Payment detail"): "Timeline" first
+before its cells, "+ Add station" under the rows). Right (titles 20/28 with a rule under them): the rail (the newest
+pinned note as a yellow card, "Insights", "Details" (label 14/20 600 over value, a small icon before an ID, "Edit ✎"
+after a value with its own one-field dialog, a pencil that opens the whole form in the drawer, "Show more" after 6),
+more sections ("Customer"), the `ui-aside` fieldsets, "Metadata" (keys and values, its own dialog)), then "Recent
+activity" (a timeline: notes, events, the creation; its "+" opens an inline composer: "Cancel [Esc]" / "Add note
+[⌘↵]") and "Events" (the admin's edits); `ui_activity_aside = False` keeps those two at the end of main ("+ Add note"
+there). A payment (Stripe's "Payment detail"): "Timeline" first
 (notes and every edit), then "Payment breakdown" (amount, processing fees with an info tooltip, the refunded
 amount opening to its refunds, the net amount bold under a rule); only "Refund" and "…" in the header.
-On a phone: the rail first, the key facts as a grey `--bg-sub` band of rows (label left, value right, 600), and
+On a phone: the rail first, the activity last, the key facts as a grey `--bg-sub` band of rows (label left, value right, 600), and
 the actions in a bar stuck to the bottom above the safe area (the first action wide and filled, then "…").
 Built as `ui/admin/detail_form.html` (`#ui-detail`: re-renders itself on `ui:saved`; `.el-record-cols` >
-`.el-record-main` + `aside.el-record-rail`) with `_detail_head.html` (`.el-record-head`, `.el-facts`),
+`.el-record-main` + `.el-record-side` > `aside.el-record-rail` + `.el-record-activity`) with `_detail_head.html` (`.el-record-head`, `.el-facts`),
 `ui/record/` (`module.html` `.el-module`, `table_module.html` `.el-dt-related`, `key_facts.html` `.el-keyfacts`,
 `activity.html` `.el-tl-*` + `elNoteComposer`, `rail_note.html` `.el-note-card`, `events.html`, `metadata.html`,
 `actions_menu.html`, `dialog.html` on the container frame), `ui/record.py` (modules, tables, rail rows: only fields
