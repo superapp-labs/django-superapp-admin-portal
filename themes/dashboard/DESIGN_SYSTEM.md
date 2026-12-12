@@ -332,10 +332,13 @@ Built as a **dashboard** (`ui/dashboard/`, `themes/base/templates/ui/dashboard/`
 `themes/base/{css,js}/components/dashboard.*`): "Your overview" at the page title's size (`--title-*`), a toolbar that
 sticks under the top bar (`.el-dash-bar`: the shared date range control, the interval and Compare chips, 24 px tall and
 6 px apart, labels 500 and values 600 in the accent, then "+ Add" and "Edit" small buttons on the right; 12 px above and
-16 px below them, a hairline), then the person's widgets in a 6-column grid (`.el-dash-grid`, each cell `.el-span-2` or
-`.el-span-3`, 8 px gaps; 2 columns when the well is under 760 px, 1 under 520: container queries) in an offset well
-(`.el-dash-well`, `--offset`, radius 12, padding 8).
-**Edit** → **Done**: the cards lift (`--sh-1`), each gets a 28 px × top right and becomes one sortable handle (`aria-roledescription="sortable"`): drag
+16 px below them, a hairline), then the person's widgets in a 6-column grid (`.el-dash-grid`, each cell `.el-span-2`,
+`-3`, `-4` or `-6`: a third, a half, two thirds or the row, 8 px gaps; 2 columns when the well is under 760 px, 1
+under 520: container queries) in an offset well (`.el-dash-well`, `--offset`, radius 12, padding 8).
+**Edit** → **Done**: the cards lift (`--sh-1`), each gets a 28 px × top right, a 28 px size button left of it (a menu:
+Small, Medium, Large, Full width, the current one ticked) and a grip on its right edge (a pill half in the gap; dragged
+sideways the card snaps to the nearest size, with a 2 px accent ring, Esc puts it back; on the 6-column grid only), and
+becomes one sortable handle (`aria-roledescription="sortable"`): drag
 it (it follows the pointer with `--sh-3` and a slight tilt, a dashed `--bg-sub2` place shows where it lands, the
 others slide 160 ms), or Space, the arrows, Space (Esc puts it back), each step read out. Every change is kept at once,
 so Done only leaves edit mode. **+ Add** opens "Add charts" in the large container dialog (944 px; a sheet on a

@@ -31,7 +31,10 @@ if TYPE_CHECKING:
     from .periods import Window
 
 type Kind = Literal["metric", "chart", "list"]
-SPANS = (2, 3)  # of the grid's 6 columns: a third or a half
+# A card's width in the grid's 6 columns (a third, a half, two thirds, the whole row) and its name in the card's size
+# menu; a widget's `span` is its default, and each person can give a card another (layouts.resize).
+SIZES = {2: _("Small"), 3: _("Medium"), 4: _("Large"), 6: _("Full width")}
+SPANS = tuple(SIZES)
 KINDS = ("metric", "chart", "list")
 SKELETONS = {
     "metric": "ui/dashboard/skeletons/metric.html",
