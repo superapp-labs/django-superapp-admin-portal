@@ -75,6 +75,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator, capfirst, slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from ..widgets.rich_text import RichTextWidget, plain_text
 from . import policy
@@ -625,7 +626,8 @@ def _row_menu(formset: Any) -> list[Any]:
 # ---------------------------------------------------------------------------------------------------- delete, archive
 def deleted_words(model_count: dict[Any, int], own: Any) -> str:
     """What else a delete takes with it, in one sentence ("This also deletes 3 invoices and 1 subscription."), or
-    "" when nothing else goes."""
+    "" when nothing else goes. Each count and its name go through ngettext: some languages join them by the count
+    (Romanian "20 de stații", "3 stații")."""
     from django.apps import apps  # noqa: PLC0415
     from django.utils.text import get_text_list  # noqa: PLC0415
 
@@ -635,7 +637,7 @@ def deleted_words(model_count: dict[Any, int], own: Any) -> str:
         left = count - 1 if str(plural) == str(own) else count
         if left > 0:
             name = singular.get(str(plural), str(plural)) if left == 1 else str(plural)
-            parts.append(f"{left} {name}")
+            parts.append(ngettext("%(count)s %(name)s", "%(count)s %(name)s", left) % {"count": left, "name": name})
     if not parts:
         return ""
     return _("This also deletes %(things)s.") % {"things": get_text_list(parts, _("and"))}

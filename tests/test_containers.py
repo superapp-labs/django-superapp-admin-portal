@@ -77,6 +77,18 @@ class ContractTests(SimpleTestCase):
             "This also deletes 3 permissions and 1 user.",
         )
 
+    def test_a_count_and_its_name_are_joined_as_the_language_does(self):
+        # Romanian puts "de" between 20 or more and the name ("20 de stații", "3 stații"): ngettext, by the count.
+        def romanian(singular, plural, count):
+            many = count % 100 >= 20 or count % 100 == 0
+            return "%(count)s de %(name)s" if many else singular if count == 1 else plural
+
+        with mock.patch.object(containers, "ngettext", side_effect=romanian) as said:
+            words = containers.deleted_words({"stații": 21, "fluxuri": 3}, "stații")
+        self.assertEqual(words, "This also deletes 20 de stații and 3 fluxuri.")
+        phrase = ("%(count)s %(name)s", "%(count)s %(name)s")
+        self.assertEqual([c.args for c in said.call_args_list], [(*phrase, 20), (*phrase, 3)])
+
 
 @override_settings(ROOT_URLCONF=URLS)
 class AddTests(TestCase):
