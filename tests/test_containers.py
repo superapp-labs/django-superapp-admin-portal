@@ -281,6 +281,24 @@ class EditTests(TestCase):
         self.assertEqual(self.client.get(self._edit(), headers=DRAWER).status_code, 403)
         self.assertEqual(self.client.get(_url("group", "add"), headers=DRAWER).status_code, 403)
 
+    def test_permission_first_and_a_hidden_record_answers_as_a_missing_one(self):
+        # Whoever may not gets Django's own answer before the record's inlines or form are looked at, and a record
+        # they may not see answers exactly as one that isn't there, even where the form would open as a page.
+        self.client.force_login(_user("viewer", is_staff=True))
+        admin = type(containers_site._registry[Group])
+        missing = _url("group", "change", 987654) + "?_edit=1"
+        with mock.patch.object(admin, "_ui_inlines_need_page", side_effect=AssertionError("built")), \
+                mock.patch.object(admin, "ui_edit_in_page", True):  # fmt: skip
+            for url in (self._edit(), missing, self._edit(_fieldset="group")):
+                with self.subTest(url):
+                    response = self.client.get(url, headers=DRAWER)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertFalse(response.has_header("HX-Redirect"))
+            self.assertEqual(self.client.get(_url("group", "add"), headers=DRAWER).status_code, 403)
+        modal = {"HX-Request": "true", "HX-Target": "modal-content"}  # Unfold's add dialog
+        with mock.patch.object(admin, "_ui_add_scripts", side_effect=AssertionError("built")):
+            self.assertEqual(self.client.get(_url("group", "add"), headers=modal).status_code, 403)
+
     def test_a_dialog_costs_less_than_the_record_page(self):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
@@ -345,6 +363,21 @@ class DeleteAndArchiveTests(TestCase):
         for message in ([], "", "  "):
             model_admin.log_change(request, person, message)
         self.assertFalse(AuditEvent.objects.filter(object_type="auth.user").exists())
+
+    def test_archive_and_delete_ask_permission_first(self):
+        # Archive: whoever may not change users gets 403 for a record that is there and for one that isn't; delete
+        # reads what keeps the record only for whoever may delete it.
+        person = _user("ava")
+        self.client.force_login(_user("viewer", is_staff=True))
+        for pk in (person.pk, 987654):
+            with self.subTest(pk):
+                self.assertEqual(self.client.get(_url("user", "archive", pk), headers=DIALOG).status_code, 403)
+        with mock.patch(here(".ui.containers.delete_blocked"), return_value="") as read:
+            response = self.client.post(_url("user", "delete", person.pk), {"post": "yes"}, headers=DIALOG)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(read.called)
+        self.client.force_login(self.boss)
+        self.assertEqual(self.client.get(_url("user", "archive", 987654), headers=DIALOG).status_code, 404)
 
     def test_a_record_in_use_can_only_be_archived(self):
         person = _user("ava")

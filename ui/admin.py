@@ -1229,6 +1229,8 @@ class UIAddDialogMixin:
             and self.ui_add_form is None
             and is_htmx(request)
             and request.htmx.target == "modal-content"  # type: ignore[attr-defined]
+            # Permission first: no form built (to choose the dialog) for whoever may not add.
+            and self.has_add_permission(request)  # type: ignore[attr-defined]
             and self._ui_add_scripts(request)
         ):
             # Widgets with scripts of their own don't work in a swapped dialog: the add page opens as a page.

@@ -905,9 +905,14 @@ class UIContainersMixin:
             return {}
         return opens(self._ui_add_kind())
 
+    # Permission first (add, change, delete, archive): whoever may not gets Django's own answer before anything about
+    # the record is read or built (its inlines, its relations), so a record they may not see answers as a missing one.
     def add_view(self, request: HttpRequest, form_url: str = "", extra_context: Any = None) -> HttpResponse:
-        if container_of(request) and request.method == "GET" and (
-            self._ui_own_page(request, add=True) or self._ui_inlines_need_page(request)
+        if (
+            container_of(request)
+            and request.method == "GET"
+            and self.has_add_permission(request)  # type: ignore[attr-defined]
+            and (self._ui_own_page(request, add=True) or self._ui_inlines_need_page(request))
         ):
             return go(request.get_full_path())  # the add page as a page
         return super().add_view(request, form_url, extra_context)  # type: ignore[misc, no-any-return]
@@ -915,25 +920,25 @@ class UIContainersMixin:
     def change_view(
         self, request: HttpRequest, object_id: str, form_url: str = "", extra_context: Any = None
     ) -> HttpResponse:
-        if container_of(request) and request.method == "GET" and (
-            self.ui_edit_in_page
-            or self._ui_own_page(request, add=False)
-            or self._ui_inlines_need_page(request, object_id)
-        ):
-            from django.utils.http import urlencode  # noqa: PLC0415
+        if container_of(request) and request.method == "GET":
+            obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+            allowed = obj is not None and self.has_view_or_change_permission(request, obj)  # type: ignore[attr-defined]
+            if allowed and (
+                self.ui_edit_in_page
+                or self._ui_own_page(request, add=False)
+                or self._ui_inlines_need_page(request, obj)
+            ):
+                from django.utils.http import urlencode  # noqa: PLC0415
 
-            section = self._ui_section(request)
-            query = urlencode({FIELDSET_VAR: section} if section else {EDIT_VAR: "1"})
-            return go(f"{request.path}?{query}")
+                section = self._ui_section(request)
+                query = urlencode({FIELDSET_VAR: section} if section else {EDIT_VAR: "1"})
+                return go(f"{request.path}?{query}")
         return super().change_view(request, object_id, form_url, extra_context)  # type: ignore[misc, no-any-return]
 
-    def _ui_inlines_need_page(self, request: HttpRequest, object_id: str | None = None) -> bool:
+    def _ui_inlines_need_page(self, request: HttpRequest, obj: Any = None) -> bool:
         """An inline the container can't draw: one sorted by dragging, or with its own template. (Widgets that bring
-        scripts are no reason: they load in the container, widget_media.)"""
-        if getattr(self, "ui_add_form", None) is not None and not object_id:
-            return False
-        obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
-        if object_id and obj is None:
+        scripts are no reason: they load in the container, widget_media.) `obj`: the record changed, None to add."""
+        if getattr(self, "ui_add_form", None) is not None and obj is None:
             return False
         return any(
             getattr(inline, "ordering_field", None) or own_template(inline)
@@ -1080,7 +1085,8 @@ class UIContainersMixin:
         """A record others use (an archivable admin) can't be deleted: asked again by a POST, it is refused."""
         if request.method == "POST" and archive_field(self):
             obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-            if obj is not None and delete_blocked(self, request, obj):
+            may_delete = obj is not None and self.has_delete_permission(request, obj)  # type: ignore[attr-defined]
+            if may_delete and delete_blocked(self, request, obj):
                 raise PermissionDenied
         return super().delete_view(request, object_id, extra_context)  # type: ignore[misc, no-any-return]
 
@@ -1127,11 +1133,14 @@ class UIContainersMixin:
     def archive_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
         """Archive (or unarchive) one record: a small dialog asking, then the record's page shows it."""
         name = archive_field(self)
-        obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        if obj is None or not name:
+        if not name:
             raise Http404
+        obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+        # Permission first, as Django's views ask it (of no record: may they change any?), then whether it exists.
         if not self.has_change_permission(request, obj):  # type: ignore[attr-defined]
             raise PermissionDenied
+        if obj is None:
+            raise Http404
         archived = is_archived(obj, name)
         verbose = str(self.opts.verbose_name)
         page = _admin_url(self, "change", quote(obj.pk))
