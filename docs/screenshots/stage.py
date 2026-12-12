@@ -17,7 +17,7 @@ from superapp.apps.showcase.models import Invoice, Payment
 if not os.environ.get("DATABASE_PATH"):
     raise SystemExit("Stage the screenshots on a copy of the database: set DATABASE_PATH (see this file's docstring).")
 
-admin = get_user_model().objects.get(username=settings.DEFAULT_LOGIN_EMAIL)
+admin = get_user_model().objects.get_by_natural_key(settings.DEFAULT_LOGIN_EMAIL)
 here = {"actor": admin, "source_address": "127.0.0.1"}
 payment = Payment.objects.filter(status="succeeded").first()
 invoice = Invoice.objects.order_by("-created").first()

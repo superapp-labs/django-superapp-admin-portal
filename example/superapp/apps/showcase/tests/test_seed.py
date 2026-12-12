@@ -23,7 +23,7 @@ class SeedCommandTests(TestCase):
         self.assertIn("Loaded", said)
         self.assertEqual(Customer.objects.count(), 5)
         self.assertTrue(Payment.objects.exists())
-        demo = get_user_model().objects.get(username="demo@example.com")
+        demo = get_user_model().objects.get_by_natural_key("demo@example.com")
         self.assertTrue(demo.is_superuser and demo.check_password("demo-pass"))
 
     def test_every_customers_email_passes_the_models_validation(self):

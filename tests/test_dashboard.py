@@ -18,6 +18,7 @@ from django.utils.html import format_html
 from superapp.urls import urlpatterns as project_urlpatterns
 
 from ..models import DashboardLayout
+from ..package import here
 from ..ui.dashboard import DashboardPage, register_widget, unregister_widget
 from ..ui.dashboard import layouts, periods
 from ..ui.dashboard.filters import DashboardFilters, allowed_intervals
@@ -223,7 +224,7 @@ class FilterTests(TestCase):
         self.assertEqual(picker.start, dt.date(2026, 12, 1))
 
 
-@override_settings(ROOT_URLCONF="superapp.apps.admin_portal.tests.test_dashboard")
+@override_settings(ROOT_URLCONF=here(".tests.test_dashboard"))
 class WidgetViewTests(_Dashboard):
     def setUp(self):
         super().setUp()
@@ -277,7 +278,7 @@ class WidgetViewTests(_Dashboard):
         self.assertEqual(CALLS, [])
 
 
-@override_settings(ROOT_URLCONF="superapp.apps.admin_portal.tests.test_dashboard")
+@override_settings(ROOT_URLCONF=here(".tests.test_dashboard"))
 class CatalogueAndLayoutViewTests(_Dashboard):
     def setUp(self):
         super().setUp()
@@ -381,7 +382,7 @@ class CatalogueAndLayoutViewTests(_Dashboard):
         self.assertEqual(self.client.post(self.layout_url, {"mode": "arrange"}).status_code, 302)
 
 
-@override_settings(ROOT_URLCONF="superapp.apps.admin_portal.tests.test_dashboard")
+@override_settings(ROOT_URLCONF=here(".tests.test_dashboard"))
 class PageTests(_Dashboard):
     def test_the_page_draws_the_grid_without_computing_a_widget(self):
         self.client.force_login(_user("boss", is_superuser=True))
@@ -413,7 +414,7 @@ class PageTests(_Dashboard):
         self.assertNotIn("el-dash-bar", body)
 
 
-@override_settings(TIME_ZONE="UTC", FORMAT_MODULE_PATH="superapp.apps.admin_portal.ui.formats", LANGUAGE_CODE="en")
+@override_settings(TIME_ZONE="UTC", FORMAT_MODULE_PATH=here(".ui.formats"), LANGUAGE_CODE="en")
 class DateTests(TestCase):
     """Widgets write dates as tables and record pages do (DESIGN_SYSTEM.md §16): day first, a 24-hour clock, the year
     only when it isn't this one."""

@@ -1,4 +1,6 @@
 """Example project only: `?dev-login=1` signs in the demo account, so headless screenshots can open admin pages.
+The account is found by the user model's sign-in field (the email with the authentication app, Django's username
+otherwise), and no second step is asked: a session made here is signed in as it is.
 
 Works only with DEBUG on and for a request from this machine (loopback); the example project is never deployed and
 copier never copies it into a project."""
@@ -23,7 +25,9 @@ class DevLoginMiddleware:
 
     def __call__(self, request):
         if "dev-login" in request.GET and settings.DEBUG and _from_this_machine(request):
-            user = get_user_model().objects.filter(username=settings.DEFAULT_LOGIN_EMAIL, is_staff=True).first()
+            user_model = get_user_model()
+            sign_in_name = {user_model.USERNAME_FIELD: settings.DEFAULT_LOGIN_EMAIL}
+            user = user_model.objects.filter(**sign_in_name, is_staff=True).first()
             if user is not None:
                 login(request, user, backend="django.contrib.auth.backends.ModelBackend")
                 query = request.GET.copy()

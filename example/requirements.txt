@@ -3,3 +3,5 @@ Django==6.0.11
 django_superapp==1.2.17
 django-debug-toolbar==8.0.0
 whitenoise==6.12.0
+# The authentication app (superapp/apps/authentication, installed with copier): its own pins, kept with it.
+-r superapp/apps/authentication/requirements.txt
