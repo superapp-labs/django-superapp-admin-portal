@@ -34,10 +34,10 @@ body { background-color: var(--bg); }
  * taller than one line (text areas, structured inputs, multiple selects)
  * line up at the top in both modes: the value starts where it was. The
  * theme's ring instead of Unfold's border (its shadow utility would hide it). */
-.el-erow-input :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="search"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; box-shadow: var(--ring); }
-.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select)):hover { box-shadow: var(--ring-hover); }
-.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
-.el-erow-input :is(input, select, textarea)[aria-invalid="true"]:not(:where(.el-control *, .el-otp-box, .el-native-select)) { box-shadow: var(--ring-danger); }
+.el-erow-input :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="search"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select, .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))) { height: 32px; padding: 0 10px; border: 0; box-shadow: var(--ring); }
+.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))):hover { box-shadow: var(--ring-hover); }
+.el-erow-input :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"], .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
+.el-erow-input :is(input, select, textarea)[aria-invalid="true"]:not(:where(.el-control *, .el-otp-box, .el-native-select, .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))) { box-shadow: var(--ring-danger); }
 .el-erow-input textarea { padding: 6px 10px; border: 0; line-height: 20px; box-shadow: var(--ring); }
 .el-erow:has(.el-erow-input :is(textarea, .structured-input, select[multiple])) { align-items: start; }
 .el-erow:has(.el-erow-input :is(textarea, .structured-input, select[multiple])) .el-erow-v { align-items: flex-start; }
@@ -49,13 +49,36 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 
 /* Unfold's widgets in the containers' forms (ui/forms/field.html) and the import and export dialogs: the theme's
  * 32 px input, full width of its column. */
-:is(.el-add, .el-c-form) .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select)) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
+:is(.el-add, .el-c-form) .el-field :is(input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="password"], input:not([type]), select:not([multiple])):not(:where(.el-control *, .el-otp-box, .el-native-select, .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))) { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; }
 :is(.el-add, .el-c-form) .el-field textarea { field-sizing: content; min-height: 52px; max-height: 240px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text); box-shadow: var(--ring); width: 100%; max-width: 100%; line-height: 20px; }
-:is(.el-add, .el-c-form) .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"])):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
+:is(.el-add, .el-c-form) .el-field :is(input, select, textarea):not(:where(.el-control *, .el-otp-box, .el-native-select, [type="checkbox"], [type="radio"], [type="file"], .select2-search__field, .selector select, label > input:has(+ span > input[type="file"]))):focus { outline: none; box-shadow: var(--ring-primary), var(--focus); }
 /* An invalid field's red ring outranks the plain ring above (input[type=…] weighs more than a class). */
-:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])) { box-shadow: var(--ring-danger); }
-:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"])):focus { box-shadow: var(--ring-danger), var(--focus); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"], .selector *, .select2-search__field, label > input:has(+ span > input[type="file"]))) { box-shadow: var(--ring-danger); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(input, select, textarea, .el-cb):not(:where(.el-control *, [type="checkbox"], [type="radio"], [type="file"], .selector *, .select2-search__field, label > input:has(+ span > input[type="file"]))):focus { box-shadow: var(--ring-danger), var(--focus); }
 :is(.el-add, .el-c-form) .el-field .el-cb { max-width: 100%; }
+/* Widgets that draw their own box round an input of theirs, in the theme's forms: Django's autocomplete (select2),
+ * Unfold's file input, Django's two-box selector. The input rules above skip what is inside (select2's search box,
+ * among a multiple's chips or atop a single's dropdown; the file's name; the selector's lists), so only the box
+ * shows the field's state, once. select2's container and the file box are drawn as every input: --raised and
+ * --ring, on focus --ring-primary and --focus (instead of Unfold's 2 px outline), --ring-danger when invalid,
+ * --bg-sub when disabled. */
+.select2-search__field:focus-visible { box-shadow: none; }
+:is(.el-add, .el-c-form, .el-erow-input) :is(.select2.select2-container, div:has(> label > span > input[type="file"])) { border-color: transparent; background-color: var(--raised); box-shadow: var(--ring); }
+:is(.el-add, .el-c-form, .el-erow-input) :is(.select2.select2-container:is(.select2-container--focus, .select2-container--open), div:has(> label > span > input[type="file"]):focus-within) { border-bottom-width: 1px; outline: none; box-shadow: var(--ring-primary), var(--focus); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(.select2.select2-container, div:has(> label > span > input[type="file"])),
+.el-erow-input [aria-invalid="true"] + .select2.select2-container { box-shadow: var(--ring-danger); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad :is(.select2.select2-container:is(.select2-container--focus, .select2-container--open), div:has(> label > span > input[type="file"]):focus-within),
+.el-erow-input [aria-invalid="true"] + .select2.select2-container:is(.select2-container--focus, .select2-container--open) { box-shadow: var(--ring-danger), var(--focus); }
+:is(.el-add, .el-c-form, .el-erow-input) label > input:has(+ span > input[type="file"]) { height: 32px; padding: 0 10px; }
+:is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--disabled { background-color: var(--bg-sub); }
+/* Each panel of the two-box selector shows it in its border: --primary and the --focus halo while its list has focus,
+ * --danger when the field is invalid. */
+:is(.el-add, .el-c-form, .el-erow-input) .selector select:focus-visible { box-shadow: none; }
+:is(.el-add, .el-c-form, .el-erow-input) .selector :is(.selector-available, .selector-chosen):has(select:focus) { border-color: var(--primary); box-shadow: var(--focus); }
+:is(.el-add, .el-c-form) .el-field.el-field-bad .selector :is(.selector-available, .selector-chosen) { border-color: var(--danger); }
+/* The "×" of a multiple's chip in the chip's middle, where Unfold's icon font puts it (unfold-glyphs.css's 1 em icon
+ * would sit at the top of the 28 px chip). */
+.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove::after { vertical-align: middle; }
 /* A container's collapsed fieldset (ui/forms/section.html) is the theme's disclosure: none of Unfold's icon (an
  * absolute ::after on every `fieldset details > summary`, drawn by unfold-glyphs.css with an !important content)
  * and none of its gap under an open one. */

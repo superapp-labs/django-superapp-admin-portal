@@ -658,7 +658,10 @@ Where each one is (the gallery shows them with their arguments):
 - While it saves the primary shows its spinner and the form is disabled; `⌘↵` (Ctrl ↵) submits.
 - **Field**: 32 px (in drawers and dialogs too), radius 6, `--ring` (1 px `--border-strong` + hairline shadow), padding 0 10,
   14/20 `--text-body`; hover `--ring-hover`; focus `--ring-primary` + `--focus`; invalid `--ring-danger`; disabled
-  `--bg-sub` with `--text-3`. 16 px text and 44 px boxes on touch screens.
+  `--bg-sub` with `--text-3`. 16 px text and 44 px boxes on touch screens. A widget with a box of its own round an
+  input is one field: an autocomplete's (select2) container and Unfold's file box take the ring, the focus and the
+  invalid ring, and what is inside (the search box among the chips or atop the dropdown, the file's name) draws
+  nothing; each list of the two-box selector shows them in its panel's border (`unfold-skin.css`).
 - **Inputs in components/inputs/** (one row each with an example: [components/README.md](../../components/README.md)):
   affixed text `AffixInput` (prefix/suffix "€", "%", "https://"), search `SearchInput` (icon, clear, `/`), currency
   `CurrencyInput` and `CurrencyAmountWidget` / `CurrencyAmountField` (amount + currency code, right-aligned

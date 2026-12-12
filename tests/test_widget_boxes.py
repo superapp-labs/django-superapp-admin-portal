@@ -1,0 +1,66 @@
+"""Widgets that draw their own box round an input of theirs, in the theme's forms (themes/base/css/unfold-skin.css):
+Django's autocomplete (select2), Unfold's file input, Django's two-box selector. Only the box shows the field's state,
+once: what is inside takes none of the theme's input rings, so a focused autocomplete is one ring, not a ring with a
+second rounded box round its caret.
+
+Read from the built stylesheet (static/admin_portal/theme/ui.css), so it holds for what ships.
+"""
+
+import re
+
+from django.test import SimpleTestCase
+
+from .test_shell_layout import THEME
+
+FORMS = ":is(.el-add,.el-c-form,.el-erow-input)"
+BOX = ":is(.select2.select2-container,div:has(>label>span>input[type=file]))"
+FOCUSED_BOX = (":is(.select2.select2-container:is(.select2-container--focus,.select2-container--open),"
+               "div:has(>label>span>input[type=file]):focus-within)")  # fmt: skip
+INVALID = ":is(.el-add,.el-c-form) .el-field.el-field-bad "
+
+
+def bodies(css: str, selector: str) -> list[str]:
+    """The bodies of every rule whose selector list holds `selector`."""
+    return [body for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if selector in selectors]
+
+
+class WidgetBoxTests(SimpleTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
+
+    def test_what_is_inside_a_widget_takes_none_of_the_input_rings(self):
+        # Every input rule of a container's form and of an edit card: the ring, its hover, focus and invalid states.
+        selectors = re.findall(r"(?:^|})((?::is\(\.el-add,\.el-c-form\) \.el-field|\.el-erow-input) [^{]*)\{", self.css)
+        selectors = [s for s in selectors if ":is(input" in s]
+        self.assertGreaterEqual(len(selectors), 8)
+        for selector in selectors:
+            with self.subTest(selector[:90]):
+                self.assertIn(".select2-search__field", selector)  # among a multiple's chips, atop a dropdown
+                self.assertIn("label>input:has(+span>input[type=file])", selector)  # the file's name
+        # Nor base.css's focus halo: the container shows the focus.
+        self.assertIn("box-shadow:none", bodies(self.css, ".select2-search__field:focus-visible"))
+
+    def test_select2_and_the_file_box_are_drawn_as_every_input(self):
+        idle = "".join(bodies(self.css, f"{FORMS} {BOX}"))
+        self.assertIn("background-color:var(--raised);box-shadow:var(--ring)", idle)
+        focused = "".join(bodies(self.css, f"{FORMS} {FOCUSED_BOX}"))
+        self.assertIn("box-shadow:var(--ring-primary), var(--focus)", focused)
+        self.assertIn("outline:none", focused)  # not Unfold's 2 px outline as well
+        self.assertIn("box-shadow:var(--ring-danger)", bodies(self.css, INVALID + BOX))
+        self.assertIn("box-shadow:var(--ring-danger), var(--focus)", bodies(self.css, INVALID + FOCUSED_BOX))
+        self.assertIn("box-shadow:var(--ring-danger)", bodies(self.css, ".el-erow-input [aria-invalid=true]+.select2"))
+        disabled = bodies(self.css, f"{FORMS} .select2.select2-container--disabled")
+        self.assertIn("background-color:var(--bg-sub)", disabled)
+
+    def test_each_panel_of_the_two_box_selector_shows_its_lists_state(self):
+        panels = ".selector :is(.selector-available,.selector-chosen)"
+        self.assertIn("box-shadow:none", bodies(self.css, f"{FORMS} .selector select:focus-visible"))
+        self.assertIn("border-color:var(--primary);box-shadow:var(--focus)",
+                      bodies(self.css, f"{FORMS} {panels}:has(select:focus)"))  # fmt: skip
+        self.assertIn("border-color:var(--danger)", bodies(self.css, INVALID + panels))
+
+    def test_a_chips_remove_sign_sits_in_its_middle(self):
+        chip = ".select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:after"
+        self.assertIn("vertical-align:middle", bodies(self.css, chip))
