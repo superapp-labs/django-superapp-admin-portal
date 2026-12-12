@@ -750,8 +750,8 @@ row each with an example: [components/README.md](../../components/README.md)). S
   white ✓ in a circle (a coloured ⏱ pending, ⚠ caution); an optional action as its own segment at the end
   ("Product created | View product"); no ×, it leaves by itself; under 30 characters
   ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding needs none (the new record's page opens); an
-  edit saved in a drawer or a section's dialog says "Changes saved" while the page shows the change in place; a
-  dialog opened from a list row says what it did ("Payment refunded").
+  edit saved in a drawer or a dialog (a section, one field, Metadata) says "Changes saved" while the page shows the
+  change in place; a dialog opened from a list row says what it did ("Payment refunded").
 - **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
 - **Inline** (one field or one row): next to it.
 - **Confirm** before anything costly or irreversible: a small dialog (368 px) naming the thing ("Delete customer

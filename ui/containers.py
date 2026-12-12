@@ -324,6 +324,13 @@ def _triggered(event: str, detail: dict[str, Any]) -> HttpResponse:
     return HttpResponse(status=204, headers={"HX-Trigger": json.dumps({event: detail})})
 
 
+def say_saved(request: HttpRequest) -> None:
+    """The "Changes saved" toast of an edit saved in a drawer or a dialog (a section's, a field's, Metadata's): a
+    message, which the page's region that loads again brings out of band (ui/htmx.py), or a page that loads again
+    shows."""
+    messages.success(request, _("Changes saved"))
+
+
 def saved(*refresh: str) -> HttpResponse:
     """The container closes and the page shows the change: the regions named by id (each a partial of the page),
     else its [data-ui-refresh] regions and those that listen for ui:saved themselves."""
@@ -1131,9 +1138,7 @@ class UIContainersMixin:
 
     def response_change(self, request: HttpRequest, obj: Any) -> HttpResponse:
         if container_of(request):
-            # The drawer or dialog closes, the page shows the change in place, and a toast says it saved (a message:
-            # the region that loads again brings it, out of band, ui/htmx.py; a page that loads again shows it).
-            self.message_user(request, _("Changes saved"), messages.SUCCESS)  # type: ignore[attr-defined]
+            say_saved(request)  # the container closes, the page shows the change in place, a toast says it saved
             return saved()
         if EDIT_VAR in request.GET or FIELDSET_VAR in request.GET:
             return HttpResponseRedirect(_admin_url(self, "change", quote(obj.pk)))

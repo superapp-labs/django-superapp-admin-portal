@@ -172,6 +172,13 @@ class HeaderRenderTests(TestCase):
 META_FORM = {"meta-TOTAL_FORMS": "2", "meta-INITIAL_FORMS": "1", "meta-MIN_NUM_FORMS": "0", "meta-MAX_NUM_FORMS": "50"}
 
 
+def _saved_toasts(client, page):
+    """The "Changes saved" toasts the record page's #ui-detail brings out of band when it loads again (ui:saved)."""
+    region = client.get(page, headers={"HX-Request": "true", "HX-Target": "ui-detail"}).content.decode()
+    toasts = region.partition('<div id="ui-toasts" hx-swap-oob="beforeend">')[2]
+    return toasts.count('data-ui-toast role="status">') if "Changes saved" in toasts else 0
+
+
 @override_settings(ROOT_URLCONF=URLS)
 class MetadataTests(TestCase):
     """The metadata dialog: only for the admin's `ui_metadata_field`, only when the page shows it and it isn't
@@ -197,6 +204,7 @@ class MetadataTests(TestCase):
         self.choice.refresh_from_db()
         self.assertEqual(self.choice.hidden, {"segment": "enterprise", "crm": "hs_1"})
         self.assertTrue(LogEntry.objects.filter(object_id=str(self.choice.pk), action_flag=CHANGE).exists())
+        self.assertEqual(_saved_toasts(self.client, self._url("record_meta_test")), 1)  # as a section's save
 
     def test_a_key_is_used_once(self):
         data = {**META_FORM, "meta-0-key": "a", "meta-0-value": "1", "meta-1-key": "a", "meta-1-value": "2"}
@@ -597,11 +605,14 @@ class FieldDialogTests(TestCase):
         dialog = self.client.get(url, headers={"X-UI-Container": "dialog"})
         self.assertContains(dialog, "data-ui-frame")
         self.assertContains(dialog, 'name="page"')
+        self.assertContains(dialog, "<span>Save</span>")  # a part of the record, saved where it is (as a section)
         response = self.client.post(url, {"page": "shop.invoice"}, headers={"HX-Request": "true"})
         self.assertEqual(response.status_code, 204)
         self.choice.refresh_from_db()
         self.assertEqual(self.choice.page, "shop.invoice")
         self.assertTrue(LogEntry.objects.filter(object_id=str(self.choice.pk), action_flag=CHANGE).exists())
+        page = reverse("record_meta_test:admin_portal_columnchoice_change", args=[self.choice.pk])
+        self.assertEqual(_saved_toasts(self.client, page), 1)
 
     def test_an_invalid_value_comes_back_with_its_error(self):
         response = self.client.post(self._url("record_meta_test", "page"), {"page": ""})
