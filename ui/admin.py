@@ -37,6 +37,7 @@ from unfold.admin.base import checkbox as _unfold_checkbox
 from unfold.decorators import display
 
 from . import list_views, policy
+from . import containers
 from .containers import ContainerChangeListMixin
 from .htmx import is_htmx
 from .numbers import plain_number
@@ -1432,7 +1433,7 @@ def _own_add_view(cls: type) -> bool:
     for klass in cls.__mro__:
         if klass is UIAddDialogMixin:
             return False
-        if klass.__module__ == "superapp.apps.admin_portal.ui.containers":
+        if klass.__module__ == containers.__name__:
             continue  # the theme's own add view (a container), not the project's
         if "ui_add_dialog" in vars(klass) or "ui_add_form" in vars(klass):
             return False

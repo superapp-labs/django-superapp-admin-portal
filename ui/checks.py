@@ -7,10 +7,12 @@ from typing import Any
 from django.conf import settings
 from django.core import checks
 
-HTMX = "superapp.apps.admin_portal.ui.htmx.HtmxMiddleware"
-ICONS = "superapp.apps.admin_portal.ui.material_icons.MaterialIconsMiddleware"
+from ..package import here
+
+HTMX = here(".ui.htmx.HtmxMiddleware")
+ICONS = here(".ui.material_icons.MaterialIconsMiddleware")
 MESSAGES = "django.contrib.messages.middleware.MessageMiddleware"
-LANGUAGE = "superapp.apps.admin_portal.ui.preferences.LanguagePreferenceMiddleware"
+LANGUAGE = here(".ui.preferences.LanguagePreferenceMiddleware")
 LOCALE = "django.middleware.locale.LocaleMiddleware"
 AUTHENTICATION = "django.contrib.auth.middleware.AuthenticationMiddleware"
 HINT = "admin_portal's settings.py adds it; a project that sets MIDDLEWARE after the apps' settings ran drops it."
