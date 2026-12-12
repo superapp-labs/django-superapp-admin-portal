@@ -51,7 +51,6 @@ def extend_superapp_settings(main_settings):
     # made collectstatic find every file twice. The templates are in the themes' folders (_theme).
     main_settings["INSTALLED_APPS"] = (
         [
-            "admin_confirm",
             "unfold",
             "unfold.contrib.filters",
             "unfold.contrib.forms",

@@ -58,6 +58,15 @@ class ExpenseWithResourceAdmin(SuperAppModelAdmin):
     resource_classes = [ExpenseResource]
 
 
+class ConfirmedExpenseAdmin(SuperAppModelAdmin):
+    """Sets django-admin-confirm's options, as a project could: they no longer change what a Save does
+    (test_confirmation_received)."""
+
+    fields = ("subject", "attachment")
+    confirm_add = True
+    confirm_change = True
+
+
 class ExpenseLineInline(SuperAppTabularInline):
     model = ExpenseLine
     ui_line_fields = ("title", "quantity", "price")

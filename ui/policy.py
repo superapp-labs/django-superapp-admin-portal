@@ -26,7 +26,6 @@ LIBRARIES = (
     "django.",
     "unfold.",
     "import_export.",
-    "admin_confirm.",
     "superapp.apps.admin_portal.",
 )
 

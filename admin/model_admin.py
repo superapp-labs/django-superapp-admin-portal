@@ -1,7 +1,6 @@
 from functools import update_wrapper
 from typing import Any
 
-from admin_confirm import AdminConfirmMixin
 from django.db import models
 from django.db.models import ForeignKey
 from django.forms import ModelChoiceField
@@ -29,7 +28,6 @@ class SuperAppModelAdmin(
     AuditAdminMixin,
     ThemeAdminMixin,
     DataExchangeAdminMixin,
-    AdminConfirmMixin,
     ModelAdmin,
     ImportExportModelAdmin,
 ):

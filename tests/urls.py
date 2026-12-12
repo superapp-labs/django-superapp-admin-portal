@@ -1,6 +1,6 @@
 """The project's URLs plus throwaway admin sites, for test_post_actions, test_inline_copy_paste, test_search,
-test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text, test_import_files, test_exchange_resources and
-test_duplicate_files."""
+test_audit, test_theme, test_ui_inputs, test_ui_exchange, test_rich_text, test_import_files, test_exchange_resources,
+test_duplicate_files and test_confirmation_received."""
 
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
@@ -18,7 +18,13 @@ from superapp.urls import urlpatterns as project_urlpatterns
 
 from ..admin import SuperAppModelAdmin, SuperAppStackedInline, SuperAppTabularInline
 from ..utils.post_actions import shows_own_page
-from .file_models import DuplicatedExpenseAdmin, Expense, ExpenseAdmin, ExpenseWithResourceAdmin
+from .file_models import (
+    ConfirmedExpenseAdmin,
+    DuplicatedExpenseAdmin,
+    Expense,
+    ExpenseAdmin,
+    ExpenseWithResourceAdmin,
+)
 
 CALLS: list[str] = []
 
@@ -282,6 +288,8 @@ import_files_resource_site = UnfoldAdminSite(name="import_files_resource_test")
 import_files_resource_site.register(Expense, ExpenseWithResourceAdmin)
 duplicate_files_site = UnfoldAdminSite(name="duplicate_files_test")
 duplicate_files_site.register(Expense, DuplicatedExpenseAdmin)
+confirmed_files_site = UnfoldAdminSite(name="confirmed_files_test")
+confirmed_files_site.register(Expense, ConfirmedExpenseAdmin)
 
 urlpatterns = [
     path("exchange-test/", exchange_site.urls),
@@ -302,5 +310,6 @@ urlpatterns = [
     path("no-resource-test/", no_resource_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),
     path("duplicate-files-test/", duplicate_files_site.urls),
+    path("confirmed-files-test/", confirmed_files_site.urls),
     *project_urlpatterns,
 ]
