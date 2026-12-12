@@ -52,10 +52,10 @@ class ContractTests(SimpleTestCase):
         self.assertNotIn("data-ui-size", containers.opens("dialog", "huge"))
         with self.assertRaises(ValueError):
             containers.opens("popup")
-        # Its form's rows of fields: the skeleton while it loads (containers.js); fields side by side make one row.
-        self.assertEqual(containers.opens("dialog", rows=7)["data-ui-rows"], "7")
+        # The skeleton while its form loads (containers.js): a form's (`form_rows`), or so many plain rows of fields.
+        self.assertEqual(containers.opens("dialog", rows=3)["data-ui-rows"], "1 1 1")
+        self.assertEqual(containers.opens("drawer", rows="h 1 2.86")["data-ui-rows"], "h 1 2.86")
         self.assertNotIn("data-ui-rows", containers.opens("dialog"))
-        self.assertEqual(containers.fieldset_rows((("first", "last"), "email")), 2)
 
     def test_answers(self):
         saved = containers.saved()
@@ -437,13 +437,78 @@ class FinalSizeTests(TestCase):
         self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
         self.person = _user("jane")
 
-    def test_the_pencils_and_edit_say_their_forms_rows(self):
+    def test_the_pencils_and_edit_say_their_forms_skeleton(self):
         url = _url("user", "change", self.person.pk)
         body = self.client.get(url).content.decode()
-        # Account: four fields; Name: first and last side by side, one row; Edit: the whole form, five.
-        self.assertIn(f'href="{url}?_fieldset=account" data-ui-dialog data-ui-rows="4"', body)
-        self.assertIn(f'href="{url}?_fieldset=name" data-ui-dialog data-ui-rows="1"', body)
-        self.assertRegex(body, rf'href="{re.escape(url)}\?_edit=1"[^>]* data-ui-rows="5"')
+        # Account: the date joined (read-only) in the locked strip, then its fields; Name: first and last side by side,
+        # one row (one under the other on a phone); a section's dialog has no heading: its title says it.
+        account = re.search(rf'href="{re.escape(url)}\?_fieldset=account" data-ui-dialog data-ui-rows="([^"]+)"', body)
+        self.assertRegex(account.group(1), r"^l1 [\d. /]+$")
+        self.assertIn(f'href="{url}?_fieldset=name" data-ui-dialog data-ui-rows="1/1.94"', body)
+        # Edit: the whole form in the drawer, each section under its heading, the second after a divider.
+        whole = account.group(1).replace("l1 ", "l1 h ", 1) + " s h 1/1.94"
+        self.assertRegex(body, rf'href="{re.escape(url)}\?_edit=1"[^>]* data-ui-rows="{re.escape(whole)}"')
+        # Delete asks in a small dialog: its title names the record (it wraps as the dialog's will), one line of text.
+        self.assertRegex(body, rf'href="{re.escape(_url("user", "delete", self.person.pk))}"[^>]* '
+                               rf'data-ui-title="Delete user {self.person}\?" data-ui-rows="0.5"')
+
+
+class SkeletonTests(SimpleTestCase):
+    """A form's skeleton while it loads (ui/containers.py skeleton, SKELETON_PX): its parts from the top, each row of
+    fields as tall as forms.css draws it, in rows of a plain field (72 px), wide and on a phone."""
+
+    def word(self, *formfields, value=None):
+        return containers._row_word([containers.field_height(formfield, value) for formfield in formfields])
+
+    def test_each_widget_weighs_its_height(self):
+        from django import forms  # noqa: PLC0415
+        from django.contrib.admin.widgets import FilteredSelectMultiple  # noqa: PLC0415
+
+        from ..widgets.rich_text import RichTextWidget  # noqa: PLC0415
+
+        self.assertEqual(self.word(forms.CharField()), "1")  # a 20 px label line, 4 px, 32 px, 16 px to the next
+        self.assertEqual(self.word(forms.CharField(), forms.CharField()), "1/1.94")  # side by side; stacked
+        self.assertEqual(self.word(forms.BooleanField()), "0.5")  # beside its label
+        self.assertEqual(self.word(forms.FileField()), "1.06")
+        self.assertEqual(self.word(forms.SplitDateTimeField()), "1.03")
+        self.assertEqual(self.word(forms.CharField(widget=RichTextWidget())), "2.86")  # Trix's toolbar and 3 lines
+        two_box = forms.MultipleChoiceField(widget=FilteredSelectMultiple("tags", is_stacked=False))
+        self.assertEqual(self.word(two_box), "5.14/9.71")  # side by side; a phone stacks its lists
+        # A text area grows with its text, 52 to 240 px; a help text adds its lines.
+        self.assertEqual(self.word(forms.CharField(widget=forms.Textarea)), "1.28")
+        self.assertEqual(self.word(forms.CharField(widget=forms.Textarea), value="line\n" * 4), "1.83")
+        self.assertEqual(self.word(forms.CharField(widget=forms.Textarea), value="line\n" * 40), "3.89")
+        self.assertEqual(self.word(forms.CharField(help_text="A short help.")), "1.28")
+
+    def test_the_parts_of_a_form(self):
+        from django import forms  # noqa: PLC0415
+
+        fields = {name: forms.CharField() for name in ("name", "email", "first", "last", "notes")}
+        fields["code"] = forms.CharField(disabled=True)
+        fields["token"] = forms.CharField(widget=forms.HiddenInput)
+        fieldsets = [
+            (None, {"fields": ("name", "code", "token", "created")}),
+            ("Contact", {"fields": ("email", ("first", "last"))}),
+            ("More", {"fields": ("notes",), "classes": ("collapse",)}),
+        ]
+        # The read-only and the disabled in the strip on top, the hidden nowhere; a named section under its heading;
+        # a collapsed one closed; each after a divider.
+        self.assertEqual(containers.skeleton(fieldsets, fields, readonly=("created",)), "l2 1 s h 1 1/1.94 s d")
+        # A new record's read-only fields don't show; a section's own dialog has no heading; `locked` is held.
+        self.assertEqual(containers.skeleton(fieldsets[:2], fields, readonly=("created",), add=True, titled=False,
+                                             locked=("email",)), "l2 1 s 1/1.94")  # fmt: skip
+        self.assertEqual(containers.text_rows("This can't be undone."), "0.5")
+
+    def test_containers_js_reads_every_word(self):
+        from .test_shell_layout import THEME  # noqa: PLC0415
+
+        js = (THEME / "ui.js").read_text(encoding="utf-8")
+        start = js.index("/^(s|h|d|l") + 1
+        words = re.compile(js[start : js.index(")$/", start) + 2])  # containers.js PART
+        for word in "l2 1 s h 1/1.94 d 5.14/9.71 0.5 2.86 1.28".split():
+            with self.subTest(word):
+                self.assertRegex(word, words)
+        self.assertNotRegex("<b>", words)
 
 
 class FinalSizeScriptTests(SimpleTestCase):
@@ -459,14 +524,14 @@ class FinalSizeScriptTests(SimpleTestCase):
         cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
 
     def test_only_a_forms_shape_is_kept(self):
-        kept = re.search(r'(\w+)="ui-container-shapes",(\w+)=(\d+)', self.js)
+        kept = re.search(r'([\w$]+)="ui-container-shapes",([\w$]+)=(\d+)', self.js)
         self.assertLessEqual(int(kept.group(3)), 100)  # at most so many forms, the oldest go first
         storage, most = kept.group(1), kept.group(2)
-        self.assertRegex(self.js, rf"\.slice\(0,Math\.max\(0,\w+\.length-{most}\)\)\.forEach\(")
+        self.assertRegex(self.js, rf"\.slice\(0,Math\.max\(0,[\w$]+\.length-{re.escape(most)}\)\)\.forEach\(")
         self.assertEqual(self.js.count(f"sessionStorage.setItem({storage},"), 1)
-        # What is remembered: a height, a count of rows, a width and a body's kind; never a value of the form.
-        shape = re.search(r"\{h:this\.fits\?this\.panel\.offsetHeight:0,rows:\w+\(\w+\),size:[^,]+,body:[^}]+\}", self.js)
-        self.assertIsNotNone(shape)
+        # What is remembered: a height, the form's parts, a width and a body's kind; never a value of the form.
+        shape = r"\{h:this\.fits\?this\.panel\.offsetHeight:0,plan:[\w$]+\([\w$]+\),size:[^,]+,body:[^}]+\}"
+        self.assertRegex(self.js, shape)
 
     def test_its_address_keeps_no_typed_value(self):
         # Ids are "*", and of the query only the names (a section's slug whole), without a list's filters.
@@ -475,7 +540,7 @@ class FinalSizeScriptTests(SimpleTestCase):
         self.assertRegex(self.js, r"\.searchParams\.keys\(\)")
 
     def test_a_form_back_with_its_errors_isnt_its_shape(self):
-        self.assertRegex(self.js, r"status===422\|\|\w+\.status===400\)\{[^}]*\.arriving\(!1\)")
+        self.assertRegex(self.js, r"status===422\|\|[\w$]+\.status===400\)\{[^}]*\.arriving\(!1\)")
 
     def test_nothing_moves_with_reduced_motion(self):
         from .test_shell_layout import rules  # noqa: PLC0415

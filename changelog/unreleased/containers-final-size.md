@@ -1,7 +1,9 @@
 ## Changed
-- A drawer or dialog opens at about its form's final size, over a skeleton shaped like the form (its rows of fields
-  and the primary button's place) instead of a spinner, and the form replaces it in place. A dialog opens at the
-  height the same form last took in this tab (any record's), and a form coming back with its errors grows in a
-  180 ms transition (none with reduced motion). The record page's pencils, Edit and a related list's "Add" say how
-  many rows their form has (`data-ui-rows`; `containers.opens(rows=)`, `containers.form_rows()`), for the first
-  open. Only the form's shape is kept (sessionStorage, at most 60 forms), never what was typed.
+- A drawer or dialog opens at its form's final size, over a skeleton shaped like the form instead of a spinner: the
+  locked strip, each section's heading, a closed section's line, each row of fields as tall as its widget (a two-box
+  selector, a rich-text editor and a text area as tall as theirs), the primary button's place; a confirmation's title
+  and text. The form replaces it in place, and a dialog opens at the height the same form last took in this tab (any
+  record's). A form coming back with its errors grows in a 180 ms transition (none with reduced motion). The record
+  page's pencils, Edit, Delete and Archive, a list's Add and a related list's add give their form's skeleton
+  (`data-ui-rows`; `containers.opens(rows=)`, `containers.form_rows()`, the heights in `containers.SKELETON_PX`).
+  Only the form's shape is kept (sessionStorage, at most 60 forms), never what was typed.

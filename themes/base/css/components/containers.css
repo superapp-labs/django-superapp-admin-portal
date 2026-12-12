@@ -97,14 +97,26 @@
     font: 500 11px/16px var(--font); opacity: 0.8;
   }
   .el-c-wait { display: grid; place-items: center; min-height: 160px; }
-  /* Loading: a skeleton of the form (containers.js shell), its rows as a section's (a 20 px label line over a 32 px
-   * input, 16 px apart: forms.css .el-fsec), a confirmation's two lines, and the primary's place in the footer. */
+  /* Loading: a skeleton of the form (containers.js shell, from ui/containers.py skeleton), its parts as the form's
+   * (forms.css): rows of fields 16 px apart (a 20 px label line over its box, as tall as the field), a section's 24 px
+   * heading, a closed section's line, the locked strip (its own classes), a section after another under a divider
+   * 24 px on; a confirmation's two lines; the primary's place in the footer. */
   .el-c-skeleton { display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .el-c-skeleton > * { flex: none; }
   .el-c-skel-field { display: flex; flex-direction: column; gap: 8px; }
   .el-c-skel-label { width: 34%; margin-top: 4px; }
   .el-c-skel-field:nth-of-type(3n + 2) .el-c-skel-label { width: 46%; }
   .el-c-skel-field:nth-of-type(3n) .el-c-skel-label { width: 24%; }
-  .el-c-skel-input { height: 32px; border-radius: 6px; }
+  .el-c-skel-input { flex: 1 1 auto; min-height: 0; border-radius: 6px; }
+  .el-c-skel-head, .el-c-skel-disc { display: flex; align-items: center; }
+  .el-c-skel-head { height: 24px; }
+  .el-c-skel-head > .el-skel { width: 38%; height: 14px; }
+  .el-c-skel-disc { height: 20px; }
+  .el-c-skel-disc > .el-skel { width: 26%; }
+  .el-c-skel-after { box-sizing: content-box; margin-top: 8px; padding-top: 24px; border-top: 1px solid var(--divider); }
+  .el-c-body.el-c-skeleton > .el-c-skel-locked { margin-bottom: 8px; }
+  .el-c-skel-dt { width: 64px; height: 12px; margin: 2px 0; }
+  .el-c-skel-dd { width: 96px; height: 14px; margin: 3px 0; }
   .el-c-skel-text { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
   .el-c-skel-text > :last-child { width: 62%; }
   .el-c-skel-submit { width: 112px; height: 28px; border-radius: 6px; }

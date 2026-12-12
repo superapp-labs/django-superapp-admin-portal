@@ -48,17 +48,20 @@
  * fades and scales .95 → 1 in 120 ms, out in 200 ms; nothing moves with reduced motion. On a phone the drawer is a
  * full-screen sheet and the dialog a sheet from the bottom.
  *
- * Loading at its final size: while the fragment loads, the container shows a skeleton of the form (a label line and
- * an input per row of fields, 16 px apart as a section's; the primary button's place), as many rows as the same form
- * had last time, else as the opener says (data-ui-rows="<n>": ui/containers.py opens() and form_rows(), the record
- * page's pencils and Edit), else 4 (none for a small dialog: a confirmation's lines). A dialog opens at the height the
- * same form last took; a drawer is full height anyway. The form then replaces the skeleton in place, and a dialog's
- * change of height (a first open, a form back with its errors) is a 180 ms transition a frame after the swap, once
- * the widgets' scripts set them up; none with reduced motion. A form's shape is remembered when it loads and when it
- * closes untouched, in sessionStorage ("ui-container-shapes", at most SHAPES_KEPT, the oldest go first): its height,
- * rows, width and body only, under the container, the screen's kind (a phone's sheet is another shape) and its
- * address with ids as "*" and only the names of its query (`_fieldset`'s value kept), so every record's "Edit
- * billing information" shares one and nothing typed (a picker's `_quick=`, a list's search) is ever kept.
+ * Loading at its final size: while the fragment loads, the container shows a skeleton of the form, drawn from a list
+ * of its parts from the top (ui/containers.py skeleton): "l<n>" the locked strip of n values, "s" a section after
+ * another, "h" a section's heading, "d" a closed section, and each row of fields as its height in rows of a plain
+ * field ("1": a 20 px label line over a 32 px box, 16 px to the next; "<wide>/<phone>" when a phone draws it taller).
+ * The list is the one the same form had last time, else the opener's (data-ui-rows: ui/containers.py opens() and
+ * form_rows(), the record page's pencils and Edit, a related list's add), else 4 plain rows (none for a small dialog:
+ * a confirmation's lines). A dialog opens at the height the same form last took; a drawer is full height anyway. The
+ * form replaces the skeleton in place, and a dialog's change of height (a first open, a form back with its errors)
+ * is a 180 ms transition a frame after the swap, once the widgets' scripts set them up; none with reduced motion. A
+ * form's shape is remembered when it loads and when it closes untouched, in sessionStorage ("ui-container-shapes", at
+ * most SHAPES_KEPT, the oldest go first): its height, parts, width and body only, under the container, the screen's
+ * kind (a phone's sheet is another shape) and its address with ids as "*" and only the names of its query
+ * (`_fieldset`'s value kept), so every record's "Edit billing information" shares one and nothing typed (a picker's
+ * `_quick=`, a list's search) is ever kept.
  *
  * openContainer(kind, url, options) opens one from a script (combo.js's "+ Add …"). */
 import { focusables, lockScroll, tabRing, unlockScroll } from "./drawer.js";
@@ -75,11 +78,13 @@ const SELF_REFRESH = '[hx-trigger*="ui:saved"]'; // a region that loads itself a
 const BEHIND = "#page, #ui-editor"; // the page under the containers (admin/base.html, ui/editor/editor.html)
 const FIELDS = "input:not([type=hidden]):not([disabled]):not(.el-combo-src):not(.el-sr), textarea:not([disabled]), select:not([disabled]):not(.el-combo-src):not(.select2-hidden-accessible), button.el-cb";
 
-const SHAPES = "ui-container-shapes"; // sessionStorage: shape key -> {h, rows, size, body} (shapeKey)
+const SHAPES = "ui-container-shapes"; // sessionStorage: shape key -> {h, plan, size, body} (shapeKey)
 const SHAPES_KEPT = 60;
 const SIZES = ["sm", "md", "lg"];
-const SKELETON_ROWS = 4; // when neither an earlier load nor the opener says
-const MOST_ROWS = 12; // more never show: the body scrolls
+const PLAIN = ["1", "1", "1", "1"]; // the skeleton when neither an earlier load nor the opener says
+const MOST_PARTS = 24; // more never show: the body scrolls
+const ROW_PX = 72; // a row of plain fields: a 20 px label line, 4 px, a 32 px box, 16 px to the next (forms.css)
+const PART = /^(s|h|d|l\d{1,2}|\d{1,2}(\.\d{1,2})?(\/\d{1,2}(\.\d{1,2})?)?)$/;
 const FIT_MS = 180;
 const PHONE = "(max-width: 639.98px)"; // containers.css: the sheets
 const ID = /^(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -182,7 +187,7 @@ function shapeOf(kind, url) {
   if (!shape || typeof shape !== "object") return null;
   return {
     h: Number.isFinite(shape.h) && shape.h > 0 ? shape.h : 0,
-    rows: Number.isInteger(shape.rows) && shape.rows >= 0 ? shape.rows : null,
+    plan: planOf(shape.plan),
     size: SIZES.includes(shape.size) ? shape.size : "",
     body: shape.body === "plain" ? "plain" : "sub",
   };
@@ -202,11 +207,34 @@ function remember(kind, url, shape) {
   }
 }
 
-/* A form's rows of fields as they show (fields side by side make one; a field inside another counts once). */
-function fieldRows(frame) {
-  const fields = [...frame.querySelectorAll(".el-c-body :is(.el-ff, .el-field)")]
-    .filter((node) => !node.parentElement.closest(".el-ff, .el-field") && node.checkVisibility());
-  return new Set(fields.map((node) => Math.round(node.getBoundingClientRect().top))).size;
+/* A skeleton's list of parts (words, or a list of them: what is kept), its unknown words left out; null for none. */
+function planOf(words) {
+  const parts = typeof words === "string" ? words.trim().split(/\s+/).filter(Boolean) : words;
+  if (!Array.isArray(parts)) return null;
+  return parts.filter((part) => typeof part === "string" && PART.test(part)).slice(0, MOST_PARTS);
+}
+
+const RECURSE = ".el-c-body, .el-c-fields, .el-c-view, .el-fsec, .el-fsec-fields, details";
+
+/* A form's parts as they show (planOf's words): what the next skeleton of it draws. */
+function measuredPlan(frame) {
+  const plan = [];
+  const rows = (node) => String(Math.round(((node.getBoundingClientRect().height + 16) / ROW_PX) * 100) / 100);
+  const walk = (node) => {
+    for (const child of node.children) {
+      if (plan.length >= MOST_PARTS) return;
+      if (!child.checkVisibility() || child.getBoundingClientRect().height < 1) continue;
+      if (child.matches(".el-fsec + .el-fsec")) plan.push("s");
+      if (child.matches(".el-flocked")) plan.push(`l${Math.min(child.querySelectorAll(".el-flocked-item").length, 99)}`);
+      else if (child.matches(".el-fsec-title")) plan.push("h");
+      else if (child.matches(".el-fdisc")) plan.push("d");
+      else if (child.matches(RECURSE)) walk(child);
+      else plan.push(rows(child));
+    }
+  };
+  const body = frame.querySelector(".el-c-body");
+  if (body) walk(body);
+  return planOf(plan);
 }
 
 function el(tag, css, text) {
@@ -344,22 +372,66 @@ function setUpWidgets(frame) {
   fields.dispatchEvent(new CustomEvent("formset:added", { bubbles: true, detail: { formsetName: "" } }));
 }
 
-/* The skeleton's rows of fields (a 20 px label line over a 32 px input, as forms.css's), or with none a
- * confirmation's two lines of text. */
-function skeletonRows(rows) {
-  const count = Math.min(Math.max(rows, 0), MOST_ROWS);
-  if (!count) {
+/* The skeleton's parts (planOf): a field's label line over its box, as tall as its rows; a section's heading, a
+ * closed section's line, the locked strip (its own classes: forms.css), a section after another under its divider;
+ * with none, a confirmation's two lines of text. */
+function skeletonOf(plan) {
+  if (!plan.length) {
     const lines = el("div", "el-c-skel-text");
     lines.setAttribute("aria-hidden", "true");
     lines.append(el("span", "el-skel el-skel-line"), el("span", "el-skel el-skel-line"));
     return [lines];
   }
-  return Array.from({ length: count }, () => {
-    const field = el("div", "el-c-skel-field");
-    field.setAttribute("aria-hidden", "true");
-    field.append(el("span", "el-skel el-skel-line el-c-skel-label"), el("span", "el-skel el-c-skel-input"));
-    return field;
-  });
+  const phone = window.matchMedia(PHONE).matches;
+  const parts = [];
+  let after = false; // the next part starts a section after another
+  for (const word of plan) {
+    if (word === "s") {
+      after = true;
+      continue;
+    }
+    let part;
+    if (word === "h") part = bar("el-c-skel-head");
+    else if (word === "d") part = bar("el-c-skel-disc");
+    else if (word[0] === "l") part = lockedStrip(Number(word.slice(1)));
+    else {
+      const [wide, onPhone] = word.split("/");
+      part = skeletonField(Number(phone && onPhone ? onPhone : wide));
+    }
+    part.classList.toggle("el-c-skel-after", after);
+    part.setAttribute("aria-hidden", "true");
+    after = false;
+    parts.push(part);
+  }
+  return parts;
+}
+
+function bar(css) {
+  const part = el("div", css);
+  part.append(el("span", "el-skel el-skel-line"));
+  return part;
+}
+
+function lockedStrip(count) {
+  const strip = el("div", "el-flocked el-c-skel-locked");
+  const list = el("div", "el-flocked-list");
+  for (let i = 0; i < Math.max(count, 1); i += 1) {
+    const item = el("div", "el-flocked-item");
+    item.append(el("span", "el-skel el-c-skel-dt"), el("span", "el-skel el-c-skel-dd"));
+    list.append(item);
+  }
+  strip.append(list);
+  return strip;
+}
+
+/* A row of fields `rows` rows tall: its label line over its box; under a plain field's height (a checkbox) one line. */
+function skeletonField(rows) {
+  const height = Math.max(20, Math.round((rows || 1) * ROW_PX - 16));
+  const field = el("div", "el-c-skel-field");
+  field.style.height = `${height}px`;
+  if (height < 56) field.append(el("span", "el-skel el-skel-line el-c-skel-label"));
+  else field.append(el("span", "el-skel el-skel-line el-c-skel-label"), el("span", "el-skel el-c-skel-input"));
+  return field;
 }
 
 class Container {
@@ -393,9 +465,9 @@ class Container {
     return this.slot.querySelector("form");
   }
 
-  /* The loading shell: the title, a skeleton of the form (`rows` rows of fields, or a confirmation's lines), Cancel
-   * and the primary's place; the fragment replaces it. */
-  shell(title, { rows = SKELETON_ROWS, body: tone = "sub" } = {}) {
+  /* The loading shell: the title, a skeleton of the form (its `plan`, or a confirmation's lines), Cancel and the
+   * primary's place; the fragment replaces it. */
+  shell(title, { plan = PLAIN, body: tone = "sub" } = {}) {
     const text = words(this.host);
     const frame = el("div", "el-c el-c-loading");
     frame.dataset.uiFrame = "";
@@ -410,7 +482,7 @@ class Container {
     body.setAttribute("aria-busy", "true");
     const status = el("span", "el-sr", text.loading);
     status.setAttribute("role", "status");
-    body.append(status, ...skeletonRows(rows));
+    body.append(status, ...skeletonOf(plan));
     const foot = el("footer", "el-c-foot");
     const cancel = el("button", "el-btn el-btn-sm", text.cancel);
     cancel.type = "button";
@@ -454,9 +526,9 @@ class Container {
     const known = shapeOf(this.kind, url);
     const size = options.size || known?.size;
     const small = size === "sm" && this.kind === "dialog"; // a confirmation, by default (frame.html)
-    const hinted = Number.parseInt(options.rows, 10);
-    const rows = known?.rows ?? (hinted > 0 ? hinted : (small ? 0 : SKELETON_ROWS));
-    const skeleton = { rows, body: known?.body || (small ? "plain" : "sub") };
+    const hinted = planOf(options.rows || "");
+    const plan = known?.plan || (hinted?.length ? hinted : (small ? [] : PLAIN));
+    const skeleton = { plan, body: known?.body || (small ? "plain" : "sub") };
     this.size(size);
     this.slot.replaceChildren(this.shell(options.title, skeleton));
     this.hold(known?.h);
@@ -551,7 +623,7 @@ class Container {
     if (this.panel.style.height || isDirty(this.slot) || frame.querySelector(".el-field-bad, .el-c-errors")) return;
     remember(this.kind, this.url, {
       h: this.fits ? this.panel.offsetHeight : 0,
-      rows: fieldRows(frame),
+      plan: measuredPlan(frame),
       size: this.panel.dataset.size || "",
       body: frame.dataset.body === "plain" ? "plain" : "sub",
     });

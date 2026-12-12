@@ -315,7 +315,7 @@ class Module:
     edit: str = ""  # the pencil: this fieldset's form in a dialog (the whole form in the drawer when it has no name)
     edit_label: str = ""
     edit_container: str = "dialog"
-    edit_rows: int = 0  # its form's rows of fields: the skeleton while it loads (containers.js)
+    edit_rows: str = ""  # its form's skeleton while it loads (containers.js; ui/containers.py skeleton)
     aside: bool = False
     template: str = ""  # the admin's own template for its rows (ui_card_templates)
     after: str = ""  # more under its rows (ui_card_after)
@@ -506,11 +506,9 @@ def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
             continue
         pencil = edit_url(model_admin, obj, fieldset_slug(name) or None) if editable and can_change else ""
         whole = not fieldset_slug(name)  # an unnamed fieldset's pencil edits the whole form
-        edit_rows = 0  # its form's rows of fields: the skeleton while it loads (containers.js)
-        if pencil and whole:
-            edit_rows = containers.form_rows(model_admin, request, obj)
-        elif pencil:
-            edit_rows = containers.fieldset_rows(fieldset.fields)
+        edit_rows = ""  # its form's skeleton while it loads (containers.js)
+        if pencil:
+            edit_rows = containers.adminform_rows(adminform, None if whole else fieldset)
         modules.append(
             Module(
                 key=f"fieldset-{index}",
@@ -556,7 +554,7 @@ class TableModule:
     add: str = ""  # "+": add one with this record filled in
     add_label: str = ""
     add_container: str = "drawer"  # "page": a document editor (ui_editor), not a container
-    add_rows: int = 0  # its add form's rows of fields: the skeleton while it loads (containers.js)
+    add_rows: str = ""  # its add form's skeleton while it loads (containers.js; ui/containers.py skeleton)
     empty: Any = ""
     menus: bool = False
     # An ordered list (ui/related_lists.py): every row, in its order; where its order and removal go (POST), for
@@ -794,21 +792,18 @@ def _related_module(
         things=entry.things(2),
     )
     if module.add:
-        module.add_rows = _add_rows(related_admin, request, entry.order_field)
+        module.add_rows = _add_rows(related_admin, request, entry.order_field, fk)
     if entry.order_field or entry.removable:
         _list_controls(module, model_admin, related_admin, request, obj, entry)
     return module
 
 
-def _add_rows(related_admin: Any, request: HttpRequest, order_field: str | None) -> int:
-    """The related admin's add form's rows of fields, as it opens from this record: an ordered list's add doesn't ask
-    the order (the new row goes last); the record's own key is still a row, in the locked strip."""
-    from .containers import fieldset_rows  # noqa: PLC0415
+def _add_rows(related_admin: Any, request: HttpRequest, order_field: str | None, fk: Any) -> str:
+    """The skeleton of the related admin's add form as it opens from this record: this record locked on top, and an
+    ordered list's place not asked (the new row goes last)."""
+    from .containers import form_rows  # noqa: PLC0415
 
-    fieldsets = related_admin.get_fieldsets(request)
-    if order_field:
-        fieldsets = related_lists.without_field(fieldsets, order_field)
-    return sum(fieldset_rows(options.get("fields")) for _name, options in fieldsets)
+    return form_rows(related_admin, request, without=[order_field] if order_field else [], locked=[fk.name])
 
 
 def _list_controls(  # noqa: PLR0913 - the module and what it needs
