@@ -528,6 +528,20 @@ class SkeletonTests(SimpleTestCase):
         with self.assertNoLogs(containers.__name__):
             self.assertEqual(containers.field_height(forms.CharField(widget=said(None))), (56, 56))  # says none
 
+    def test_the_markdown_editor_says_its_height(self):
+        # Its toolbar (two rows on a phone), the editor at its least height and the status bar: 363 / 393 px measured.
+        from pathlib import Path  # noqa: PLC0415
+
+        from django import forms  # noqa: PLC0415
+
+        from ..widgets import MarkdownEditorWidget  # noqa: PLC0415
+
+        self.assertEqual(containers.field_height(forms.CharField(widget=MarkdownEditorWidget())), (363, 393))
+        short = forms.CharField(widget=MarkdownEditorWidget(attrs={"rows": 4}))
+        self.assertEqual(containers.field_height(short), (24 + 49 + 112 + 55, 24 + 79 + 112 + 55))  # at least 8em
+        script = Path(__file__).resolve().parent.parent / "static/admin_portal/js/markdown_editor.js"
+        self.assertIn('minHeight: Math.max(rows * 1.4, 8) + "em"', script.read_text(encoding="utf-8"))  # as it says
+
     def test_a_list_whose_add_form_says_a_height_wrong_still_shows(self):
         from django import forms  # noqa: PLC0415
 
