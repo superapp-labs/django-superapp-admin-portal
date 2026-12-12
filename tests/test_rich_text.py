@@ -1,13 +1,16 @@
 """Rich text is opt-in per field (admin/rich_text.py): a TextField of a SuperAppModelAdmin or inline is unfold's plain
 textarea, and one the admin names in ``rich_text_fields`` (or gives RichTextWidget through ``formfield_overrides``)
 edits in unfold's rich-text editor on the Trix this component vendors (widgets/rich_text.py), inside a box Alpine and
-htmx skip."""
+htmx skip. In inline rows added in the browser the editor is tied to its own row's field: the script's behaviour is
+checked in headless Chromium, the tests here hold its wiring."""
+
+from pathlib import Path
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.db import models
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.test.html import parse_html
 from django.urls import reverse
 from unfold.sites import UnfoldAdminSite
@@ -20,7 +23,9 @@ from ..widgets import RichTextWidget
 URLS = "superapp.apps.admin_portal.tests.urls"
 OUR_TRIX = "admin_portal/vendor/trix/trix.umd.min.js"
 UNFOLDS_TRIX = ("unfold/forms/js/trix/trix.js", "unfold/forms/css/trix/trix.css")
-EDITOR_BOX = "<div x-ignore hx-disable>"
+OUR_SCRIPT = "admin_portal/js/rich_text.js"
+EDITOR_BOX = "<div x-ignore hx-disable data-rich-text>"
+STATIC = Path(__file__).resolve().parents[1] / "static/admin_portal"
 SITE = UnfoldAdminSite(name="rich_text_unit_test")
 
 
@@ -71,13 +76,15 @@ class RichTextEditorTests(TestCase):
         self.assertIn(f'src="/static/{OUR_TRIX}"', body)
         self.assertIn('href="/static/admin_portal/vendor/trix/trix.css"', body)
         self.assertLess(body.index(OUR_TRIX), body.index("unfold/forms/js/trix.config.js"))
+        self.assertLess(body.index(OUR_TRIX), body.index(f'src="/static/{OUR_SCRIPT}"'))
         for path in UNFOLDS_TRIX:
             self.assertNotIn(path, body)
 
     def test_the_whole_editor_is_one_box_alpine_and_htmx_skip(self):
         box = parse_html(RichTextWidget().render("body", "<p>Hi</p>"))
 
-        self.assertEqual((box.name, box.attributes), ("div", [("hx-disable", ""), ("x-ignore", "")]))
+        self.assertEqual(box.name, "div")
+        self.assertEqual(box.attributes, [("data-rich-text", ""), ("hx-disable", ""), ("x-ignore", "")])
         toolbar, value, editor = box.children
         self.assertEqual((toolbar.name, value.name, editor.children[0].name), ("template", "input", "trix-editor"))
 
@@ -105,3 +112,15 @@ class RichTextEditorTests(TestCase):
         request = RequestFactory().get("/")
         request.user = self.user
         return request
+
+
+class InlineRowScriptTests(SimpleTestCase):
+    """An editor in an inline row added in the browser (static/admin_portal/js/rich_text.js)."""
+
+    def test_a_row_added_by_djangos_or_unfolds_script_gets_an_editor_of_its_own(self):
+        script = (STATIC / "js/rich_text.js").read_text(encoding="utf-8")
+        self.assertIn('document.addEventListener("formset:added"', script)  # both scripts send it for a new row
+        self.assertIn('querySelectorAll("[data-rich-text]").forEach(renew)', script)
+        self.assertIn('editor.setAttribute("input", field.id)', script)  # its own row's field
+        self.assertIn('querySelectorAll("trix-toolbar").forEach((toolbar) => toolbar.remove())', script)
+        self.assertIn("renameBack(", script)  # the empty form's field, renamed through Trix's name property

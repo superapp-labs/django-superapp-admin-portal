@@ -14,11 +14,16 @@ class RichTextWidget(WysiwygWidget):
 
     Its template (admin/rich_text_widget.html) puts unfold's inside an element with ``x-ignore`` and ``hx-disable``:
     Trix draws the stored HTML there, and Alpine and htmx never read it as directives. ``extend = False`` keeps
-    unfold's Trix off the page."""
+    unfold's Trix off the page. In an inline, a row added in the browser gets an editor tied to its own field
+    (admin_portal/js/rich_text.js)."""
 
     template_name = "admin/rich_text_widget.html"
 
     class Media:
         extend = False
         css = {"all": ("admin_portal/vendor/trix/trix.css",)}
-        js = ("admin_portal/vendor/trix/trix.umd.min.js", "unfold/forms/js/trix.config.js")
+        js = (
+            "admin_portal/vendor/trix/trix.umd.min.js",
+            "unfold/forms/js/trix.config.js",
+            "admin_portal/js/rich_text.js",
+        )
