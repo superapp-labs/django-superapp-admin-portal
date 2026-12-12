@@ -100,7 +100,8 @@ class ShelfTests(RelatedListTestCase):
         _response, module = self._module(remover)
         self.assertEqual(module.reorder, "")
         self.assertTrue(module.remove)
-        self.assertEqual(module.add, f"{_url('shelfbook_add')}?shelf={self.shelf.pk}")
+        back = _url("shelf_change", self.shelf.pk)
+        self.assertEqual(module.add, f"{_url('shelfbook_add')}?shelf={self.shelf.pk}&back={back.replace('/', '%2F')}")
 
     def test_queries_dont_grow_with_rows(self):
         def count():

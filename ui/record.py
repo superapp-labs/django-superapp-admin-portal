@@ -796,12 +796,16 @@ def _list_controls(  # noqa: PLR0913 - the module and what it needs
     permission); each row's "…" is filled when it opens, so hundreds of rows stay light."""
     from superapp.apps.admin_portal.ui.record_actions import admin_url  # noqa: PLC0415
 
+    from django.utils.http import urlencode  # noqa: PLC0415
+
     module.ordered = bool(entry.order_field)
     if module.ordered:
         module.more = ""
         module.empty = _("No %(things)s yet.") % {"things": module.things}
         module.add_label = _("Add %(thing)s") % {"thing": module.thing}
         module.add_container = "page" if module.add_container == "page" else "dialog"
+        if module.add:  # a form that opens as a page (widgets with scripts) comes back here
+            module.add += "&" + urlencode({"back": admin_url(model_admin, "change", obj.pk)})
         if len(module.rows) > 1 and related_admin.has_change_permission(request):
             module.reorder = admin_url(model_admin, "related_order", obj.pk, entry.accessor)
     if entry.removable and module.rows and related_admin.has_delete_permission(request):

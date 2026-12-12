@@ -54,6 +54,14 @@ class CollectionListTests(fixtures.FreshCache, TestCase):
         self.assertEqual(CollectionItem.objects.get(product=self.products[3]).position, 1.0)  # after 0.5: the next whole
         self.assertEqual(self._names(), ["Starter", "Growth", "Seat", "Scale"])  # Scale has no position: last
 
+    def test_added_as_a_page_it_comes_back_to_the_collection(self):
+        page = reverse("admin:showcase_collection_change", args=[self.collection.pk])
+        response = self.client.get(page)
+        add = next(m for m in response.context["ui_table_modules"] if m.key == "related-1").add
+        answer = self.client.post(add, {"product": self.products[3].pk, "_save": "1"})
+        self.assertRedirects(answer, page, fetch_redirect_response=False)
+        self.assertEqual(self._names()[-2:], ["Seat", "Scale"])
+
     def test_removing_keeps_the_products(self):
         chosen = list(CollectionItem.objects.filter(product__in=self.products[:2]).values_list("pk", flat=True))
         url = reverse("admin:showcase_collection_related_remove", args=[self.collection.pk, "items"])
