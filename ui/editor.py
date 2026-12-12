@@ -328,10 +328,11 @@ class UIEditorMixin:
         from django.contrib import messages  # noqa: PLC0415
 
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        if obj is None:
-            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
+        # Permission first (of no record: may they change any?): a hidden record answers as a missing one would.
         if not self.has_change_permission(request, obj):  # type: ignore[attr-defined]
             raise PermissionDenied
+        if obj is None:
+            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
         reason = self.get_editor_disabled_reason(request, obj)
         if reason:
             if wants_json(request):
@@ -684,10 +685,11 @@ class UIEditorMixin:
     def review_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
         """The review before the document goes out: a dialog over the editor (a page when opened directly)."""
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        if obj is None:
-            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
+        # Permission first (of no record: may they change any?): a hidden record answers as a missing one would.
         if not self.has_change_permission(request, obj):  # type: ignore[attr-defined]
             raise PermissionDenied
+        if obj is None:
+            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
         options = self.get_review_options(request, obj)
         if not options:
             return HttpResponseRedirect(self.ui_editor_url("change", obj.pk))
@@ -754,10 +756,11 @@ class UIEditorMixin:
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        if obj is None:
-            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
+        # Permission first (of no record: may they view any?): a hidden record answers as a missing one would.
         if not (self.has_add_permission(request) and self.has_view_or_change_permission(request, obj)):  # type: ignore[attr-defined]
             raise PermissionDenied
+        if obj is None:
+            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)  # type: ignore[attr-defined, no-any-return]
         with transaction.atomic():
             copy = self.duplicate_object(request, obj)
             self.log_addition(request, copy, [{"added": {}}])  # type: ignore[attr-defined]

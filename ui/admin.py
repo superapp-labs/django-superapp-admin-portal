@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.admin.utils import unquote
 from django.contrib.admin.views.main import PAGE_VAR, ChangeList
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.safestring import mark_safe
@@ -1061,10 +1061,14 @@ class UIDetailMixin:
         self, request: HttpRequest, object_id: str, extra_context: dict[str, Any] | None = None
     ) -> HttpResponse:
         """What happened to the record, newest first (ui/admin/history.html):
-        its audit events, and the admin's own log of edits."""
+        its audit events, and the admin's own log of edits. Permission first (of no record: may they view any?),
+        before the events are read: Django's own history view says "doesn't exist" before it asks, so a record the
+        person may not see would answer otherwise than a missing one."""
         from . import crumbs  # noqa: PLC0415
 
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+        if not self.has_view_or_change_permission(request, obj):  # type: ignore[attr-defined]
+            raise PermissionDenied
         events = history_events(self.get_ui_timeline(request, obj)) if obj is not None else []
         page = None
         if obj is not None:
