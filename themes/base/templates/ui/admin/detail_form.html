@@ -11,6 +11,8 @@ breadcrumb still goes back to the list as the person left it; the partial `ui-de
 header out of band). Its htmx attributes aren't inherited (hx-disinherit): a module's own request (a note) keeps
 its own target and selection. Unfold's change_form_(outer_)before/after_template panels keep their places.
 Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a container's) is Unfold's form, as before.
+Outside #ui-detail, so they outlive its refresh: the one "…" menu of ordered lists' rows (ui/list/row_menu_host.html)
+and #ui-record-live, where a module says what it did to screen readers ("Order saved").
 {% endcomment %}
 {% block nav-global-side %}{% if not ui_record %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
@@ -75,6 +77,8 @@ Any other request of the change view (a POST, `?_edit`, `?_fieldset`, a containe
                 </div>
                 {% if request.htmx.target == "ui-detail" %}{% include "ui/admin/_detail_head.html" with oob=True %}{% endif %}
             {% endpartialdef %}
+            {% if ui_row_menu_host %}{% include "ui/list/row_menu_host.html" %}{% endif %}
+            <p class="el-sr" id="ui-record-live" aria-live="polite"></p>
         </div>
     {% endif %}
 {% endblock %}

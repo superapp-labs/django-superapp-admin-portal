@@ -43,6 +43,7 @@ import { views } from "./components/list_views.js";
 import { tableSettings } from "./components/table_settings.js";
 import { propertyList } from "./components/property_list.js";
 import { initShortcuts, initTimes, metadataForm, noteComposer } from "./components/record.js";
+import { relatedList } from "./components/related_list.js";
 import { dashCatalogue, dashboard } from "./components/dashboard.js";
 import { dateRangePicker } from "./components/date_range_picker.js";
 
@@ -103,6 +104,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.data("elPropertyList", propertyList);
   Alpine.data("elNoteComposer", noteComposer);
   Alpine.data("elMetadataForm", metadataForm);
+  Alpine.data("elRelatedList", relatedList);
   Alpine.data("elDateRangePicker", dateRangePicker);
   Alpine.data("elBell", bell);
   Alpine.data("elSettingsSearch", settingsSearch);

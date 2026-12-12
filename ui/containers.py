@@ -19,7 +19,8 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
 
 - Add ("Add customer", primary "Add customer"; `?<fk>=<pk>` pre-fills that foreign key and locks it): after create
   the new record's page (`HX-Redirect`); a record added from its parent's page (a locked foreign key) just appears
-  there (`saved()`); a quick-create from a picker (`?_quick=<typed>`, a dialog) selects the new record (`created()`).
+  there (`saved()`), last in an ordered list (its order field not asked: ui/related_lists.py); a quick-create from a
+  picker (`?_quick=<typed>`, a dialog) selects the new record (`created()`).
 - Edit (`<change url>?_edit=1`: "Edit customer", primary "Update customer"; `?_fieldset=<slug of the fieldset's
   title>`: that fieldset only, in a dialog, "Edit billing information" / "Update"): after the save `saved()`.
   Without a container the same URLs are the form as a page, which saves back to the record's page.
@@ -517,8 +518,13 @@ class UIContainersMixin:
         return [path("<path:object_id>/archive/", view, name=name), *urls]
 
     def get_fieldsets(self, request: HttpRequest, obj: Any = None) -> Any:
-        """`?_fieldset=<slug>`: only that fieldset (its form saves only its fields)."""
+        """`?_fieldset=<slug>`: only that fieldset (its form saves only its fields). A row added to an ordered list
+        (its record locked) isn't asked its place: it goes last (`save_form`)."""
         fieldsets = super().get_fieldsets(request, obj)  # type: ignore[misc]
+        if obj is None and (placed := self._ui_place_last(request)):
+            from superapp.apps.admin_portal.ui.related_lists import without_field  # noqa: PLC0415
+
+            return without_field(fieldsets, placed[1])
         wanted = self._ui_section(request)
         if obj is None or not wanted:
             return fieldsets
@@ -576,6 +582,27 @@ class UIContainersMixin:
                 found[name] = value
         return found
 
+    def _ui_place_last(self, request: HttpRequest) -> tuple[str, str] | None:
+        """(foreign key, order field) when this add comes from an ordered list of the record it locks
+        (ui/related_lists.py): the new row goes last."""
+        from superapp.apps.admin_portal.ui.related_lists import ordered_by  # noqa: PLC0415
+
+        for name in self._ui_locked(request):
+            order_field = ordered_by(self.admin_site, self.model, name)
+            if order_field:
+                return name, order_field
+        return None
+
+    def save_form(self, request: HttpRequest, form: Any, change: bool) -> Any:
+        """A row added to an ordered list gets the next number of its record's rows (before the admin's own
+        save_model, which may be a service of its own)."""
+        obj = super().save_form(request, form, change)  # type: ignore[misc]
+        if not change and (placed := self._ui_place_last(request)):
+            from superapp.apps.admin_portal.ui.related_lists import place_last  # noqa: PLC0415
+
+            place_last(obj, *placed)
+        return obj
+
     def get_preserved_filters(self, request: HttpRequest) -> str:
         """The list's filters a form takes back to it, without the drawer that list had open."""
         from django.http import QueryDict  # noqa: PLC0415
@@ -609,6 +636,10 @@ class UIContainersMixin:
             yield formset, inline
 
     def get_form(self, request: HttpRequest, obj: Any = None, change: bool = False, **kwargs: Any) -> Any:
+        """A locked foreign key is pre-filled and disabled; a link row's other key leaves out what that record has
+        already when the pair is unique (ui/related_lists.py linked_already)."""
+        from superapp.apps.admin_portal.ui.related_lists import linked_already  # noqa: PLC0415
+
         form = super().get_form(request, obj, change=change, **kwargs)  # type: ignore[misc]
         if obj is None:
             for name, value in self._ui_locked(request).items():
@@ -616,6 +647,9 @@ class UIContainersMixin:
                 if formfield is not None and formfield.queryset.filter(pk=value).exists():
                     formfield.disabled = True
                     formfield.initial = value
+                    for other, used in linked_already(self.model, name, value).items():
+                        if hasattr(form.base_fields.get(other), "queryset"):
+                            form.base_fields[other].queryset = form.base_fields[other].queryset.exclude(**used)
         return form
 
     # ------------------------------------------------------------------ add and change
