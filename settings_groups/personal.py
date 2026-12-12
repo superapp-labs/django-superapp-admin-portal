@@ -136,7 +136,10 @@ class AppearanceForm(forms.Form):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["language"].choices = language_choices()
+        if preferences.languages_to_choose():
+            self.fields["language"].choices = language_choices()
+        else:  # one language: nothing to choose
+            del self.fields["language"]
 
     @staticmethod
     def initial_for(user: Any) -> dict[str, str]:

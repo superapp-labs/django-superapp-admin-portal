@@ -1,7 +1,7 @@
 {% load i18n ui %}{% comment %}
 The account at the bottom of the sidebar and its menu: the
 theme (Light / Dark / System: Unfold's switchTheme at once, and saved as the
-person's preference) and the language (saved as the preference: ui/preferences.py),
+person's preference) and the language (saved as the preference: ui/preferences.py; none to choose from with one language),
 the person's own settings (admin:settings_profile, when there is such a page), the account pages
 (UNFOLD["ACCOUNT"]["navigation"]) and Sign out. In the rail only the avatar shows. A held
 account (ui_held: it may open only its own account pages for now) gets what
@@ -36,7 +36,7 @@ yet.
             <div class="el-pop-sep" role="separator"></div>
         {% endif %}
         <div class="el-pop-list">
-            {% if not held and prefs_url|default:set_language_url %}{% for language in languages %}
+            {% if not held and prefs_url|default:set_language_url and languages|length > 1 %}{% for language in languages %}
                 <form method="post" action="{{ prefs_url|default:set_language_url }}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">

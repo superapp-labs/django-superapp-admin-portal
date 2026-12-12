@@ -120,7 +120,7 @@ class AppearanceSettingsPage(PersonalPage):
         preferences.save(request.user, request=request, **form.cleaned_data)
         messages.success(request, _("Settings saved"))
         response = HttpResponseRedirect(reverse("admin:settings_appearance"))
-        follow_language(response, request, language_before, form.cleaned_data["language"])
+        follow_language(response, request, language_before, form.cleaned_data.get("language", language_before))
         return response
 
 

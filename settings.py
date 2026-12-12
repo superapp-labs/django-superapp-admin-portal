@@ -86,7 +86,8 @@ def extend_superapp_settings(main_settings):
         "SITE_TITLE": site_name,
         "SITE_SYMBOL": "settings",
         "SHOW_HISTORY": False,
-        "SHOW_LANGUAGES": True,
+        # Unfold's language switch only when there is a language to choose (ui/preferences.py).
+        "SHOW_LANGUAGES": "superapp.apps.admin_portal.ui.preferences.languages_to_choose",
         "SHOW_BACK_BUTTON": True,
         "TABS": [audit_tabs()],
         "SITE_LOGO": {

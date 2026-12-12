@@ -137,3 +137,39 @@ class PersonalPagesTests(TestCase):
                            ("admin:settings_appearance_apply", {"theme": "dark"})):  # fmt: skip
             with self.subTest(name):
                 self.assertEqual(client.post(reverse(name), data).status_code, 403)
+
+
+class OneLanguageTests(TestCase):
+    """With one language there is nothing to choose: no language in the account menu, Settings > Appearance or
+    Unfold's switch; with more, all three offer them."""
+
+    def setUp(self):
+        self.ada = _user("ada")
+        self.client.force_login(self.ada)
+
+    def _choices(self):
+        appearance = self.client.get(reverse(APPEARANCE))
+        return (
+            'name="language"' in appearance.content.decode(),  # Settings > Appearance
+            'role="menuitemradio"' in appearance.content.decode(),  # the account menu, on every page
+            bool(appearance.context["show_languages"]),  # Unfold's switch
+        )
+
+    def test_several_languages_are_offered_everywhere(self):
+        self.assertGreater(len(settings.LANGUAGES), 1)
+        self.assertEqual(self._choices(), (True, True, True))
+
+    @override_settings(LANGUAGES=[("en", "English")])
+    def test_one_language_is_offered_nowhere(self):
+        self.assertEqual(self._choices(), (False, False, False))
+
+    @override_settings(LANGUAGES=[("en", "English")])
+    def test_appearance_still_saves_without_the_language(self):
+        data = {name: value for name, value in APPEARANCE_DATA.items() if name != "language"}
+        response = self.client.post(reverse(APPEARANCE), data)
+        self.assertRedirects(response, reverse(APPEARANCE), fetch_redirect_response=False)
+        self.assertEqual(preferences.stored(self.ada)["theme"], "dark")
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
+        refused = self.client.post(reverse("admin:settings_appearance_apply"), {"language": "de"})
+        self.assertEqual(refused.status_code, 400)  # no language to apply
+        self.assertEqual(preferences.stored(self.ada)["language"], "")
