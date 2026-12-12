@@ -239,6 +239,23 @@ class EditTests(TestCase):
         self.assertEqual(self.group.name, "Chief editors")
         self.assertTrue(LogEntry.objects.filter(object_id=str(self.group.pk), action_flag=CHANGE).exists())
 
+    def test_a_toast_says_it_saved(self):
+        # The record page's #ui-detail loads itself again on ui:saved and brings the toast out of band (ui/htmx.py),
+        # a polite status; saved as a page, it is Django's own message on the record's page instead.
+        for url, headers in ((self._edit(), DRAWER), (self._edit(_fieldset="group"), DIALOG)):
+            with self.subTest(url):
+                data = {"name": "Chief editors", **_members(1, self.group, self.member)}
+                self.assertEqual(self.client.post(url, data, headers=headers).status_code, 204)
+                detail = {"HX-Request": "true", "HX-Target": "ui-detail"}
+                region = self.client.get(_url("group", "change", self.group.pk), headers=detail).content.decode()
+                toasts = region.split('<div id="ui-toasts" hx-swap-oob="beforeend">')[1]
+                toast = r'^<div class="el-toast" data-ui-toast role="status">.*<span>Changes saved</span>'
+                self.assertRegex(toasts, toast)
+                self.assertEqual(region.count("Changes saved"), 1)
+        self.client.post(self._edit(), {"name": "Copy desk", **_members(1, self.group, self.member)})
+        page = self.client.get(_url("group", "change", self.group.pk)).content.decode()
+        self.assertNotIn("Changes saved", page)
+
     def test_an_inline_row_added_in_the_drawer_saves_with_it(self):
         other = _user("liam")
         data = {"name": "Editors", **_members(2, self.group, self.member, extra=[other])}

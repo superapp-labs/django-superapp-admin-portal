@@ -426,7 +426,8 @@ with its own Cancel and Save (or choices that apply at once).
   product) are summary rows inside its drawer: "+ Add another price" or a row's Edit swaps the drawer's body to that
   row's form (Back / Next), all saved with the record.
 - **After it**: a created record's page opens (no toast); an edit closes the container, the page shows the change
-  where it was and focus goes back to what opened it; a row added from a parent's "+" appears on the parent's page.
+  where it was, a "Changes saved" toast says it saved, and focus goes back to what opened it; a row added from a
+  parent's "+" appears on the parent's page.
 - **Unsaved changes**: Esc, ✕, the scrim or Back on a changed form ask "Your progress will be lost" (Cancel focused,
   Exit red); the footer's Cancel discards at once.
 - **Every edit in its container**, whatever its widgets: a rich-text editor's or a select2 picker's scripts and
@@ -748,8 +749,9 @@ row each with an example: [components/README.md](../../components/README.md)). S
   (a raised zinc in dark mode), white 14/20 at 400, radius 4, its medium shadow, 8 px above the bottom, centred; a
   white ✓ in a circle (a coloured ⏱ pending, ⚠ caution); an optional action as its own segment at the end
   ("Product created | View product"); no ×, it leaves by itself; under 30 characters
-  ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding (the new record's page opens) and a change saved on a record's page need none: the
-  page re-renders and shows it (a badge, a timeline entry); a dialog opened from a list row says it in a toast.
+  ("Payment refunded"). 4 s, 6 s with an action; hover pauses. Adding needs none (the new record's page opens); an
+  edit saved in a drawer or a section's dialog says "Changes saved" while the page shows the change in place; a
+  dialog opened from a list row says what it did ("Payment refunded").
 - **Banner** (persistent condition): at the top of what it concerns; critical only when something is broken.
 - **Inline** (one field or one row): next to it.
 - **Confirm** before anything costly or irreversible: a small dialog (368 px) naming the thing ("Delete customer

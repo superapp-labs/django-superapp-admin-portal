@@ -32,7 +32,8 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
   there (`saved()`), last in an ordered list (its order field not asked: ui/related_lists.py); a quick-create from a
   picker (`?_quick=<typed>`, a dialog) selects the new record (`created()`).
 - Edit (`<change url>?_edit=1`: "Edit customer", primary "Update customer"; `?_fieldset=<slug of the fieldset's
-  title>`: that fieldset only, in a dialog, "Edit billing information" / "Save"): after the save `saved()`.
+  title>`: that fieldset only, in a dialog, "Edit billing information" / "Save"): after the save `saved()` and a
+  "Changes saved" toast (a message: the record page's region that loads again brings it).
   Without a container the same URLs are the form as a page, which saves back to the record's page.
 - The form (ui/forms/): label above the field, help between them, errors under it (`aria-invalid`,
   `aria-describedby`), "(required)" only where required and optional fields mix, `classes=("collapse",)` fieldsets
@@ -62,6 +63,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django import forms
+from django.contrib import messages
 from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.admin.utils import quote, unquote
@@ -1129,6 +1131,9 @@ class UIContainersMixin:
 
     def response_change(self, request: HttpRequest, obj: Any) -> HttpResponse:
         if container_of(request):
+            # The drawer or dialog closes, the page shows the change in place, and a toast says it saved (a message:
+            # the region that loads again brings it, out of band, ui/htmx.py; a page that loads again shows it).
+            self.message_user(request, _("Changes saved"), messages.SUCCESS)  # type: ignore[attr-defined]
             return saved()
         if EDIT_VAR in request.GET or FIELDSET_VAR in request.GET:
             return HttpResponseRedirect(_admin_url(self, "change", quote(obj.pk)))
