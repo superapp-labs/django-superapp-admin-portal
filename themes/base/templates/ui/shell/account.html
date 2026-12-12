@@ -10,9 +10,9 @@ own sign-out page, which asks first (the portal's sign-out would send it
 back; and an account that came in with a one-time code can't sign in again
 with it: that page says so before it signs out). No theme and no language:
 both are saved as the person's preferences, on a page that is not open to it
-yet.
+yet. Its id (ui-account) lets Personal details load it again after the name changes (settings_groups/profile.py).
 {% endcomment %}{% ui_held as held %}{% url_or_empty "account_logout" as own_sign_out %}{% url_or_empty "admin:ui_preferences" as prefs_url %}{% url_or_empty "set_language" as set_language_url %}{% url_or_empty "admin:settings_profile" as personal_url %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
-<div class="el-acct" x-data="elMenu">
+<div class="el-acct" id="ui-account" x-data="elMenu">
     <button type="button" class="el-acct-btn" x-ref="trigger" aria-haspopup="menu" x-bind:aria-expanded="open" x-on:click="toggle()" x-on:keydown.arrow-up.prevent="openAndFocus()" data-tip="{{ request.user.get_full_name|default:request.user.get_username }}" data-tip-rail>
         {% with full_name=request.user.get_full_name username=request.user.get_username %}
         <span class="el-acct-av" aria-hidden="true">{{ full_name|default:username|slice:":1"|upper }}</span>

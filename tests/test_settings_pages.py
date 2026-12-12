@@ -86,13 +86,25 @@ class PersonalPageTests(TestCase):
         self.assertContains(dialog, "Edit name")
         saved = self.client.post(edit, {"first_name": "Ada", "last_name": ""}, HTTP_X_UI_CONTAINER="dialog", **HTMX)
         self.assertEqual(saved.status_code, 204)
-        self.assertEqual(json.loads(saved["HX-Trigger"]), {"ui:saved": {"refresh": ["section-user"]}})
+        self.assertEqual(json.loads(saved["HX-Trigger"]), {"ui:saved": {"refresh": ["section-user", "ui-account"]}})
         again = self.client.get(profile, **htmx_to("section-user", profile))
         self.assertContains(again, 'id="section-user"')
         self.assertContains(again, "Ada")
         self.assertNotContains(again, "el-page-header")  # only the section
         self.assertContains(again, 'hx-swap-oob="beforeend"')  # and its toast, out of band
         self.assertContains(again, "Profile saved")
+
+    def test_the_sidebars_account_shows_the_new_name_at_once(self):
+        profile = reverse("admin:settings_profile")
+        self.assertContains(self.client.get(profile), '<div class="el-acct" id="ui-account" x-data="elMenu">')
+        self.client.post(reverse("admin:settings_profile_edit", args=["user"]), {"first_name": "Ada", "last_name": "L"},
+                         HTTP_X_UI_CONTAINER="dialog", **HTMX)  # fmt: skip
+        account = self.client.get(profile, **htmx_to("ui-account", profile))
+        self.assertContains(account, '<div class="el-acct" id="ui-account" x-data="elMenu">')
+        self.assertContains(account, "<b>Ada L</b>")
+        self.assertNotContains(account, 'id="section-user"')  # the account alone
+        self.assertNotContains(account, "el-page-header")
+        self.assertNotContains(account, "Profile saved")  # the section's answer brings the toast, once
 
 
 class InstantApplyTests(TestCase):

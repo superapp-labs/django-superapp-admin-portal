@@ -45,7 +45,7 @@ from .personal import (
     follow_language,
     one_field_form,
 )
-from .profile import ShownSection, section_for, section_url, visible_sections
+from .profile import ACCOUNT_ID, ACCOUNT_TEMPLATE, ShownSection, section_for, section_url, visible_sections
 
 if TYPE_CHECKING:
     from django import forms
@@ -65,7 +65,7 @@ class PersonalPage(UIPage):
 class ProfileSettingsPage(PersonalPage):
     """Personal details: the sections of profile.py, in their order, each the person may see. An htmx request whose
     target is a section's id (``section-<key>``, after its dialog saved) gets that section alone, with the toasts out
-    of band."""
+    of band; one whose target is the sidebar's account (``ACCOUNT_ID``, after the name changed) gets the account."""
 
     title = gettext_lazy("Personal details")
     summary = gettext_lazy("Your name, your language and how you sign in.")
@@ -94,7 +94,10 @@ class ProfileSettingsPage(PersonalPage):
         return context
 
     def get_template_names(self) -> list[str]:
-        return [self.section_template if self.asked is not None else self.template_name]
+        if self.asked is not None:
+            return [self.section_template]
+        htmx = self.request.htmx
+        return [ACCOUNT_TEMPLATE if htmx.partial and htmx.target == ACCOUNT_ID else self.template_name]
 
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """The older form of the page: first and last name, saved as the User section saves them."""
@@ -127,7 +130,7 @@ def save_section(request: HttpRequest, section: ProfileSection) -> HttpResponse:
         section.save(request, form)
     messages.success(request, str(section.saved_message))
     if in_container:
-        response: HttpResponse = containers.saved(f"section-{section.key}")
+        response: HttpResponse = containers.saved(f"section-{section.key}", *section.also_refresh)
     else:
         response = HttpResponseRedirect(section_url(section.key))
     section.finish(request, form, response)

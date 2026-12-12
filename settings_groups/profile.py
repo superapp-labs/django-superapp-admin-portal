@@ -40,7 +40,9 @@ form and shows the change, the toast saying ``saved_message``:
 - ``edit = "inline"``: the form is the section's body (a row per field), saved with "Save" on the title's row, which
   waits disabled until a field changes; the page loads again after it.
 
-``finish(request, form, response)`` gets the answer to change it (a cookie: Language's). Actions and menus are
+``finish(request, form, response)`` gets the answer to change it (a cookie: Language's). ``also_refresh`` names
+other parts of the page a dialog's save loads again with the section (by id: User's, the sidebar's account, whose name
+it changes). Actions and menus are
 ``ui.pages.Action`` and ``ui.pages.MenuItem``: a link, a link that opens the dialog (``ui.containers.opens("dialog")``
 in its ``attrs``) or a POST with the CSRF token (``post=True, token=get_token(request)``).
 """
@@ -119,6 +121,11 @@ class ProfileNote:
     links: list[Action] = field(default_factory=list)
 
 
+# The sidebar's account (ui/shell/account.html): Personal details answers an htmx request for it with it alone.
+ACCOUNT_ID = "ui-account"
+ACCOUNT_TEMPLATE = "ui/shell/account.html"
+
+
 class ProfileSection:
     """One section of Personal details. Subclass it, set the class attributes and override what the section shows;
     every method gets the request (its user is the person whose page it is)."""
@@ -135,6 +142,7 @@ class ProfileSection:
     edit: ClassVar[Literal["dialog", "inline"]] = "dialog"
     edit_title: ClassVar[Text] = ""  # the dialog's title; default "Edit <title>"
     saved_message: ClassVar[Text] = _("Saved")
+    also_refresh: ClassVar[tuple[str, ...]] = ()  # ids of the page's parts a save changes too (ACCOUNT_ID)
 
     def is_visible(self, request: HttpRequest) -> bool:
         return True

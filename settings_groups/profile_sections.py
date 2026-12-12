@@ -21,7 +21,7 @@ from django.utils.translation import gettext_lazy
 from ..ui import preferences
 from ..ui.pages import Action
 from .personal import LanguageForm, browser_language, follow_language, identity_rows, profile_form_class, record_profile
-from .profile import ORDER, ProfileRow, ProfileSection
+from .profile import ACCOUNT_ID, ORDER, ProfileRow, ProfileSection
 
 if TYPE_CHECKING:
     from django import forms
@@ -42,6 +42,7 @@ class UserSection(ProfileSection):
     order = ORDER["user"]
     edit_title = gettext_lazy("Edit name")
     saved_message = gettext_lazy("Profile saved")
+    also_refresh = (ACCOUNT_ID,)  # the sidebar's account shows the name
 
     def is_visible(self, request: HttpRequest) -> bool:
         return profile_form_class(request) is not None
