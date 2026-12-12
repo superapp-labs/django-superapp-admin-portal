@@ -223,13 +223,18 @@ point `"authenticate"` to `superapp.apps.authentication.forms.LockAwareAuthentic
 | `SUPERAPP_SESSION_ABSOLUTE_SECONDS` | `43200` | A session is signed out this long after its sign-in, however active. |
 
 `None` or `0` turns a limit off. Both timestamps live in the session, so every session engine works; sessions from
-before count from their next request. Token-authenticated API requests are not touched.
+before count from their next request. Token-authenticated API requests (a token a backend knows) are not touched; a
+request whose `Authorization: Token` header no backend knows runs as nobody, never as the browser session's account,
+so the second-factor hold, these limits and the directory's checks still apply to that session.
 
 ### Admins and other admins' accounts
 For another staff or superuser account, only a superuser sets the password, resets the second factor (Users ›
-"Reset second factor"), removes a single factor, sends an invite or changes the email address. Nobody sets the
-password or resets the second factor of an account with a pending invite. `is_superuser` is read only for
-non-superusers. Your own second factor is changed on Settings › Personal details (below), not in the user admin.
+"Reset second factor"), removes a single factor, sends an invite or changes the email address, in the user admin and
+in the email address admin alike, and adds, changes or removes its connected social accounts: with only the model
+permissions, an editor gets a form error or 403 there, its bulk delete and "Mark as verified" too, and only
+superusers import those two models. Nobody sets the password or resets the second factor of an account with a
+pending invite. `is_superuser` is read only for non-superusers. Your own second factor is changed on Settings ›
+Personal details (below), not in the user admin.
 
 **Step-up:** setting a password, resetting or removing a second factor, sending an invite and unlocking ask for the
 second factor again when the last confirmation (or the sign-in) is older than `SUPERAPP_STEP_UP_SECONDS` (`300`;
