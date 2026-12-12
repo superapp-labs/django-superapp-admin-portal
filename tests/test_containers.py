@@ -260,6 +260,21 @@ class EditTests(TestCase):
         self.group.refresh_from_db()
         self.assertEqual(self.group.name, "Editors")
 
+    def test_a_section_keeps_only_the_prepopulated_fields_it_holds(self):
+        # A username filled from the first name: the "Name" section holds the source only, "Account" the field only;
+        # neither may name what its form doesn't have (Django's AdminForm fails on it). The whole form keeps it.
+        admin = containers_site._registry[get_user_model()]
+        filled = {"username": ("first_name",), "email": ("username",)}
+        user = _url("user", "change", self.member.pk)
+        with mock.patch.object(type(admin), "prepopulated_fields", filled):
+            for query, kept in (("?_fieldset=name", {}), ("?_fieldset=account", {"email": ("username",)}),
+                                ("?_edit=1", filled)):  # fmt: skip
+                with self.subTest(query):
+                    self.assertEqual(self.client.get(user + query, headers=DIALOG).status_code, 200)
+                    request = RequestFactory().get(user + query)
+                    request.user = get_user_model().objects.get(username="boss")
+                    self.assertEqual(admin.get_prepopulated_fields(request, self.member), kept)
+
     def test_an_unknown_section_is_not_found(self):
         self.assertEqual(self.client.get(self._edit(_fieldset="nothing"), headers=DIALOG).status_code, 404)
 
