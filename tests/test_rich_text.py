@@ -44,6 +44,23 @@ class EntriesTabularInline(SuperAppTabularInline):
     fields = ("change_message",)
 
 
+class MisspelledAdmin(SuperAppModelAdmin):
+    rich_text_fields = ("change_mesage",)
+
+
+class MisspelledInline(SuperAppStackedInline):
+    model = LogEntry
+    rich_text_fields = ("change_message", "bodyy")
+
+
+class UserWithMisspelledInlineAdmin(SuperAppModelAdmin):
+    inlines = (MisspelledInline,)
+
+
+class OneNameAdmin(SuperAppModelAdmin):
+    rich_text_fields = "change_message"  # a string, not a tuple
+
+
 def _superuser():
     user_model = get_user_model()
     name = "rich-text@example.com" if "email" in user_model.USERNAME_FIELD else "rich-text"
@@ -130,3 +147,31 @@ class InlineRowScriptTests(SimpleTestCase):
         built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
         self.assertIn('"aria-describedby","input"', built)  # a new or renumbered row's editor names its own field
         self.assertRegex(built, r'querySelectorAll\("trix-editor"\)\]\.find\(.*?\.inputElement\.value=')  # Duplicate
+
+
+class RichTextFieldsCheckTests(SimpleTestCase):
+    """rich_text_fields names fields of the admin's model (admin_portal.E005, Django's admin checks)."""
+
+    def errors(self, admin, model):
+        return [error for error in admin(model, SITE).check() if error.id == "admin_portal.E005"]
+
+    def test_an_unknown_name_is_an_error_naming_the_admin_and_the_name(self):
+        (error,) = self.errors(MisspelledAdmin, LogEntry)
+        self.assertIs(error.obj, MisspelledAdmin)
+        self.assertEqual(
+            error.msg, "MisspelledAdmin.rich_text_fields names 'change_mesage', not a field of admin.LogEntry."
+        )
+
+    def test_an_inlines_unknown_name_too(self):
+        (error,) = self.errors(UserWithMisspelledInlineAdmin, get_user_model())
+        self.assertIs(error.obj, MisspelledInline)
+        self.assertIn("MisspelledInline.rich_text_fields names 'bodyy'", error.msg)
+
+    def test_a_string_is_an_error(self):
+        (error,) = self.errors(OneNameAdmin, LogEntry)
+        self.assertEqual(error.msg, "OneNameAdmin.rich_text_fields must be a list or tuple of field names.")
+
+    def test_fields_of_the_model_pass(self):
+        named = type("NamedAdmin", (SuperAppModelAdmin,), {"rich_text_fields": ["change_message"]})
+        for admin in (named, EveryTextFieldRichAdmin):
+            self.assertEqual(self.errors(admin, LogEntry), [])
