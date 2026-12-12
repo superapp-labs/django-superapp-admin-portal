@@ -9,7 +9,8 @@
  * row out, renumbering the new ones after it. Delete is unavailable at the inline's min_num (its reason in a
  * tooltip), "+ Add" at its max_num. Everything posts with the form as Django's formset (TOTAL_FORMS kept); Django
  * validates it on the final submit, and a row that comes back with errors opens (data-inline-open).
- * Editable tables (ui_inline_table): "+ Add" appends a row from the empty form, ✕ removes one as above. */
+ * Editable tables (ui_inline_table): "+ Add" appends a row from the empty form, ✕ removes one as above. A new row
+ * sends Django's "formset:added" (its own form, else the row), so the widget scripts set up its fields. */
 const CONTROLS = "input:not([type=hidden]), select, textarea";
 // "input": a rich-text editor names its hidden input (<trix-editor input="wysiwyg-prices-0-nickname">).
 const RETAG = ["name", "id", "for", "aria-describedby", "input", "data-inline-row", "data-inline-panel"];
@@ -216,6 +217,8 @@ function append(section) {
   if (panel) rootOf(section).querySelector(`[data-inline-panels="${prefix}"]`)?.append(panel);
   count.value = String(index + 1);
   counted(section);
+  // Its widgets set themselves up, as in a row Django's admin adds (select2, a markdown editor, ...).
+  (panel || row).dispatchEvent(new CustomEvent("formset:added", { bubbles: true, detail: { formsetName: prefix } }));
   return `${prefix}-${index}`;
 }
 

@@ -1,6 +1,7 @@
 """The project's URLs plus an admin site for test_containers: groups (a collapsed section, an inline of members),
 users (archived by is_active, a read-only field), permissions (a foreign key a parent's "+" locks) and content types
-(created from a picker); a group whose widget brings a script, and users with dates (scripted_test)."""
+(created from a picker); a group whose widget brings a script and a stylesheet, and users with dates
+(scripted_test)."""
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -50,6 +51,7 @@ class ContainerContentTypeAdmin(SuperAppModelAdmin):
 class ScriptedWidget(forms.TextInput):
     class Media:
         js = ("shop/widget.js",)
+        css = {"all": ("shop/widget.css",)}
 
 
 class ScriptedGroupAdmin(SuperAppModelAdmin):

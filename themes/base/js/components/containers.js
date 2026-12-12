@@ -26,6 +26,14 @@
  * The drawer is in the address (?drawer=<path>): a reload or a shared link opens it again, Back closes it and
  * Forward opens it again. Dialogs never change the address.
  *
+ * A form whose widgets bring scripts and stylesheets (a frame's <template data-ui-media>: ui/containers.py
+ * widget_media) shows once they are in: each loads once per page, the scripts one after the other, before the frame
+ * is swapped in (so a script that configures its widgets, Trix's, runs before they appear, as on a page). Then, and
+ * after every later swap of such a frame (an answer with errors), a "formset:added" event on its fields lets each
+ * widget script set up what is inside event.target: Django's admin sends it for a new inline row, and the admin's
+ * widget scripts (select2, Unfold's, ours) listen for it. A script that fails to load leaves its widget plain; the
+ * header's "Open as page" ([data-ui-page]) opens the same form as a full page (asking first while it has changes).
+ *
  * Closing: Esc, ×, the scrim and Back ask first while the form has changes ("Your progress will be lost": the
  * leave guard of dirty_form.js in the containers' own dialog, Cancel focused, Exit red); the footer's Cancel
  * ([data-ui-cancel]) discards at once. A dialog sits over the drawer (a quick-create from a picker inside it); the
@@ -48,10 +56,14 @@ const RELEASE = "ui-dirty-release"; // dirty_form.js: the person chose to leave,
 const GUARD = "ui-container-guard";
 const OUT_MS = 200; // longer than any closing transition: the fallback when no transitionend comes
 const LINKS = "[data-ui-drawer], [data-ui-dialog]";
-const FIELDS = "input:not([type=hidden]):not([disabled]):not(.el-combo-src):not(.el-sr), textarea:not([disabled]), select:not([disabled]):not(.el-combo-src), button.el-cb";
+const MEDIA = "template[data-ui-media]";
+const BEHIND = "#page, #ui-editor"; // the page under the containers (admin/base.html, ui/editor/editor.html)
+const FIELDS = "input:not([type=hidden]):not([disabled]):not(.el-combo-src):not(.el-sr), textarea:not([disabled]), select:not([disabled]):not(.el-combo-src):not(.select2-hidden-accessible), button.el-cb";
 
 const containers = {};
 let pendingFocus = null; // what opened a container that closed while the page refreshes: focused once it settles
+const media = new Map(); // a widget's script or stylesheet (its absolute URL) -> the promise of it having loaded
+const loaded = new Set(); // the URLs whose promise resolved
 
 const isMac = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 
@@ -139,6 +151,118 @@ function closeButton(label) {
   return button;
 }
 
+/* --- A frame's widget media ------------------------------------------------------------------------------------ */
+
+function absolute(url) {
+  try {
+    const found = new URL(url, window.location.href);
+    return found.protocol === "https:" || found.protocol === "http:" ? found.href : "";
+  } catch (error) {
+    return "";
+  }
+}
+
+/* Whether the page has it already (its own head, a page's form media), outside the containers. */
+function onPage(asset, url) {
+  const selector = asset.tagName === "SCRIPT" ? "script[src]" : "link[rel~='stylesheet'][href]";
+  return [...document.querySelectorAll(selector)].some(
+    (node) => (node.src || node.href) === url && !node.closest("[data-ui-host]"),
+  );
+}
+
+function assetUrl(asset) {
+  return absolute(asset.getAttribute(asset.tagName === "SCRIPT" ? "src" : "href") || "");
+}
+
+/* One script or stylesheet, once per page: a copy of the frame's tag in <head>, resolved once it loaded (or failed:
+ * the widget stays plain). */
+function loadAsset(asset) {
+  const url = assetUrl(asset);
+  if (!url) return Promise.resolve();
+  if (!media.has(url)) {
+    if (onPage(asset, url)) {
+      loaded.add(url);
+      media.set(url, Promise.resolve());
+    } else {
+      const node = document.createElement(asset.tagName.toLowerCase());
+      for (const { name, value } of asset.attributes) node.setAttribute(name, value);
+      if (asset.tagName === "SCRIPT") node.async = false;
+      media.set(url, new Promise((resolve) => {
+        const done = () => {
+          loaded.add(url);
+          resolve();
+        };
+        node.addEventListener("load", done, { once: true });
+        node.addEventListener("error", () => {
+          console.warn(`A widget's file didn't load: ${url}`);
+          done();
+        }, { once: true });
+      }));
+      document.head.append(node);
+    }
+  }
+  return media.get(url);
+}
+
+function assetsOf(template) {
+  return [...template.content.querySelectorAll("script[src], link[rel~='stylesheet'][href]")];
+}
+
+/* Whether a frame's media has a file that isn't in yet (never asked for, or still on its way). */
+function missing(template) {
+  return assetsOf(template).some((asset) => {
+    const url = assetUrl(asset);
+    return url && !loaded.has(url) && !onPage(asset, url);
+  });
+}
+
+// Django's jQuery, and jquery.init.js, which takes the global jQuery away into django.jQuery (noConflict).
+const JQUERY = /\/admin\/js\/vendor\/jquery\/jquery(\.min)?\.js$/;
+const JQUERY_INIT = /\/admin\/js\/jquery\.init\.js$/;
+
+/* A jQuery plugin Django lists between jquery.js and jquery.init.js (select2) finds the global jQuery as it runs, as
+ * on Django's pages. When the page has both already, the page's django.jQuery is lent as the global meanwhile, so the
+ * plugin lands on the jQuery the admin's scripts use. */
+function lendJquery() {
+  if (window.jQuery || !window.django?.jQuery) return () => {};
+  const lendDollar = !window.$;
+  window.jQuery = window.django.jQuery;
+  if (lendDollar) window.$ = window.django.jQuery;
+  return () => {
+    delete window.jQuery;
+    if (lendDollar) delete window.$;
+  };
+}
+
+async function loadMedia(template) {
+  const assets = assetsOf(template);
+  const styles = assets.filter((asset) => asset.tagName === "LINK").map(loadAsset);
+  let giveBack = null;
+  for (const script of assets.filter((asset) => asset.tagName === "SCRIPT")) {
+    const url = assetUrl(script);
+    if (JQUERY_INIT.test(url) && giveBack) {
+      giveBack();
+      giveBack = null;
+    }
+    await loadAsset(script);
+    if (JQUERY.test(url)) giveBack = lendJquery();
+  }
+  giveBack?.();
+  await Promise.all(styles);
+}
+
+function mediaIn(html) {
+  if (!html.includes("data-ui-media")) return null;
+  return new DOMParser().parseFromString(html, "text/html").querySelector(MEDIA);
+}
+
+/* The frame's widgets set themselves up, as in a new inline row of Django's admin (event.target: its fields). */
+function setUpWidgets(frame) {
+  if (!frame.querySelector(MEDIA)) return;
+  const fields = frame.querySelector("[data-ui-fields]") || frame;
+  fields.dispatchEvent(new CustomEvent("formset:added", { bubbles: true, detail: { formsetName: "" } }));
+}
+
 class Container {
   constructor(kind, host) {
     this.kind = kind;
@@ -151,6 +275,7 @@ class Container {
     this.pushed = false; // the drawer added its own history entry (closing goes back over it)
     this.expectPop = false;
     this.timer = 0;
+    this.loads = 0; // counts the fragments asked for: an answer that waited for its media is swapped only if current
     host.querySelector("[data-ui-scrim]")?.addEventListener("click", () => this.dismiss());
   }
 
@@ -211,6 +336,7 @@ class Container {
   async load(url, options = {}) {
     if (this.open && isDirty(this.slot) && !(await confirmLeave(this.slot, GUARD))) return;
     this.url = url;
+    this.loads += 1;
     this.size(options.size);
     this.slot.replaceChildren(this.shell(options.title));
     this.labelled();
@@ -255,6 +381,7 @@ class Container {
     if (frame.dataset.uiSize !== undefined) this.size(frame.dataset.uiSize);
     this.labelled();
     if (!isMac()) frame.querySelectorAll("[data-ui-mod-enter]").forEach((kbd) => { kbd.textContent = "Ctrl ↵"; });
+    setUpWidgets(frame);
     this.overflow();
     if (this.panel.contains(document.activeElement) && document.activeElement !== this.panel
         && !document.activeElement.matches("[data-ui-cancel], [data-ui-dismiss]")) return;
@@ -437,11 +564,12 @@ function onKey(event) {
   }
 }
 
-/* Focus that lands behind the top container comes back in (a native dialog over it keeps its own). */
+/* Focus that lands on the page behind the top container comes back in. A native dialog over it keeps its own, and
+ * so does what a widget opens at the end of <body> (select2's dropdown and its search field). */
 function onFocusIn(event) {
   const current = top();
   if (!current || current.panel.contains(event.target)) return;
-  if (event.target.closest?.("dialog, #modal-content, .el-toasts, .el-tip")) return;
+  if (!event.target.closest?.(BEHIND) || event.target.closest("dialog, #modal-content, .el-toasts, .el-tip")) return;
   current.focusIn();
 }
 
@@ -493,7 +621,37 @@ function onBeforeSwap(event) {
     // No container body (a page that doesn't know containers): it opens as a page.
     event.detail.shouldSwap = false;
     window.location.assign(requestConfig.path);
+    return;
   }
+  if (event.detail.shouldSwap) afterMedia(event, owner);
+}
+
+/* A frame whose widgets need files the page hasn't loaded yet: swapped in once they are (the loading shell stays
+ * meanwhile), unless another fragment was asked for or the container closed by then. */
+function afterMedia(event, owner) {
+  const template = mediaIn(event.detail.xhr.responseText);
+  if (!template || !missing(template)) return;
+  event.detail.shouldSwap = false;
+  const html = event.detail.xhr.responseText;
+  const asked = owner.loads;
+  loadMedia(template).then(() => {
+    if (owner.loads !== asked || !owner.open) return;
+    window.htmx.swap(owner.slot, html, { swapStyle: "innerHTML" }, { eventInfo: event.detail, contextElement: owner.slot });
+  });
+}
+
+/* "Open as page": the same form as a full page (its widgets' files in its head), after asking while it has changes;
+ * with a modifier key, a new tab as any link. */
+async function onPageLink(event) {
+  const link = event.target.closest?.("a[data-ui-page]");
+  const container = link && containerOf(link);
+  if (!container || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  event.stopImmediatePropagation(); // before the leave guard and htmx's boost: a boosted swap wouldn't load its head
+  if (isDirty(container.slot) && !(await confirmLeave(container.slot, GUARD))) return;
+  const form = container.form();
+  if (form) window.dispatchEvent(new CustomEvent(RELEASE, { detail: form }));
+  window.location.assign(link.href);
 }
 
 function onAfterSettle(event) {
@@ -538,6 +696,7 @@ export function initContainers() {
   if (!containers.drawer && !containers.dialog) return;
   // Capture, and before the leave guard (dirty_form.js) and htmx's boost: initContainers runs first (index.js).
   document.addEventListener("click", onClick, true);
+  document.addEventListener("click", onPageLink, true);
   window.addEventListener("popstate", onPopState, true);
   document.addEventListener("keydown", onKey);
   document.addEventListener("focusin", onFocusIn);

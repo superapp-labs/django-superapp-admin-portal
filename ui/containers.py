@@ -12,6 +12,12 @@ The contract, for every view:
   `HX-Trigger: ui:saved`: the container closes, the page re-renders what changed, the focus goes back), `created()`
   (204 + `ui:created` with the new record's value and label: a picker selects it) or `go(url)` (`HX-Redirect`).
 - A drawer is in the address (`?drawer=<path>`): deep links work and Back closes it.
+- A form whose widgets bring scripts and stylesheets of their own (Django's form media: a rich-text editor, a
+  select2 picker) opens in its container too: `widget_media(form, formsets)` as the frame's `media` names them,
+  containers.js loads each once per page (in order, from the static files, so the Content Security Policy allows
+  them) before it shows the form, then sets the widgets up as Django's admin does for a new inline row: a
+  `formset:added` event on the form's fields, which widget scripts written for the admin listen for (each sets up
+  what is inside `event.target`, and skips what it set up already).
 
 On a SuperAppModelAdmin (UIContainersMixin, part of ThemeAdminMixin) the admin's own add and change views answer as
 containers, so validation, permissions, `save_model` / `save_related`, the history (`log_addition` / `log_change`),
@@ -28,14 +34,17 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
   `aria-describedby`), "(required)" only where required and optional fields mix, `classes=("collapse",)` fieldsets
   as a "<Name> ▾" disclosure, read-only fields of a saved record as a locked strip on top; inlines as summary rows
   whose own form swaps in (Back / Next; `ui_summary_fields` on the inline), or an editable table
-  (`ui_inline_table = True`). A form whose widgets bring scripts of their own opens as a page.
+  (`ui_inline_table = True`). The container's header links to the same form as a page ("Open as page"). It opens
+  as a page from the start (the container's request answers `go()` to it) for an admin with `ui_edit_in_page =
+  True` (edit, a section and a one-field dialog), a change form template of its own, or an inline sorted by dragging
+  or with its own template (CSV copy and paste).
 - Delete asks in a small dialog ("Delete customer Ava Patel?", what goes with it, red "Delete customer"), then the
   list. `ui_archive_field` ("active", "is_active" or "archived_at") adds Archive / Unarchive (`<pk>/archive/`, a
   dialog with the accent button, `ui_archive_text` says what archiving hides); such a record that others use can
   only be archived (`delete_blocked`).
 
-Options (on the admin, UIContainersMixin): ui_add_container ("drawer", "dialog", "page"), ui_archive_field,
-ui_archive_text, ui_native_dates. On an inline: `ui_summary_fields` (what a summary row shows: field names, a tuple
+Options (on the admin, UIContainersMixin): ui_add_container ("drawer", "dialog", "page"), ui_edit_in_page,
+ui_archive_field, ui_archive_text, ui_native_dates. On an inline: `ui_summary_fields` (what a summary row shows: field names, a tuple
 for values on one line, `(("amount", "currency"), "interval")`; default its first two fields) and
 `ui_inline_table = True` (an editable table instead, for rows of a few short fields).
 """
@@ -113,6 +122,22 @@ def created(obj: Any, value: Any = None) -> HttpResponse:
 def go(url: str) -> HttpResponse:
     """The browser goes to `url` (a path of this site the view made)."""
     return HttpResponse(status=204, headers={"HX-Redirect": url})
+
+
+def widget_media(form: Any, formsets: Any = ()) -> forms.Media | None:
+    """What the form's widgets bring, its formsets' (inline rows, the empty one too) included: the frame's `media`,
+    loaded once each before the form shows (containers.js); None when they bring nothing. Scripts come after the
+    admin's JavaScript catalog (`gettext`, which Django's widget scripts call), as on Django's own pages."""
+    media = getattr(form, "media", None) or forms.Media()
+    for formset in formsets:
+        media += getattr(formset, "media", None) or forms.Media()
+    if not (media._js or media._css):
+        return None
+    try:
+        catalog = forms.Media(js=[reverse("admin:jsi18n")]) if media._js else forms.Media()
+    except NoReverseMatch:
+        catalog = forms.Media()
+    return catalog + media
 
 
 def invalid(response: HttpResponse) -> HttpResponse:
@@ -328,8 +353,8 @@ def inline_parts(inline_admin_formsets: Any) -> list[Inline]:
 
 
 def native_date_widget(widget: Any) -> Any:
-    """The browser's own date / time fields in place of Django's calendar widgets (Unfold's included), whose scripts
-    a container swapped in by htmx doesn't run; None for any other widget (a project's own stays)."""
+    """The browser's own date / time fields in place of Django's calendar widgets (Unfold's included), which need
+    no script and read the same in a container and on a page; None for any other widget (a project's own stays)."""
     from django.contrib.admin import widgets as admin_widgets  # noqa: PLC0415
 
     from superapp.apps.admin_portal.components.inputs import DateInput, SplitDateTimeInput, TimeInput  # noqa: PLC0415
@@ -479,6 +504,9 @@ class UIContainersMixin:
 
     # Where "Add <name>" opens: "drawer" (default), "dialog" (a form of a few fields) or "page".
     ui_add_container: ClassVar[str] = "drawer"
+    # True: editing (the whole form, a section, one field) opens as a page, never in a container: for widgets whose
+    # scripts can't set them up again in a form that comes later (they ignore `formset:added`).
+    ui_edit_in_page: ClassVar[bool] = False
     # A field that archives the record instead of deleting it ("active", "is_active", "archived_at").
     ui_archive_field: ClassVar[str | None] = None
     # What archiving hides, in one sentence for the dialog ("Archived products can't be sold.").
@@ -503,7 +531,8 @@ class UIContainersMixin:
         return bool(container_of(request)) or EDIT_VAR in request.GET or FIELDSET_VAR in request.GET
 
     def _ui_own_page(self, request: HttpRequest, add: bool) -> bool:
-        """A container can't show this form: its widgets bring scripts, or the admin draws the form itself."""
+        """A container can't show this form: the admin draws it itself (its own change form template), or, to add,
+        keeps Unfold's add page."""
         if add:
             return not getattr(self, "ui_add_dialog", False)
         return policy.own(self, "change_form_template")
@@ -665,7 +694,7 @@ class UIContainersMixin:
 
     def add_view(self, request: HttpRequest, form_url: str = "", extra_context: Any = None) -> HttpResponse:
         if container_of(request) and request.method == "GET" and (
-            self._ui_own_page(request, add=True) or self._ui_scripts(request)
+            self._ui_own_page(request, add=True) or self._ui_inlines_need_page(request)
         ):
             return go(request.get_full_path())  # the add page as a page
         return super().add_view(request, form_url, extra_context)  # type: ignore[misc, no-any-return]
@@ -674,7 +703,9 @@ class UIContainersMixin:
         self, request: HttpRequest, object_id: str, form_url: str = "", extra_context: Any = None
     ) -> HttpResponse:
         if container_of(request) and request.method == "GET" and (
-            self._ui_own_page(request, add=False) or self._ui_scripts(request, object_id)
+            self.ui_edit_in_page
+            or self._ui_own_page(request, add=False)
+            or self._ui_inlines_need_page(request, object_id)
         ):
             from django.utils.http import urlencode  # noqa: PLC0415
 
@@ -683,20 +714,18 @@ class UIContainersMixin:
             return go(f"{request.path}?{query}")
         return super().change_view(request, object_id, form_url, extra_context)  # type: ignore[misc, no-any-return]
 
-    def _ui_scripts(self, request: HttpRequest, object_id: str | None = None) -> bool:
-        """The form's widgets (or an inline's ordering) need scripts a swapped container doesn't run."""
-        own_form = getattr(self, "ui_add_form", None)
-        if own_form is not None and not object_id:
-            return bool(getattr(own_form(request=request).media, "_js", None))
+    def _ui_inlines_need_page(self, request: HttpRequest, object_id: str | None = None) -> bool:
+        """An inline the container can't draw: one sorted by dragging, or with its own template. (Widgets that bring
+        scripts are no reason: they load in the container, widget_media.)"""
+        if getattr(self, "ui_add_form", None) is not None and not object_id:
+            return False
         obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
         if object_id and obj is None:
             return False
-        forms_ = [self.get_form(request, obj, change=obj is not None)]
-        for formset, inline in self.get_formsets_with_inlines(request, obj):
-            if getattr(inline, "ordering_field", None) or own_template(inline):
-                return True
-            forms_.append(formset.form)
-        return any(getattr(f.widget.media, "_js", None) for form in forms_ for f in form.base_fields.values())
+        return any(
+            getattr(inline, "ordering_field", None) or own_template(inline)
+            for inline in self.get_inline_instances(request, obj)
+        )
 
     def render_change_form(
         self, request: HttpRequest, context: dict[str, Any], add: bool = False, change: bool = False,
@@ -747,6 +776,9 @@ class UIContainersMixin:
             "kind": kind,
             "title": title,
             "summary": getattr(self, "ui_add_summary", None) if add else None,
+            "media": widget_media(form, [inline.formset.formset for inline in inlines]),
+            # "Open as page": this form at its own address (not a quick-create: its picker waits in the drawer).
+            "page": "" if request.GET.get(QUICK_VAR) is not None else request.get_full_path(),
             "submit": submit,
             "action": request.get_full_path(),
             "multipart": bool(context.get("has_file_field") or form.is_multipart()),
@@ -805,7 +837,7 @@ class UIContainersMixin:
             "mixed": len({bool(field.field.required) for field in bound}) > 1,
             "errors": form.non_field_errors(), "kind": kind, "preview": preview,
             "preview_url": f"{request.path}?{ADD_PREVIEW_VAR}=1",
-            "multipart": form.is_multipart(),
+            "multipart": form.is_multipart(), "media": form.media,
         }  # fmt: skip
         response = TemplateResponse(request, "ui/containers/own_form.html", context)
         return invalid(response) if posted else response

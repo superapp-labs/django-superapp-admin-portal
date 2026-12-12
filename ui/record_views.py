@@ -118,11 +118,13 @@ def dialog_response(request: HttpRequest, context: dict[str, Any]) -> TemplateRe
     """A small dialog's form (ui/record/dialog.html, in ui/containers/frame.html): only its body inside a container
     (`X-UI-Container`) or an htmx request, else a page of the admin with it; a POST that comes back has errors
     (containers.invalid: 422). Context: title, form, url (where it posts), submit (the primary's words), notice (what
-    it will do), danger, cancel (the record page), template (the form's own rows), size ("sm" by default)."""
+    it will do), danger, cancel (the record page), template (the form's own rows), size ("sm" by default). The
+    form's widget media come with it (containers.widget_media), loaded before the dialog shows."""
     form = context.get("form")
     formset = context.get("formset")
     context = {
         "size": "sm",
+        "media": containers.widget_media(form, [formset] if formset is not None else []),
         **context,
         "errors": [
             *context.get("errors", ()),
@@ -342,6 +344,8 @@ def field_edit(model_admin: Any, request: HttpRequest, object_id: str, field_nam
         if request.method == "POST":
             raise PermissionDenied
         raise Http404
+    if getattr(model_admin, "ui_edit_in_page", False) and containers.container_of(request) and request.method == "GET":
+        return containers.go(request.get_full_path())  # the admin edits as pages (ui/containers.py)
     form = model_admin.get_form(request, obj, change=True, fields=[name])(instance=obj)
     if request.method == "POST":
         with transaction.atomic():

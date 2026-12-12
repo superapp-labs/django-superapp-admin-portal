@@ -414,6 +414,10 @@ with its own Cancel and Save (or choices that apply at once).
   where it was and focus goes back to what opened it; a row added from a parent's "+" appears on the parent's page.
 - **Unsaved changes**: Esc, ✕, the scrim or Back on a changed form ask "Your progress will be lost" (Cancel focused,
   Exit red); the footer's Cancel discards at once.
+- **Every edit in its container**, whatever its widgets: a rich-text editor's or a select2 picker's scripts and
+  stylesheets load once before the form shows (the frame's widget media, `containers.widget_media`) and set the
+  widgets up there. An admin's form has "Open as page" (a ghost `maximize` icon button before ✕; none on a phone)
+  for the same form as a full page; `ui_edit_in_page = True` keeps an admin's edits on pages.
 - **Phones**: the drawer is a full-screen sheet (Stripe's app: the title centred, × at the right, no dividers, one
   full-width 48 px primary at the bottom, × closes), the dialog a bottom sheet with its buttons full width (48 px).
 - Multi-step: steps in the footer, the last step's button primary.

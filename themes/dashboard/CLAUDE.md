@@ -9,7 +9,7 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 1. Pick the page template: **Overview**, **List**, **Detail**, **Settings** or **Form** (DESIGN_SYSTEM.md §8). A
    model admin already gets List, Detail and adding and editing in a drawer from `SuperAppModelAdmin`; configure it
    rather than writing templates (`list_display`, `ui_views`, `ui_summary`, `ui_card_templates`, ... in
-   `ui/admin.py`; `ui_add_container`, `ui_archive_field`, ... in `ui/containers.py`).
+   `ui/admin.py`; `ui_add_container`, `ui_edit_in_page`, `ui_archive_field`, ... in `ui/containers.py`).
 2. Find the components in the gallery (`/<admin>/ui/gallery/`): `themes/base/templates/ui/components/` (names:
    DESIGN_SYSTEM.md §9), the form inputs and charts in `components/` (one row each with an example:
    `components/README.md`; DESIGN_SYSTEM.md §11, §12). Use them; don't restyle them per page.
@@ -44,8 +44,10 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   (`<a href="<change url>?_edit=1" data-ui-drawer>`), one section in a dialog (`?_fieldset=<slug of its title>`
   with `data-ui-dialog`), confirmations in a small dialog (`data-ui-size="sm"`) naming the thing. A view of your own
   answers the `X-UI-Container` request with `ui/containers/frame.html` and its form post with `saved()`,
-  `created(obj)`, `go(url)` or the form again (422) (`ui/containers.py`). Never a second layer but a dialog over a
-  drawer; record pages never edit in place.
+  `created(obj)`, `go(url)` or the form again (422) (`ui/containers.py`); give frame.html `media=` (the form's
+  `widget_media`). A widget's own script sets up what is inside `event.target` on Django's `formset:added`, so it
+  works in a container and in an added inline row. Never a second layer but a dialog over a drawer; record pages
+  never edit in place.
 - After adding, the new record's page opens. A change saved on a record's page shows on the page itself (it
   re-renders: a new badge, a timeline entry), no toast; a result the person can't see where they are (a refund
   from a list row, an export) is a toast ("Payment refunded"); lasting conditions are banners; field errors sit

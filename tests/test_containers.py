@@ -3,6 +3,7 @@ admin's add, edit, section, quick-create, delete and archive views answering in 
 
 import json
 import re
+from unittest import mock
 
 from django.contrib.admin import helpers
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
@@ -14,7 +15,7 @@ from django.urls import resolve, reverse
 
 from ..audit.models import AuditEvent
 from ..ui import containers
-from .urls_containers import containers_site
+from .urls_containers import containers_site, scripted_site
 
 URLS = "superapp.apps.admin_portal.tests.urls_containers"
 DRAWER = {"HX-Request": "true", "X-UI-Container": "drawer"}
@@ -23,6 +24,12 @@ DIALOG = {"HX-Request": "true", "X-UI-Container": "dialog"}
 
 def _user(name, **flags):
     return get_user_model().objects.create(username=name, email=f"{name}@example.com", is_active=True, **flags)
+
+
+def _media(response):
+    """The frame's widget media (frame.html): what containers.js loads before it shows the form."""
+    body = response.content.decode()
+    return body.split("<template data-ui-media>")[1].split("</template>")[0] if "data-ui-media" in body else ""
 
 
 def _url(model, view, *args):
@@ -176,10 +183,12 @@ class AddTests(TestCase):
         self.assertEqual(TimeInput().format_value(time(9, 30, 15)), "09:30:15")
         self.assertIn('step="1"', TimeInput().render("t", time(9, 30, 15)))
 
-    def test_a_form_whose_widgets_bring_scripts_opens_as_a_page(self):
+    def test_a_form_whose_widgets_bring_scripts_opens_in_its_container(self):
         url = reverse("scripted_test:auth_group_add")
         response = self.client.get(url, headers=DRAWER)
-        self.assertEqual((response.status_code, response["HX-Redirect"]), (204, url))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-ui-frame")
+        self.assertIn('<script src="/static/shop/widget.js"></script>', _media(response))
 
 
 @override_settings(ROOT_URLCONF=URLS)
@@ -426,3 +435,94 @@ class WithoutDrawerFilterTests(SimpleTestCase):
             ui_without_drawer("/portal/x/?q=Ava&drawer=%2Fportal%2Fx%2Fadd%2F&p=2"), "/portal/x/?q=Ava&p=2"
         )
         self.assertEqual(ui_without_drawer("/portal/x/"), "/portal/x/")
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class WidgetMediaTests(TestCase):
+    """A form whose widgets bring scripts and stylesheets opens in its container like any other (its media in the
+    frame, loaded by containers.js before it shows), unless the admin keeps editing on pages (`ui_edit_in_page`);
+    who may open and save it doesn't change."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        self.group = Group.objects.create(name="Editors")
+        self.admin = scripted_site._registry[Group]
+        self.change = reverse("scripted_test:auth_group_change", args=[self.group.pk])
+
+    def test_the_edit_drawer_brings_the_widgets_media_after_the_javascript_catalog(self):
+        response = self.client.get(f"{self.change}?_edit=1", headers=DRAWER)
+        self.assertEqual(response.status_code, 200)
+        media = _media(response)
+        catalog = f'<script src="{reverse("admin:jsi18n")}"></script>'
+        self.assertLess(media.index(catalog), media.index('<script src="/static/shop/widget.js"></script>'))
+        self.assertIn('<link href="/static/shop/widget.css" media="all" rel="stylesheet">', media)
+        self.assertContains(response, 'name="name"')
+
+    def test_it_saves_in_the_container(self):
+        response = self.client.post(f"{self.change}?_edit=1", {"name": "Copy desk"}, headers=DRAWER)
+        self.assertEqual((response.status_code, json.loads(response["HX-Trigger"])), (204, {"ui:saved": {}}))
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "Copy desk")
+        invalid = self.client.post(f"{self.change}?_edit=1", {"name": ""}, headers=DRAWER)
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn("shop/widget.js", _media(invalid))  # set up again after the errors come back
+
+    def test_the_header_opens_the_same_form_as_a_page(self):
+        url = f"{self.change}?_edit=1"
+        body = self.client.get(url, headers=DRAWER).content.decode()
+        self.assertIn(f'href="{url}" data-ui-page aria-label="Open as page"', body)
+        page = self.client.get(url)
+        self.assertContains(page, 'class="el-card el-c-page"')
+        self.assertContains(page, '<script src="/static/shop/widget.js"></script>')  # in the page's head
+        quick = self.client.get(reverse("scripted_test:auth_group_add") + "?_quick=Ops", headers=DIALOG)
+        self.assertNotIn("data-ui-page", quick.content.decode())  # a picker waits for it in the drawer
+
+    def test_a_form_without_widget_media_brings_none(self):
+        response = self.client.get(_url("group", "change", Group.objects.create(name="Plain").pk) + "?_fieldset=group",
+                                   headers=DIALOG)  # fmt: skip
+        self.assertNotIn("data-ui-media", response.content.decode())
+
+    def test_one_field_dialog_brings_its_widgets_media(self):
+        url = reverse("scripted_test:auth_group_field", args=[self.group.pk, "name"])
+        response = self.client.get(url, headers=DIALOG)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("shop/widget.js", _media(response))
+        self.assertContains(self.client.get(url), '<script src="/static/shop/widget.js"></script>')  # as a page
+
+    def test_an_admin_can_keep_editing_on_pages(self):
+        field = reverse("scripted_test:auth_group_field", args=[self.group.pk, "name"])
+        with mock.patch.object(type(self.admin), "ui_edit_in_page", True):
+            for url, kind in ((f"{self.change}?_edit=1", DRAWER), (field, DIALOG)):
+                with self.subTest(url):
+                    response = self.client.get(url, headers=kind)
+                    self.assertEqual((response.status_code, response["HX-Redirect"]), (204, url))
+                    self.assertEqual(self.client.get(url).status_code, 200)  # the page
+            add = reverse("scripted_test:auth_group_add")
+            self.assertEqual(self.client.get(add, headers=DRAWER).status_code, 200)  # adding: ui_add_container
+            saved = self.client.post(f"{self.change}?_edit=1", {"name": "Desk"})
+            self.assertRedirects(saved, self.change, fetch_redirect_response=False)
+
+    def test_who_may_open_and_save_it_is_unchanged(self):
+        self.client.force_login(_user("viewer", is_staff=True))
+        self.assertEqual(self.client.get(f"{self.change}?_edit=1", headers=DRAWER).status_code, 403)
+        self.assertEqual(self.client.post(f"{self.change}?_edit=1", {"name": "X"}, headers=DRAWER).status_code, 403)
+        field = reverse("scripted_test:auth_group_field", args=[self.group.pk, "name"])
+        self.assertEqual(self.client.get(field, headers=DIALOG).status_code, 404)
+        self.assertEqual(self.client.get(reverse("scripted_test:auth_group_add"), headers=DRAWER).status_code, 403)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.name, "Editors")
+
+    def test_the_widget_media_of_a_form_and_its_formsets(self):
+        from django import forms
+
+        from .urls_containers import ScriptedWidget
+
+        class Row(forms.Form):
+            note = forms.CharField(widget=ScriptedWidget)
+
+        rows = forms.formset_factory(Row)()
+        self.assertIsNone(containers.widget_media(forms.Form()))
+        media = containers.widget_media(forms.Form(), [rows])
+        self.assertEqual(media._js, [reverse("admin:jsi18n"), "shop/widget.js"])
+        self.assertEqual(media._css, {"all": ["shop/widget.css"]})
+        self.assertIsNone(containers.widget_media(None))
