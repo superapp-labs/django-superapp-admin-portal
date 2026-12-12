@@ -660,6 +660,23 @@ class DataExchangeAdminMixin:
         queryset = super().get_export_queryset(request)  # type: ignore[misc]
         return list_export.within_range(self, request, queryset) if request.method == "POST" else queryset
 
+    def get_valid_export_item_pks(self, request: HttpRequest) -> Any:
+        """The rows an "export selected" POST (`export_items`) may name: the posted ones in this export's rows
+        (`get_export_queryset`, the admin's scoping included). django-import-export's default is every row of the
+        table, scanned once per posted value, and it took a row the person can't see. Each distinct value is cleaned
+        by the key's column, its range validators included, so one the database can't hold is an invalid choice
+        rather than an error."""
+        key = self.model._meta.pk  # type: ignore[attr-defined]
+        while key.is_relation:  # a one-to-one key: the column it points to (cleaning the relation queries)
+            key = key.target_field
+        posted = set()
+        for value in set(request.POST.getlist("export_items")):
+            try:
+                posted.add(key.clean(value, None))
+            except ValidationError:
+                continue
+        return self.get_export_queryset(request).filter(pk__in=posted).values_list("pk", flat=True)
+
     def get_data_for_export(self, request: HttpRequest, queryset: Any, **kwargs: Any) -> Any:
         """The library's table, its date-time columns in the export's time zone and named so ("created (UTC)")."""
         form = kwargs.get("export_form")

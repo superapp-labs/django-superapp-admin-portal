@@ -14,7 +14,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from import_export.formats.base_formats import CSV, JSON, TSV, XLSX
@@ -29,7 +29,7 @@ from ..ui import exchange_formats as fmt
 from ..ui.data_exchange import ImportColumn, describe_columns, template_file
 from ..ui.exchange_formats import FileRefusedError
 from ..ui.upload_store import DatabaseStorage, remove_expired
-from .urls import ExchangeGroupResource
+from .urls import ExchangeGroupResource, scoped_exchange_site
 
 URLS = "superapp.apps.admin_portal.tests.urls"
 HTMX = {"HX-Request": "true", "HX-Target": "modal-content"}
@@ -461,6 +461,41 @@ class ExchangePermissionTests(TestCase):
         self._grant("view_group", "add_group", "change_group")
         self.assertEqual(self.client.get(reverse("exchange_test:auth_group_import")).status_code, 403)
         self.assertEqual(self.client.get(reverse("exchange_test:auth_group_export")).status_code, 403)
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class ExportItemsTests(TestCase):
+    """An "export selected" POST (`export_items`) names rows of this export only (get_valid_export_item_pks): the
+    scoped admin exports only the groups named after the person."""
+
+    def setUp(self):
+        self.user = _user("ava", is_staff=True, is_superuser=True)
+        self.client.force_login(self.user)
+        self.mine = Group.objects.create(name=f"{self.user.get_username()} editors")
+        self.theirs = Group.objects.create(name="ben editors")
+
+    def _post(self, *items):
+        fields = {"exchangegroupresource_id": "on", "exchangegroupresource_name": "on", "export_items": items}
+        return self.client.post(reverse("scoped_exchange_test:auth_group_export"), {"format": "0", **fields})
+
+    def test_a_named_row_of_this_export(self):
+        rows = b"".join(self._post(str(self.mine.pk)).streaming_content).decode()
+        self.assertIn(self.mine.name, rows)
+        self.assertNotIn(self.theirs.name, rows)
+
+    def test_a_row_out_of_scope_is_refused_like_a_missing_one(self):
+        for value in (self.theirs.pk, 10**6, 2**63, "x"):
+            with self.subTest(value):
+                response = self._post(str(value))
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(response.has_header("Content-Disposition"))
+
+    def test_the_choices_are_the_posted_rows_not_the_table(self):
+        posted = [str(self.mine.pk)] * 989 + [str(self.theirs.pk)]
+        request = RequestFactory().post("/", {"export_items": posted})
+        request.user = self.user
+        admin = scoped_exchange_site._registry[Group]
+        self.assertEqual(list(admin.get_valid_export_item_pks(request)), [self.mine.pk])
 
 
 # -------------------------------------------------------------------------------------------------------- settings

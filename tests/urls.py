@@ -221,8 +221,17 @@ class UnfoldListExchangeGroupAdmin(ExchangeGroupAdmin):
     ui_list = False
 
 
+class ScopedExchangeGroupAdmin(ExchangeGroupAdmin):
+    """Each person exports only the groups named after them, as a project scopes rows per tenant."""
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(name__startswith=request.user.get_username())
+
+
 exchange_site = UnfoldAdminSite(name="exchange_test")
 exchange_site.register(Group, ExchangeGroupAdmin)
+scoped_exchange_site = UnfoldAdminSite(name="scoped_exchange_test")
+scoped_exchange_site.register(Group, ScopedExchangeGroupAdmin)
 refusing_exchange_site = UnfoldAdminSite(name="refusing_exchange_test")
 refusing_exchange_site.register(Group, RefusingExchangeGroupAdmin)
 unfold_exchange_site = UnfoldAdminSite(name="unfold_exchange_test")
@@ -276,6 +285,7 @@ duplicate_files_site.register(Expense, DuplicatedExpenseAdmin)
 
 urlpatterns = [
     path("exchange-test/", exchange_site.urls),
+    path("scoped-exchange-test/", scoped_exchange_site.urls),
     path("refusing-exchange-test/", refusing_exchange_site.urls),
     path("unfold-exchange-test/", unfold_exchange_site.urls),
     path("theme-test/", theme_site.urls),
