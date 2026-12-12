@@ -1,8 +1,8 @@
 """Rich text is opt-in per field (admin/rich_text.py): a TextField of a SuperAppModelAdmin or inline is unfold's plain
 textarea, and one the admin names in ``rich_text_fields`` (or gives RichTextWidget through ``formfield_overrides``)
 edits in unfold's rich-text editor on the Trix this component vendors (widgets/rich_text.py), inside a box Alpine and
-htmx skip. In inline rows added in the browser the editor is tied to its own row's field: the script's behaviour is
-checked in headless Chromium, the tests here hold its wiring."""
+htmx skip. In inline rows added in the browser the editor is tied to its own row's field, and Duplicate copies the
+value: the scripts' behaviour is checked in headless Chromium, the tests here hold their wiring."""
 
 from pathlib import Path
 
@@ -115,7 +115,8 @@ class RichTextEditorTests(TestCase):
 
 
 class InlineRowScriptTests(SimpleTestCase):
-    """An editor in an inline row added in the browser (static/admin_portal/js/rich_text.js)."""
+    """An editor in an inline row added in the browser (static/admin_portal/js/rich_text.js), and the theme's own
+    inline rows (themes/base/js/components/container_inlines.js, built into ui.js)."""
 
     def test_a_row_added_by_djangos_or_unfolds_script_gets_an_editor_of_its_own(self):
         script = (STATIC / "js/rich_text.js").read_text(encoding="utf-8")
@@ -124,3 +125,8 @@ class InlineRowScriptTests(SimpleTestCase):
         self.assertIn('editor.setAttribute("input", field.id)', script)  # its own row's field
         self.assertIn('querySelectorAll("trix-toolbar").forEach((toolbar) => toolbar.remove())', script)
         self.assertIn("renameBack(", script)  # the empty form's field, renamed through Trix's name property
+
+    def test_the_themes_rows_tie_and_duplicate_an_editors_field(self):
+        built = (STATIC / "theme/ui.js").read_text(encoding="utf-8")
+        self.assertIn('"aria-describedby","input"', built)  # a new or renumbered row's editor names its own field
+        self.assertRegex(built, r'querySelectorAll\("trix-editor"\)\]\.find\(.*?\.inputElement\.value=')  # Duplicate

@@ -95,6 +95,18 @@ function setValue(field, value) {
   field.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+/* A rich-text field (widgets/rich_text.py) keeps its value in a hidden input its editor writes to: the copy's field
+ * takes the original's value, and the copy's editor shows it. */
+function copyRichText(source, target) {
+  const fieldName = (editor) => editor.inputElement?.name.split("-").pop();
+  for (const editor of target.querySelectorAll("trix-editor")) {
+    const original = [...source.querySelectorAll("trix-editor")].find((e) => fieldName(e) === fieldName(editor));
+    if (!original || !editor.inputElement) continue;
+    editor.inputElement.value = original.value;
+    editor.value = original.value;
+  }
+}
+
 function snapshot(panel) {
   return [...panel.querySelectorAll(CONTROLS)].map((field) => [field, valueOf(field)]);
 }
@@ -254,6 +266,7 @@ const ACTS = {
       const twin = [...target.querySelectorAll(CONTROLS)].find((f) => f.name.split("-").pop() === name && (f.type !== "radio" || f.value === field.value));
       if (twin) setValue(twin, valueOf(field));
     }
+    copyRichText(source, target);
     summarize(section, rowOf(section, prefixed), target);
     markDirty(root);
   },

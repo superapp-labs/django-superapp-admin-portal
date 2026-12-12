@@ -15,7 +15,7 @@ class RichTextWidget(WysiwygWidget):
     Its template (admin/rich_text_widget.html) puts unfold's inside an element with ``x-ignore`` and ``hx-disable``:
     Trix draws the stored HTML there, and Alpine and htmx never read it as directives. ``extend = False`` keeps
     unfold's Trix off the page. In an inline, a row added in the browser gets an editor tied to its own field
-    (admin_portal/js/rich_text.js)."""
+    (admin_portal/js/rich_text.js), and Duplicate copies the value (container_inlines.js)."""
 
     template_name = "admin/rich_text_widget.html"
 
