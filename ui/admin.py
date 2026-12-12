@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.admin.utils import unquote
 from django.contrib.admin.views.main import PAGE_VAR, ChangeList
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.safestring import mark_safe
@@ -738,7 +738,9 @@ class UIDetailMixin:
     get_ui_detail_sections(request, obj) [DetailSection]: rail sections after "Details" ("Customer")
     ui_field_edit_url(request, obj, name) a DetailRow's `edit`: that field alone in a dialog ("Edit ✎")
     get_ui_timeline(request, obj)        [TimelineEntry]: what happened (default ui/timeline.py timeline())
-    get_ui_next_step(request, obj)       NextStep: the one thing to do, on top
+    get_ui_next_step(request, obj)       NextStep: the one thing to do, on top of the main column
+    ui_next_step_first                   True: the next step right under the header, across the page, before the
+                                         key facts (a step to take before anything else: a review)
     get_ui_detail_title(request, obj)    the record's name (default str(obj))
     get_ui_detail_summary(request, obj)  one plain sentence under the facts
     get_ui_detail_badges(request, obj)   [(tone, text)]: the header's badges (none: the list's status column)
@@ -793,6 +795,7 @@ class UIDetailMixin:
     ui_activity: ClassVar[bool] = True
     ui_activity_aside: ClassVar[bool] = True
     ui_activity_first: ClassVar[bool] = False
+    ui_next_step_first: ClassVar[bool] = False
     ui_metadata_field: ClassVar[str | None] = None
     ui_activity_title: ClassVar[Any] = None
     ui_events: ClassVar[bool] = True
@@ -1019,6 +1022,7 @@ class UIDetailMixin:
                 else ""
             ),
             "ui_next_step": self.get_ui_next_step(request, obj),
+            "ui_next_step_first": self.ui_next_step_first,
             "ui_header_actions": record_actions.header_actions(record_actions.object_actions(self, request, obj)),
             "ui_detail_status": self.get_ui_detail_status(request, obj),
             "ui_activity_on": self.ui_activity,
@@ -1061,10 +1065,14 @@ class UIDetailMixin:
         self, request: HttpRequest, object_id: str, extra_context: dict[str, Any] | None = None
     ) -> HttpResponse:
         """What happened to the record, newest first (ui/admin/history.html):
-        its audit events, and the admin's own log of edits."""
+        its audit events, and the admin's own log of edits. Permission first (of no record: may they view any?),
+        before the events are read: Django's own history view says "doesn't exist" before it asks, so a record the
+        person may not see would answer otherwise than a missing one."""
         from . import crumbs  # noqa: PLC0415
 
         obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+        if not self.has_view_or_change_permission(request, obj):  # type: ignore[attr-defined]
+            raise PermissionDenied
         events = history_events(self.get_ui_timeline(request, obj)) if obj is not None else []
         page = None
         if obj is not None:
@@ -1229,6 +1237,8 @@ class UIAddDialogMixin:
             and self.ui_add_form is None
             and is_htmx(request)
             and request.htmx.target == "modal-content"  # type: ignore[attr-defined]
+            # Permission first: no form built (to choose the dialog) for whoever may not add.
+            and self.has_add_permission(request)  # type: ignore[attr-defined]
             and self._ui_add_scripts(request)
         ):
             # Widgets with scripts of their own don't work in a swapped dialog: the add page opens as a page.
@@ -1321,14 +1331,11 @@ def action_nav(
 
     from ..utils.post_actions import runs_on_post  # noqa: PLC0415
 
+    object_id = str(object_id)  # as text, as on the record page: Unfold skips a falsy id, and a pk may be 0
     allowed = model_admin.get_actions_row(request) if row else model_admin.get_actions_detail(request, object_id)
     navigation = model_admin._get_actions_navigation(provided, allowed, object_id)
     site = model_admin.admin_site.name
-    posted = {
-        reverse(f"{site}:{a.action_name}", args=(object_id,) if object_id else ())
-        for a in allowed
-        if runs_on_post(a.method)
-    }
+    posted = {reverse(f"{site}:{a.action_name}", args=(object_id,)) for a in allowed if runs_on_post(a.method)}
     token = get_token(request) if posted else ""
     danger_names = set(getattr(model_admin, "ui_danger_actions", ()))
 

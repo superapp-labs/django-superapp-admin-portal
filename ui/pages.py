@@ -107,12 +107,16 @@ class MenuItem:
 
 @dataclass(frozen=True)
 class NextStep:
-    """The one thing to do next, with the action that does it."""
+    """The one thing to do next, with the action that does it. One step of several says how far along they are:
+    `progress` in words ("3 of 5 stations checked", translated by the caller) and `percent` (0-100) for its bar, a
+    progressbar to screen readers; words alone without a percent."""
 
     title: Text
     text: Text = ""
     action: Action | None = None
     tone: Tone = "brand"
+    progress: Text = ""
+    percent: float | None = None
 
 
 @dataclass(frozen=True)

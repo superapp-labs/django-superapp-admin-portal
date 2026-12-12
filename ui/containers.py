@@ -32,7 +32,8 @@ the audit trail and `ui_seen` (only what changed is written) work as on Django's
   there (`saved()`), last in an ordered list (its order field not asked: ui/related_lists.py); a quick-create from a
   picker (`?_quick=<typed>`, a dialog) selects the new record (`created()`).
 - Edit (`<change url>?_edit=1`: "Edit customer", primary "Update customer"; `?_fieldset=<slug of the fieldset's
-  title>`: that fieldset only, in a dialog, "Edit billing information" / "Update"): after the save `saved()`.
+  title>`: that fieldset only, in a dialog, "Edit billing information" / "Save"): after the save `saved()` and a
+  "Changes saved" toast (a message: the record page's region that loads again brings it).
   Without a container the same URLs are the form as a page, which saves back to the record's page.
 - The form (ui/forms/): label above the field, help between them, errors under it (`aria-invalid`,
   `aria-describedby`), "(required)" only where required and optional fields mix, `classes=("collapse",)` fieldsets
@@ -62,9 +63,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django import forms
+from django.contrib import messages
 from django.contrib.admin.options import TO_FIELD_VAR
 from django.contrib.admin.widgets import FilteredSelectMultiple
-from django.contrib.admin.utils import NestedObjects, quote, unquote
+from django.contrib.admin.utils import quote, unquote
 from django.contrib.admin.views.main import ChangeList
 from django.core.exceptions import FieldDoesNotExist, FieldError, ImproperlyConfigured, PermissionDenied
 from django.db import router, transaction
@@ -75,9 +77,10 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator, capfirst, slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from ..widgets.rich_text import RichTextWidget, plain_text
-from . import policy
+from . import deletion, policy
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -319,6 +322,13 @@ def adminform_rows(adminform: Any, fieldset: Any = None) -> str:
 
 def _triggered(event: str, detail: dict[str, Any]) -> HttpResponse:
     return HttpResponse(status=204, headers={"HX-Trigger": json.dumps({event: detail})})
+
+
+def say_saved(request: HttpRequest) -> None:
+    """The "Changes saved" toast of an edit saved in a drawer or a dialog (a section's, a field's, Metadata's): a
+    message, which the page's region that loads again brings out of band (ui/htmx.py), or a page that loads again
+    shows."""
+    messages.success(request, _("Changes saved"))
 
 
 def saved(*refresh: str) -> HttpResponse:
@@ -625,7 +635,8 @@ def _row_menu(formset: Any) -> list[Any]:
 # ---------------------------------------------------------------------------------------------------- delete, archive
 def deleted_words(model_count: dict[Any, int], own: Any) -> str:
     """What else a delete takes with it, in one sentence ("This also deletes 3 invoices and 1 subscription."), or
-    "" when nothing else goes."""
+    "" when nothing else goes. Each count and its name go through ngettext: some languages join them by the count
+    (Romanian "20 de stații", "3 stații")."""
     from django.apps import apps  # noqa: PLC0415
     from django.utils.text import get_text_list  # noqa: PLC0415
 
@@ -635,7 +646,7 @@ def deleted_words(model_count: dict[Any, int], own: Any) -> str:
         left = count - 1 if str(plural) == str(own) else count
         if left > 0:
             name = singular.get(str(plural), str(plural)) if left == 1 else str(plural)
-            parts.append(f"{left} {name}")
+            parts.append(ngettext("%(count)s %(name)s", "%(count)s %(name)s", left) % {"count": left, "name": name})
     if not parts:
         return ""
     return _("This also deletes %(things)s.") % {"things": get_text_list(parts, _("and"))}
@@ -643,16 +654,14 @@ def deleted_words(model_count: dict[Any, int], own: Any) -> str:
 
 def delete_blocked(model_admin: Any, request: HttpRequest, obj: Any) -> str:
     """Why the record can't be deleted now ("" when it can): other records protect it, or, for an archivable admin
-    (`ui_archive_field`), other records use it: then it can only be archived."""
+    (`ui_archive_field`), other records use it: then it can only be archived. Asked as Django's collector would
+    answer, one EXISTS per relation that could say so, without reading the related rows (ui/deletion.py)."""
     using = router.db_for_write(obj._meta.model)
-    collector = NestedObjects(using=using, origin=obj)
-    collector.collect([obj])
-    if getattr(model_admin, "ui_archive_field", None):
-        others = sum(len(objs) for model, objs in collector.model_objs.items() if model is not obj._meta.model)
-        if collector.protected or others:
-            plural = capfirst(str(obj._meta.verbose_name_plural))
-            return _("%(names)s that are in use can only be archived.") % {"names": plural}
-    if collector.protected:
+    kept = deletion.kept(obj, using)
+    if getattr(model_admin, "ui_archive_field", None) and (kept or deletion.in_use(obj, using)):
+        plural = capfirst(str(obj._meta.verbose_name_plural))
+        return _("%(names)s that are in use can only be archived.") % {"names": plural}
+    if kept:
         return _("Other records still use this %(name)s, so it can't be deleted.") % {"name": obj._meta.verbose_name}
     return ""
 
@@ -774,6 +783,17 @@ class UIContainersMixin:
         if not found:
             raise Http404(_("This record has no such section."))
         return found[:1]
+
+    def get_prepopulated_fields(self, request: HttpRequest, obj: Any = None) -> dict[str, Any]:
+        """`?_fieldset=<slug>`: only the entries whose field and sources that fieldset's form holds (Django's AdminForm
+        fails on a field its form doesn't have: a slug filled from a title, opened in another section)."""
+        found: dict[str, Any] = super().get_prepopulated_fields(request, obj)  # type: ignore[misc]
+        if obj is None or not self._ui_section(request) or not found:
+            return found
+        from django.contrib.admin.utils import flatten_fieldsets  # noqa: PLC0415
+
+        shown = set(flatten_fieldsets(self.get_fieldsets(request, obj)))
+        return {name: sources for name, sources in found.items() if name in shown and set(sources) <= shown}
 
     def get_inline_instances(self, request: HttpRequest, obj: Any = None) -> list[Any]:
         """A dialog (one fieldset, a quick-create) has no inlines."""
@@ -905,9 +925,14 @@ class UIContainersMixin:
             return {}
         return opens(self._ui_add_kind())
 
+    # Permission first (add, change, delete, archive): whoever may not gets Django's own answer before anything about
+    # the record is read or built (its inlines, its relations), so a record they may not see answers as a missing one.
     def add_view(self, request: HttpRequest, form_url: str = "", extra_context: Any = None) -> HttpResponse:
-        if container_of(request) and request.method == "GET" and (
-            self._ui_own_page(request, add=True) or self._ui_inlines_need_page(request)
+        if (
+            container_of(request)
+            and request.method == "GET"
+            and self.has_add_permission(request)  # type: ignore[attr-defined]
+            and (self._ui_own_page(request, add=True) or self._ui_inlines_need_page(request))
         ):
             return go(request.get_full_path())  # the add page as a page
         return super().add_view(request, form_url, extra_context)  # type: ignore[misc, no-any-return]
@@ -915,25 +940,25 @@ class UIContainersMixin:
     def change_view(
         self, request: HttpRequest, object_id: str, form_url: str = "", extra_context: Any = None
     ) -> HttpResponse:
-        if container_of(request) and request.method == "GET" and (
-            self.ui_edit_in_page
-            or self._ui_own_page(request, add=False)
-            or self._ui_inlines_need_page(request, object_id)
-        ):
-            from django.utils.http import urlencode  # noqa: PLC0415
+        if container_of(request) and request.method == "GET":
+            obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+            allowed = obj is not None and self.has_view_or_change_permission(request, obj)  # type: ignore[attr-defined]
+            if allowed and (
+                self.ui_edit_in_page
+                or self._ui_own_page(request, add=False)
+                or self._ui_inlines_need_page(request, obj)
+            ):
+                from django.utils.http import urlencode  # noqa: PLC0415
 
-            section = self._ui_section(request)
-            query = urlencode({FIELDSET_VAR: section} if section else {EDIT_VAR: "1"})
-            return go(f"{request.path}?{query}")
+                section = self._ui_section(request)
+                query = urlencode({FIELDSET_VAR: section} if section else {EDIT_VAR: "1"})
+                return go(f"{request.path}?{query}")
         return super().change_view(request, object_id, form_url, extra_context)  # type: ignore[misc, no-any-return]
 
-    def _ui_inlines_need_page(self, request: HttpRequest, object_id: str | None = None) -> bool:
+    def _ui_inlines_need_page(self, request: HttpRequest, obj: Any = None) -> bool:
         """An inline the container can't draw: one sorted by dragging, or with its own template. (Widgets that bring
-        scripts are no reason: they load in the container, widget_media.)"""
-        if getattr(self, "ui_add_form", None) is not None and not object_id:
-            return False
-        obj = self.get_object(request, unquote(object_id)) if object_id else None  # type: ignore[attr-defined]
-        if object_id and obj is None:
+        scripts are no reason: they load in the container, widget_media.) `obj`: the record changed, None to add."""
+        if getattr(self, "ui_add_form", None) is not None and obj is None:
             return False
         return any(
             getattr(inline, "ordering_field", None) or own_template(inline)
@@ -973,7 +998,7 @@ class UIContainersMixin:
             submit = title
         elif section:
             title = capfirst(_("Edit %(section)s") % {"section": lower_first(sections[0].name if sections else name)})
-            submit = _("Update")
+            submit = _("Save")  # a part of the record, saved in place (the whole form: "Update <name>")
             sections = [Section(None, s.description, s.lines) for s in sections]  # the title says it
         else:
             title = capfirst(_("Edit %(name)s") % {"name": name})
@@ -1080,7 +1105,8 @@ class UIContainersMixin:
         """A record others use (an archivable admin) can't be deleted: asked again by a POST, it is refused."""
         if request.method == "POST" and archive_field(self):
             obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-            if obj is not None and delete_blocked(self, request, obj):
+            may_delete = obj is not None and self.has_delete_permission(request, obj)  # type: ignore[attr-defined]
+            if may_delete and delete_blocked(self, request, obj):
                 raise PermissionDenied
         return super().delete_view(request, object_id, extra_context)  # type: ignore[misc, no-any-return]
 
@@ -1112,6 +1138,7 @@ class UIContainersMixin:
 
     def response_change(self, request: HttpRequest, obj: Any) -> HttpResponse:
         if container_of(request):
+            say_saved(request)  # the container closes, the page shows the change in place, a toast says it saved
             return saved()
         if EDIT_VAR in request.GET or FIELDSET_VAR in request.GET:
             return HttpResponseRedirect(_admin_url(self, "change", quote(obj.pk)))
@@ -1127,11 +1154,14 @@ class UIContainersMixin:
     def archive_view(self, request: HttpRequest, object_id: str) -> HttpResponse:
         """Archive (or unarchive) one record: a small dialog asking, then the record's page shows it."""
         name = archive_field(self)
-        obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
-        if obj is None or not name:
+        if not name:
             raise Http404
+        obj = self.get_object(request, unquote(object_id))  # type: ignore[attr-defined]
+        # Permission first, as Django's views ask it (of no record: may they change any?), then whether it exists.
         if not self.has_change_permission(request, obj):  # type: ignore[attr-defined]
             raise PermissionDenied
+        if obj is None:
+            raise Http404
         archived = is_archived(obj, name)
         verbose = str(self.opts.verbose_name)
         page = _admin_url(self, "change", quote(obj.pk))
