@@ -315,6 +315,7 @@ class Module:
     edit: str = ""  # the pencil: this fieldset's form in a dialog (the whole form in the drawer when it has no name)
     edit_label: str = ""
     edit_container: str = "dialog"
+    edit_rows: int = 0  # its form's rows of fields: the skeleton while it loads (containers.js)
     aside: bool = False
     template: str = ""  # the admin's own template for its rows (ui_card_templates)
     after: str = ""  # more under its rows (ui_card_after)
@@ -486,6 +487,8 @@ def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
     with the class "ui-form-only" (in the edit form only: the page shows those values its own way). Fields the page
     shows elsewhere (`elsewhere`: the header's status badge) aren't rows either, unless they are all a fieldset has
     (its pencil edits them)."""
+    from . import containers  # noqa: PLC0415
+
     can_change = model_admin.has_change_permission(request, obj)
     own_templates = {str(k): v for k, v in getattr(model_admin, "ui_card_templates", {}).items()}
     after = {str(k): v for k, v in getattr(model_admin, "ui_card_after", {}).items()}
@@ -502,6 +505,12 @@ def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
         if not rows and not template:
             continue
         pencil = edit_url(model_admin, obj, fieldset_slug(name) or None) if editable and can_change else ""
+        whole = not fieldset_slug(name)  # an unnamed fieldset's pencil edits the whole form
+        edit_rows = 0  # its form's rows of fields: the skeleton while it loads (containers.js)
+        if pencil and whole:
+            edit_rows = containers.form_rows(model_admin, request, obj)
+        elif pencil:
+            edit_rows = containers.fieldset_rows(fieldset.fields)
         modules.append(
             Module(
                 key=f"fieldset-{index}",
@@ -510,7 +519,8 @@ def fieldset_modules(  # noqa: PLR0913 - what the modules leave out
                 description=fieldset.description or "",
                 edit=pencil,
                 edit_label=_("Edit %(name)s") % {"name": str(title).lower()} if pencil else "",
-                edit_container="dialog" if fieldset_slug(name) else "drawer",
+                edit_container="drawer" if whole else "dialog",
+                edit_rows=edit_rows,
                 aside="ui-aside" in (fieldset.classes or ""),
                 template=template,
                 after=after.get(str(name), ""),
@@ -546,6 +556,7 @@ class TableModule:
     add: str = ""  # "+": add one with this record filled in
     add_label: str = ""
     add_container: str = "drawer"  # "page": a document editor (ui_editor), not a container
+    add_rows: int = 0  # its add form's rows of fields: the skeleton while it loads (containers.js)
     empty: Any = ""
     menus: bool = False
     # An ordered list (ui/related_lists.py): every row, in its order; where its order and removal go (POST), for
@@ -782,9 +793,22 @@ def _related_module(
         thing=entry.things(1),
         things=entry.things(2),
     )
+    if module.add:
+        module.add_rows = _add_rows(related_admin, request, entry.order_field)
     if entry.order_field or entry.removable:
         _list_controls(module, model_admin, related_admin, request, obj, entry)
     return module
+
+
+def _add_rows(related_admin: Any, request: HttpRequest, order_field: str | None) -> int:
+    """The related admin's add form's rows of fields, as it opens from this record: an ordered list's add doesn't ask
+    the order (the new row goes last); the record's own key is still a row, in the locked strip."""
+    from .containers import fieldset_rows  # noqa: PLC0415
+
+    fieldsets = related_admin.get_fieldsets(request)
+    if order_field:
+        fieldsets = related_lists.without_field(fieldsets, order_field)
+    return sum(fieldset_rows(options.get("fields")) for _name, options in fieldsets)
 
 
 def _list_controls(  # noqa: PLR0913 - the module and what it needs

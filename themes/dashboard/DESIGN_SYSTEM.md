@@ -429,6 +429,13 @@ with its own Cancel and Save (or choices that apply at once).
   for the same form as a full page; `ui_edit_in_page = True` keeps an admin's edits on pages.
 - **Phones**: the drawer is a full-screen sheet (Stripe's app: the title centred, × at the right, no dividers, one
   full-width 48 px primary at the bottom, × closes), the dialog a bottom sheet with its buttons full width (48 px).
+- **Opens at its final size**: while the form loads, the container shows a skeleton of it (a label line and an input
+  per row of fields, 16 px apart as a section's, and the primary's place; a confirmation's two lines), as many rows as
+  the same form had, else as the opener says (`data-ui-rows`: the record page's pencils, Edit and a related list's
+  add), else 4. A dialog opens at the height that form last took on this kind of screen (every record's form alike);
+  the drawer is full height anyway. The form replaces the skeleton in place, and a dialog's change of height (a first
+  open, a form back with its errors) moves in 180 ms, none with reduced motion. What is kept between opens is the
+  form's shape only (height, rows, width), for this browser tab, never what was typed.
 - Multi-step: steps in the footer, the last step's button primary.
 
 **Editor** (a document with an output: an invoice, a quote; `ui_editor = "document"`, ui/editor.py): the whole

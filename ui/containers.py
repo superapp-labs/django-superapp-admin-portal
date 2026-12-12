@@ -4,8 +4,10 @@
 The contract, for every view:
 
 - A link opens its URL in a container: `<a href="<url>" data-ui-drawer>` (673 px; `data-ui-size="sm|md|lg"`) or
-  `data-ui-dialog` (496 px; `data-ui-size="sm"` for a 368 px confirmation). `opens(kind, size)` gives the attributes.
-  Without JavaScript the link is a page.
+  `data-ui-dialog` (496 px; `data-ui-size="sm"` for a 368 px confirmation). `opens(kind, size, rows)` gives the
+  attributes; `rows` (`form_rows`: how many rows of fields its form has) shapes the skeleton the container shows while
+  the form loads the first time; later it opens at the size that form last took (containers.js). Without JavaScript
+  the link is a page.
 - The request carries `X-UI-Container: drawer|dialog` (`container_of(request)`); the view answers the container's body:
   `ui/containers/frame.html` (header, body, sticky footer; a form inside posts back into the same container).
 - A form's answer: the form again with its errors (status 422, `invalid(response)`), `saved()` (204 +
@@ -95,14 +97,30 @@ def container_of(request: HttpRequest) -> str:
     return kind if kind in KINDS else ""
 
 
-def opens(kind: str = "drawer", size: str = "") -> dict[str, str]:
-    """A link's attributes that open its href in a container (the href stays a page for a new tab and no JS)."""
+def opens(kind: str = "drawer", size: str = "", rows: int = 0) -> dict[str, str]:
+    """A link's attributes that open its href in a container (the href stays a page for a new tab and no JS). `rows`:
+    its form's rows of fields (`form_rows`), the skeleton it shows while the form loads the first time (containers.js;
+    later the form's own last shape)."""
     if kind not in KINDS:
         raise ValueError(f"A container is one of {KINDS}, not {kind!r}.")
     attrs = {f"data-ui-{kind}": "", "data-no-prefetch": ""}
     if size in SIZES:
         attrs["data-ui-size"] = size
+    if rows > 0:
+        attrs["data-ui-rows"] = str(rows)
     return attrs
+
+
+def fieldset_rows(fields: Any) -> int:
+    """A fieldset's rows of fields: its `fields`, a tuple of fields side by side counting one (ui/forms/lines.html; a
+    phone stacks them, and its skeleton follows the form's measured rows from then on)."""
+    return len(fields or ())
+
+
+def form_rows(model_admin: Any, request: HttpRequest, obj: Any = None) -> int:
+    """The rows of fields of the admin's whole form (every fieldset's), for the skeleton it opens on in its container
+    (`opens(rows=)`, the record page's pencil and Edit)."""
+    return sum(fieldset_rows(options.get("fields")) for _name, options in model_admin.get_fieldsets(request, obj))
 
 
 def _triggered(event: str, detail: dict[str, Any]) -> HttpResponse:

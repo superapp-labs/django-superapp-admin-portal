@@ -52,6 +52,10 @@ class ContractTests(SimpleTestCase):
         self.assertNotIn("data-ui-size", containers.opens("dialog", "huge"))
         with self.assertRaises(ValueError):
             containers.opens("popup")
+        # Its form's rows of fields: the skeleton while it loads (containers.js); fields side by side make one row.
+        self.assertEqual(containers.opens("dialog", rows=7)["data-ui-rows"], "7")
+        self.assertNotIn("data-ui-rows", containers.opens("dialog"))
+        self.assertEqual(containers.fieldset_rows((("first", "last"), "email")), 2)
 
     def test_answers(self):
         saved = containers.saved()
@@ -422,6 +426,63 @@ class SavedDrawerScriptTests(SimpleTestCase):
         self.assertIn("this.pushed=!1", drop)  # Back from it is the page's, as before the drawer opened
         self.assertRegex(drop, r"delete \w+\.uiDrawer")
         self.assertRegex(drop, r'replaceState\(\w+,"",\w+\(\)\)')  # the address without ?drawer=
+
+
+@override_settings(ROOT_URLCONF=URLS)
+class FinalSizeTests(TestCase):
+    """A container opens at about its form's size, over a skeleton of it (containers.js): the record page's openers
+    say how many rows of fields their form has, for the first time it opens."""
+
+    def setUp(self):
+        self.client.force_login(_user("boss", is_staff=True, is_superuser=True))
+        self.person = _user("jane")
+
+    def test_the_pencils_and_edit_say_their_forms_rows(self):
+        url = _url("user", "change", self.person.pk)
+        body = self.client.get(url).content.decode()
+        # Account: four fields; Name: first and last side by side, one row; Edit: the whole form, five.
+        self.assertIn(f'href="{url}?_fieldset=account" data-ui-dialog data-ui-rows="4"', body)
+        self.assertIn(f'href="{url}?_fieldset=name" data-ui-dialog data-ui-rows="1"', body)
+        self.assertRegex(body, rf'href="{re.escape(url)}\?_edit=1"[^>]* data-ui-rows="5"')
+
+
+class FinalSizeScriptTests(SimpleTestCase):
+    """What containers.js keeps of a form between opens (checked in the built ui.js and ui.css): its shape only, under
+    an address without anything typed, a bounded number of them, and no transition with reduced motion."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        from .test_shell_layout import THEME  # noqa: PLC0415
+
+        cls.js = (THEME / "ui.js").read_text(encoding="utf-8")
+        cls.css = (THEME / "ui.css").read_text(encoding="utf-8")
+
+    def test_only_a_forms_shape_is_kept(self):
+        kept = re.search(r'(\w+)="ui-container-shapes",(\w+)=(\d+)', self.js)
+        self.assertLessEqual(int(kept.group(3)), 100)  # at most so many forms, the oldest go first
+        storage, most = kept.group(1), kept.group(2)
+        self.assertRegex(self.js, rf"\.slice\(0,Math\.max\(0,\w+\.length-{most}\)\)\.forEach\(")
+        self.assertEqual(self.js.count(f"sessionStorage.setItem({storage},"), 1)
+        # What is remembered: a height, a count of rows, a width and a body's kind; never a value of the form.
+        shape = re.search(r"\{h:this\.fits\?this\.panel\.offsetHeight:0,rows:\w+\(\w+\),size:[^,]+,body:[^}]+\}", self.js)
+        self.assertIsNotNone(shape)
+
+    def test_its_address_keeps_no_typed_value(self):
+        # Ids are "*", and of the query only the names (a section's slug whole), without a list's filters.
+        self.assertIn('=["_fieldset"]', self.js)
+        self.assertIn('=["_changelist_filters"]', self.js)
+        self.assertRegex(self.js, r"\.searchParams\.keys\(\)")
+
+    def test_a_form_back_with_its_errors_isnt_its_shape(self):
+        self.assertRegex(self.js, r"status===422\|\|\w+\.status===400\)\{[^}]*\.arriving\(!1\)")
+
+    def test_nothing_moves_with_reduced_motion(self):
+        from .test_shell_layout import rules  # noqa: PLC0415
+
+        self.assertIn("transition:height .18s", "".join(rules(self.css, ".el-cpanel.el-c-fitting")))
+        self.assertRegex(self.css, r"@media \(prefers-reduced-motion:reduce\)\{[^{}]*,\.el-cpanel\.el-c-fitting\{transition:none\}")
+        self.assertRegex(self.css, r'html\[data-motion="?reduced"?\] :is\([^)]*\.el-cpanel\.el-c-fitting\)\{transition:none')
 
 
 class GalleryContainerTests(TestCase):
