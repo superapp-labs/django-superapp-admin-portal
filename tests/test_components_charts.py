@@ -14,6 +14,7 @@ from django.utils import translation
 from ..components.charts import (
     AreaChart,
     BarChart,
+    ChartPlaceholder,
     ChartSkeleton,
     DonutChart,
     Format,
@@ -290,3 +291,26 @@ class MetricCardTests(SimpleTestCase):
         html = str(MetricCard("Refunds", 5, delta=-3, invert=True))
         self.assertIn("−3.00%", html)
         self.assertIn("is-ok", html)
+
+
+class ChartPlaceholderTests(SimpleTestCase):
+    """An empty chart's stand-in: its kind's shape in greys, the same each time, hidden, no style= (the CSP)."""
+
+    def test_every_kind_draws_its_shape_hidden_and_the_same_each_time(self):
+        shapes = {"line": "el-ph-line", "area": "el-ph-fill", "bar": "el-ph-shape", "meter": "is-meter",
+                  "donut": "el-ph-ring", "metric": "is-value", "list": "el-ph-lines"}  # fmt: skip
+        for kind, shape in shapes.items():
+            with self.subTest(kind=kind):
+                html = str(ChartPlaceholder(kind))
+                self.assertTrue(html.startswith(f'<div class="el-chart-ph is-{kind}" aria-hidden="true">'))
+                self.assertIn(shape, html)
+                self.assertEqual(html, str(ChartPlaceholder(kind)))
+                self.assertNotIn("style=", html)
+                self.assertNotRegex(html, r"chart-\d|fill-primary")  # no data colour
+        self.assertEqual(str(ChartPlaceholder("pie")), str(ChartPlaceholder("line")))
+
+    def test_its_numbers_are_not_localized(self):
+        with translation.override("ro"):
+            html = str(ChartPlaceholder("bar"))
+        self.assertEqual(html.count("<rect "), 12)
+        self.assertIn('x="8.58" y="28.8" width="5.58" height="31.2"', html)
