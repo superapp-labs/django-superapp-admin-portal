@@ -586,11 +586,13 @@ class DataExchangeAdminMixin:
         context["ui_left_out"] = result.invalid_rows
 
     def _upload_gone(self, request: HttpRequest) -> HttpResponse | None:
-        """Confirm for a file that is no longer kept (expired, or confirmed already in another tab): says so and goes
-        back to choosing the file, never a server error."""
+        """Confirm for a file that is no longer kept (expired, or confirmed already in another tab), or a Confirm that
+        names none (a POST without the preview's fields): says so and goes back to choosing the file, never a server
+        error."""
         form = self.create_confirm_form(request)  # type: ignore[attr-defined]
         if not form.is_valid():
-            return None  # the library shows the form's errors
+            messages.error(request, _("There is no file to import: choose it again."))
+            return self._exchange_redirect(request, self._admin_url("import"))
         file_format = self._format(form.cleaned_data["format"])
         if file_format is None or self._storage(form.cleaned_data["import_file_name"], file_format).read() is not None:
             return None

@@ -368,6 +368,10 @@ class ExchangePageTests(TestCase):
         self.assertRedirects(response, reverse("exchange_test:auth_group_import"), fetch_redirect_response=False)
         self.assertFalse(Group.objects.filter(name="Writers").exists())
 
+    def test_a_confirm_without_the_previews_fields_goes_back_to_choosing_the_file(self):
+        response = self.client.post(reverse("exchange_test:auth_group_process_import"), {})
+        self.assertRedirects(response, reverse("exchange_test:auth_group_import"), fetch_redirect_response=False)
+
     def test_export_downloads_and_is_recorded(self):
         response = self.client.post(
             reverse("exchange_test:auth_group_export"),
