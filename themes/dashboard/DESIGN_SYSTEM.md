@@ -663,7 +663,9 @@ Where each one is (the gallery shows them with their arguments):
   invalid ring, and what is inside (the search box among the chips or atop the dropdown, the file's name) draws
   nothing; each list of the two-box selector shows them in its panel's border (`unfold-skin.css`). An autocomplete
   is 32 px too (Unfold's is 38), and so is the "⋮" beside a related field on a form page; a multiple's chips are the
-  tags' (24 px, `--bg-sub`, 13/500, "×" first), 4 px apart, each row 28 px more.
+  tags' (24 px, `--bg-sub`, 13/500, "×" first), 4 px apart, each row 28 px more. The two-box selector's panels are
+  on the tokens in both modes: `--raised`, `--border` lines, `--text-body` rows without stripes, a picked row
+  `--primary-soft` with `--primary-text`.
 - **Inputs in components/inputs/** (one row each with an example: [components/README.md](../../components/README.md)):
   affixed text `AffixInput` (prefix/suffix "€", "%", "https://"), search `SearchInput` (icon, clear, `/`), currency
   `CurrencyInput` and `CurrencyAmountWidget` / `CurrencyAmountField` (amount + currency code, right-aligned

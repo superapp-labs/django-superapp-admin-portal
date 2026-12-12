@@ -93,6 +93,16 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 /* Unfold's "⋮" beside a related field on a form page (add, change, view the related record): a 32 px square drawn as
  * the field beside it, so the row stays 32 px (a drawer has none). */
 :is(.el-add, .el-c-form) .related-widget-wrapper [x-ref^="relatedWidgetWrapper"] { width: 32px; height: 32px; border-color: transparent; background-color: var(--raised); box-shadow: var(--ring); }
+/* Django's two-box selector on the theme's tokens, light and dark (Unfold draws its lines navy and its lists base-900
+ * in dark): each panel on --raised with --border lines; its lists on the panel with --text-body rows, no stripes, and
+ * a picked row --primary-soft with --primary-text, as a selected table row (DESIGN_SYSTEM.md §10). In a list that
+ * has focus Chrome paints a picked option in its own colours: only an image and the text's fill colour override them. */
+:is(.el-add, .el-c-form, .el-erow-input) .selector :is(.selector-available, .selector-chosen) { border-color: var(--border); background-color: var(--raised); }
+:is(.el-add, .el-c-form, .el-erow-input) .selector :is(h2, .selector-available-title label, .selector-chosen-title label, .helptext, .list-footer-display, .selector-chooseall, .selector-clearall) { border-color: var(--border); }
+:is(.el-add, .el-c-form, .el-erow-input) .selector select { background-color: transparent; color: var(--text-body); }
+:is(.el-add, .el-c-form, .el-erow-input) .selector option { color: var(--text-body); }
+:is(.el-add, .el-c-form, .el-erow-input) .selector option:nth-child(2n):not(:checked) { background-color: transparent; }
+:is(.el-add, .el-c-form, .el-erow-input) .selector option:checked { background: var(--primary-soft) linear-gradient(var(--primary-soft), var(--primary-soft)); color: var(--primary-text); -webkit-text-fill-color: var(--primary-text); }
 /* Each panel of the two-box selector shows it in its border: --primary and the --focus halo while its list has focus,
  * --danger when the field is invalid. */
 :is(.el-add, .el-c-form, .el-erow-input) .selector select:focus-visible { box-shadow: none; }

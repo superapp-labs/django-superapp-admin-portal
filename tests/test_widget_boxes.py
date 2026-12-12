@@ -56,7 +56,7 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("background-color:var(--bg-sub)", disabled)
 
     def test_select2_is_as_tall_as_every_input(self):
-        # 32 px, not Unfold's 38: a single's text 10 px in, a multiple's chips the theme's 24 px tags, 4 px apart and in.
+        # 32 px, not Unfold's 38: a single's text 10 px in; a multiple's chips the theme's 24 px tags, 4 px apart.
         self.assertIn("min-height:32px!important", bodies(self.css, SELECT2 + "{"))
         single = "".join(bodies(self.css, f"{SELECT2} .select2-selection--single .select2-selection__rendered"))
         self.assertIn("height:30px;padding:5px 32px 5px 10px", single)
@@ -80,6 +80,20 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("border-color:var(--primary);box-shadow:var(--focus)",
                       bodies(self.css, f"{FORMS} {panels}:has(select:focus)"))  # fmt: skip
         self.assertIn("border-color:var(--danger)", bodies(self.css, INVALID + panels))
+
+    def test_the_two_box_selector_is_on_the_themes_tokens(self):
+        # Light and dark alike: not Unfold's navy lines and base-900 lists in dark.
+        selector = f"{FORMS} .selector"
+        panels = bodies(self.css, f"{selector} :is(.selector-available,.selector-chosen){{")
+        self.assertIn("border-color:var(--border);background-color:var(--raised)", panels)
+        lines = bodies(self.css, f"{selector} :is(h2,.selector-available-title label,.selector-chosen-title label,")
+        self.assertEqual(lines, ["border-color:var(--border)"])
+        self.assertIn("color:var(--text-body);background-color:#0000", bodies(self.css, f"{selector} select{{"))
+        stripes = bodies(self.css, f"{selector} option:nth-child(2n):not(:checked)")
+        self.assertIn("background-color:#0000", stripes)  # none
+        picked = "".join(bodies(self.css, f"{selector} option:checked"))
+        self.assertIn("var(--primary-soft) linear-gradient(var(--primary-soft), var(--primary-soft))", picked)
+        self.assertIn("-webkit-text-fill-color:var(--primary-text)", picked)  # a focused list's own colours otherwise
 
     def test_a_chips_remove_sign_sits_in_its_middle(self):
         chip = ".select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:after"
