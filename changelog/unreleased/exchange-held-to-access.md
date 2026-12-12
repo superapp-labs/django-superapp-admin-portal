@@ -5,13 +5,16 @@
   invoice as paid with a new total, and someone who could only view users could export every user's password hash
   from an admin whose form left it out.
   - An export has the list's rows and only the fields the person sees in the admin: the record page's fields, its
-    read-only fields, the list's columns and the key. It never has an excluded field or a secret (`secret_fields`).
+    read-only fields, the list's columns and the key.
+  - Neither ever reads or writes a hidden field, whoever asks and whatever resource is used: an excluded field, a
+    secret the admin or the model names (`secret_fields`, e.g. a settings group's), a user's password, or a field
+    the admin's forms show as a password or a secret.
   - An import checks each row. A row it updates must be one of the admin's rows for that person and needs their
     change permission for it. A new row needs their add permission, and a row the resource deletes their delete
     permission.
   - A row sets only the fields of the person's form for that row (the add form, or the change form for that
-    record), so a record's own read-only fields hold, such as a paid invoice's status and memo. Each value is
-    cleaned by that form, then by the model.
+    record) that the form lets them set: not read-only and not disabled. So a record's own read-only fields hold,
+    such as a paid invoice's status and memo. Each value is cleaned by that form, then by the model.
   - A column the person sees but may not set on that row is refused when its value differs from the row's; the
     same value passes, so an export imports back. A column the import doesn't take, such as an excluded field or a
     secret, is ignored and named in the preview.
@@ -22,7 +25,8 @@
 
 ## Upgrade notes
 - An export leaves out the fields a person doesn't see in that admin: those outside its fieldsets, read-only fields
-  and list columns, excluded fields and `secret_fields`. A named resource's own columns that are no model field,
+  and list columns, and the hidden ones (excluded fields, the admin's or the model's `secret_fields`, a user's
+  password, fields shown as a password or a secret). A named resource's own columns that are no model field,
   such as a method or a related record's value, stay.
 - An import now needs the admin's add or change permission (it used to need both), and each row then needs the
   permission it uses. A row that sets a field the person's form for it doesn't set, or names a key they may not

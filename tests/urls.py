@@ -5,6 +5,8 @@ test_duplicate_files, test_confirmation_received and test_secret_fields."""
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
@@ -22,6 +24,7 @@ from .file_models import (
     ConfirmedExpenseAdmin,
     DeletingExpenseAdmin,
     DuplicatedExpenseAdmin,
+    LockedSubjectExpenseAdmin,
     Expense,
     ExpenseAdmin,
     ExpenseWithResourceAdmin,
@@ -253,6 +256,15 @@ class SecretUserAdmin(SuperAppModelAdmin):
     readonly_fields = ("first_name",)
 
 
+class AuthUserAdmin(SuperAppModelAdmin, DjangoUserAdmin):
+    """Django's user admin on the theme: its change form shows the password hash (ReadOnlyPasswordHashField)."""
+
+    form = UserChangeForm
+    add_form = UserCreationForm
+    fieldsets = DjangoUserAdmin.fieldsets
+    add_fieldsets = DjangoUserAdmin.add_fieldsets
+
+
 class PlainTextLogEntryAdmin(SuperAppModelAdmin):
     """A model with a TextField (change_message), edited in unfold's plain textarea like every TextField."""
 
@@ -293,6 +305,10 @@ class UserWithRichTextEntriesAdmin(SuperAppModelAdmin):
 rich_text_site.register(get_user_model(), UserWithRichTextEntriesAdmin)
 secret_site = UnfoldAdminSite(name="secret_test")
 secret_site.register(get_user_model(), SecretUserAdmin)
+auth_user_site = UnfoldAdminSite(name="auth_user_test")
+auth_user_site.register(get_user_model(), AuthUserAdmin)
+locked_expense_site = UnfoldAdminSite(name="locked_expense_test")
+locked_expense_site.register(Expense, LockedSubjectExpenseAdmin)
 expense_exchange_site = UnfoldAdminSite(name="expense_exchange_test")
 expense_exchange_site.register(Expense, ExpenseAdmin)
 deleting_expense_site = UnfoldAdminSite(name="deleting_expense_test")
@@ -321,6 +337,8 @@ urlpatterns = [
     path("plain-text-test/", plain_text_site.urls),
     path("rich-text-test/", rich_text_site.urls),
     path("secret-test/", secret_site.urls),
+    path("auth-user-test/", auth_user_site.urls),
+    path("locked-expense-test/", locked_expense_site.urls),
     path("expense-exchange-test/", expense_exchange_site.urls),
     path("deleting-expense-test/", deleting_expense_site.urls),
     path("import-files-resource-test/", import_files_resource_site.urls),

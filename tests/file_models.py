@@ -62,6 +62,15 @@ class ExpenseAdmin(SuperAppModelAdmin):
     exclude = ("approved",)
 
 
+class LockedSubjectExpenseAdmin(SuperAppModelAdmin):
+    """An admin whose form locks the subject (a disabled field): shown, never set (test_exchange_access)."""
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj, change=change, **kwargs)
+        form.base_fields["subject"].disabled = True
+        return form
+
+
 class DeletingExpenseResource(resources.ModelResource):
     """A row whose "delete" column says 1 deletes its expense."""
 

@@ -5,20 +5,23 @@ model field. Either way `held_to_access` holds the resource to this person's acc
 
 - **Export**: the list's rows (`get_export_queryset`: the admin's `get_queryset`, its search, filters and view), and
   only the fields this person sees there (`seen_fields`): the record page's fields (its fieldsets, read-only ones
-  included), the read-only fields and the list's columns, and the primary key. Never an excluded field or a secret
-  (`secret_fields`). A column of a named resource that is no model field (a method, a value of a related record) is
-  that resource's own call.
+  included), the read-only fields and the list's columns, and the primary key. Never a hidden field
+  (`hidden_fields`: excluded, a secret, a password). A column of a named resource that is no model field (a method, a
+  value of a related record) is that resource's own call.
 - **Import**, checked row by row:
   - an existing row is one of `get_queryset(request)` and needs `has_change_permission(request, obj)`; a new row needs
     `has_add_permission`; a row the resource deletes needs `has_delete_permission(request, obj)`. A key the person may
     not change finds no row, and a new row can't set its key, so another person's row is never reached;
-  - a row sets only the fields of the person's form for it: the add form for a new row, the change form for that
-    record (so its own read-only fields hold, e.g. a paid invoice's). Each value is cleaned by that form's field and
-    the form, then the model validates the row (`validating`, data_exchange.py);
+  - a row sets only the fields of the person's form for it that the form lets them set (not read-only, not disabled):
+    the add form for a new row, the change form for that record (so its own read-only fields hold, e.g. a paid
+    invoice's). Each value is cleaned by that form's field and the form, then the model validates the row
+    (`validating`, data_exchange.py);
   - a column the person sees but may not set on that row (a read-only field, the key of a new row) is refused when its
     value differs from the row's. The same value passes, so an export imports back;
-  - a column the import doesn't take (a field the person doesn't see, an excluded one, a secret, a read-only column of
-    the resource) is ignored, and the preview names it (`ui_ignored_columns`).
+  - a column the import doesn't take (a field the person doesn't see, a hidden one, a read-only column of the
+    resource) is ignored, and the preview names it (`ui_ignored_columns`).
+
+`hidden_fields` fails closed: whatever names a field a secret hides it, for every resource, named or not.
   A row that breaks one of these is a problem of that row, named in the preview, and is never written.
 """
 
@@ -61,7 +64,41 @@ def seen_fields(model_admin: Any, request: HttpRequest) -> set[str]:
 
 
 def hidden_fields(model_admin: Any, request: HttpRequest) -> set[str]:
-    return set(model_admin.get_exclude(request) or ()) | set(getattr(model_admin, "secret_fields", None) or ())
+    """The fields no import or export reads or writes, whoever asks: the admin's excluded fields, the secrets the admin
+    or the model names (`secret_fields`), a user's password, and any field the admin's forms show as a password or a
+    secret."""
+    from django.contrib.auth.base_user import AbstractBaseUser  # noqa: PLC0415
+
+    model = model_admin.model
+    hidden = set(model_admin.get_exclude(request) or ())
+    hidden |= set(getattr(model_admin, "secret_fields", None) or ()) | set(getattr(model, "secret_fields", None) or ())
+    if issubclass(model, AbstractBaseUser):
+        hidden.add("password")
+    return hidden | _secret_form_fields(model_admin, request)
+
+
+def _secret_form_fields(model_admin: Any, request: HttpRequest) -> set[str]:
+    """The fields the admin's forms show as a password or a secret: each model field's form field (what
+    `formfield_for_dbfield` gives, whoever asks) and the fields its forms declare (Django's user forms)."""
+    found = {
+        field.name for field in model_admin.opts.concrete_fields
+        if _is_secret(model_admin.formfield_for_dbfield(field, request))
+    }  # fmt: skip
+    for form in (model_admin.form, getattr(model_admin, "add_form", None)):
+        found |= {name for name, field in getattr(form, "declared_fields", {}).items() if _is_secret(field)}
+    return found
+
+
+def _is_secret(form_field: Any) -> bool:
+    from django.contrib.auth.forms import ReadOnlyPasswordHashField, ReadOnlyPasswordHashWidget  # noqa: PLC0415
+    from django.forms import PasswordInput  # noqa: PLC0415
+
+    from superapp.apps.admin_portal.widgets import PasswordToggleWidget, SecretInput, SecretTextarea  # noqa: PLC0415
+
+    if form_field is None:
+        return False
+    widgets = (PasswordInput, ReadOnlyPasswordHashWidget, SecretInput, SecretTextarea, PasswordToggleWidget)
+    return isinstance(form_field, ReadOnlyPasswordHashField) or isinstance(form_field.widget, widgets)
 
 
 def settable_fields(model_admin: Any, request: HttpRequest) -> set[str]:
@@ -83,9 +120,16 @@ def form_class(model_admin: Any, request: HttpRequest, obj: Any, *, change: bool
         return None
 
 
-def form_fields(model_admin: Any, request: HttpRequest, obj: Any, *, change: bool) -> dict[str, Any]:
-    found = form_class(model_admin, request, obj, change=change)
-    return dict(found.base_fields) if found is not None else {}
+def form_fields(model_admin: Any, request: HttpRequest, obj: Any, *, change: bool) -> set[str]:
+    return settable_by(form_class(model_admin, request, obj, change=change))
+
+
+def settable_by(form: Any) -> set[str]:
+    """The fields a form lets the person set: not those it disables (Django's password hash field, a field an admin's
+    get_form locks)."""
+    if form is None:
+        return set()
+    return {name for name, field in form.base_fields.items() if not field.disabled}
 
 
 class AccessMixin:
@@ -148,8 +192,7 @@ class AccessMixin:
             raise ValidationError(_("You may not add a %(name)s.") % {"name": name} if new else
                                   _("You may not change this %(name)s.") % {"name": name})  # fmt: skip
         form = form_class(admin, request, None if new else instance, change=not new)
-        writable = set(form.base_fields) if form is not None else set()
-        values, errors = self._row_values(instance, row, writable, new)
+        values, errors = self._row_values(instance, row, settable_by(form), new)
         self._row_writable = set(values)
         if values:
             errors.update(_form_errors(form, instance, values))

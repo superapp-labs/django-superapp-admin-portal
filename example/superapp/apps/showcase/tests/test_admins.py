@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Invoice, InvoiceLine, Payment, PaymentStatus, Payout, Price, Product
+from ..models import Invoice, InvoiceLine, Payment, PaymentSettings, PaymentStatus, Payout, Price, Product
 from . import fixtures
 
 MODELS = ("payment", "customer", "invoice", "subscription", "payout", "product", "price")
@@ -263,6 +263,27 @@ class ArchiveOnlyTests(TestCase):
         response = self.client.post(reverse("admin:showcase_product_changelist"), chosen)
         self.assertContains(response, "Products that are in use can only be archived.")
         self.assertTrue(Price.objects.filter(pk=plan.pk, product=plan.product).exists())
+
+
+class ExportSecretTests(TestCase):
+    def test_the_webhook_signing_secret_is_never_exported(self):
+        """PaymentSettings names it a secret (secret_fields); an admin of it that doesn't still leaves it out."""
+        from django.test import RequestFactory
+        from unfold.sites import UnfoldAdminSite
+
+        from superapp.apps.admin_portal.admin import SuperAppModelAdmin
+
+        settings = PaymentSettings.load()
+        settings.webhook_signing_secret = "whsec_do-not-leak"
+        settings.save()
+        request = RequestFactory().get("/")
+        request.user = fixtures.superuser()
+        model_admin = SuperAppModelAdmin(PaymentSettings, UnfoldAdminSite(name="payment_settings_test"))
+        resource = model_admin.get_export_resource_classes(request)[0]()
+        exported = resource.export(PaymentSettings.objects.filter(pk=settings.pk))
+        self.assertIn("statement_descriptor", exported.headers)
+        self.assertNotIn("webhook_signing_secret", exported.headers)
+        self.assertNotIn("whsec_do-not-leak", exported.csv)
 
 
 class ReportsPageTests(TestCase):

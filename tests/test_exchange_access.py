@@ -3,16 +3,23 @@ django-import-export's resource of every field or a resource the admin names. Ea
 model (`validating`), unless the resource's Meta says otherwise."""
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.db import models
+from django.forms import PasswordInput
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from import_export import resources
+from unfold.sites import UnfoldAdminSite
 
+from ..admin import SuperAppModelAdmin
+from ..settings_groups.models.mail_settings import MailSettings
 from ..ui.data_exchange import validating
 from .file_models import Expense, ExpenseResource, FileModelsTestCase, staff
 
 URLS = "superapp.apps.admin_portal.tests.urls"
+LIST_URLS = "superapp.apps.admin_portal.tests.urls_list"  # rail_test: users on a plain SuperAppModelAdmin
 SITE = "expense_exchange_test"  # ExpenseAdmin: no resource of its own, status read-only, approval excluded
 
 
@@ -80,6 +87,56 @@ class SecretExportTests(TestCase):
 
 
 @override_settings(ROOT_URLCONF=URLS)
+class PasswordTests(TestCase):
+    """A user's password hash is never exported or imported: with Django's user admin (its form shows the hash as a
+    disabled ReadOnlyPasswordHashField) and with a plain admin of users (the hash as a text field)."""
+
+    def setUp(self):
+        self.client.force_login(_superuser())
+        self.ava = get_user_model().objects.create_user(username="ava", password="first-pass")
+        self.hash = self.ava.password
+
+    def test_never_exported(self):
+        boxes = [f"userresource_{name}" for name in ("id", "username", "password")]
+        for site in ("auth_user_test", "rail_test"):
+            with self.subTest(site), self.settings(ROOT_URLCONF=URLS if site != "rail_test" else LIST_URLS):
+                rows = _export(self.client, boxes, site, "auth_user")
+                self.assertEqual(rows[0], "id,username")
+                self.assertNotIn(self.hash, "\n".join(rows))
+
+    def test_never_imported(self):
+        forged = make_password("forged-pass")
+        rows = f"id,username,password\n{self.ava.pk},ava,{forged}\n"
+        preview = _preview(self.client, rows, "auth_user_test", "auth_user")
+        self.assertEqual(preview.context["ui_ignored_columns"], ["password"])
+        _confirm(self.client, preview, "auth_user_test", "auth_user")
+        self.ava.refresh_from_db()
+        self.assertEqual(self.ava.password, self.hash)
+
+
+class SecretModelFieldTests(TestCase):
+    """Secrets the model names (a settings group's `secret_fields`), or a form shows as a password, are hidden in
+    every admin, also one that doesn't name them itself."""
+
+    def setUp(self):
+        self.request = RequestFactory().get("/")
+        self.request.user = _superuser()
+
+    def _export_order(self, model, **attributes):
+        admin_class = type("PlainAdmin", (SuperAppModelAdmin,), {"__module__": __name__, **attributes})
+        model_admin = admin_class(model, UnfoldAdminSite(name="secret_model_test"))
+        return model_admin.get_export_resource_classes(self.request)[0]().get_export_order()
+
+    def test_the_mail_relays_password(self):
+        self.assertIn("username", self._export_order(MailSettings))
+        self.assertNotIn("password", self._export_order(MailSettings))
+
+    def test_a_field_shown_as_a_password(self):
+        order = self._export_order(Group, formfield_overrides={models.CharField: {"widget": PasswordInput}})
+        self.assertNotIn("name", order)
+
+
+@override_settings(ROOT_URLCONF=URLS)
 class ImportTests(FileModelsTestCase):
     def setUp(self):
         super().setUp()
@@ -109,6 +166,16 @@ class ImportTests(FileModelsTestCase):
         self.assertEqual(_problems(preview)[1], {"__all__": ["You may not change this expense."]})
         _confirm(self.client, preview)
         self.assertEqual(set(Expense.objects.values_list("subject", flat=True)), {"Trip", "Hotel"})
+
+    def test_a_field_the_form_disables_is_never_set(self):
+        """LockedSubjectExpenseAdmin's get_form disables the subject: refused when it differs, as a read-only field."""
+        self.client.force_login(_superuser())
+        changed = _preview(self.client, f"id,subject\n{self.expense.pk},Renamed\n", "locked_expense_test")
+        self.assertIn("subject", _problems(changed)[1])
+        _confirm(self.client, _preview(self.client, f"id,subject\n{self.expense.pk},Trip\n", "locked_expense_test"),
+                 "locked_expense_test")  # fmt: skip
+        self.expense.refresh_from_db()
+        self.assertEqual(self.expense.subject, "Trip")
 
     def test_a_delete_needs_the_delete_permission(self):
         row = f"id,subject,delete\n{self.expense.pk},Trip,1\n"
