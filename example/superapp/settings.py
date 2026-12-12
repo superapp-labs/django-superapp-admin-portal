@@ -5,7 +5,7 @@ superapp/apps/ adds itself through its own settings.py, as in a real project.
 
 The authentication app (superapp/apps/authentication, installed with copier as in a project) brings its own user
 model: email sign-in, no username. admin_portal's and the showcase's tests are written for Django's user, so
-`manage.py test` runs without it unless EXAMPLE_AUTHENTICATION=on (e.g. for its own tests): its settings and
+`manage.py test` runs without it unless EXAMPLE_AUTHENTICATION=on (its own tests, the demo data's): its settings and
 URL hooks are then empty modules, and django_superapp, which finds every app under superapp/apps/, skips it.
 """
 
@@ -91,6 +91,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: False}
 X_FRAME_OPTIONS = "SAMEORIGIN"
+
+# A fake Google app (seed_showcase's demo data) signs no one in: it shows nowhere a sign-in to Google would start.
+SOCIALACCOUNT_ADAPTER = "superapp.demo_social.DemoSocialAccountAdapter"
 
 TESTING = sys.argv[1:2] == ["test"]
 environ.setdefault("EXAMPLE_AUTHENTICATION", "off" if TESTING else "on")  # the parallel test workers inherit it

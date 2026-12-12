@@ -31,14 +31,23 @@ cd superapp/apps && rm -rf authentication
 ```
 
 It signs in by email with its own user model, and the admin's sign-in becomes allauth's (`/accounts/login/`): the demo
-account's email and password.
+account's email and password, then a second step. `seed_showcase` gives the demo account its sign-in security, all
+demo data marked `"demo": true` (`superapp/apps/showcase/services/demo_security.py`), and prints what the second step
+takes:
 
-`?dev-login=1` signs the demo account in, as before. `manage.py test` runs without the
+- an authenticator app: add the printed secret to any authenticator app, or use one of the printed recovery codes;
+- two passkeys ("Demo MacBook Touch ID", "Demo YubiKey 5C") for keys thrown away when made: listed, never usable;
+- recovery codes;
+- a Google account, connected through a demo app with a made-up client ID that no page offers to sign in with
+  (`superapp/demo_social.py`);
+- a second session (Safari on an iPhone at 203.0.113.7), which Sessions can sign out.
+
+`?dev-login=1` signs the demo account in without the second step, as before. `manage.py test` runs without the
 authentication app (Django's user model, which admin_portal's and the showcase's tests are written for);
-`EXAMPLE_AUTHENTICATION=on` runs with it, e.g. its own tests:
+`EXAMPLE_AUTHENTICATION=on` runs with it, e.g. its own tests and the demo data's:
 
 ```sh
-EXAMPLE_AUTHENTICATION=on .venv/bin/python manage.py test superapp.apps.authentication
+EXAMPLE_AUTHENTICATION=on .venv/bin/python manage.py test superapp.apps.authentication superapp.apps.showcase.tests.test_demo_security
 ```
 
 ## The showcase app

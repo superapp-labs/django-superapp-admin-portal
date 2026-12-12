@@ -1,5 +1,6 @@
 """manage.py seed_showcase [--days 120] [--customers 400] [--seed 42] [--reset]: the showcase's sample data and the
-demo account (example/README.md)."""
+demo account (example/README.md); with the authentication app, the account's demo sign-in security too
+(services/demo_security.py), and the secret and recovery codes its sign-in's second step takes."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from django.utils.translation import gettext as _
 from superapp.apps.admin_portal.audit import acting, record
 
 from ...models import Payment, PaymentStatus
-from ...services import seed
+from ...services import demo_security, seed
 from ...services.cache import bump_version
 from ...services.notifications import tell_team
 from ...services.payments import report_failure
@@ -31,6 +32,10 @@ class Command(BaseCommand):
     def handle(self, *args: Any, days: int, customers: int, reset: bool, **options: Any) -> None:
         user = seed.demo_account()
         self.stdout.write(f"Demo account: {user.get_username()}")
+        security = demo_security.seed_security(user)
+        if security is not None:
+            self.stdout.write(f"Its second step (demo only): authenticator app secret {security.totp_secret}")
+            self.stdout.write(f"  or a recovery code: {', '.join(security.recovery_codes[:3])}")
         if reset:
             seed.reset()
         elif seed.has_data():
