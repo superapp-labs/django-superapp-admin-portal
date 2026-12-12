@@ -21,6 +21,9 @@ importers may set.
 - **Which rows an import touches** is the resource's call, not the admin's: an `id` column updates the row with that
   id, also one the admin's `get_queryset` hides. Where that matters, scope the resource's `get_queryset`, or leave
   `id` out of its `import_id_fields`.
+- **Validation**: each imported row is checked by the model as the admin's form checks it (full_clean: field
+  validators and the model's clean()); a row that fails is a problem of that row (`validating`). A resource whose Meta
+  sets `clean_model_instances` itself keeps its choice.
 - **Files**: an import never sets a FileField or ImageField, whatever the resource says; their columns are read-only
   and left out of the column list and the template (`without_file_columns`). The export keeps the names.
 - **Preview**: every row checked; rows with a problem are listed and left out, the others can be imported
@@ -205,6 +208,26 @@ def _is_file_field(model: Any, attribute: str | None) -> bool:
             return False
         model = field.related_model
     return isinstance(field, models.FileField)
+
+
+def validating(resource_class: Any) -> Any:
+    """The import resource with the model's own validation on each row (`clean_model_instances`: full_clean, so field
+    validators and the model's clean() run, as in the admin's form). django-import-export skips it by default. A
+    resource whose Meta sets clean_model_instances itself keeps its choice."""
+    if _sets_clean_model_instances(resource_class):
+        return resource_class
+
+    class Validating(resource_class):  # type: ignore[misc, valid-type]
+        class Meta:
+            clean_model_instances = True
+
+    Validating.__name__ = Validating.__qualname__ = resource_class.__name__
+    return Validating
+
+
+def _sets_clean_model_instances(resource_class: Any) -> bool:
+    metas = (vars(klass).get("Meta") for klass in resource_class.__mro__)
+    return any(getattr(meta, "clean_model_instances", None) is not None for meta in metas if meta is not None)
 
 
 def without_file_columns(resource_class: Any) -> Any:
@@ -452,9 +475,10 @@ class DataExchangeAdminMixin:
         return self._ui_exchange(request, super().process_import(request, **kwargs), "import")  # type: ignore[misc]
 
     def get_import_resource_classes(self, request: HttpRequest) -> list[Any]:
-        """The admin's import resources, file columns read-only (without_file_columns)."""
+        """The admin's import resources, each row validated by the model (validating) and file columns read-only
+        (without_file_columns)."""
         resources = super().get_import_resource_classes(request)  # type: ignore[misc]
-        return [without_file_columns(resource) for resource in resources]
+        return [without_file_columns(validating(resource)) for resource in resources]
 
     def get_import_data_kwargs(self, *args: Any, **kwargs: Any) -> Any:
         """All rows or none, also when Confirm finds a problem the preview didn't."""
