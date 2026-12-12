@@ -1,0 +1,3 @@
+# Slippers components of the example project (the authentication app's templates load slippers): none of its own.
+version: 1
+components: {}
