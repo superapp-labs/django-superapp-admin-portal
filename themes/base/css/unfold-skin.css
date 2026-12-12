@@ -87,6 +87,16 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:hover { background: var(--border); color: var(--text); }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple li.select2-search--inline .select2-search__field { height: 24px; margin: 0; padding: 0 5px; }
 :is(.el-add, .el-c-form, .el-erow-input) .select2.select2-container--admin-autocomplete .select2-selection--multiple .select2-selection__clear { position: absolute; top: 0; right: 0; height: 30px; margin: 0 10px 0 0; }
+/* select2's dropdown on the theme's tokens, light and dark (Unfold's is base-900 with navy lines in dark). It is
+ * attached to <body>, so under the theme's root rather than a form: a --raised panel with a --border edge, the search
+ * box a --bg-sub well over a --border line, --text-body options, the highlighted one (the pointer's or the arrow
+ * keys') --primary-soft with --primary-text, a picked one --primary-text. */
+[data-theme] .select2-container.select2-container--open .select2-dropdown { border-color: var(--border); background-color: var(--raised); color: var(--text-body); }
+[data-theme] .select2-container.select2-container--open .select2-search--dropdown { border-color: var(--border); }
+[data-theme] .select2-container.select2-container--open .select2-search--dropdown .select2-search__field { background-color: var(--bg-sub); color: var(--text); }
+[data-theme] .select2-container.select2-container--open .select2-results__option { color: var(--text-body); }
+[data-theme] .select2-container.select2-container--open .select2-results__option[aria-selected="true"] { color: var(--primary-text); }
+[data-theme] .select2-container.select2-container--open :is(.select2-results__option:hover, .select2-results__option--highlighted[aria-selected]) { background-color: var(--primary-soft) !important; color: var(--primary-text); }
 /* A dropdown that opens above its field keeps the same 4 px gap as one below (Unfold's margin-bottom moves nothing:
  * select2 places it by its top), so it never covers the field's focus halo. */
 .select2-container.select2-container--open .select2-dropdown--above { margin-top: calc(var(--spacing) * -1); }
@@ -96,7 +106,8 @@ select.el-combo-src { position: absolute !important; width: 1px !important; heig
 /* Django's two-box selector on the theme's tokens, light and dark (Unfold draws its lines navy and its lists base-900
  * in dark): each panel on --raised with --border lines; its lists on the panel with --text-body rows, no stripes, and
  * a picked row --primary-soft with --primary-text, as a selected table row (DESIGN_SYSTEM.md §10). In a list that
- * has focus Chrome paints a picked option in its own colours: only an image and the text's fill colour override them. */
+ * has focus Chrome paints a picked option in its own colours: only an image and the text's fill colour override
+ * them. */
 :is(.el-add, .el-c-form, .el-erow-input) .selector :is(.selector-available, .selector-chosen) { border-color: var(--border); background-color: var(--raised); }
 :is(.el-add, .el-c-form, .el-erow-input) .selector :is(h2, .selector-available-title label, .selector-chosen-title label, .helptext, .list-footer-display, .selector-chooseall, .selector-clearall) { border-color: var(--border); }
 :is(.el-add, .el-c-form, .el-erow-input) .selector select { background-color: transparent; color: var(--text-body); }

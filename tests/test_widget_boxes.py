@@ -95,6 +95,15 @@ class WidgetBoxTests(SimpleTestCase):
         self.assertIn("var(--primary-soft) linear-gradient(var(--primary-soft), var(--primary-soft))", picked)
         self.assertIn("-webkit-text-fill-color:var(--primary-text)", picked)  # a focused list's own colours otherwise
 
+    def test_select2s_dropdown_is_on_the_themes_tokens(self):
+        # Attached to <body>: under the theme's root, not a form. Not Unfold's base-900 and navy lines in dark.
+        dropdown = "[data-theme] .select2-container.select2-container--open"
+        panel = bodies(self.css, f"{dropdown} .select2-dropdown{{")
+        self.assertIn("border-color:var(--border);background-color:var(--raised);color:var(--text-body)", panel)
+        self.assertIn("border-color:var(--border)", bodies(self.css, f"{dropdown} .select2-search--dropdown{{"))
+        highlighted = "".join(bodies(self.css, f"{dropdown} :is(.select2-results__option:hover,"))
+        self.assertIn("color:var(--primary-text);background-color:var(--primary-soft)!important", highlighted)
+
     def test_a_chips_remove_sign_sits_in_its_middle(self):
         chip = ".select2-selection--multiple li.select2-selection__choice .select2-selection__choice__remove:after"
         self.assertIn("vertical-align:middle", bodies(self.css, chip))
