@@ -97,6 +97,7 @@ PATHS: Final[dict[str, str]] = {
     "back": '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',  # arrow-left
     "external": '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',  # arrow-up-right
     "maximize": '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',  # maximize-2
+    "scaling": '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M14 15H9v-5"/><path d="M16 3h5v5"/><path d="M21 3 9 15"/>',  # scaling
     "chevron": '<path d="m9 18 6-6-6-6"/>',  # chevron-right
     "chevdown": '<path d="m6 9 6 6 6-6"/>',  # chevron-down
     "chevleft": '<path d="m15 18-6-6 6-6"/>',  # chevron-left

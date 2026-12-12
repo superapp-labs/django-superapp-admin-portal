@@ -81,8 +81,9 @@ each rule are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ## Overview pages (dashboards)
 
-- An overview's numbers are widgets: `register_widget(slug, title, compute=..., span=2|3|4|6, kind="metric"|"chart"|
-  "list", permission=..., group=..., default=True)` in `AppConfig.ready()`, on a `DashboardPage` (ui/dashboard/).
+- An overview's numbers are widgets: `register_widget(slug, title, compute=..., span=2|3|4|6, rows=1|2|3,
+  kind="metric"|"chart"|"list", permission=..., group=..., default=True)` in `AppConfig.ready()`, on a
+  `DashboardPage` (ui/dashboard/).
   Don't draw KPI cards by hand: the widget gets its fragment, cache, ETag, skeleton, "No data" state,
   the toolbar's date range and a place in each person's arrangement for free.
 - `compute` does one aggregate query (no query per row) and returns plain data; give the widget `version` (a callable

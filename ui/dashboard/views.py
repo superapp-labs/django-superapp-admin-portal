@@ -30,7 +30,7 @@ from ..views import UIPage, check
 from . import layouts
 from .filters import DashboardFilters
 from .fragments import fragment_for
-from .registry import SIZES, known, permitted, registered
+from .registry import HEIGHTS, SIZES, height_name, known, permitted, registered
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -51,6 +51,7 @@ class Cell:
     widget: Widget
     url: str  # its fragment, with the toolbar's filters when it follows them
     span: int  # its width in the grid's 6 columns: the person's size for it, else the widget's
+    rows: int  # its height in the grid's rows, the same way
 
 
 @dataclass(frozen=True)
@@ -73,8 +74,19 @@ class Board:
 
     @property
     def sizes(self) -> list[tuple[int, Any]]:
-        """A card's size menu: (span, name) of each size (registry.SIZES)."""
+        """A card's size menu, its widths: (span, name) of each size (registry.SIZES)."""
         return list(SIZES.items())
+
+    @property
+    def heights(self) -> list[tuple[int, str]]:
+        """A card's size menu, its heights: (rows, name) of each (registry.HEIGHTS)."""
+        return [(rows, height_name(rows)) for rows in HEIGHTS]
+
+
+def _size(widget: Widget, chosen: layouts.Size | None) -> tuple[int, int]:
+    """(span, rows) of a card: what the person chose, else the widget's own."""
+    span, rows = chosen or (None, None)
+    return span or widget.span, rows or widget.rows
 
 
 def widget_url(page: str, widget: Widget, filters: DashboardFilters) -> str:
@@ -87,13 +99,13 @@ def board(request: HttpRequest, page: str, *, title: str | Promise = "", show_fi
     widgets = permitted(request, page)
     filters = DashboardFilters(request.GET)
     slugs = layouts.arrangement(request, page, widgets)
-    spans = layouts.sizes(request, page)
+    chosen = layouts.sizes(request, page)
     return Board(
         page=page,
         title=title or _("Your overview"),
         filters=filters,
         cells=[
-            Cell(widgets[slug], widget_url(page, widgets[slug], filters), spans.get(slug, widgets[slug].span))
+            Cell(widgets[slug], widget_url(page, widgets[slug], filters), *_size(widgets[slug], chosen.get(slug)))
             for slug in slugs
         ],
         show_filters=show_filters,
@@ -203,11 +215,12 @@ class LayoutForm(forms.Form):
 
 
 class SizeForm(forms.Form):
-    """One card's new size (Edit: its size menu, or its edge dragged): a card on the person's dashboard, a span of
-    registry.SIZES."""
+    """One card's new size (Edit: its size menu, or its edges dragged): a card on the person's dashboard, a span of
+    registry.SIZES and a height of registry.HEIGHTS."""
 
     widget = forms.ChoiceField()
     span = forms.TypedChoiceField(coerce=int, choices=[(span, span) for span in SIZES])
+    rows = forms.TypedChoiceField(coerce=int, choices=[(rows, rows) for rows in HEIGHTS])
 
     def __init__(self, *args: Any, shown: list[str], **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -300,5 +313,6 @@ class LayoutView(View):
         form = SizeForm(request.POST, shown=shown)
         if not form.is_valid():
             return HttpResponse(status=400)
-        layouts.resize(request.user, page, form.cleaned_data["widget"], form.cleaned_data["span"], shown)
+        data = form.cleaned_data
+        layouts.resize(request.user, page, data["widget"], data["span"], data["rows"], shown)
         return HttpResponse(status=204) if is_htmx(request) else HttpResponseRedirect(safe_next(request))

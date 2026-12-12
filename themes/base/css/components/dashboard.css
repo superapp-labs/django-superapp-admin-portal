@@ -47,22 +47,30 @@
 
   /* The well and its grid. */
   .el-dash-well { container-type: inline-size; padding: 8px; border-radius: 12px; background: var(--offset); }
-  .el-dash-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .el-dash-grid {
+    --dash-row: 300px; --dash-gap: 8px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--dash-gap); margin: 0; padding: 0; list-style: none;
+  }
   .el-dash-grid > .el-span-2 { grid-column: span 2; }
   .el-dash-grid > .el-span-3 { grid-column: span 3; }
   .el-dash-grid > .el-span-4 { grid-column: span 4; }
   .el-dash-grid > .el-span-6 { grid-column: span 6; }
+  /* A taller card spans 2 or 3 rows, at least that many rows' height (the others in those rows stack beside it). */
+  .el-dash-grid > .el-rows-2 { grid-row: span 2; min-height: calc(var(--dash-row) * 2 + var(--dash-gap)); }
+  .el-dash-grid > .el-rows-3 { grid-row: span 3; min-height: calc(var(--dash-row) * 3 + var(--dash-gap) * 2); }
   @container (max-width: 760px) {
     .el-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .el-dash-grid > .el-span-2 { grid-column: span 1; }
     .el-dash-grid > :is(.el-span-3, .el-span-4, .el-span-6) { grid-column: span 2; }
-    .el-dash-grip { display: none; }
+    .el-dash-grip[data-axis="x"] { display: none; }
   }
   @container (max-width: 520px) {
     .el-dash-grid { grid-template-columns: minmax(0, 1fr); }
     .el-dash-grid > :is(.el-span-2, .el-span-3, .el-span-4, .el-span-6) { grid-column: auto; }
+    .el-dash-grid > :is(.el-rows-2, .el-rows-3) { grid-row: auto; min-height: var(--dash-row); }
+    .el-dash-grip[data-axis="y"] { display: none; }
   }
-  .el-dash-cell { position: relative; display: flex; min-width: 0; min-height: 300px; }
+  .el-dash-cell { position: relative; display: flex; min-width: 0; min-height: var(--dash-row); }
   .el-dash-body { display: flex; flex: 1 1 auto; min-width: 0; }
   .el-dash-body > *, .el-dash-alone > * { flex: 1 1 auto; min-width: 0; }
   .el-dash-alone { display: flex; max-width: 640px; }
@@ -73,6 +81,11 @@
   .el-dash-body .el-mcard-foot, .el-dcat-preview .el-mcard-foot { margin-top: auto; }
   .el-dash-body .el-mcard-chart { margin-bottom: 12px; }
   .el-wcard-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin-top: 8px; }
+  /* A taller card's chart takes its extra height: the plot stretches down (components/charts: dots and y labels in
+     percent), the x labels stay under it. */
+  .el-dash-cell:is(.el-rows-2, .el-rows-3) :is(.el-mcard-chart, .el-chart) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .el-dash-cell:is(.el-rows-2, .el-rows-3) .el-chart-body { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; }
+  .el-dash-cell:is(.el-rows-2, .el-rows-3) :is(.el-chart-svg, .el-chart-dots, .el-chart-y) { height: 100%; }
   .el-wcard-loading { align-items: center; justify-content: center; }
   .el-wcard-empty {
     display: grid; place-items: center; flex: 1 1 auto; min-height: 120px; margin-bottom: 12px;
@@ -121,20 +134,23 @@
   .el-dash-remove:focus-visible, .el-dash-tool:focus-visible { outline: none; box-shadow: var(--focus); }
   /* The size menu's button, left of ×; its ticked size (aria-checked) shows the check. */
   .el-dash-size { position: absolute; top: 10px; right: 42px; z-index: 2; }
+  .el-dash-size:has(> [aria-expanded="true"]) { z-index: 10; } /* its menu over the next cards' grips and buttons */
   .el-dash-size .el-dash-tool { position: static; }
   .el-dash-size-pop { min-width: 168px; }
   .el-dash-size-pop [aria-checked="false"] .el-dash-size-on { visibility: hidden; }
   .el-dash-size-pop .el-dash-size-on { margin-left: auto; color: var(--primary-text); }
-  /* The grip on the right edge (a 6 x 32 pill, half in the gap): dragged sideways, it snaps the card's width. */
+  /* The grips on the right and bottom edges (6 x 32 pills, half in the gap): dragged, they snap the card's width and
+     height. */
   .el-dash-grip {
     position: absolute; top: 50%; right: -7px; z-index: 2; width: 14px; height: 40px; margin-top: -20px; cursor: ew-resize;
     touch-action: none;
   }
+  .el-dash-grip[data-axis="y"] { top: auto; right: auto; bottom: -7px; left: 50%; width: 40px; height: 14px; margin: 0 0 0 -20px; cursor: ns-resize; }
   .el-dash-grip::before {
     content: ""; position: absolute; inset: 4px 4px; border-radius: 9999px; background: var(--raised);
     box-shadow: 0 0 0 1px var(--border-hover), var(--sh-1); transition: background-color var(--dur-2) var(--ease-ui);
   }
-  .el-dash-grip:hover::before, .el-dash-cell.is-resizing .el-dash-grip::before { background: var(--primary); box-shadow: none; }
+  .el-dash-grip:hover::before, .el-dash-grip.is-active::before { background: var(--primary); box-shadow: none; }
   .el-dash-cell.is-resizing .el-mcard { box-shadow: var(--sh-3), 0 0 0 2px var(--primary); }
   .el-dash.is-editing .el-dash-body .el-mcard { border-radius: 12px; box-shadow: var(--sh-1); transition: box-shadow var(--dur-3) var(--ease-ui); }
   .el-dash-cell.is-lifted .el-mcard { box-shadow: var(--sh-3), 0 0 0 2px var(--primary); }
